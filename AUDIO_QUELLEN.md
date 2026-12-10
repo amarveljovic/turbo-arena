@@ -1,8 +1,24 @@
 # Audio-Quellen und Lizenzen (Turbo Arena)
 
-Stand: v11 (Kronenring), 10.12.2026
+Stand: v12 (Kronenring + ElevenLabs-Sounds), 10.12.2026
 
-## Aufnahmen im Spiel
+## Neu in v12: Sounds von ElevenLabs (elevenlabs.io)
+
+Erzeugt am 10.12.2026 mit **ElevenLabs** (https://elevenlabs.io), kostenloser Plan, einmalig vorab. Die Dateien liegen fertig in `assets/sfx/`; das Spiel ruft ElevenLabs nie auf und enthält keinen Schlüssel.
+
+**Bedingungen (kostenloser Plan):** Namensnennung „elevenlabs.io“ ist Pflicht (steht im Startbildschirm und hier). Kommerzielle Nutzung ist im Free-Plan laut ElevenLabs-Hilfe nicht erlaubt; vor einem Verkauf oder Werbung im Spiel einen bezahlten Plan nehmen und die Sounds neu erzeugen. Quelle: https://help.elevenlabs.io/hc/en-us/articles/13313564601361
+
+| Datei | Was | Wie erzeugt |
+|---|---|---|
+| engine_idle / engine_mid / engine_high (.wav) | Motor: Leerlauf, mittlere, hohe Drehzahl | Soundeffekt-Modell (eleven_text_to_sound_v2), 4 s, als Schleife; Hochpass 95 Hz, Übergang 80 ms überblendet, gleich laut gemacht |
+| turbo, pickup, lock, tick, pad, boom, hit, throw, splat, zap, clang, land, shield, launch, pop, bump | Item- und Fahr-Effekte | Soundeffekt-Modell, 0,5 bis 1,8 s; Stille abgeschnitten, auf -1 dB normalisiert |
+| finish | Fanfare im Ziel | Soundeffekt-Modell, 3 s |
+| cd3, cd2, cd1, cdgo | Ansage „Drei! Zwei! Eins! Los geht's!“ | Sprachausgabe eleven_multilingual_v2, Stimme „Charlie“ (Standardstimme) |
+| music_race | Musik im Rennen (30-s-Schleife) | Soundeffekt-Modell als Schleife (die Musik-Schnittstelle gibt es nur in bezahlten Plänen) |
+
+Wenn eine Datei fehlt oder nicht lädt, nimmt das Spiel automatisch die älteren Sounds unten bzw. den synthetischen Motor.
+
+## Ältere Aufnahmen (Ersatz, falls eine ElevenLabs-Datei fehlt)
 
 Alle Klangdateien stammen aus dem **SFX Kit by Wyzowl** (https://github.com/wyzowl/sfx-kit, Commit 92780e7ab0cdfb557497a988089c47f46e8c7412).
 Bezogen über das npm-Paket **@fastmotion/sfx 0.6.0** (https://www.npmjs.com/package/@fastmotion/sfx), das die Dateien als FLAC enthält.

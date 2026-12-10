@@ -32,6 +32,7 @@ sw.js                      Offline-Cache
 icons/                     App-Icons
 assets/fonts/              Schrift "Lilita One" (SIL Open Font License)
 vendor/three/              three.js 0.158.0 (MIT-Lizenz), nur die benötigten Dateien
+assets/sfx/                Sounds von ElevenLabs (Motor, Effekte, Ansage, Musik)
 AUDIO_QUELLEN.md           Herkunft und Lizenz aller Sounds
 ```
 
@@ -55,5 +56,5 @@ Dann http://localhost:8000 öffnen.
 
 - **three.js:** MIT, siehe `vendor/three/LICENSE`.
 - **Lilita One:** SIL Open Font License 1.1, siehe `assets/fonts/OFL.txt`.
-- **Sounds:** CC0 (SFX Kit by Wyzowl) bzw. selbst synthetisiert, siehe `AUDIO_QUELLEN.md`.
+- **Sounds:** Motor, Effekte, Ansage und Musik erzeugt mit ElevenLabs (elevenlabs.io, kostenloser Plan, nicht kommerziell); Ersatz-Sounds CC0 (SFX Kit by Wyzowl) bzw. selbst synthetisiert, siehe `AUDIO_QUELLEN.md`.
 - **Spiel-Code und eigene Grafiken:** © Amar Veljovic, alle Rechte vorbehalten.
