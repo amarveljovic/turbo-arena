@@ -1,0 +1,59 @@
+# Turbo Arena
+
+Ein 3D-Arcade-Rennspiel im Querformat für Handy und Laptop, gebaut mit [three.js](https://threejs.org).
+Fahrer Kaito, elf Computergegner, Items, Drift-Turbo und die Strecke **Kronenring**.
+Alle Figuren, Strecken, Grafiken und Sounds sind eigene Inhalte oder freie Dateien (siehe unten), nichts stammt aus anderen Spielen.
+
+## Spielen
+
+Die Seite läuft komplett ohne fremde Server: three.js und die Schrift liegen im Repo.
+Nach dem ersten Laden funktioniert das Spiel auch offline.
+
+### Aufs iPhone als App (Vollbild)
+
+1. Die Spiel-Adresse in **Safari** öffnen.
+2. Unten auf **Teilen** tippen (Quadrat mit Pfeil nach oben).
+3. **Zum Home-Bildschirm** wählen, dann **Hinzufügen**.
+4. Das neue Icon auf dem Home-Bildschirm antippen und das Handy quer halten.
+
+Auf Android (Chrome): Menü ⋮ → **App installieren** bzw. **Zum Startbildschirm hinzufügen**.
+
+## Steuerung
+
+- **Laptop:** Pfeil hoch / W = Gas, links/rechts bzw. A/D = lenken, Leertaste, Shift oder X = Drift, E oder Enter = Item, Esc oder P = Pause.
+- **Handy:** links das Lenkpad, rechts Gas und Drift.
+
+## Aufbau
+
+```
+index.html                 das ganze Spiel (HTML, CSS, JavaScript, Sounds eingebettet)
+manifest.webmanifest       App-Infos für den Home-Bildschirm (Name, Icon, Querformat, Vollbild)
+sw.js                      Offline-Cache
+icons/                     App-Icons
+assets/fonts/              Schrift "Lilita One" (SIL Open Font License)
+vendor/three/              three.js 0.158.0 (MIT-Lizenz), nur die benötigten Dateien
+AUDIO_QUELLEN.md           Herkunft und Lizenz aller Sounds
+```
+
+## Lokal starten
+
+Im Ordner einen kleinen Webserver starten (Module laden nicht direkt per Doppelklick):
+
+```
+python3 -m http.server 8000
+```
+
+Dann http://localhost:8000 öffnen.
+
+## Neue Version veröffentlichen
+
+1. `index.html` ersetzen.
+2. In `sw.js` die Zeile `VERSION` hochzählen (z. B. `turbo-arena-v12-1`), damit Handys die neue Version holen.
+3. Committen und pushen. GitHub Pages ist nach ein bis zwei Minuten aktualisiert.
+
+## Lizenzen
+
+- **three.js:** MIT, siehe `vendor/three/LICENSE`.
+- **Lilita One:** SIL Open Font License 1.1, siehe `assets/fonts/OFL.txt`.
+- **Sounds:** CC0 (SFX Kit by Wyzowl) bzw. selbst synthetisiert, siehe `AUDIO_QUELLEN.md`.
+- **Spiel-Code und eigene Grafiken:** © Amar Veljovic, alle Rechte vorbehalten.
