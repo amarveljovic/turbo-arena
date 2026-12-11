@@ -48,6 +48,21 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 - [ ] Warnsystem für alle neuen Angriffe
 - [ ] Item-Test (tests/items.js) für jedes neue Item erweitern
 
+**Startet direkt nach Phase 0. Zusätzlich gewünscht (11.12.2026):**
+
+- [ ] Rückblick-Knopf: kurz nach hinten schauen (Kamera dreht sich, solange man drückt)
+- [ ] Items nach hinten werfen: Rückblick halten + Item-Knopf = Wurf nach hinten (Ölklecks, Minen, Kugeln usw.)
+- [ ] Zielen nach vorne und hinten auch über die Lenkung (siehe Joystick unten)
+- [ ] Wahrscheinlichkeiten komplett neu abstimmen, mit Testrennen, die zählen, wer was bekommt
+
+**Steuerung: Joystick als Option**
+
+- [ ] Links/Rechts-Lenkung optional als sichtbarer analoger Joystick (stufenlos lenken, feiner zielen)
+- [ ] Im Menü umschaltbar: Joystick oder bisherige Lenkfläche
+- [ ] Drift-Gefühl muss gleich bleiben: Drift-Test mit beiden Steuerungen
+- [ ] Joystick nach oben/unten zum Zielen nach vorne/hinten nutzen (optional)
+
+
 ## Phase 2 – Fahrer, Fahrzeuge, Werte
 
 - [ ] Fahrerwerte: Tempo, Beschleunigung, Gewicht, Handling, Drift, Item-Glück
@@ -199,6 +214,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Phase 1 erweitert: Rückblick-Knopf, Items nach hinten werfen, neue Wahrscheinlichkeiten, Joystick als Option.
 - 11.12.2026: Phase 4b erweitert: Abkürzungen, mehr Rampen, wechselnde Item-Boxen, bewegliche Hindernisse, zufällige Ereignisse.
 - 11.12.2026: Phase 4b eingefügt: erst Kronenring mit Meshy/Blender-Modellen detaillierter ausbauen, dann neue Strecken.
 - 11.12.2026: Roadmap angelegt (v14.0 live). Nächster Schritt: Phase 0 + deine Item-Liste für Phase 1.
