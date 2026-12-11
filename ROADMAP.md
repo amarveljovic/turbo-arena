@@ -1,7 +1,7 @@
 # Turbo Arena – Roadmap zum besten Handy-Rennspiel
 
 > Unser fester Plan. Wir haken hier ab, was fertig ist, und schreiben jede neue Idee sofort dazu.
-> Stand: v16.6 (Item-Modi, Siegerehrung, 25 Meshy-Modelle für Items, Kronenwächter und Glocke, Reifenbande, neue Turboflamme, Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 25 Items mit Rotation 12 pro Runde, AUTO-Gas, Minimap mit Fahrerköpfen, Kronenwächter, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 11.12.2026.
+> Stand: v16.7 (schneller Start, alle 12 Meshy-Fahrer abgesichert, Item-Modi, Siegerehrung, 25 Meshy-Modelle für Items, Kronenwächter und Glocke, Reifenbande, neue Turboflamme, Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 25 Items mit Rotation 12 pro Runde, AUTO-Gas, Minimap mit Fahrerköpfen, Kronenwächter, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 11.12.2026.
 
 **So benutzen wir die Liste**
 
@@ -320,6 +320,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 - 11.12.2026: Phase 8b Minispiele aufgenommen (Kronen-Ball, Edelstein-Jagd, Ballon-Battle, Rempel-Arena).
 - 11.12.2026: v16.6: Item-Modus Rotation/Klassisch/Chaos, Siegerehrung mit Podest, Warnton je Item, Meshy-Modelle für Effekt-Items und Burg, Torbogen-Tiefe, Brückenlager.
+- 11.12.2026: v16.7: Ladezeit gesenkt (9,4 statt 15,3 MB vor dem Start, Item-Modelle laden im Hintergrund, kleinere Texturen); alle 12 Fahrer mit Bikes abgesichert (zweiter Ladeversuch, später Austausch, Notstart erst nach 45 s). iPhone-Check offen.
 - 11.12.2026: Entscheidung Amar: es bleibt bei 25 Items, kein Item 26.
 - 11.12.2026: v16.1-16.5: Turboflamme, Driftfunken am Rad, Reifenbande, Asphalt-Spuren, Glocken-Hemmung, 19 Meshy-Modelle (Items, Kronenwächter, Glocke), Turmfahnen, Starttrick-Animation.
 - 11.12.2026: v16.0: 25 Items spielbar, Rotation 12 pro Runde (statt 15 pro Rennen), AUTO-Gas, Minimap-Köpfe mit Trefferwackeln, Fahrerreaktionen, Kronenwächter (Countdown + Bergung), Blender-Bäume und -Büsche.
