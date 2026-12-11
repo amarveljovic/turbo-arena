@@ -1621,7 +1621,7 @@ function hudIncoming(){const inc=st.inc;if(!inc||PAUSED){incEl.classList.remove(
   const hw=PRJ[inc.type].hw;incEl.classList.toggle('now',inc.t<=hw);incEl.style.setProperty('--pd',Math.max(.09,Math.min(.5,inc.t*.3)).toFixed(2)+'s');
   $('incBar').style.transform='scaleX('+Math.max(0,Math.min(1,inc.t/PRJ[inc.type].fin)).toFixed(3)+')'}
 
-const camPos=new T.Vector3(),look=new T.Vector3(),want=new T.Vector3();let camYaw=0,fovB=0,fovKick=0,shake=0,camEl=0,camAir=0;
+const camPos=new T.Vector3(),look=new T.Vector3(),want=new T.Vector3();let camYaw=0,fovB=0,fovKick=0,shake=0,camEl=0,camAir=0,camDK=0;
 const meter=$('meter'),fill=$('fill'),sl2=$('lines');
 function poseRider(r,dt,t){const m=r.model;m.K.position.set(r.x,r.ey,r.z);m.K.rotation.y=r.h+r.spinA;
   const wantLean=-Math.max(-.55,Math.min(.55,r.yr*.32+r.dDir*.12));r.lean+=(wantLean-r.lean)*Math.min(1,dt*7);r.ub+=(wantLean*.35-r.ub)*Math.min(1,dt*6);
@@ -1667,7 +1667,8 @@ function render(dt,t){FRAME++;R.info.reset();
   // race camera: slightly raised chaser; looks into the bend ahead, follows the travel direction (so a drifting tail shows), soft over jumps
   const dist=CAM.d, hgt=CAM.h;
   const ahead=yawAt(st.idx+Math.round(14+st.spd*.45));
-  const target=st.vh+wrap(ahead-st.vh)*(st.dDir?.26:.3)+st.slip*.1;camYaw+=wrap(target-camYaw)*Math.min(1,dt*(st.dDir?2.6:4.2));if(!camInit){camYaw=target;camEl=st.ey;camAir=st.y}
+  camDK+=((st.dDir?1:0)-camDK)*Math.min(1,dt*5);   // drift on/off blends in: no kink in the camera's turn rate when a drift starts or ends
+  const target=st.vh+wrap(ahead-st.vh)*(.3-.04*camDK)+st.slip*.1;camYaw+=wrap(target-camYaw)*Math.min(1,dt*(4.2-1.6*camDK));if(!camInit){camYaw=target;camEl=st.ey;camAir=st.y;camDK=st.dDir?1:0}
   camEl+=(st.ey-camEl)*Math.min(1,dt*5);camAir+=(st.y-camAir)*Math.min(1,dt*(st.y>camAir?3.2:6.5));
   want.set(st.x-Math.sin(camYaw)*dist,camEl+hgt+camAir*.55,st.z-Math.cos(camYaw)*dist);
   if(!camInit){camPos.copy(want);camInit=true}
