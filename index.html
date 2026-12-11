@@ -359,7 +359,7 @@ const asphalt=canvasTex(512,1024,(g,w,h)=>{g.fillStyle='#625d58';g.fillRect(0,0,
 asphalt.anisotropy=16;
 const roadM=mat('#fff',{map:asphalt,roughness:.88,envMapIntensity:.3});
 ribbon([[-W,.03],[W,.03]],24,roadM);
-const kerb=canvasTex(64,8,g=>{g.fillStyle='#d8342a';g.fillRect(0,0,32,8);g.fillStyle='#f6f3ec';g.fillRect(32,0,32,8)});
+const kerb=canvasTex(64,8,g=>{g.fillStyle='#8e1f36';g.fillRect(0,0,32,8);g.fillStyle='#f3ead8';g.fillRect(32,0,32,8)});
 const kerbM=mat('#fff',{map:kerb,roughness:.6,envMapIntensity:.3});
 ribbon([[W,.035],[W+.15,.07],[W+KB-.15,.07],[W+KB,.035]],3.2,kerbM);
 ribbon([[-W-KB,.035],[-W-KB+.15,.07],[-W-.15,.07],[-W,.035]],3.2,kerbM.clone());
@@ -378,17 +378,32 @@ const ground=add(new T.PlaneGeometry(3200,3200),mat('#fff',{map:grassT,roughness
 const stoneT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d9cdb5';g.fillRect(0,0,w,h);const bh=32;for(let y=0;y<h;y+=bh){const off=(y/bh)%2?32:0;for(let x=-64;x<w;x+=64){const v=200+rnd()*35|0;g.fillStyle=`rgb(${v},${v-10},${v-28})`;g.fillRect(x+off+2,y+2,60,bh-4)}}
   for(let i=0;i<3000;i++){g.fillStyle=rnd()<.5?'rgba(120,100,80,.18)':'rgba(255,245,225,.18)';g.fillRect(rnd()*w,rnd()*h,2,2)}});
 const stoneM=mat('#fff',{map:stoneT,roughness:.86,envMapIntensity:.35}),stoneD=mat('#fff',{map:stoneT.clone(),roughness:.9,color:'#b9ad98'});stoneD.map.repeat.set(2,1);stoneD.map.needsUpdate=true;
-const copperM=mat('#c9773d',{metalness:.65,roughness:.38}),patM=mat('#5fae9a',{metalness:.3,roughness:.55}),woodM=mat('#7a5433',{roughness:.8}),ironM=mat('#3a3d44',{metalness:.6,roughness:.45});
+const copperM=mat('#c9773d',{metalness:.65,roughness:.38}),patM=mat('#2c6470',{metalness:.25,roughness:.5}),woodM=mat('#7a5433',{roughness:.8}),ironM=mat('#3a3d44',{metalness:.6,roughness:.45});
 
-// guardrails on the ground sections; crenellated parapets on raised parts
-{const GS=2,cnt=Math.ceil(N/GS),seg=LEN/N*GS;
- const railM=mat('#e9edf1',{roughness:.28,metalness:.55}),postM=mat('#f4f4f2',{roughness:.5});
- const rail=new T.InstancedMesh(new T.BoxGeometry(.12,.42,seg+.05),railM,cnt*2),post=new T.InstancedMesh(new T.BoxGeometry(.18,1.05,.18),postM,Math.ceil(N/6)*2);rail.castShadow=post.castShadow=true;let k=0,q=0;
- const okR=j=>!TUN[idw(j)]&&!TUN[idw(j-6)]&&!TUN[idw(j+6)]&&!ELV[idw(j)]&&!ELV[idw(j+4)]&&!ELV[idw(j-4)];
- for(const s of[1,-1]){
-  for(let i=0;i<N;i+=GS){const j=i+GS/2;if(!okR(j))continue;const p=at(j,s*(WALL+1.1),.78);dm.position.copy(p);dm.rotation.set(0,yawAt(j),0);dm.updateMatrix();rail.setMatrixAt(k++,dm.matrix)}
-  for(let i=0;i<N;i+=6){if(!okR(i))continue;const p=at(i,s*(WALL+1.26),.5);dm.position.copy(p);dm.rotation.set(0,yawAt(i),0);dm.updateMatrix();post.setMatrixAt(q++,dm.matrix)}}
- rail.count=k;post.count=q;S.add(rail,post);dm.rotation.set(0,0,0)}
+const lightPools=[];
+// v13 art pass: stone balustrades with pillars, gold lanterns and crown banners along the ground sections; crenellated parapets on raised parts
+const aGoldM=mat('#d2a444',{metalness:.85,roughness:.28}),aBurgM=mat('#7d1730',{roughness:.75}),aNavyM=mat('#232b5e',{roughness:.7});
+function crownPath(g,cx,cy,s){g.beginPath();g.moveTo(cx-s,cy+s*.55);g.lineTo(cx-s*1.05,cy-s*.35);g.lineTo(cx-s*.5,cy+.05*s);g.lineTo(cx,cy-s*.75);g.lineTo(cx+s*.5,cy+.05*s);g.lineTo(cx+s*1.05,cy-s*.35);g.lineTo(cx+s,cy+s*.55);g.closePath();g.fill();g.fillRect(cx-s,cy+s*.68,2*s,s*.22);for(const [dx,dy] of[[-1.05,-.35],[0,-.75],[1.05,-.35]]){g.beginPath();g.arc(cx+dx*s,cy+dy*s-s*.12,s*.14,0,7);g.fill()}}
+const bannerT=(bg,edge='#d9b25a')=>canvasTex(128,256,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(0,0,0,.28)');gr.addColorStop(.35,'rgba(255,255,255,.08)');gr.addColorStop(.7,'rgba(0,0,0,.12)');gr.addColorStop(1,'rgba(0,0,0,.3)');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.strokeStyle=edge;g.lineWidth=7;g.strokeRect(7,7,w-14,h-14);g.fillStyle=edge;crownPath(g,w/2,h*.42,30)});
+const banNavyT=bannerT('#232b5e'),banBurgT=bannerT('#7d1730');
+// flags and banners wave a little (one shared time uniform, bent in the vertex shader)
+const WAVE={value:0};function wavy(m,amp=.18){m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.21;\n#else\nfloat ph=0.;\n#endif\ntransformed.z+=sin(uT*2.6+ph+position.y*1.7)*'+amp.toFixed(2)+'*(1.-uv.y);')};m.customProgramCacheKey=()=>'wavy'+amp;return m}
+{const okR=j=>!TUN[idw(j)]&&!TUN[idw(j-6)]&&!TUN[idw(j+6)]&&!ELV[idw(j)]&&!ELV[idw(j+4)]&&!ELV[idw(j-4)];
+ const BO=WALL+.45;
+ for(const s of[1,-1]){const o=s*BO,o2=s*(BO+.55),pr=s>0?[[o,0],[o,.72],[o-.06,.8],[o-.06,.98],[o2+.06,.98],[o2+.06,.8],[o2,.72],[o2,0]]:[[o2,0],[o2,.72],[o2-.06,.8],[o2-.06,.98],[o+.06,.98],[o+.06,.8],[o,.72],[o,0]];
+  ribbon(pr,5,stoneM.clone(),2,0,N,okR,true)}
+ const nP=Math.ceil(N/12)*2,pil=new T.InstancedMesh(RB(.82,1.42,.82,.08,1),stoneM,nP),cap=new T.InstancedMesh(new T.CylinderGeometry(.2,.52,.3,4),stoneD,nP),pole=new T.InstancedMesh(new T.CylinderGeometry(.07,.1,2.3,8),aGoldM,nP),lamp=new T.InstancedMesh(new T.SphereGeometry(.34,12,10),glow('#ffd9a0',2.6),nP),hood=new T.InstancedMesh(new T.ConeGeometry(.42,.34,8),aGoldM,nP);
+ const nB=Math.ceil(N/36)*2,bp=new T.InstancedMesh(new T.CylinderGeometry(.09,.11,7.4,8),aGoldM,nB),arm=new T.InstancedMesh(new T.CylinderGeometry(.05,.05,1.9,6),aGoldM,nB),ban=new T.InstancedMesh(new T.PlaneGeometry(1.7,3.7,1,6),wavy(mat('#fff',{map:banNavyT,side:T.DoubleSide,roughness:.8,emissive:'#ffffff',emissiveMap:banNavyT,emissiveIntensity:.12})),nB);
+ pil.castShadow=pole.castShadow=bp.castShadow=ban.castShadow=true;let k=0,l=0,q=0;
+ for(const s of[1,-1])for(let i=0;i<N;i+=12){if(!okR(i))continue;const yw=yawAt(i),p=at(i,s*(BO+.27),.7);dm.position.copy(p);dm.rotation.set(0,yw,0);dm.updateMatrix();pil.setMatrixAt(k,dm.matrix);
+   dm.position.y=p.y+.86;dm.rotation.set(0,yw+Math.PI/4,0);dm.updateMatrix();cap.setMatrixAt(k++,dm.matrix);
+   if((i/12|0)%2===0){dm.rotation.set(0,yw,0);dm.position.y=p.y+2.1;dm.updateMatrix();pole.setMatrixAt(l,dm.matrix);dm.position.y=p.y+3.35;dm.updateMatrix();lamp.setMatrixAt(l,dm.matrix);dm.position.y=p.y+3.78;dm.updateMatrix();hood.setMatrixAt(l++,dm.matrix);
+     if((i/12|0)%4===0)lightPools.push([at(i,s*(W+KB+1.5)).x,EL[idw(i)]+.06,at(i,s*(W+KB+1.5)).z,9,'#ffb45a'])}
+   else if((i/12|0)%3===1&&q<nB){const b=at(i,s*(BO+2.2),3.7);dm.position.copy(b);dm.rotation.set(0,yw,0);dm.updateMatrix();bp.setMatrixAt(q,dm.matrix);
+     const a2=at(i,s*(BO+1.35),7.05);dm.position.copy(a2);dm.rotation.set(0,yw,Math.PI/2);dm.updateMatrix();arm.setMatrixAt(q,dm.matrix);
+     const b2=at(i,s*(BO+1.3),5.1);dm.position.copy(b2);dm.rotation.set(0,yw,0);dm.updateMatrix();ban.setMatrixAt(q++,dm.matrix)}}
+ pil.count=cap.count=k;pole.count=lamp.count=hood.count=l;bp.count=arm.count=ban.count=q;S.add(pil,cap,pole,lamp,hood,bp,arm,ban);dm.rotation.set(0,0,0)}
 {const PW=W+KB+.7,el=k=>ELV[k]&&!TUN[k];
  ribbon([[PW,0],[PW,1.05],[PW+.7,1.05],[PW+.7,0]],6,stoneM,1,0,N,el,true);ribbon([[-PW-.7,0],[-PW-.7,1.05],[-PW,1.05],[-PW,0]],6,stoneM.clone(),1,0,N,el,true);
  // retaining walls down to the courtyard; the girder over the straight stays open
@@ -415,7 +430,7 @@ const copperM=mat('#c9773d',{metalness:.65,roughness:.38}),patM=mat('#5fae9a',{m
   const lip=add(new T.BoxGeometry(DK.o1-DK.o0,.14,.3),glow('#ffe7a0',1.5),S,0,0,0,false);lip.position.copy(at(i,(DK.o0+DK.o1)/2,h+.08));lip.rotation.y=yawAt(i)}
  {const w0=at(DK.i0+DK.c,0),w1=at(DK.i0+DK.d,0),mid=at(DK.i0+(DK.c+DK.d)/2,(DK.o0+DK.o1)/2,-DK.pit+.6),len=w0.distanceTo(w1);const wm=add(new T.PlaneGeometry(DK.o1-DK.o0,len+.4),null,S,mid.x,mid.y,mid.z,false);wm.rotation.set(-Math.PI/2,yawAt(DK.i0+(DK.c+DK.d)/2),0,'YXZ');wm.userData.water=true;SEC.moat=wm}
  // kicker chevrons
- const kT=canvasTex(128,128,g=>{g.fillStyle='#1d3f8a';g.fillRect(0,0,128,128);g.fillStyle='#ffd23a';for(let y=-40;y<170;y+=46){g.beginPath();g.moveTo(0,y);g.lineTo(64,y-30);g.lineTo(128,y);g.lineTo(128,y+16);g.lineTo(64,y-14);g.lineTo(0,y+16);g.fill()}});
+ const kT=canvasTex(128,128,g=>{g.fillStyle='#8e1f36';g.fillRect(0,0,128,128);g.fillStyle='#f6ecd6';for(let y=-40;y<170;y+=46){g.beginPath();g.moveTo(0,y);g.lineTo(64,y-30);g.lineTo(128,y);g.lineTo(128,y+16);g.lineTo(64,y-14);g.lineTo(0,y+16);g.fill()}});
  const kp=[],ki=[];for(let d=DK.b;d<=DK.c;d++){const i=idw(DK.i0+d),h=deckH(i,(DK.o0+DK.o1)/2)+.07;for(const o of[DK.o0+.2,DK.o1-.2]){const p=at(i,o,h);kp.push(p.x,p.y,p.z)}}
  const kuv=[];for(let q=0;q<=DK.c-DK.b;q++)kuv.push(0,q/(DK.c-DK.b),3,q/(DK.c-DK.b));for(let q=0;q<DK.c-DK.b;q++){const a=q*2;ki.push(a,a+2,a+1,a+1,a+2,a+3)}
  const kg=new T.BufferGeometry();kg.setAttribute('position',new T.Float32BufferAttribute(kp,3));kg.setAttribute('uv',new T.Float32BufferAttribute(kuv,2));kg.setIndex(ki);kg.computeVertexNormals();S.add(new T.Mesh(kg,mat('#fff',{map:kT,roughness:.5,side:T.DoubleSide})));
@@ -431,7 +446,7 @@ const marg=i=>WL[i]+(EL[i]>1.5||ELV[i]||idw(i-SEC.deck.i0+25)<SEC.deck.tot+45?(E
 const FREE=[];const freeOk=(x,z,r)=>{const cx=Math.floor(x/TG_S),cz=Math.floor(z/TG_S),rc=Math.ceil((r+30)/TG_S);for(let a=-rc;a<=rc;a++)for(let b=-rc;b<=rc;b++){const l=TGRID.get((cx+a)+','+(cz+b));if(!l)continue;for(const i of l){const m=marg(i)+r;if((P[i].x-x)**2+(P[i].z-z)**2<m*m)return false}}for(const f of FREE)if(Math.hypot(x-f[0],z-f[1])<f[2]+r)return false;return true};
 
 // stadium: stepped stands with a copper roof, crowd, ad boards, pit wall and garages, floodlight masts
-const lightPools=[],STANDS=[],KEEPFLAG=[];
+const STANDS=[],KEEPFLAG=[];
 {const stand=(i0,i1,s,off)=>{const step=8,cnt=Math.floor((i1-i0)/step);const box=new T.InstancedMesh(new T.BoxGeometry(1,1,1),stoneM,cnt*6),roof=new T.InstancedMesh(new T.BoxGeometry(1,1,1),copperM,cnt),crowd=new T.InstancedMesh(new T.IcosahedronGeometry(.34,0),mat('#fff',{roughness:.7}),cnt*6*6);
    box.castShadow=roof.castShadow=true;let b=0,c=0,r=0;const cols=['#ff5a5a','#ffd23a','#5ad1ff','#ffffff','#9a7bff','#5fe07a','#ff9a3d'];
    for(let k=0;k<cnt;k++){const i=i0+k*step+step/2,yw=yawAt(i),seg=LEN/N*step+.2;
@@ -445,7 +460,8 @@ const lightPools=[],STANDS=[],KEEPFLAG=[];
  ribbon([[-WALL-.4,0],[-WALL-.4,1.3],[-WALL-1.1,1.3],[-WALL-1.1,0]],6,mat('#eef0f3',{roughness:.5}),1,N-260,N+200,null,true);
  const gar=new T.InstancedMesh(RB(1,1,1,.06,1),mat('#2c3b66',{roughness:.6}),24);let g=0;for(let i=N-240;i<N+190;i+=18){const p=at(i,-(WALL+9));dm.position.set(p.x,2.2,p.z);dm.rotation.set(0,yawAt(i),0);dm.scale.set(9,4.4,10);dm.updateMatrix();gar.setMatrixAt(g++,dm.matrix)}gar.count=g;dm.scale.set(1,1,1);S.add(gar);
  // ad boards along the stands
- const adT=canvasTex(1024,128,(q,w,h)=>{const txt=['KRONENRING','TURBO ARENA','GLOCKENBRÜCKE','KAITO #7'];for(let k=0;k<4;k++){q.fillStyle=['#1b2a4a','#c9473d','#2f6fe0','#1d8a5a'][k];q.fillRect(k*w/4,0,w/4,h);q.fillStyle='#fff';q.font='bold 46px '+FONT;q.textAlign='center';q.fillText(txt[k],k*w/4+w/8,82)}});
+ const adT=canvasTex(1024,128,(q,w,h)=>{q.fillStyle='#7d1730';q.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){const gr=q.createLinearGradient(x,0,x+64,0);gr.addColorStop(0,'rgba(0,0,0,.3)');gr.addColorStop(.5,'rgba(255,200,180,.12)');gr.addColorStop(1,'rgba(0,0,0,.3)');q.fillStyle=gr;q.fillRect(x,0,64,h)}
+   q.fillStyle='#d9b25a';q.fillRect(0,0,w,10);q.fillRect(0,h-12,w,12);for(let k=0;k<4;k++){crownPath(q,k*w/4+w/8,h*.5,26)}});
  ribbon([[WALL+2.2,0],[WALL+2.2,1.4]],26,mat('#fff',{map:adT,emissive:'#ffffff',emissiveMap:adT,emissiveIntensity:.25,roughness:.6}),1,N-300,N+230);
  ribbon([[WALL+2.2,0],[WALL+2.2,1.4]],26,mat('#fff',{map:adT,emissive:'#ffffff',emissiveMap:adT,emissiveIntensity:.25,roughness:.6}),1,262,670);
  // floodlight masts: cool white lamp heads, a soft light island on the asphalt below each
@@ -460,16 +476,31 @@ const lightPools=[],STANDS=[],KEEPFLAG=[];
   const zT=canvasTex(1024,128,(q,w,h)=>{q.fillStyle='#1b2a4a';q.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){q.fillStyle=(x/32)%2?'#fff':'#111';q.fillRect(x,0,32,16);q.fillStyle=(x/32)%2?'#111':'#fff';q.fillRect(x,h-16,32,16)}q.fillStyle='#ffd23a';q.font='bold 78px '+FONT;q.textAlign='center';q.fillText('KRONENRING · ZIEL',w/2,92)});
   for(const z of[-.58,.58]){const b=add(new T.PlaneGeometry(2*(W+KB)+2,1.5),mat('#fff',{map:zT,emissive:'#ffffff',emissiveMap:zT,emissiveIntensity:.4}),g,0,9.3,z,false);if(z<0)b.rotation.y=Math.PI}}}
 
+// stone arch: a wall with a round-topped opening (gate, bell tower, window bays)
+function archGeo(wOut,hOut,wIn,hSide,hTop,depth,y0=-.3){const sh=new T.Shape();sh.moveTo(-wOut/2,y0);sh.lineTo(-wOut/2,hOut);sh.lineTo(wOut/2,hOut);sh.lineTo(wOut/2,y0);sh.lineTo(wIn/2,y0);sh.lineTo(wIn/2,hSide);sh.absellipse(0,hSide,wIn/2,hTop-hSide,0,Math.PI,false);sh.lineTo(-wIn/2,y0);sh.lineTo(-wOut/2,y0);
+  const g=new T.ExtrudeGeometry(sh,{depth,bevelEnabled:false,curveSegments:20});g.translate(0,0,-depth/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.14,uv.getY(i)*.14);return g}
 // castle gate and the warm workshop tunnel
-const TH=8.4,TWo=W+KB+.9;
+const TH=8.4,TWo=W+KB+.9,MECH={};
 {const a=SEC.tun0,b=SEC.tun1;
  const wallT=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#b9a888';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=24){const off=(y/24)%2?24:0;for(let x=-48;x<w;x+=48){const v=150+rnd()*40|0;g.fillStyle=`rgb(${v+20},${v+8},${v-14})`;g.fillRect(x+off+2,y+2,44,20)}}
    g.fillStyle='#3a332c';g.fillRect(0,h*.86,w,h*.14);g.fillStyle='#e8a23e';g.fillRect(0,h*.82,w,h*.04)});
  const wm=mat('#fff',{map:wallT,roughness:.85,envMapIntensity:.15}),cm=mat('#6b5440',{roughness:.9,envMapIntensity:.1});
- ribbon([[TWo,TH],[TWo,0]],8,wm,1,a,b);ribbon([[-TWo,0],[-TWo,TH]],8,wm.clone(),1,a,b);
+ const WIN0=a+64,WIN1=a+148,inWin=k=>k>=WIN0&&k<WIN1;
+ ribbon([[TWo,TH],[TWo,0]],8,wm,1,a,b);ribbon([[-TWo,0],[-TWo,TH]],8,wm.clone(),1,a,b,k=>!inWin(k));
+ // open bay: low parapet, stone piers and round arches; the stadium shows through
+ ribbon([[-TWo-.9,0],[-TWo-.9,1.1],[-TWo,1.1],[-TWo,0]],6,stoneM.clone(),1,WIN0,WIN1,null,true);
+ for(let i=WIN0;i<WIN1;i+=21){const g=new T.Group();g.position.copy(at(i+10.5,-TWo-.45));g.rotation.y=yawAt(i+10.5)+Math.PI/2;S.add(g);add(archGeo(12.8,TH+.4,10.4,4.6,TH-.9,1.2,1.0),stoneM,g,0,0,0)}
  ribbon([[-TWo,TH],[-TWo*.55,TH+1.4],[0,TH+1.8],[TWo*.55,TH+1.4],[TWo,TH]],10,cm,1,a,b);
  // the hall above: stone walls and a copper roof, so the tunnel reads as a long workshop building
- ribbon([[TWo+3,-.3],[TWo+3,TH+4],[0,TH+9],[-TWo-3,TH+4],[-TWo-3,-.3]],14,copperM.clone(),2,a-6,b+6,null,true);
+ {const hallM=patM.clone();ribbon([[TWo+3,-.3],[TWo+3,TH+4],[0,TH+9],[-TWo-3,TH+4]],14,hallM,2,a-6,b+6,null,true);ribbon([[-TWo-3,TH+4],[-TWo-3,-.3]],14,stoneD.clone(),2,a-6,b+6,k=>!(k>=WIN0-2&&k<WIN1));ribbon([[TWo+3.02,-.3],[TWo+3.02,TH+4]],14,stoneD.clone(),2,a-6,b+6,null,true)}
+ // the bell's machinery beside the road: a big copper flywheel with brass gears on the left wall, the counterweight on its rope on the right
+ {const brassM=mat('#d9a441',{metalness:.85,roughness:.3}),g=new T.Group(),fi=a+40;g.position.copy(at(fi,TWo-.75,0));g.rotation.y=yawAt(fi)+Math.PI/2;S.add(g);
+  const wheel=(r,x,y,m,teeth)=>{const w=new T.Group();w.position.set(x,y,0);g.add(w);add(new T.TorusGeometry(r,r*.11,10,36),m,w);add(new T.CylinderGeometry(r*.17,r*.17,.7,14),m,w).rotation.x=Math.PI/2;for(let k=0;k<(teeth?4:6);k++){const s=add(new T.BoxGeometry(r*1.9,r*.1,.16),m,w);s.rotation.z=k/(teeth?4:6)*Math.PI}
+    if(teeth)for(let k=0;k<teeth;k++){const an=k/teeth*Math.PI*2,t=add(new T.BoxGeometry(r*.2,r*.2,.3),m,w,Math.cos(an)*r*1.1,Math.sin(an)*r*1.1,0);t.rotation.z=an}return w};
+  MECH.fly=wheel(3.7,0,4.1,copperM);MECH.g1=wheel(1.5,5.6,2.3,brassM,14);MECH.g2=wheel(1.0,7.9,3.7,brassM,10);MECH.g3=wheel(1.25,-5.4,2.0,brassM,12);
+  add(new T.CylinderGeometry(.22,.22,9,10),ironM,g,2.8,4.1,-.1).rotation.z=Math.PI/2;add(RB(1.2,1.6,1.1,.1,1),ironM,g,-1.2,.6,0);add(RB(1.2,1.6,1.1,.1,1),ironM,g,1.2,.6,0);
+  const ci=a+118,cp=at(ci,-(TWo-1.5),0);const cw=new T.Group();cw.position.copy(cp);cw.rotation.y=yawAt(ci);S.add(cw);MECH.cw=cw;MECH.cwY=cp.y;
+  add(RB(1.7,2.4,1.7,.18,2),mat('#8d6a3a',{metalness:.8,roughness:.35}),cw,0,0,0);add(new T.CylinderGeometry(.09,.09,8,6),mat('#c8b48a',{roughness:.9}),cw,0,5.2,0);add(new T.TorusGeometry(.3,.08,8,14),ironM,cw,0,1.4,0);for(const y of[-.7,.7])add(new T.BoxGeometry(1.76,.16,1.76),brassM,cw,0,y,0)}
  // timber frames every few metres, hanging lamps with warm light islands, workshop niches
  const n=Math.floor((b-a)/10)+1,beam=new T.InstancedMesh(new T.BoxGeometry(1,1,1),woodM,n*3),lamp=new T.InstancedMesh(new T.SphereGeometry(.42,12,8),glow('#ffc070',3),n);let k=0,l=0;
  for(let i=a+4;i<b;i+=10){const yw=yawAt(i);for(const s of[1,-1]){const p=at(i,s*(TWo-.3),TH/2);dm.position.copy(p);dm.rotation.set(0,yw,0);dm.scale.set(.6,TH,.6);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix)}
@@ -480,21 +511,22 @@ const TH=8.4,TWo=W+KB+.9;
  for(let i=a+8;i<b-6;i+=9){const s=rnd()<.5?1:-1,p=at(i,s*(TWo-.75));if(rnd()<.55&&c<60){dm.position.set(p.x,p.y+.45,p.z);dm.rotation.set(0,rnd()*3,0);dm.scale.setScalar(.8+rnd()*.3);dm.updateMatrix();crate.setMatrixAt(c++,dm.matrix)}else if(q<40){dm.position.set(p.x,p.y+.55,p.z);dm.rotation.set(0,0,0);dm.scale.setScalar(1);dm.updateMatrix();barrel.setMatrixAt(q++,dm.matrix)}}
  crate.count=c;barrel.count=q;S.add(crate,barrel);dm.scale.set(1,1,1);
  // gate: two round towers with copper roofs, a stone arch with a raised portcullis and banners
- const tower=(x,z,r,h,rm=copperM)=>{add(new T.CylinderGeometry(r,r*1.06,h,16),stoneM,S,x,h/2-.25,z);add(new T.ConeGeometry(r*1.25,r*1.6,16),rm,S,x,h+r*.8-.25,z);const mr=new T.InstancedMesh(new T.BoxGeometry(r*.45,1,r*.3),stoneM,10);for(let k=0;k<10;k++){const an=k/10*Math.PI*2;dm.position.set(x+Math.cos(an)*r*.98,h+.2,z+Math.sin(an)*r*.98);dm.rotation.set(0,-an,0);dm.updateMatrix();mr.setMatrixAt(k,dm.matrix)}S.add(mr);FREE.push([x,z,r+2])};
+ const tower=(x,z,r,h,rm=patM)=>{add(new T.CylinderGeometry(r,r*1.06,h,16),stoneM,S,x,h/2-.25,z);add(new T.ConeGeometry(r*1.25,r*1.6,16),rm,S,x,h+r*.8-.25,z);const mr=new T.InstancedMesh(new T.BoxGeometry(r*.45,1,r*.3),stoneM,10);for(let k=0;k<10;k++){const an=k/10*Math.PI*2;dm.position.set(x+Math.cos(an)*r*.98,h+.2,z+Math.sin(an)*r*.98);dm.rotation.set(0,-an,0);dm.updateMatrix();mr.setMatrixAt(k,dm.matrix)}S.add(mr);FREE.push([x,z,r+2])};
  for(const [i,dir] of[[SEC.gate,1],[b+2,-1]]){const g=new T.Group();g.position.copy(at(i,0));g.rotation.y=yawAt(i);S.add(g);
-  add(RB(3.2,TH+6,4,.3,2),stoneM,g,TWo+1.6,(TH+6)/2-.25,0);add(RB(3.2,TH+6,4,.3,2),stoneM,g,-TWo-1.6,(TH+6)/2-.25,0);add(RB(2*TWo+6.4,4.2,4,.3,2),stoneM,g,0,TH+3.6,0);
+  add(archGeo(2*TWo+9,TH+7.5,2*TWo-.2,4.2,TH+1.6,4.4),stoneM,g,0,0,0);for(const s of[1,-1]){add(RB(3.4,TH+9.5,5.2,.3,2),stoneM,g,s*(TWo+3.2),(TH+9.5)/2-.3,0);add(new T.ConeGeometry(2.9,3.4,4),patM,g,s*(TWo+3.2),TH+10.8,0).rotation.y=Math.PI/4}
   const port=new T.InstancedMesh(new T.BoxGeometry(.22,1.6,.22),ironM,Math.floor(2*TWo/1.2));let k2=0;for(let x=-TWo+.6;x<TWo;x+=1.2){dm.position.set(x,TH+.9,1.4*dir);dm.rotation.set(0,0,0);dm.updateMatrix();port.setMatrixAt(k2++,dm.matrix)}port.count=k2;g.add(port);
   const bulbs=glow('#ffcf6b',3);for(let x=-TWo+1;x<=TWo;x+=3.4)add(new T.SphereGeometry(.28,10,8),bulbs,g,x,TH+1.9,dir*2.1,false);
   if(dir>0){const sT=canvasTex(512,128,(q,w,h)=>{q.fillStyle='#2a2019';q.fillRect(0,0,w,h);q.fillStyle='#ffcf6b';q.font='bold 70px '+FONT;q.textAlign='center';q.fillText('BURGWERKSTATT',w/2,90)});
    const sg=add(new T.PlaneGeometry(13,3.2),mat('#fff',{map:sT,emissive:'#ffffff',emissiveMap:sT,emissiveIntensity:.6}),g,0,TH+3.8,-2.05,false);sg.rotation.y=Math.PI;
    for(const s of[1,-1]){const p=at(i,s*(TWo+8));tower(p.x,p.z,5.2,TH+12)}
-   for(const s of[1,-1]){const fl=add(new T.PlaneGeometry(2.2,5.5),mat('#c9473d',{side:T.DoubleSide,emissive:'#5a1010',emissiveIntensity:.3}),g,s*(TWo+1.6),TH+1.5,-2.1,false);fl.rotation.y=Math.PI}}}}
+   for(const s of[1,-1]){const fl=add(new T.PlaneGeometry(2.7,5.6,1,6),wavy(mat('#fff',{map:banNavyT,side:T.DoubleSide,emissive:'#ffffff',emissiveMap:banNavyT,emissiveIntensity:.15}),.1),g,s*(TWo+3.2),TH+3.2,-2.75,false);fl.rotation.y=Math.PI}}}}
 // rider-sized track residents get their models in the game section (mechanical castle guards with a tool cart)
 
 // bell tower over the bridge: two stone towers, an oak yoke, a big copper bell in an open pendulum frame
 const BELLG=new T.Group();
 {const i=SEC.bellI,g=new T.Group();g.position.copy(at(i,0));g.rotation.y=yawAt(i);S.add(g);const ox=W+KB+3.2;
- for(const s of[1,-1]){add(RB(4.2,BELL.piv+6,4.2,.3,2),stoneM,g,s*ox,(BELL.piv+6)/2-1.6,0);add(new T.ConeGeometry(3.6,5.5,4),copperM,g,s*ox,BELL.piv+7.2,0).rotation.y=Math.PI/4}
+ for(const s of[1,-1]){add(RB(4.2,BELL.piv+6,4.2,.3,2),stoneM,g,s*ox,(BELL.piv+6)/2-1.6,0);add(new T.ConeGeometry(3.9,6.5,4),patM,g,s*ox,BELL.piv+7.6,0).rotation.y=Math.PI/4}
+ add(archGeo(2*ox-4,BELL.piv+5.2,2*ox-5.2,BELL.piv-6,BELL.piv+1.6,3.4,BELL.piv-7),stoneM,g,0,0,0);add(new T.ConeGeometry(4.2,4.4,4),patM,g,0,BELL.piv+7.2,0).rotation.y=Math.PI/4;
  add(new T.BoxGeometry(2*ox,1.1,1.3),woodM,g,0,BELL.piv+.6,0);
  const piv=new T.Group();piv.position.set(-BELL.c,BELL.piv,0);g.add(piv);BELLG.userData.piv=piv;
  const bellM=mat('#c98745',{metalness:.85,roughness:.3});
@@ -507,8 +539,8 @@ const BELLG=new T.Group();
  for(const s of[1,-1])for(const y of[4,10])add(new T.BoxGeometry(4.4,.35,4.4),copperM,g,s*ox,y,0,false)}
 
 // final ramp: striped wedge with a lit lip (own design: yellow/blue chevrons)
-{const rT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#2f6fe0';g.fillRect(0,0,w,h);g.fillStyle='#ffd23a';for(let y=-h;y<h*2;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w/2,y-50);g.lineTo(w,y);g.lineTo(w,y+26);g.lineTo(w/2,y-24);g.lineTo(0,y+26);g.closePath();g.fill()}});
- const rm=mat('#fff',{map:rT,roughness:.55,envMapIntensity:.4}),sideM=mat('#1f3f8a',{roughness:.6}),edgeM=glow('#fff3b0',1.6);
+{const rT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#8e1f36';g.fillRect(0,0,w,h);g.fillStyle='#f6ecd6';for(let y=-h;y<h*2;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w/2,y-50);g.lineTo(w,y);g.lineTo(w,y+26);g.lineTo(w/2,y-24);g.lineTo(0,y+26);g.closePath();g.fill()}});
+ const rm=mat('#fff',{map:rT,roughness:.55,envMapIntensity:.4}),sideM=mat('#5a1424',{roughness:.6}),edgeM=glow('#fff3b0',1.6);
  for(const r of SEC.ramps){const pos=[],uv=[];const ix=[];let row=0;
   for(let d=0;d<=r.len;d++){const i=idw(r.i0+d),h=r.h*d/r.len;for(const o of[r.o0,r.o1]){const p=at(i,o,h+.05);pos.push(p.x,p.y,p.z);uv.push(o===r.o0?0:Math.max(1,(r.o1-r.o0)/4),d/r.len*1.5)}row++}
   for(let q=0;q<row-1;q++){const a=q*2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
@@ -542,7 +574,7 @@ const CX=-40,CZ=30;
  for(let k=0;k<8;k++){const a=k/8*Math.PI*2+.2;tw(CX+Math.cos(a)*RW,CZ+Math.sin(a)*RW*.85,9,30,k%2?copperM:patM)}
  // keep: a tall square tower with lit windows, seen from most of the lap
  const KX=-118,KZ=40,g=new T.Group();g.position.set(KX,0,KZ);S.add(g);FREE.push([KX,KZ,20]);
- add(new T.BoxGeometry(18,40,18),stoneM,g,0,20,0);add(new T.ConeGeometry(15,14,4),copperM,g,0,47,0).rotation.y=Math.PI/4;
+ add(new T.BoxGeometry(18,40,18),stoneM,g,0,20,0);add(new T.ConeGeometry(15,14,4),patM,g,0,47,0).rotation.y=Math.PI/4;
  const winM=glow('#ffc070',1.8);for(let y=8;y<38;y+=7)for(const [x,z,ry] of[[0,9.05,0],[9.05,0,Math.PI/2],[0,-9.05,0],[-9.05,0,Math.PI/2]])for(const o of[-4,4]){const w=add(new T.PlaneGeometry(1.6,2.6),winM,g,x+(z?o:0),y,z+(x?o:0),false);w.rotation.y=ry}
  for(const [x,z] of[[9,9],[-9,9],[9,-9],[-9,-9]]){add(new T.CylinderGeometry(2.2,2.2,44,10),stoneM,g,x,22,z);add(new T.ConeGeometry(2.8,5,10),patM,g,x,46.5,z,false)}
  const fl=add(new T.PlaneGeometry(6,3.6),mat('#c9473d',{side:T.DoubleSide,emissive:'#5a1010',emissiveIntensity:.4}),g,3,60,0,false);add(new T.CylinderGeometry(.15,.15,8,6),ironM,g,0,57,0);KEEPFLAG.push(fl)}
@@ -1424,7 +1456,7 @@ function render(dt,t){
   for(const r of racers){if(r.me)continue;const m=r.model;const vis=dist2(r,st)<40000;m.K.visible=vis;if(!vis)continue;poseRider(r,dt,t);m.wheels.forEach(w=>w.sp.rotation.x+=r.spd*dt/w.r);m.anim.forEach(f=>f(r,t));m.head.rotation.z=-r.lean*.5}
   for(const q of parts){if(q.life<=0)continue;q.life-=dt;q.v.y-=q.g*dt;q.m.position.addScaledVector(q.v,dt);const k=Math.max(0,q.life/q.max);q.m.scale.setScalar(q.sz*(q.g<0?1.6-k*.6:k));q.m.material.opacity=k;if(q.life<=0)q.m.visible=false}
   meter.classList.toggle('on',!!st.dDir);if(st.dDir){const lv=st.dT>=LV[2]?3:st.dT>=LV[1]?2:st.dT>=LV[0]?1:0;fill.style.width=Math.min(100,st.dT/LV[2]*100)+'%';fill.style.background=lv?LVC[lv-1]:'#ffffff'}
-  waterT.offset.y+=dt*1.6;padT.offset.y-=dt*1.4;if(millSails)millSails.rotation.z+=dt*.6;{const pv=BELLG.userData.piv;pv.position.x=-BELL.c;pv.rotation.z=-BELL.ang}KEEPFLAG.forEach(f=>f.rotation.y=Math.sin(t*2)*.3);STANDS.forEach((s2,k)=>{if(k===0||RACE.go)s2.crowd.position.y=Math.abs(Math.sin(t*7+k))*.06});
+  WAVE.value=t;if(MECH.fly){MECH.fly.rotation.z=t*.9;MECH.g1.rotation.z=-t*2.2;MECH.g2.rotation.z=t*3.3;MECH.g3.rotation.z=-t*2.6;MECH.cw.position.y=MECH.cwY+4.2+Math.sin(BELL.ang/BELL.amp*1.5708)*1.3}waterT.offset.y+=dt*1.6;padT.offset.y-=dt*1.4;if(millSails)millSails.rotation.z+=dt*.6;{const pv=BELLG.userData.piv;pv.position.x=-BELL.c;pv.rotation.z=-BELL.ang}KEEPFLAG.forEach(f=>f.rotation.y=Math.sin(t*2)*.3);STANDS.forEach((s2,k)=>{if(k===0||RACE.go)s2.crowd.position.y=Math.abs(Math.sin(t*7+k))*.06});
   for(const c of critters){c.m.position.set(c.x,c.y+(c.hop>0?Math.sin(c.hop/.3*Math.PI)*.25:Math.abs(Math.sin(t*5+c.ph))*.04),c.z);c.m.rotation.y=yawAt(c.i)+(c.dir>0?-Math.PI/2:Math.PI/2)}
   for(const b of boxes){const on=(RACE.go&&RACE.t>=BOX_APPEAR||RACE.wait||!RACE.go)&&b.t<=0,s=b.m.scale.x,tg=on?1:.01;b.m.scale.setScalar(s+(tg-s)*Math.min(1,dt*(on?6:24)));b.m.rotation.set(Math.sin(t*.7+b.ph)*.12,t*.55+b.ph,Math.cos(t*.6+b.ph)*.1);b.m.position.y=b.p.y+Math.sin(t*1.6+b.ph)*.14;{const cy=Math.atan2(cam.position.x-b.p.x,cam.position.z-b.p.z)-b.m.rotation.y;b.m.userData.core.rotation.y=cy;b.m.userData.coreO.rotation.y=cy;}
     if(on&&Math.random()<dt*.9&&dist2(b.p,st)<3600)emit(v3(b.p.x+(Math.random()-.5)*1.2,b.p.y+(Math.random()-.5)*1.2,b.p.z+(Math.random()-.5)*1.2),'#ffffff',v3(0,.6,0),.5,.25,0,true)}
