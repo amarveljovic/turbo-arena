@@ -211,8 +211,12 @@ Steckbrief pro Item: **Aussehen · Wirkung · Wann man es bekommt · Animationen
 Aus allen 26 Items werden **pro Rennen 15 zufällig gezogen**. Nur diese 15 gibt es in diesem Rennen. So fühlt sich jedes Rennen anders an.
 
 **Regeln, damit es fair bleibt**
-- **Fester Kern**, der immer dabei ist: mindestens 1 Tempoboost (Turbo-Kapsel), 1 Verteidigung (Prisma-Schild oder Seifenblase) und 1 Angriff gegen den Ersten (Jäger-Drohne oder Königsfluch). So funktioniert Aufholen in jedem Rennen
-- Mindestens 1 Item aus jeder Gruppe (Tempo, Verteidigung, Nervig, Angriff, Lustig)
+- **Fester Kern, immer dabei (genau 4 Items, Amars Festlegung):**
+  1. **Angriff von hinten gezielt auf den Ersten:** heute die Jäger-Drohne. Name und Look können sich noch ändern
+  2. **Die Verteidigung des Ersten gegen genau dieses Item:** heute der Gewitterhammer, der die Drohne im richtigen Moment abwehrt
+  3. **Ein Boost-Item:** Turbo-Kapsel
+  4. **Ein allgemeines Verteidigungs-Item:** Das kann auch ein Wurf-Geschoss sein, das man nach vorne oder hinten wirft, zum Beispiel die Ringkugel. Alternativ das Prisma-Schild
+- **Die restlichen 11 werden frei aus allen übrigen Items gewürfelt**
 - Höchstens 1 bis 2 superseltene Items pro Rennen
 - Die Wahrscheinlichkeiten aus der Tabelle oben werden auf die gezogenen 15 Items umgerechnet, jede Spalte ergibt wieder 100
 
