@@ -1015,10 +1015,11 @@ const boxT=canvasTex(256,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);
   g.globalAlpha=.55;g.fillStyle='#ffffff';g.fillRect(0,0,w,10);g.fillRect(0,0,10,h);g.globalAlpha=1;g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);
   g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=3;g.beginPath();g.moveTo(18,60);g.lineTo(60,18);g.moveTo(18,110);g.lineTo(110,18);g.stroke()});
 const boxM=new T.MeshPhysicalMaterial({map:boxT,emissive:'#ffffff',emissiveMap:boxT,emissiveIntensity:.32,roughness:.08,metalness:0,transmission:0,clearcoat:1,clearcoatRoughness:.05,transparent:true,opacity:.62,depthWrite:false,side:T.DoubleSide});
-const boxG=RB(1.35,1.35,1.35,.16,2);
+const boxG=RB(1.42,1.42,1.42,.34,1);boxM.flatShading=true;boxM.color.set('#a9dcff');boxM.opacity=.5;
 // inner core: our crystal star, solid and bright so it reads against sky and dark walls alike
-const coreG=(()=>{const sh=new T.Shape();for(let i=0;i<10;i++){const r=i%2?.2:.5,a=i/10*Math.PI*2+Math.PI/2;const x=Math.cos(a)*r,y=Math.sin(a)*r;if(i)sh.lineTo(x,y);else sh.moveTo(x,y)}sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:true,bevelThickness:.06,bevelSize:.05,bevelSegments:2});g.center();return g})();
-const coreM=mat('#ffffff',{emissive:'#ffe9a8',emissiveIntensity:.9,roughness:.2,metalness:.1});
+// v13: a plastic question mark of our own (hook, stem, dot) inside a cut-crystal cube
+const coreG=(()=>{const hook=new T.TorusGeometry(.23,.085,10,22,Math.PI*1.28);hook.rotateZ(-Math.PI*.28);hook.translate(0,.2,0);const stem=new T.CapsuleGeometry(.085,.13,6,10);stem.rotateZ(.5);stem.translate(.07,-.1,0);const dot=new T.SphereGeometry(.105,12,10);dot.translate(0,-.42,0);const g=mergeGeometries([hook,stem,dot].map(q=>q.toNonIndexed?q.toNonIndexed():q));g.scale(1.25,1.25,1.5);return g})();
+const coreM=mat('#ffd23a',{emissive:'#ffae00',emissiveIntensity:.85,roughness:.25,metalness:.3});
 const coreO=mat('#1b2a4a',{roughness:.5});
 const ROWS=[420,1092,1880], BOX_O=[-9,-6,-3,0,3,6,9], BOXO={420:[2.5,5.5,8.5,11.2]}, BOX_APPEAR=1.2;
 const boxes=[];ROWS.forEach(i=>(BOXO[i]||BOX_O).forEach(o=>{const m=new T.Group();const sh=new T.Mesh(boxG,boxM);sh.renderOrder=3;m.add(sh);const c=new T.Mesh(coreG,coreM);m.add(c);const co=new T.Mesh(coreG,coreO);co.scale.setScalar(1.14);co.position.z=-.03;m.add(co);m.userData.core=c;m.userData.coreO=co;const p=at(i,o,1.3+rampH(i,o));m.position.copy(p);m.scale.setScalar(.01);S.add(m);boxes.push({m,i,o,p,t:0,ph:Math.random()*6,glint:0})}));
