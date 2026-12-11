@@ -1488,7 +1488,9 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   // vertical: ramps launch, hops and tricks land; heights are above the local road surface
   if(!r.ground){r.vy-=27*dt;r.y+=r.vy*dt;r.airT+=dt;
     if(r.y<=fl&&r.vy<=0){const hard=Math.min(1,-r.vy/9);r.y=fl;r.vy=0;r.ground=true;r.land=.16+.12*hard;r.landK=.05+.09*hard;if(r.air){if(r.me&&r.airT>.2)sfx('land');if(r.trick){if(r.boost<=.6){r.boost=.6;r.bMul=1.24;r.bSoft=true}r.bCol='#7ff6ff';r.kick=.25;if(r.me)flash('Landeboost!','#7ff6ff')}}r.air=false;r.trick=false}}
-  else{if(fl>=r.y-.02){r.rampV=(fl-r.y)/Math.max(dt,1e-4);r.y=fl}else if(r.y-fl>.12){r.ground=false;r.air=true;r.airT=0;r.trick=false;r.vy=r.rampV>1?Math.min(9,r.rampV*.95+1.4):0;r.rampV=0}else r.y=fl}
+  else{// climb rate over the last rise of the floor: the floor rises in small steps per track point, so the rate of a single
+    // physics step is either double or zero depending on where the step falls; measured this way every jump launches the same
+    if(fl>=r.y-.02){const dy=fl-r.y;r.rampA=(r.rampA||0)+dt;if(dy>.002){r.rampV=dy/Math.max(r.rampA,1e-4);r.rampA=0}else if(r.rampA>.09)r.rampV=0;r.y=fl}else if(r.y-fl>.12){r.ground=false;r.air=true;r.airT=0;r.trick=false;r.vy=r.rampV>1?Math.min(9,r.rampV*.95+1.4):0;r.rampV=0}else r.y=fl}
   const pr=r.idx/N;if(pr>.4&&pr<.6)r.cp=true;
   if(!r.fin&&r.prevPr>.85&&pr<.15&&r.cp){r.laps.push(r.lapT);r.cp=false;r.lapT=0;if(r.lap>=LAPS)finish(r);else{r.lap++;if(r.me){flash(r.lap===LAPS?'Letzte Runde!':'Runde '+r.lap+'/'+LAPS);beep(990,.2)}}}
   if(r.prevPr<.15&&pr>.85)r.cp=false;
