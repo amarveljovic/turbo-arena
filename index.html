@@ -1303,7 +1303,7 @@ const fxM={oil:mat('#3d1f5e',{roughness:.08,metalness:.3,envMapIntensity:1.2}),o
   cometW:phys('#f4f6ff',{roughness:.2}),cometR:phys('#ff5fa2',{roughness:.25}),cometB:glow('#3ab0ff',1.2),flame:new T.MeshBasicMaterial({color:'#ffb020',transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false})};
 const fxG={oil:new T.CircleGeometry(1.25,28),drop:new T.SphereGeometry(.3,12,8),mine:new T.CylinderGeometry(.55,.62,.28,6),mineTop:new T.CylinderGeometry(.35,.4,.14,6),led:new T.TorusGeometry(.4,.05,6,18),
   droneB:new T.SphereGeometry(.45,18,12),rotor:new T.CylinderGeometry(.32,.32,.03,16),arm:new T.BoxGeometry(1.5,.08,.08),shell:new T.IcosahedronGeometry(1.9,2),shard:new T.TetrahedronGeometry(.22),wave:new T.TorusGeometry(1,.12,6,32)};
-function mkMine(){const g=new T.Group();add(fxG.mine,fxM.mine,g,0,.14,0);add(fxG.mineTop,fxM.mineTop,g,0,.3,0);const led=add(fxG.led,fxM.mineLed.clone(),g,0,.3,0,false);led.rotation.x=Math.PI/2;g.userData.led=led;S.add(g);return g}
+function mkMine(){const g=new T.Group();if(MSH.mine){g.add(mshFit('mine',1.15));const led=add(fxG.led,fxM.mineLed.clone(),g,0,1.18,0,false);led.rotation.x=Math.PI/2;led.scale.setScalar(.5);g.userData.led=led;S.add(g);return g}add(fxG.mine,fxM.mine,g,0,.14,0);add(fxG.mineTop,fxM.mineTop,g,0,.3,0);const led=add(fxG.led,fxM.mineLed.clone(),g,0,.3,0,false);led.rotation.x=Math.PI/2;g.userData.led=led;S.add(g);return g}
 function mkOil(){const g=new T.Group();const a=add(fxG.oil,fxM.oil,g,0,.05,0,false);a.rotation.x=-Math.PI/2;a.scale.set(1,.8,1);const b=add(fxG.oil,fxM.oilHi,g,.3,.06,-.2,false);b.rotation.x=-Math.PI/2;b.scale.set(.35,.18,1);S.add(g);return g}
 // Meshy/Blender models (assets/models/items): the code shapes stay as fallback until a file is loaded
 const MSH={};
@@ -1333,7 +1333,7 @@ Object.assign(fxG,{ball:new T.SphereGeometry(.5,24,16),ring:new T.TorusGeometry(
 // Turbo-Kapsel: teal booster capsule with the gold zigzag band, a small nozzle and a flame
 function mkCaps(s=1){const g=new T.Group(),q=new T.Group();g.add(q);if(MSH.turbo){q.add(mshFit('turbo',.85*s));q.rotation.z=-.45;return g}add(new T.CapsuleGeometry(.2*s,.34*s,6,16),fxM.cap,q,0,.44*s,0);
   add(new T.CylinderGeometry(.11*s,.16*s,.1*s,12),fxM.stem,q,0,.1*s,0);const f=add(new T.ConeGeometry(.09*s,.24*s,10),fxM.bolt,q,0,-.06*s,0,false);f.rotation.x=Math.PI;q.rotation.z=-.45;q.position.y=.02*s;return g}
-function mkBall(type,s=1){const g=new T.Group();const b=add(fxG.ball,type==='gball'?fxM.gball:fxM.rball,g);b.scale.setScalar(s);
+function mkBall(type,s=1){const g=new T.Group();if(type==='gball'&&MSH.gball){const m=mshFit('gball',1.25*s,false);g.add(m);g.userData.ball=m;return g}const b=add(fxG.ball,type==='gball'?fxM.gball:fxM.rball,g);b.scale.setScalar(s);
   if(type==='gball'){const r=add(fxG.ring,fxM.ring,g,0,0,0,false);r.rotation.x=Math.PI/2;r.scale.setScalar(s);g.userData.spin=r}
   else{[-1,1].forEach(k=>{const f=add(fxG.fin,fxM.rfin,g,k*.42*s,0,-.25*s);f.rotation.x=-Math.PI/2;f.scale.setScalar(s)});const f=add(fxG.fin,fxM.rfin,g,0,.42*s,-.25*s);f.rotation.x=-Math.PI/2;f.scale.setScalar(s)}
   g.userData.ball=b;return g}
@@ -1342,8 +1342,8 @@ function mkBolt(s=1){const sh=new T.Shape();[[.05,.5],[-.25,0],[0,0],[-.12,-.5],
 const HANDMK={
  turbo:()=>mkCaps(.7),
  shield:()=>{const g=new T.Group();const m=add(new T.OctahedronGeometry(.26,0),fxM.prism,g);m.scale.y=1.3;return g},
- oil:()=>{const g=new T.Group();add(new T.CylinderGeometry(.13,.16,.34,14),fxM.jar,g,0,.05,0);add(new T.SphereGeometry(.11,12,8),fxM.oil,g,0,.02,0).scale.y=1.4;add(new T.CylinderGeometry(.06,.06,.08,10),fxM.wood,g,0,.26,0);return g},
- mine:()=>{const g=new T.Group();add(fxG.mine,fxM.mine,g,0,0,0).scale.setScalar(.48);add(fxG.mineTop,fxM.mineTop,g,0,.08,0).scale.setScalar(.48);const l=add(fxG.led,fxM.mineLed,g,0,.08,0,false);l.rotation.x=Math.PI/2;l.scale.setScalar(.48);return g},
+ oil:()=>{if(MSH.oil)return mshFit('oil',.5,false);const g=new T.Group();add(new T.CylinderGeometry(.13,.16,.34,14),fxM.jar,g,0,.05,0);add(new T.SphereGeometry(.11,12,8),fxM.oil,g,0,.02,0).scale.y=1.4;add(new T.CylinderGeometry(.06,.06,.08,10),fxM.wood,g,0,.26,0);return g},
+ mine:()=>{if(MSH.mine)return mshFit('mine',.55,false);const g=new T.Group();add(fxG.mine,fxM.mine,g,0,0,0).scale.setScalar(.48);add(fxG.mineTop,fxM.mineTop,g,0,.08,0).scale.setScalar(.48);const l=add(fxG.led,fxM.mineLed,g,0,.08,0,false);l.rotation.x=Math.PI/2;l.scale.setScalar(.48);return g},
  drone:()=>{if(MSH.drone)return mshFit('drone',.62,false);const g=new T.Group();add(fxG.droneB,fxM.drone,g).scale.set(.38,.24,.46);[[.24,.24],[-.24,.24],[.24,-.24],[-.24,-.24]].forEach(([x,z])=>add(fxG.rotor,fxM.rotor,g,x,.08,z,false).scale.setScalar(.4));const a=add(fxG.arm,fxM.drone,g,0,.04,0);a.scale.set(.4,1,1);a.rotation.y=Math.PI/4;const b=add(fxG.arm,fxM.drone,g,0,.04,0);b.scale.set(.4,1,1);b.rotation.y=-Math.PI/4;return g},
  comet:()=>{const g=new T.Group();const b=add(new T.CapsuleGeometry(.13,.36,8,14),fxM.cometW,g);b.rotation.x=Math.PI/2;add(new T.ConeGeometry(.13,.2,14),fxM.cometR,g,0,0,.34).rotation.x=Math.PI/2;[0,1,2].forEach(k=>{const f=add(RB(.03,.16,.14,.01,1),fxM.cometR,g,Math.sin(k*2.1)*.13,Math.cos(k*2.1)*.13,-.2)});return g},
  zap:()=>mkBolt(.62),
@@ -1427,11 +1427,11 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='16.2',BOOT={ready:false,left:0,tot:0};
+const BUILD='16.3',BOOT={ready:false,left:0,tot:0};
 function loadSkins(){const L=new GLTFLoader();const one=()=>{BOOT.left--;const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone))};
   for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;BOOT.left++;BOOT.tot++;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb?v='+BUILD;L.load(cfg.file,g=>{try{applySkin(r,g.scene,cfg)}catch(e){}one()},undefined,one)}
   BOOT.left++;BOOT.tot++;L.load('assets/models/veg/bande_seg.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});bandeBuild(geo)}catch(e){console.warn('bande',e)}one()},undefined,()=>one());
-  for(const k of['drone','hammer','turbo','guard','bell']){BOOT.left++;BOOT.tot++;L.load('assets/models/items/'+k+'.glb?v='+BUILD,g=>{try{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=k==='bell';o.material.envMapIntensity=.8}});MSH[k]=g.scene;mshLoaded(k)}catch(e){console.warn('msh',k,e)}one()},undefined,()=>one())}
+  for(const k of['drone','hammer','turbo','guard','bell','gball','mine','barrel','duck','oil']){BOOT.left++;BOOT.tot++;L.load('assets/models/items/'+k+'.glb?v='+BUILD,g=>{try{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=k==='bell';o.material.envMapIntensity=.8}});MSH[k]=g.scene;mshLoaded(k)}catch(e){console.warn('msh',k,e)}one()},undefined,()=>one())}
   for(const f of VEG.files){BOOT.left++;BOOT.tot++;L.load('assets/models/veg/'+f+'.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}VEG.geo[f]=geo;vegBuild()}catch(e){console.warn('veg',e)}one()},undefined,()=>one())}
   if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,25000)}
 // one hidden frame with everything visible and nothing culled: every shader variant (colour + shadow pass), mesh and texture is
@@ -1616,8 +1616,8 @@ Object.assign(fxG,{crown:crownGeo(),barrel:new T.CylinderGeometry(.62,.62,1.3,16
   bub:new T.IcosahedronGeometry(2.1,3),cush:new T.TorusGeometry(1.55,.32,10,24),rope:new T.CylinderGeometry(.04,.04,1,6,1,true),bug:new T.SphereGeometry(.32,14,10),wing:new T.PlaneGeometry(.55,.3)});
 fxG.rope.translate(0,.5,0).rotateX(Math.PI/2);
 function mkCrownM(s=1,m=fxM.gold){const g=new T.Group();const c=add(fxG.crown,m,g,0,0,0);c.scale.set(s,s,s*.9);[[fxM.gemR,-.25],[fxM.gemB,0],[fxM.gemG,.25]].forEach(([gm,x])=>add(fxG.drop,gm,g,x*s,-.05*s,.12*s,false).scale.setScalar(.25*s));return g}
-function mkBarrel(s=1){const g=new T.Group(),q=new T.Group();g.add(q);const b=add(fxG.barrel,fxM.wood2,q);b.rotation.z=Math.PI/2;b.scale.setScalar(s);[-.4,.4].forEach(x=>{const r=add(fxG.bring,fxM.iron,q,x*s,0,0,false);r.rotation.y=Math.PI/2;r.scale.setScalar(s)});g.userData.spin=q;return g}
-function mkDuck(s=1){const g=new T.Group();add(fxG.duckB,fxM.duck,g,0,.5*s,0).scale.set(s,s*.8,s*1.15);add(fxG.duckH,fxM.duck,g,0,1.0*s,.3*s).scale.setScalar(s);const b=add(fxG.beak,fxM.beak,g,0,.95*s,.66*s,false);b.rotation.x=Math.PI/2;b.scale.setScalar(s);
+function mkBarrel(s=1){const g=new T.Group(),q=new T.Group();g.add(q);if(MSH.barrel){const m=mshFit('barrel',1.35*s,false);m.rotation.z=Math.PI/2;q.add(m);g.userData.spin=q;return g}const b=add(fxG.barrel,fxM.wood2,q);b.rotation.z=Math.PI/2;b.scale.setScalar(s);[-.4,.4].forEach(x=>{const r=add(fxG.bring,fxM.iron,q,x*s,0,0,false);r.rotation.y=Math.PI/2;r.scale.setScalar(s)});g.userData.spin=q;return g}
+function mkDuck(s=1){const g=new T.Group();if(MSH.duck){g.add(mshFit('duck',1.3*s));return g}add(fxG.duckB,fxM.duck,g,0,.5*s,0).scale.set(s,s*.8,s*1.15);add(fxG.duckH,fxM.duck,g,0,1.0*s,.3*s).scale.setScalar(s);const b=add(fxG.beak,fxM.beak,g,0,.95*s,.66*s,false);b.rotation.x=Math.PI/2;b.scale.setScalar(s);
   add(new T.BoxGeometry(.5*s,.1*s,.08*s),fxM.shades,g,0,1.06*s,.6*s,false);return g}
 function mkBug(s=1){const g=new T.Group();add(fxG.bug,fxM.beetle,g).scale.set(s,s*.7,s*1.25);const w=[-1,1].map(k=>{const m=add(fxG.wing,fxM.wing,g,k*.3*s,.18*s,0,false);m.scale.setScalar(s);return m});g.userData.w=w;return g}
 function mkFake(){const g=new T.Group();add(boxG,boxM,g,0,1.1,0,false);const c=mkCrownM(1.1);c.position.set(0,1.15,0);c.rotation.z=.42;g.add(c);return g}
