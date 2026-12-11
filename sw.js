@@ -1,11 +1,11 @@
 // Offline-Cache: Nach dem ersten Laden läuft das Spiel auch ohne Internet.
 // Bei jeder neuen Version VERSION hochzählen, dann holen sich Handys die neuen Dateien.
-const VERSION='turbo-arena-v13-5';
+const VERSION='turbo-arena-v13-6';
 const FILES=['./','index.html',
   'assets/fonts/lilita-one-latin-400-normal.woff2',
   'assets/fonts/lilita-one-latin-ext-400-normal.woff2',
   'assets/fonts/lilita-one.css',
-  'assets/models/ayve_lod0.glb','assets/models/vela_lod1.glb',
+  'assets/models/ayve_lod0.glb','assets/models/vela_lod1.glb','assets/models/fenn_lod1.glb','assets/models/orbi_lod1.glb','assets/models/basalt_lod1.glb','assets/models/sirin_lod1.glb','assets/models/nori_lod1.glb','assets/models/kobalt_lod1.glb','assets/models/knospa_lod1.glb','assets/models/riff_lod1.glb','assets/models/miso_lod1.glb','assets/models/zapp_lod1.glb',
   'assets/sfx/boom.mp3',
   'assets/sfx/bump.mp3',
   'assets/sfx/cd1.mp3',

@@ -192,7 +192,7 @@ body.touch .tz{display:block}
   <path id="mBrO" fill="none" stroke="#1b2a4a" stroke-width="13"/><path id="mBrW" fill="none" stroke="#fff" stroke-width="9"/><path id="mBr" fill="none" stroke="#c9773d" stroke-width="5.5"/>
   <rect id="mStart" x="-6" y="-1.5" width="12" height="3" fill="#fff" stroke="#1b2a4a" stroke-width="1"/>
   <g id="mDots"></g>
-  <g id="mMe"><circle class="me-ring" r="9" fill="none" stroke="#fff" stroke-width="3"/><circle r="8" fill="#7b3cff" stroke="#fff" stroke-width="3"/><text y="3.4" text-anchor="middle" font-size="10" fill="#fff" font-family="Lilita One,sans-serif">K</text></g>
+  <g id="mMe"><circle class="me-ring" r="9" fill="none" stroke="#fff" stroke-width="3"/><circle r="8" fill="#7b3cff" stroke="#fff" stroke-width="3"/><text y="3.4" text-anchor="middle" font-size="10" fill="#fff" font-family="Lilita One,sans-serif">A</text></g>
 </svg>
 <div id="bl2" class="o">
   <span><svg viewBox="0 0 24 24"><path d="M12 1.5 20 9l-8 13.5L4 9z" fill="#5ff2ff" stroke="#1b2a4a" stroke-width="2" stroke-linejoin="round"/><path d="M12 1.5 9 9h6zM4 9h16" fill="#c9fbff" stroke="#1b2a4a" stroke-width="1.2" stroke-linejoin="round"/></svg><b id="gemN">00</b></span>
@@ -1092,13 +1092,13 @@ const GRIPS={Kobalt:1.15,Basalt:1.25,Knospa:.85,Nori:.9,Zapp:.92,Miso:.95,Vela:.
 racers.forEach(r=>{r.hamMesh=mkHammer();r.arm=r.me?{bar:kArmBar,hold:kHold}:{bar:r.model.armBar,hold:r.model.hold};r.arm.hold.anchor.add(r.hamMesh);r.hamMesh.position.set(0,-.42,0);r.hands={};r.arm.hold.anchor.scale.setScalar((GRIPS[r.name]||1)*2.1)});
 // v13: rider + vehicle models made with Meshy and finished in Blender (assets/models/<file>_lod0.glb for the player, _lod1.glb for rivals).
 // A model replaces the built-in figure of that rider as soon as it has loaded; without the file the built-in figure stays.
-const SKINS={AyVe:{f:'ayve',car:1,s:1.28,grip:[-1.15,1.9,-.1]},Vela:{f:'vela',s:1.22,grip:[-.9,2.1,-.2]}};
+const SKINS={AyVe:{f:'ayve',car:1,s:1.28,grip:[-1.15,1.9,-.1]},Fenn:{f:'fenn',car:1,s:1.28,grip:[-1.15,1.9,-.1]},Orbi:{f:'orbi',car:1,s:1.28,grip:[-1.45,2,-.1]},Basalt:{f:'basalt',car:1,s:1.28,grip:[-1.25,1.9,-.1]},'Queen Sirin':{f:'sirin',car:1,s:1.28,grip:[-1.25,1.9,-.1]},Nori:{f:'nori',car:1,s:1.28,grip:[-1.15,1.9,-.1]},Vela:{f:'vela',s:1.22,grip:[-.9,2.1,-.2]},Kobalt:{f:'kobalt',s:1.22,grip:[-.9,2.1,-.2]},Knospa:{f:'knospa',s:1.22,grip:[-.9,2.1,-.2]},Riff:{f:'riff',s:1.22,grip:[-1.1,2.1,-.2]},Miso:{f:'miso',s:1.22,grip:[-.9,2.1,-.2]},Zapp:{f:'zapp',s:1.22,grip:[-.9,2.1,-.2]}};
 const SKIN_LOG=[];
 function applySkin(r,root,cfg){const m=r.model;m.B.children.forEach(c=>{c.visible=false});const g=new T.Group();g.add(root);if(cfg.s)g.scale.setScalar(cfg.s);if(cfg.y)g.position.y=cfg.y;m.B.add(g);
   let tris=0;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;if(o.material){o.material.envMapIntensity=.7;if(o.material.map)o.material.map.anisotropy=4}tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});
   // held item: floats beside the rider's right shoulder on a small glove (the model itself is one piece)
-  const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);m.B.add(hg);
-  const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>an.add(c));r.arm={bar:null,hold:{g:hg,anchor:an}};
+  const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);const gl=add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);gl.visible=false;m.B.add(hg);
+  const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>an.add(c));r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 function loadSkins(){const L=new GLTFLoader();for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb';L.load(cfg.file,g=>applySkin(r,g.scene,cfg),undefined,()=>{})}}
 loadSkins();
@@ -1453,7 +1453,7 @@ function poseRider(r,dt,t){const m=r.model;m.K.position.set(r.x,r.ey,r.z);m.K.ro
   // item in hand: visible once the roulette has locked, gone the moment it is used
   const holding=(r.item&&r.roll<=0)||r.ham>=0;r.arm.hold.g.visible=holding;if(r.arm.bar)r.arm.bar.visible=!holding;
   const hk=r.item&&r.roll<=0&&r.item!=='hammer'?r.item:null;if(hk&&!r.hands[hk]){r.hands[hk]=HANDMK[hk]();r.arm.hold.anchor.add(r.hands[hk])}
-  for(const k in r.hands)r.hands[k].visible=k===hk;if(hk){const hm=r.hands[hk];hm.rotation.y=Math.sin(t*2+r.id)*.4;hm.position.y=Math.sin(t*4+r.id)*.02}
+  for(const k in r.hands)r.hands[k].visible=k===hk;if(r.arm.hold.gl)r.arm.hold.gl.visible=!!(r.item&&r.roll<=0);if(hk){const hm=r.hands[hk];hm.rotation.y=Math.sin(t*2+r.id)*.4;hm.position.y=Math.sin(t*4+r.id)*.02}
   if(r.hamMesh){const on=r.ham>=0;r.hamMesh.visible=on||(r.item==='hammer'&&r.roll<=0);const k=on?Math.min(1,r.ham/.18):0;r.hamMesh.rotation.x=on?(-1.2+k*2.6):-.25;r.hamMesh.scale.setScalar(on?1:.62)}
   if(r.shield>0){if(!r.shellM){r.shellM=new T.Mesh(fxG.shell,fxM.shell.clone());S.add(r.shellM)}r.shellM.visible=r.shield>1.2||Math.sin(r.shield*30)>0;r.shellM.position.set(r.x,r.ey+1.3+r.y,r.z);r.shellM.material.color.setHSL((t*.6+r.id*.1)%1,.9,.6);r.shellM.rotation.y=t*2}
   else if(r.shellM)r.shellM.visible=false;
