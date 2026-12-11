@@ -1,0 +1,8 @@
+{
+  "name": "turbo-studio",
+  "version": "1.0.0",
+  "description": "Kleines Game-Studio für Turbo Arena: Game-Design, Balancing, QA/Tests, Leistung und Planung. Ohne Hooks, ohne Skripte, ohne Netzwerkzugriffe. Angepasst aus Claude Code Game Studios von Donchitos (MIT).",
+  "author": { "name": "Amar Veljovic" },
+  "license": "MIT",
+  "keywords": ["game-design", "threejs", "racing", "qa", "balancing"]
+}
