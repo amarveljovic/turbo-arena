@@ -62,6 +62,20 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 - [ ] Drift-Gefühl muss gleich bleiben: Drift-Test mit beiden Steuerungen
 - [ ] Joystick nach oben/unten zum Zielen nach vorne/hinten nutzen (optional)
 
+**Joystick-Drift (Beispielbild: roadmap/refs/joystick_drift_zonen.png)**
+
+Idee: Der Ausschlag des Joysticks bestimmt, wie eng du driftest, genauer abgestuft als heute.
+
+- [ ] Mittelbereich: sanfter Drift, weite Linie, lädt langsamer
+- [ ] Klare Randzone ganz in Driftrichtung (das rote Segment im Bild): härtester Einschlag, engste Linie, lädt am schnellsten
+- [ ] Gegenrichtung: Drift aufmachen, weite Linie, lädt am langsamsten
+- [ ] Übergänge stufenlos, keine Sprünge zwischen den Zonen
+- [ ] Kleine tote Zone in der Mitte, damit der Daumen nicht zittert
+- [ ] Ring-Anzeige am Joystick, die zeigt, in welcher Zone du gerade bist (optional, abschaltbar)
+- [ ] Basis bleibt das heutige Driftgefühl (eng 36 m, mittel 80 m, weit 220 m Radius). Wir verfeinern nur die Abstufung
+- [ ] Drift-Test mit drei Linien (innen, mittel, außen) für Joystick und alte Lenkfläche, beide ohne Wandtreffer
+
+
 
 ## Phase 2 – Fahrer, Fahrzeuge, Werte
 
@@ -227,6 +241,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Joystick-Drift mit Zonen in Phase 1 aufgenommen.
 - 11.12.2026: Grafik-Ziel mit 4 Referenzbildern in Phase 4b aufgenommen.
 - 11.12.2026: Phase 1 erweitert: Rückblick-Knopf, Items nach hinten werfen, neue Wahrscheinlichkeiten, Joystick als Option.
 - 11.12.2026: Phase 4b erweitert: Abkürzungen, mehr Rampen, wechselnde Item-Boxen, bewegliche Hindernisse, zufällige Ereignisse.
