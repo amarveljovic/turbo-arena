@@ -7,6 +7,8 @@ src=sys.argv[1]; out='/tmp/harness/site'; root=sys.argv[2] if len(sys.argv)>2 an
 outfile=sys.argv[3] if len(sys.argv)>3 else None
 h=open(src).read()
 hook=("{const o=window.__G;window.__G={get st(){return st},racers,RACE,inp,drive,step,at,P,NL,TG,N,LEN,SEC,W,WL,KB,latOf,idw,DR,LV,reset,restart,render:typeof render!=='undefined'?render:null,yawAt,EL,cam,R,comp,CAM,progOf,PADK,padSet,$,"
+ "makeEngine:typeof makeEngine!=='undefined'?makeEngine:null,makeSfx:typeof makeSfx!=='undefined'?makeSfx:null,audio:typeof audio!=='undefined'?audio:null,sound:typeof sound!=='undefined'?sound:null,sfx:typeof sfx!=='undefined'?sfx:null,"
+ "get AC(){return typeof AC!=='undefined'?AC:null},get SFX(){return typeof SFX!=='undefined'?SFX:null},get ENG(){return typeof ENG!=='undefined'?ENG:null},ELS:typeof ELS!=='undefined'?ELS:null,MAX:typeof MAX!=='undefined'?MAX:null,"
  "BOOT:typeof BOOT!=='undefined'?BOOT:null,PERF:typeof PERF!=='undefined'?PERF:null,QA:typeof QA!=='undefined'?QA:null,S:typeof S!=='undefined'?S:null,perfReport:typeof perfReport!=='undefined'?perfReport:null,setTier:typeof setTier!=='undefined'?setTier:null};"
  "if(o)for(const k of Object.getOwnPropertyNames(o))if(!(k in window.__G))Object.defineProperty(window.__G,k,Object.getOwnPropertyDescriptor(o,k))}\n")
 if 'bench.js' not in h: hook+="if(/[?&]bench=/.test(location.search))import('./bench.js').catch(()=>{});\n"
