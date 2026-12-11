@@ -1246,16 +1246,16 @@ const RDV0='attribute float _wheel;uniform vec4 uWc[4];uniform vec2 uWr[4];unifo
  else{float hh=transformed.y,wr=smoothstep(uRid.x,uRid.y,hh);transformed.x+=(hh-uRid.x)*uRid.z*wr;transformed.z+=(hh-uRid.x)*uRid.w*wr;
   float ws=max(0.,hh-uFx.x);transformed.x+=uFx.y*ws*ws;float wf=max(0.,abs(transformed.x)-uFx.z);transformed.y+=uFx.w*wf;
   transformed.y+=transformed.x*uBody.y+transformed.z*uBody.z-uBody.x;transformed.x-=(hh-uBody.w)*uBody.y;}
-`,RDF0='uniform vec4 uTyre;varying float vTy;varying vec3 vWq;\n',
- RDF1='if(vTy>.5){float rr=length(vWq.xy)/vWq.z;float lug=step(0.,sin(atan(vWq.y,vWq.x)*16.))*smoothstep(.9,.96,rr);diffuseColor.rgb=uTyre.rgb*(1.+uTyre.w*lug);}\n';
+`,RDF0='uniform vec4 uTyre;uniform float uFade;varying float vTy;varying vec3 vWq;\n',
+ RDF1='if(uFade<.99){float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(ign>uFade)discard;}\nif(vTy>.5){float rr=length(vWq.xy)/vWq.z;float lug=step(0.,sin(atan(vWq.y,vWq.x)*16.))*smoothstep(.9,.96,rr);diffuseColor.rgb=uTyre.rgb*(1.+uTyre.w*lug);}\n';
 function riderRig(mesh,cfg){const ws=mesh.userData.wheels||[],M=mesh.material,bb=mesh.geometry.boundingBox||(mesh.geometry.computeBoundingBox(),mesh.geometry.boundingBox),H=bb.max.y;
   const tc=new T.Color().setRGB(...(ws[0]?ws[0].tyre:[.09,.09,.09]),T.SRGBColorSpace).multiplyScalar(1.5);
   const u={uWc:{value:[0,1,2,3].map(k=>ws[k]?new T.Vector4(ws[k].c[0],ws[k].c[1],ws[k].c[2],ws[k].r):new T.Vector4(0,0,0,1))},uWr:{value:[0,1,2,3].map(()=>new T.Vector2())},
-    uBody:{value:new T.Vector4(0,0,0,ws[0]?ws[0].c[1]:.35)},uRid:{value:new T.Vector4((cfg.rid?cfg.rid[0]:.5)*H,(cfg.rid?cfg.rid[1]:.78)*H,0,0)},uFx:{value:new T.Vector4((cfg.sway?cfg.sway[0]:9)*H,0,cfg.flap?cfg.flap[0]:9,0)},uTyre:{value:new T.Vector4(tc.r,tc.g,tc.b,.8)}};
+    uBody:{value:new T.Vector4(0,0,0,ws[0]?ws[0].c[1]:.35)},uRid:{value:new T.Vector4((cfg.rid?cfg.rid[0]:.5)*H,(cfg.rid?cfg.rid[1]:.78)*H,0,0)},uFx:{value:new T.Vector4((cfg.sway?cfg.sway[0]:9)*H,0,cfg.flap?cfg.flap[0]:9,0)},uTyre:{value:new T.Vector4(tc.r,tc.g,tc.b,.8)},uFade:{value:1}};
   M.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+RDV0).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+RDV1).replace('#include <begin_vertex>','#include <begin_vertex>\n'+RDV2);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+RDF0).replace('#include <map_fragment>','#include <map_fragment>\n'+RDF1)};
-  M.customProgramCacheKey=()=>'rider1';M.needsUpdate=true;
+  M.customProgramCacheKey=()=>'rider2';M.needsUpdate=true;
   const fr=ws.find(w=>w.front)||ws[0],re=ws.find(w=>!w.front)||ws[0];
   return {u,ws,H,rf:fr?fr.r:.33,rr:re?re.r:.33,sf:0,sr:0,st:0,sus:0,sv:0,pl:0,pv:0,pit:0,rol:0,mx:cfg.car?.6:.2}}
 // per frame: wheel angles, steering lock (in a drift the front wheels point where the car is going = visible counter-steer), suspension, rider
@@ -1282,7 +1282,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='13.8',BOOT={ready:false,left:0,tot:0};
+const BUILD='14.0',BOOT={ready:false,left:0,tot:0};
 function loadSkins(){const L=new GLTFLoader();const one=()=>{BOOT.left--;const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone))};
   for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;BOOT.left++;BOOT.tot++;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb?v='+BUILD;L.load(cfg.file,g=>{try{applySkin(r,g.scene,cfg)}catch(e){}one()},undefined,one)}
   if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,25000)}
@@ -1631,18 +1631,19 @@ function boom(p,c){for(let k=0;k<14;k++)emit(v3(p.x,p.y+.5,p.z),k%2?c:'#ffffff',
 function burst(p,c){for(let k=0;k<10;k++)emit(v3(p.x,p.y,p.z),k%2?c:'#ffffff',v3((Math.random()-.5)*9,2+Math.random()*5,(Math.random()-.5)*9),.45,.55,9,true)}
 function shatter(p,c='#3a8bff'){for(let k=0;k<14;k++)emit(v3(p.x,p.y,p.z),k%3?c:'#e6f2ff',v3((Math.random()-.5)*10,2+Math.random()*6,(Math.random()-.5)*10),.7,.55,14,false)}
 let warnNext=0;
-function sound(dt){if(!AC||!ENG)return;const t=AC.currentTime;const inc=st.inc;
-  if(MUS.g)MUS.g.gain.setTargetAtTime(muted||PAUSED||RACE.wait||RACE.fin?0:RACE.go?(inc?.07:.13):.06,t,RACE.fin?.8:.3);
+// (T, E, X: a test can pass its own clock, engine and effects, e.g. from an OfflineAudioContext, to render the sound of a recorded drive)
+function sound(dt,T,E=ENG,X=SFX){if(T===undefined&&(!AC||!ENG))return;const t=T===undefined?AC.currentTime:T;const inc=st.inc;
+  if(MUS.g&&T===undefined)MUS.g.gain.setTargetAtTime(muted||PAUSED||RACE.wait||RACE.fin?0:RACE.go?(inc?.07:.13):.06,t,RACE.fin?.8:.3);
   const thr=st.gas&&st.stun<=0&&!PAUSED&&!RACE.wait,spdF=RACE.go?st.spd/MAX:(RACE.charge?.5+Math.min(.4,(RACE.gasAt-RACE.cd)*.4):0);
-  ENG.update(t,dt,thr,spdF,st.boost>0,!muted&&!PAUSED&&!RACE.wait,inc?.5:1,TUN[st.idx]?1:0);
+  E.update(t,dt,thr,spdF,st.boost>0,!muted&&!PAUSED&&!RACE.wait,inc?.5:1,TUN[st.idx]?1:0);
   // one shared voice for the nearest rival: close riders are heard briefly and in their direction, far ones fade
   {let nr=null,nd=1e9;for(const r of racers){if(r.me||r.fin)continue;const d=dist2(r,st);if(d<nd&&Math.abs((r.ey+r.y)-(st.ey+st.y))<5){nd=d;nr=r}}
-   if(nr){const d=Math.sqrt(nd),rx=nr.x-st.x,rz=nr.z-st.z,side=(rx*Math.cos(camYaw)-rz*Math.sin(camYaw))/Math.max(d,1);ENG.rival(t,!muted&&!PAUSED&&RACE.go,Math.max(0,1-d/26),Math.max(-1,Math.min(1,-side)),nr.spd/MAX,nr.boost>0,(SKINS[nr.name]||{}).car?.94:1.2)}else ENG.rival(t,false,0,0,0,false)}
-  if(SFX&&SFX.coast)SFX.coast(t,!muted&&!PAUSED&&RACE.go&&!st.gas&&st.ground&&st.stun<=0?Math.min(1,st.spd/MAX):0,Math.min(1,st.spd/MAX));
-  SFX.skid(t,!PAUSED&&st.dDir&&st.ground&&st.stun<=0?1:st.grass&&st.spd>10?.35:0,st.lvl||0,muted,st.kn||0);
-  {const k=st.idx,inStad=k>N-320||k<700;SFX.crowd(t,muted||PAUSED?0:inStad?(RACE.go?.5:.35):0)}
+   if(nr){const d=Math.sqrt(nd),rx=nr.x-st.x,rz=nr.z-st.z,side=(rx*Math.cos(camYaw)-rz*Math.sin(camYaw))/Math.max(d,1);E.rival(t,!muted&&!PAUSED&&RACE.go,Math.max(0,1-d/26),Math.max(-1,Math.min(1,-side)),nr.spd/MAX,nr.boost>0,(SKINS[nr.name]||{}).car?.94:1.2)}else E.rival(t,false,0,0,0,false)}
+  if(X&&X.coast)X.coast(t,!muted&&!PAUSED&&RACE.go&&!st.gas&&st.ground&&st.stun<=0?Math.min(1,st.spd/MAX):0,Math.min(1,st.spd/MAX));
+  X.skid(t,!PAUSED&&st.dDir&&st.ground&&st.stun<=0?1:st.grass&&st.spd>10?.35:0,st.lvl||0,muted,st.kn||0);
+  {const k=st.idx,inStad=k>N-320||k<700;X.crowd(t,muted||PAUSED?0:inStad?(RACE.go?.5:.35):0)}
   // warning tone: beeps get denser exactly as the projectile closes in (time to impact)
-  if(inc&&!PAUSED){if(t>=warnNext){sfx('wbeep',inc.type,inc.t,PRJ[inc.type].hw);warnNext=t+Math.max(.065,Math.min(.42,inc.t*.26))}}else warnNext=0}
+  if(inc&&!PAUSED){if(t>=warnNext){if(T!==undefined)X.wbeep(t,inc.type,inc.t,PRJ[inc.type].hw);else sfx('wbeep',inc.type,inc.t,PRJ[inc.type].hw);warnNext=t+Math.max(.065,Math.min(.42,inc.t*.26))}}else warnNext=0}
 
 // ---------- HUD: item window roulette, item button, incoming warning ----------
 const rollUI={t:0,last:-1};
@@ -1687,7 +1688,10 @@ function render(dt,t){FRAME++;R.info.reset();
   if(st.kick>0)st.kick-=dt;
   flame.visible=(st.boost>0||RACE.charge)&&st.cap<=0;flame.scale.set(1+(st.kick>0?.8:0),.6+Math.random()*.45+(st.kick>0?1.2:0),1+(st.kick>0?.8:0));flame.material.color.set(Math.random()<.7?st.bCol:'#ffd21f');
   if(st.boost>0&&st.cap<=0){const ep=ex.getWorldPosition(tmpV);emit(v3(ep.x-hx*.9,ep.y,ep.z-hz*.9),Math.random()<.6?st.bCol:'#ffd21f',v3(-hx*6,1,-hz*6),.2,.5)}
-  for(const r of racers){if(r.me)continue;const m=r.model;const vis=dist2(r,st)<40000;m.K.visible=vis;if(!vis)continue;poseRider(r,dt,t);m.wheels.forEach(w=>w.sp.rotation.x+=r.spd*dt/w.r);m.anim.forEach(f=>f(r,t));m.head.rotation.z=-r.lean*.5}
+  for(const r of racers){if(r.me)continue;const m=r.model;const vis=dist2(r,st)<40000;m.K.visible=vis;if(!vis)continue;poseRider(r,dt,t);
+    // a rival between the camera and your own vehicle turns see-through (dithered), so it never blocks the view of the road
+    if(m.rd){const cx=r.x-cam.position.x,cz=r.z-cam.position.z,cd=Math.sqrt(cx*cx+cz*cz);m.rd.u.uFade.value=cd>6?1:Math.max(.2,(cd-2.6)/3.4)}
+    m.wheels.forEach(w=>w.sp.rotation.x+=r.spd*dt/w.r);m.anim.forEach(f=>f(r,t));m.head.rotation.z=-r.lean*.5}
   for(const q of parts){if(q.life<=0)continue;q.life-=dt;q.v.y-=q.g*dt;q.m.position.addScaledVector(q.v,dt);const k=Math.max(0,q.life/q.max);q.m.scale.setScalar(q.sz*(q.g<0?1.6-k*.6:k));q.m.material.opacity=k;if(q.life<=0)q.m.visible=false}
   meter.classList.toggle('on',!!st.dDir);if(st.dDir){const lv=st.dT>=LV[2]?3:st.dT>=LV[1]?2:st.dT>=LV[0]?1:0;const fw=Math.round(Math.min(1,st.dT/LV[2])*200)/200;if(fw!==HUDC.fw){HUDC.fw=fw;fill.style.transform='scaleX('+fw+')'}if(lv!==HUDC.flv){HUDC.flv=lv;fill.style.background=lv?LVC[lv-1]:'#ffffff'}}
   WAVE.value=t;if(MECH.fly){MECH.fly.rotation.z=t*.9;MECH.g1.rotation.z=-t*2.2;MECH.g2.rotation.z=t*3.3;MECH.g3.rotation.z=-t*2.6;for(const w of MECH.more)w[0].rotation.z=t*w[1];MECH.cw.position.y=MECH.cwY+4.2+Math.sin(BELL.ang/BELL.amp*1.5708)*1.3}waterT.offset.y+=dt*1.6;padT.offset.y-=dt*1.4;if(millSails)millSails.rotation.z+=dt*.6;{const pv=BELLG.userData.piv;pv.position.x=-BELL.c;pv.rotation.z=-BELL.ang}KEEPFLAG.forEach(f=>f.rotation.y=Math.sin(t*2)*.3);STANDS.forEach((s2,k)=>{if(k===0||RACE.go)s2.crowd.position.y=Math.abs(Math.sin(t*7+k))*.06});

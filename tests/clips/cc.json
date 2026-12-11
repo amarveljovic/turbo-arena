@@ -1,0 +1,11 @@
+{
+ "w": 640,
+ "h": 360,
+ "secs": 7.0,
+ "skip": 3.0,
+ "audio": false,
+ "cd": 0.05,
+ "seed": 3,
+ "pre": "const V=G.racers.find(r=>r.name==='Vela');window.__V=V;document.querySelectorAll('body>*:not(canvas)').forEach(e=>e.style.visibility='hidden');window.__auto=true;window.__camHook=(cam,st)=>{const h=V.h+0.95;cam.position.set(V.x+Math.sin(h)*4.2,V.ey+V.y+1.2,V.z+Math.cos(h)*4.2);cam.lookAt(V.x,V.ey+V.y+.75,V.z);cam.fov=38;cam.updateProjectionMatrix()}",
+ "each": "window.__auto=true;const V=window.__V,S=G.st;const q=G.at(V.idx-14,G.latOf(V)>0?-4:4);S.x=q.x;S.z=q.z;S.idx=G.idw(V.idx-14);S.vh=S.h=G.yawAt(S.idx);S.spd=V.spd;S.item=null;S.roll=0"
+}

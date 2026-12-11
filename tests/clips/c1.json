@@ -1,0 +1,12 @@
+{
+ "w": 854,
+ "h": 394,
+ "secs": 17.2,
+ "seed": 7,
+ "warm": {
+  "lap": 1,
+  "idx": 742
+ },
+ "post": "return {idx:G.st.idx,lap:G.st.lap,place:G.st.place,stun:G.st.stun}",
+ "eachFile": "clips/drv1.js"
+}

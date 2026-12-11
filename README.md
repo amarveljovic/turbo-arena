@@ -1,7 +1,7 @@
 # Turbo Arena
 
 Ein 3D-Arcade-Rennspiel im Querformat für Handy und Laptop, gebaut mit [three.js](https://threejs.org).
-Fahrer Kaito, elf Computergegner, Items, Drift-Turbo und die Strecke **Kronenring**.
+Zwölf Fahrer (du fährst AyVe im cremefarbenen Coupé, elf Computergegner in Autos und auf Motorrädern), zehn eigene Items, Drift-Turbo und die Strecke **Kronenring**.
 Alle Figuren, Strecken, Grafiken und Sounds sind eigene Inhalte oder freie Dateien (siehe unten), nichts stammt aus anderen Spielen.
 
 ## Spielen
@@ -26,7 +26,10 @@ Auf Android (Chrome): Menü ⋮ → **App installieren** bzw. **Zum Startbildsch
 ## Aufbau
 
 ```
-index.html                 das ganze Spiel (HTML, CSS, JavaScript, Sounds eingebettet)
+index.html                 das ganze Spiel (HTML, CSS, JavaScript)
+assets/models/             die zwölf Fahrer als GLB (Meshy + Blender), tools/ baut Räder und Texturen dafür um
+bench.js                   Selbsttest: Spiel mit ?bench=1&runs=3 öffnen, die KI fährt, Bildzeiten werden pro Abschnitt angezeigt
+tests/                     Prüfskripte (Drift, Touch, Rennen, Items, Abnahmefahrt, Dauerlauf, Clip-Aufnahme)
 manifest.webmanifest       App-Infos für den Home-Bildschirm (Name, Icon, Querformat, Vollbild)
 sw.js                      Offline-Cache
 icons/                     App-Icons

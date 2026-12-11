@@ -1,0 +1,12 @@
+{
+ "w": 854,
+ "h": 394,
+ "secs": 12.5,
+ "seed": 5,
+ "warm": {
+  "lap": 3,
+  "idx": 2040
+ },
+ "post": "return {idx:G.st.idx,lap:G.st.lap,place:G.st.place,fin:G.st.fin,card:document.getElementById('res').classList.contains('on')}",
+ "eachFile": "clips/drv2.js"
+}

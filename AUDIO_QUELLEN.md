@@ -64,3 +64,10 @@ Sobald eine passende CC0-Motoraufnahme vorliegt (z. B. von freesound.org mit CC0
 - Im Spiel: Nach etwa 1,5 s konstantem Tempo nimmt sich der Motor zurück (leiser, weicher); bei Gaswechsel oder Turbo ist er sofort wieder da. Die Drehzahl schwankt minimal, damit kein Dauerton steht.
 - Gemessen (Motor allein, gleicher Ablauf): Anteil der 20 stärksten Einzeltöne bei Dauertempo vorher 12 %, nachher 4 %; Pegel bei Dauertempo etwa 4 dB niedriger.
 - Echte Fahrzeugaufnahmen mit freier Lizenz waren aus der Arbeitsumgebung nicht erreichbar; die Schleifen sind KI-erzeugt, keine Mikrofonaufnahmen.
+
+## v14: Turbo-Arten, Ausrollen, Gegner
+
+- Jede Turbo-Art hat eine eigene Kennung aus eigener WebAudio-Synthese über dem aufgenommenen Rauschen (`SFX.turbo`): Drift-Turbo Stufe 1, 2, 3 mit ein, zwei, drei steigenden Tönen (659 / 880 / 1319 Hz), Landeschub als kurzer Doppelton (1568 / 2093 Hz), Raketenstart als ansteigender Sägezahn, Turbo-Kapsel als verstimmter Düsenton. Grund: Die Aufnahme liegt zu etwa 90 % unter 400 Hz und ist auf Handy-Lautsprechern kaum zu unterscheiden.
+- Ausrollen (`SFX.coast`): Rollgeräusch aus gefiltertem Rauschen, solange das Gas losgelassen ist. Das Spiel hat keine Bremse, deshalb gibt es kein Bremsgeräusch.
+- Gegner-Motor: eine Stimme für den nächsten Fahrer, Tonhöhe nach Fahrzeugtyp (Auto tiefer, Motorrad höher), Lautstärke nach Abstand.
+- Neue Aufnahmen oder Fremddateien sind in v14 nicht dazugekommen. Geprüft wurde durch Messung (`tests/sfxtest.js`, `tests/sfxana.py`, `tests/sfxspec.py`), nicht durch Anhören.

@@ -22,6 +22,13 @@ ap='racers.map(r=>r.me?pc:aiCtl(r,dt))'
 if ap in h: h=h.replace(ap,'racers.map(r=>r.me&&!window.__auto?pc:aiCtl(r,dt))')
 # older builds: let a benchmark switch the automatic quality steps off
 if 'window.__noqa' not in h and 'function quality(raw){' in h: h=h.replace('function quality(raw){','function quality(raw){if(window.__noqa)return;')
+# sound taps for recorded clips: a test can listen to every one-shot the game plays (window.__sfxTap / window.__elTap)
+s1="const sfx=(n,...a)=>{if(AC&&SFX&&!muted)SFX[n](AC.currentTime,...a)};"
+if s1 in h: h=h.replace(s1,"const sfx=(n,...a)=>{if(window.__sfxTap)window.__sfxTap(n,a);if(AC&&SFX&&!muted)SFX[n](AC.currentTime,...a)};")
+s2="function elPlay(n,v=.7){if(!AC||muted||!ELS[n])return false;"
+if s2 in h: h=h.replace(s2,"function elPlay(n,v=.7){if(window.__elTap)return window.__elTap(n,v);if(!AC||muted||!ELS[n])return false;")
+s3="const beep=(f,d,v)=>{if(AC&&!muted)ENG.beep(AC.currentTime,f,d,v)};"
+if s3 in h: h=h.replace(s3,"const beep=(f,d,v)=>{if(window.__beepTap)return window.__beepTap(f,d,v);if(AC&&!muted)ENG.beep(AC.currentTime,f,d,v)};")
 if outfile:
     open(outfile,'w').write(h); print('ok',outfile); sys.exit()
 os.makedirs(out,exist_ok=True)
