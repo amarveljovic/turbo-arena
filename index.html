@@ -236,7 +236,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const T=THREE, $=id=>document.getElementById(id);
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});
 let PR=Math.min(devicePixelRatio,1.6);R.setPixelRatio(PR);
-R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.9;
 const S=new T.Scene(), cam=new T.PerspectiveCamera(62,1,.5,1600);
 S.fog=new T.Fog('#cfe9fb',220,900);
@@ -592,7 +592,7 @@ const treeSpots=[];
 function tree(x,z,s,m=4){if(!freeOk(x,z,m+s*2.4))return;if(Math.hypot(x-CX,(z-CZ)/.85)>340)return;treeSpots.push([x,z,s])}
 for(let i=0;i<N;i+=7){if(TUN[i])continue;for(const sd of[1,-1]){if(rnd()<.45)continue;const p=at(i,sd*(WL[i]+(ELV[i]?8:6)+rnd()*22));if(sd>0&&(i>N-310||i<240||(i>255&&i<680)))continue;tree(p.x,p.z,1+rnd()*.8,ELV[i]?6:3)}}
 for(let k=0;k<340;k++){const a=rnd()*Math.PI*2,r=120+rnd()*215;tree(CX+Math.cos(a)*r,CZ+Math.sin(a)*r*.85,1.1+rnd()*1.1,8)}
-{const n=treeSpots.length,trunk=new T.InstancedMesh(new T.CylinderGeometry(.55,.85,5,8),barkM,n),crown=new T.InstancedMesh(new T.IcosahedronGeometry(3.4,2),leafM,n*4);trunk.castShadow=crown.castShadow=true;crown.receiveShadow=true;
+{const n=treeSpots.length,trunk=new T.InstancedMesh(new T.CylinderGeometry(.55,.85,5,8),barkM,n),crown=new T.InstancedMesh(new T.IcosahedronGeometry(3.4,1),leafM,n*4);trunk.castShadow=crown.castShadow=false;crown.receiveShadow=true;
  const tints=['#ffffff','#eaffd6','#d8f2c0','#f4ffe2','#cfe8b6'];let c=0;
  treeSpots.forEach(([x,z,s],k)=>{dm.rotation.set(0,rnd()*6,0);dm.position.set(x,2.5*s,z);dm.scale.set(s,s,s);dm.updateMatrix();trunk.setMatrixAt(k,dm.matrix);
   [[0,7.4,0,1.15],[2.6,6,1.2,.85],[-2.4,6.2,-1.3,.88],[-1.2,8.8,.9,.78]].forEach(([ox,oy,oz,cs])=>{dm.position.set(x+ox*s,oy*s,z+oz*s);dm.scale.set(s*cs,s*cs*.92,s*cs);dm.updateMatrix();crown.setMatrixAt(c,dm.matrix);crown.setColorAt(c,col.set(tints[(c*7)%5]));c++})});
@@ -1092,16 +1092,16 @@ const GRIPS={Kobalt:1.15,Basalt:1.25,Knospa:.85,Nori:.9,Zapp:.92,Miso:.95,Vela:.
 racers.forEach(r=>{r.hamMesh=mkHammer();r.arm=r.me?{bar:kArmBar,hold:kHold}:{bar:r.model.armBar,hold:r.model.hold};r.arm.hold.anchor.add(r.hamMesh);r.hamMesh.position.set(0,-.42,0);r.hands={};r.arm.hold.anchor.scale.setScalar((GRIPS[r.name]||1)*2.1)});
 // v13: rider + vehicle models made with Meshy and finished in Blender (assets/models/<file>_lod0.glb for the player, _lod1.glb for rivals).
 // A model replaces the built-in figure of that rider as soon as it has loaded; without the file the built-in figure stays.
-const SKINS={AyVe:{f:'ayve',car:1,s:1.28,grip:[-1.15,1.9,-.1]},Fenn:{f:'fenn',car:1,s:1.28,grip:[-1.15,1.9,-.1]},Orbi:{f:'orbi',car:1,s:1.28,grip:[-1.45,2,-.1]},Basalt:{f:'basalt',car:1,s:1.28,grip:[-1.25,1.9,-.1]},'Queen Sirin':{f:'sirin',car:1,s:1.28,grip:[-1.25,1.9,-.1]},Nori:{f:'nori',car:1,s:1.28,grip:[-1.15,1.9,-.1]},Vela:{f:'vela',s:1.22,grip:[-.9,2.1,-.2]},Kobalt:{f:'kobalt',s:1.22,grip:[-.9,2.1,-.2]},Knospa:{f:'knospa',s:1.22,grip:[-.9,2.1,-.2]},Riff:{f:'riff',s:1.22,grip:[-1.1,2.1,-.2]},Miso:{f:'miso',s:1.22,grip:[-.9,2.1,-.2]},Zapp:{f:'zapp',s:1.22,grip:[-.9,2.1,-.2]}};
+const SKINS={AyVe:{f:'ayve',car:1,s:1.2,grip:[-1.15,1.9,-.1]},Fenn:{f:'fenn',car:1,s:1.16,grip:[-1.15,1.9,-.1]},Orbi:{f:'orbi',car:1,s:1.085,grip:[-1.45,2,-.1]},Basalt:{f:'basalt',car:1,s:1.2,grip:[-1.25,1.9,-.1]},'Queen Sirin':{f:'sirin',car:1,s:1.14,grip:[-1.25,1.9,-.1]},Nori:{f:'nori',car:1,s:1.11,grip:[-1.15,1.9,-.1]},Vela:{f:'vela',s:1.26,grip:[-.9,2.1,-.2]},Kobalt:{f:'kobalt',s:1.36,grip:[-.9,2.1,-.2]},Knospa:{f:'knospa',s:1.29,grip:[-.9,2.1,-.2]},Riff:{f:'riff',s:1.33,grip:[-1.1,2.1,-.2]},Miso:{f:'miso',s:1.35,grip:[-.9,2.1,-.2]},Zapp:{f:'zapp',s:1.28,grip:[-.9,2.1,-.2]}};
 const SKIN_LOG=[];
 function applySkin(r,root,cfg){const m=r.model;m.B.children.forEach(c=>{c.visible=false});const g=new T.Group();g.add(root);if(cfg.s)g.scale.setScalar(cfg.s);if(cfg.y)g.position.y=cfg.y;m.B.add(g);
-  let tris=0;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;if(o.material){o.material.envMapIntensity=.7;if(o.material.map)o.material.map.anisotropy=4}tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});
+  let tris=0;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;if(o.material){const M=o.material;M.normalMap=M.roughnessMap=M.metalnessMap=null;M.roughness=.62;M.metalness=0;M.envMapIntensity=.7;if(o.material.map)o.material.map.anisotropy=4}tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});
   // held item: floats beside the rider's right shoulder on a small glove (the model itself is one piece)
   const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);const gl=add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);gl.visible=false;m.B.add(hg);
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>an.add(c));r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
-  m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
+  m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;if(++applySkin.n>=racers.length)try{R.compile(S,cam)}catch(e){}SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 function loadSkins(){const L=new GLTFLoader();for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb';L.load(cfg.file,g=>applySkin(r,g.scene,cfg),undefined,()=>{})}}
-loadSkins();
+applySkin.n=0;loadSkins();
 let st=racers[0];
 const traps=[],drones=[],waves=[];
 const RACE={t:0,go:false,cd:3.6,lastC:4,gasAt:null,fin:false,wait:true,charge:false};
@@ -1114,7 +1114,7 @@ addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Enter')&&!e.repeat
 const CAM={d:7.1,h:3.7,la:10,ly:1.9,fov:60};
 
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS=3, MAX=34, LV=[2,4,5.5], DR={tight:36,mid:80,wide:220,kick:.14}, LVC=['#3fa9ff','#ffc21f','#ff2e3e'], LVN=['Blauer','Gelber','Roter'], BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];
+const LAPS=3, MAX=35.5, LV=[2,4,5.5], DR={tight:36,mid:80,wide:220,kick:.14}, LVC=['#3fa9ff','#ffc21f','#ff2e3e'], LVN=['Blauer','Gelber','Roter'], BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];
 const ROCKET_V=3,ROCKET_B=0;const big=$('big');let camInit=false,resT=0,mmDots=[],PAUSED=false;
 const fmt=t=>{const m=t/60|0,s=t%60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function shout(t){big.textContent=t;big.classList.remove('on');void big.offsetWidth;big.classList.add('on')}
@@ -1124,7 +1124,7 @@ const nearest=r=>nearestXZ(r.x,r.z,r.idx);
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 const latOf=r=>{const p=P[r.idx],n=NL[r.idx];return (r.x-p.x)*n.x+(r.z-p.z)*n.z};
 const progOf=r=>(r.lap-1)*LEN+L[r.idx]-(r.idx>N/2&&!r.cp?LEN:0);
-const prot=r=>r.shield>0||r.cap>0;
+const prot=r=>r.shield>0||r.cap>0;const CONT={r:.95,o:.8,turn:.05,loss:.05};
 let bestTot=null;try{bestTot=+localStorage.getItem('turboArenaBest2')||null}catch(e){}
 
 // track residents: mechanical castle guards (own design) who push a tool cart slowly across one half of the road
@@ -1152,7 +1152,7 @@ function setupMap(){
 let MAPF=null;
 function reset(){racers.forEach((r,k)=>{const slot=k===0?PLAYER_SLOT:(k-1<PLAYER_SLOT?k-1:k);const s=mkState(r.id,...GRID[slot]);Object.assign(r,s);
     r.hamMesh.visible=false;if(r.comet)r.comet.visible=false;if(r.shellM)r.shellM.visible=false;r.model.B.visible=true;
-    if(!r.me){const q=r.id;r.ai={t:0,line:-7+((q*5.3)%14),wf:.12+((q*.37)%.25),ph:q*1.7,err:.035+((q*.013)%.05),boxSkill:.6+((q*.11)%.32),inside:2.5+((q*1.7)%4),padSkill:.3+((q*.23)%.45),rampSkill:.2+((q*.31)%.5),trickSkill:.5+((q*.19)%.45),sight:.6+((q*.07)%.35),react:.12+((q*.05)%.2),
+    if(!r.me){const q=r.id;r.ai={t:0,line:-7+((q*5.3)%14),wf:.12+((q*.37)%.25),ph:q*1.7,err:.018+((q*.013)%.03),boxSkill:.6+((q*.11)%.32),inside:2.5+((q*1.7)%4),padSkill:.5+((q*.23)%.45),rampSkill:.4+((q*.31)%.5),trickSkill:.5+((q*.19)%.45),sight:.6+((q*.07)%.35),react:.12+((q*.05)%.2),
       wide:0,wideO:0,boxRow:-1,boxGo:false,boxO:0,padI:-1,padGo:false,rampI:-1,rampGo:false,drift:0,driftCool:2+Math.random()*4,useT:0,hamAt:null,hamFor:null,pass:0,passO:0,trickWait:0}}});
   traps.splice(0).forEach(t=>S.remove(t.mesh));drones.splice(0).forEach(d=>S.remove(d.mesh));waves.splice(0).forEach(w=>S.remove(w.m));balls.splice(0).forEach(b=>S.remove(b.m));
   boxes.forEach(b=>{b.t=0;b.m.scale.setScalar(.01)});critters.forEach(c=>c.hit.clear());
@@ -1227,7 +1227,7 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
   // drift-turbos in real bends only, in the bend's direction
   const cD=CURV[idw(r.idx+25)];
   a.driftCool-=dt;if(a.drift>0){a.drift-=dt;drift=true;if(a.drift>a.driftLen-.3)steer=-Math.sign(a.dSign)*.7;if(Math.abs(cD)<1/200&&a.drift<a.driftLen-1)a.drift=0}
-  else if(a.driftCool<=0&&!a.boxGo&&r.spd>26&&r.stun<=0&&Math.abs(cD)>1/110&&r.ground&&idw(r.idx-DK.i0+60)>DK.tot+60){a.dSign=Math.sign(cD);a.driftLen=a.drift=2.2+Math.random()*2.6;a.driftCool=4+Math.random()*6;drift=true;steer=-a.dSign*.7}
+  else if(a.driftCool<=0&&!a.boxGo&&r.spd>26&&r.stun<=0&&Math.abs(cD)>1/110&&r.ground&&idw(r.idx-DK.i0+60)>DK.tot+60){a.dSign=Math.sign(cD);a.driftLen=a.drift=2.4+Math.random()*2.6;a.driftCool=2+Math.random()*3.5;drift=true;steer=-a.dSign*.7}
   // tricks off ramps (landing boost) — not always
   if(r.air&&!r.trick&&r.airT>.06){if(a.trickWait===0)a.trickWait=Math.random()<a.trickSkill?.05+Math.random()*.15:-1;if(a.trickWait>0&&r.airT>a.trickWait){return {steer:0,drift:false,gas:true,trick:true}}}
   if(r.ground)a.trickWait=0;
@@ -1355,11 +1355,20 @@ function step(dt){const pc=playerCtl();
   const ctl=racers.map(r=>r.me?pc:aiCtl(r,dt));
   const ns=Math.max(1,Math.ceil(dt*120-1e-6)),h=dt/ns;
   for(let s=0;s<ns;s++)for(let i=0;i<racers.length;i++)drive(racers[i],h,ctl[i]); // same inputs for each sub-step
-  // rider contact: soft push apart; a shielded rider or a comet knocks others once per contact
+  // rider contact: every vehicle is two circles (nose + tail, same size for cars and bikes); solid push apart, a light shove
+  // on the travel direction and a little speed handed from the rear rider to the front one. Shield/comet still knock over.
   for(let i=0;i<racers.length;i++)for(let j=i+1;j<racers.length;j++){const a=racers[i],b=racers[j],dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz;
-    if(d2<2.25&&d2>1e-6&&Math.abs(a.y-b.y)<1.2){const d=Math.sqrt(d2),push=(1.5-d)/2,ux=dx/d,uz=dz/d;a.x-=ux*push;a.z-=uz*push;b.x+=ux*push;b.z+=uz*push;
-      for(const [s,o] of [[a,b],[b,a]])if(prot(s)&&!prot(o)&&!s.hitBy.has(o.id)){s.hitBy.add(o.id);hitRacer(o,'tumble')}}
-    else if(d2>16){a.hitBy.delete(b.id);b.hitBy.delete(a.id)}}
+    if(d2<16&&Math.abs(a.y-b.y)<1.2){let best=0,ux=0,uz=0;const ah=[Math.sin(a.h)*CONT.o,Math.cos(a.h)*CONT.o],bh=[Math.sin(b.h)*CONT.o,Math.cos(b.h)*CONT.o];
+      for(const sa of [-1,1])for(const sb of [-1,1]){const ex=dx+bh[0]*sb-ah[0]*sa,ez=dz+bh[1]*sb-ah[1]*sa,e=Math.hypot(ex,ez),pen=CONT.r*2-e;if(pen>best&&e>1e-4){best=pen;ux=ex/e;uz=ez/e}}
+      if(best>0){const push=best/2;a.x-=ux*push;a.z-=uz*push;b.x+=ux*push;b.z+=uz*push;
+        if(a.stun<=0&&b.stun<=0){const fa=Math.sin(a.vh)*ux+Math.cos(a.vh)*uz,fb=-(Math.sin(b.vh)*ux+Math.cos(b.vh)*uz); // >0: driving into the other
+          const k=Math.min(1,best*3);
+          for(const [s,f,sg] of [[a,fa,-1],[b,fb,1]]){const cr=(Math.cos(s.vh)*ux-Math.sin(s.vh)*uz)*sg; // side of the push
+            s.vh+=cr*CONT.turn*k*(s.dDir?.4:1);if(f>.5)s.spd*=1-CONT.loss*k*(f-.5)*2;else if(f<-.5)s.spd=Math.min(Math.max(s.spd,MAX*.5),s.spd*(1+CONT.loss*.6*k))}
+          if(!(a.ct>0)&&!(b.ct>0)&&best>.04){a.bump=b.bump=.3;if(a.me||b.me)sfx('bump')}a.ct=b.ct=.35}
+        for(const [s,o] of [[a,b],[b,a]])if(prot(s)&&!prot(o)&&!s.hitBy.has(o.id)){s.hitBy.add(o.id);hitRacer(o,'tumble')}}}
+    else if(d2>25){a.hitBy.delete(b.id);b.hitBy.delete(a.id)}}
+  for(const r of racers)if(r.ct>0)r.ct-=dt;
   standings();
   // the bell swings across part of the bridge; a soft chime when it passes the middle
   {const B=bellTick(RACE.t);if(Math.sign(B.ang)!==Math.sign(B.prev)&&B.prev!==0){const d=Math.sqrt(dist2(at(B.i,B.lat),st)),v=Math.max(0,1-d/180);if(v>0)sfx('bell',v)}
