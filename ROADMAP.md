@@ -91,6 +91,21 @@ Entscheidung vom 11.12.2026: Bevor wir neue Strecken bauen, machen wir den Krone
 - [ ] Blender-Nachbearbeitung für jedes Modell: Polygone reduzieren, Detailstufen (nah/fern), einheitlicher Stil und Farben
 - [ ] Texturen für Asphalt, Stein, Gras, Holz über Poly Haven oder Blender, fürs Handy verkleinert
 - [ ] Nach jedem Schritt: FPS-Messung auf dem iPhone, sonst zurückbauen
+
+**Spielerisch ausbauen: jedes Rennen auf dem Kronenring soll sich anders anfühlen**
+
+- [ ] Abkürzungen: 2 bis 3 Risiko-Wege, die nur mit Turbo oder perfektem Drift klappen (z. B. über die Burgmauer, durch eine Seitenhalle)
+- [ ] Alternative Routen: obere und untere Linie an Tunnel und Glockenbrücke, beide etwa gleich schnell, aber mit anderen Risiken
+- [ ] Mehr kleine Rampen verteilt über die Strecke, jede mit Stunt-Möglichkeit und Mini-Turbo bei Landung
+- [ ] Turbo-Felder an neuen Stellen, teils auf der riskanteren Linie
+- [ ] Item-Boxen wechseln pro Rennen ihre Position (mehrere feste Sets, zufällig gewählt)
+- [ ] Bewegliche Hindernisse: schwingende Glocke, Zugbrücke, die mal offen und mal zu ist, drehende Zahnräder am Rand
+- [ ] Zufällige Ereignisse pro Rennen: Wetter (Sonne, Regen, Nebel), Tageszeit (Tag, Abend, Nacht), Feuerwerk, Zuschauer-Wellen
+- [ ] Spiegelmodus des Kronenrings
+- [ ] Geheimnisse zum Finden: versteckte Münzen oder eine Abkürzung, die man erst nach einem Cup-Sieg freischaltet
+- [ ] KI nutzt die neuen Wege und Abkürzungen auch, damit die Gegner mithalten
+- [ ] Drift-Test und Abnahmefahrt nach jedem Umbau neu laufen lassen (Fahrgefühl bleibt gleich)
+
 - [ ] Erst wenn der Kronenring „fertig schön“ ist: weiter mit Phase 5 (neue Strecken)
 
 ## Phase 5 – Strecken, Strecken, Strecken
@@ -184,5 +199,6 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Phase 4b erweitert: Abkürzungen, mehr Rampen, wechselnde Item-Boxen, bewegliche Hindernisse, zufällige Ereignisse.
 - 11.12.2026: Phase 4b eingefügt: erst Kronenring mit Meshy/Blender-Modellen detaillierter ausbauen, dann neue Strecken.
 - 11.12.2026: Roadmap angelegt (v14.0 live). Nächster Schritt: Phase 0 + deine Item-Liste für Phase 1.
