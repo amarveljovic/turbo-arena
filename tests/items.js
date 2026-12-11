@@ -24,9 +24,11 @@ for(const k of ['turbo','shield','oil','mine','drone','hammer','comet','zap','gb
     G.useItem(st);o.gone=st.item===null;
     if(k==='turbo'){o.boost=+st.boost.toFixed(2);run(.5);o.spdAfter=+st.spd.toFixed(1);o.max=G.MAX}
     if(k==='shield'){o.shield=st.shield;o.hitBlocked=G.hitRacer(st,'mine')===false;run(5.2);o.shieldEnd=+st.shield.toFixed(2)}
-    if(k==='oil'||k==='mine'){o.traps=G.traps.length;const t=G.traps[G.traps.length-1];o.state0=t.state;run(1);o.state1=t.state;
-      // a rival is put on the trap: must be stunned
-      const rv=R.find(r=>!r.me&&r.stun<=0&&!r.fin);rv.x=t.mesh.position.x;rv.z=t.mesh.position.z;rv.shield=0;rv.cap=0;rv.recover=0;const tt=run(.5,()=>rv.stun>0);o.rivalStunned=tt!==null;o.stunType=rv.stunType;o.trapsAfter=G.traps.length}
+    if(k==='oil'||k==='mine'){o.traps=G.traps.length;const t=G.traps[G.traps.length-1];o.state0=t.state;const kind=k==='oil'?'slip':'mine',early=run(1,()=>!G.traps.includes(t));o.state1=t.state;
+      // a rival on the ground is put on the trap: must be stunned (if a rival drove into it by itself before that, this one counts)
+      if(early!==null){const hit=R.find(r=>!r.me&&r.stun>0&&r.stunType===kind);o.note='a rival drove into it by itself';o.rivalStunned=!!hit;o.stunType=hit?hit.stunType:''}
+      else{const rv=R.find(r=>!r.me&&r.stun<=0&&!r.fin&&!r.air&&r.y<.3);rv.x=t.mesh.position.x;rv.z=t.mesh.position.z;rv.shield=0;rv.cap=0;rv.recover=0;const tt=run(.5,()=>rv.stun>0);o.rivalStunned=tt!==null;o.stunType=rv.stunType}
+      o.trapsAfter=G.traps.length}
     if(k==='drone'){o.drones=G.drones.length;const d=G.drones[G.drones.length-1];o.target=d&&d.target.name;o.targetPlace=d&&d.target.place;const tg=d&&d.target;if(tg){tg.shield=0;const tt=run(14,()=>tg.stun>0||!G.drones.includes(d));o.hitAfter=tt;o.targetStunned=tg.stun>0;o.stunType=tg.stunType}}
     if(k==='hammer'){o.ham=st.ham;run(.6);o.hamEnd=st.ham}
     if(k==='comet'){o.cap=st.cap;run(1);o.spdMid=+st.spd.toFixed(1);o.bodyHidden=!st.model.B.visible;run(2.6);o.capEnd=+st.cap.toFixed(2);o.bodyBack=st.model.B.visible}
