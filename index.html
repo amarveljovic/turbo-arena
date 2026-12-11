@@ -70,7 +70,7 @@ body.touch #bl2{bottom:calc(var(--sb) + 118px)}
 body.touch #place{bottom:calc(var(--sb) + 124px);font-size:calc(11*var(--u))}
 #tip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 4*var(--u));font-size:calc(2.6*var(--u));text-align:center;width:min(70vw,620px);pointer-events:none;transition:opacity .6s}
 body.touch #tip{bottom:calc(var(--sb) + 116px);width:min(44vw,420px)}
-#res{position:fixed;inset:0;display:none;place-items:center;background:rgba(27,42,74,.35)}
+#res{position:fixed;inset:0;display:none;place-items:center;background:rgba(27,42,74,.35);z-index:8}  /* above the touch areas, or a finger never reaches 'Nochmal fahren' */
 #res.on{display:grid}
 .card{background:#fff;color:var(--ink);border:5px solid var(--ink);border-radius:24px;padding:16px 26px;width:min(90vw,380px);max-height:92vh;overflow:auto;box-shadow:0 10px 0 var(--ink);text-align:center}
 .card h2{margin:0 0 4px;font-size:40px;font-weight:400;color:#ff2fa0}
@@ -136,6 +136,8 @@ body.touch #map{top:calc(15*var(--u));transform:none;width:calc(22*var(--u));hei
 #pause button{font:inherit;font-size:22px;padding:10px 16px;border-radius:16px;border:4px solid var(--ink);background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--ink);cursor:pointer}
 #pause button.main{background:#5be36a;color:#fff;text-shadow:0 2px 0 var(--ink)}
 @media (max-height:520px){#pause.on .card{display:grid;grid-template-columns:1fr 1fr;width:min(92vw,540px);gap:8px 10px;padding:10px 18px}#pause .card h2,#pause .card .main,#pause .card pre{grid-column:1/-1}#pause .card h2{margin:0;font-size:28px}#pause button{font-size:19px;padding:8px 10px}}
+/* result card on a phone held sideways: two columns, so the list of twelve and the 'Nochmal fahren' button are both on screen without scrolling */
+@media (max-height:520px){#res .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto 1fr auto;column-gap:20px;align-items:center;width:min(94vw,660px);padding:10px 20px;max-height:94vh}#res .card h2{grid-area:1/1;margin:0;font-size:30px}#res .card .tot{grid-area:2/1;font-size:25px}#res .card p{grid-area:3/1;margin:4px 0;font-size:15px}#res #again{grid-area:4/1;margin:4px 0 6px;justify-self:center}#res .card ol{grid-area:1/2/5/3;max-height:calc(94vh - 40px);margin:0;font-size:14.5px}#res .card li{padding:2px 0}}
 #inc{position:fixed;left:0;top:0;width:calc(12*var(--u));height:calc(12*var(--u));min-width:54px;min-height:54px;margin:calc(-6*var(--u)) 0 0 calc(-6*var(--u));pointer-events:none;display:none;z-index:3}
 #inc.on{display:block}
 #inc .ring{position:absolute;inset:0;border-radius:50%;background:#1f6fff;border:4px solid #fff;box-shadow:0 0 0 3px var(--ink),0 0 26px rgba(58,139,255,.9);display:grid;place-items:center;animation:ip var(--pd,.4s) ease-in-out infinite}
