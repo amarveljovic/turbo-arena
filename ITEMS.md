@@ -206,14 +206,38 @@ Steckbrief pro Item: **Aussehen · Wirkung · Wann man es bekommt · Animationen
 **Magnet-Edelsteine**
 - Wirkung: Zieht 4 s lang alle Edelsteine in der Nähe an. Das passt zu den Edelsteinen aus v15.0
 
-## 4. Nicht gewählt (Parkplatz)
+## 4. Item-Rotation: jedes Rennen andere Items (Amars Idee, 11.12.2026)
+
+Aus allen 26 Items werden **pro Rennen 15 zufällig gezogen**. Nur diese 15 gibt es in diesem Rennen. So fühlt sich jedes Rennen anders an.
+
+**Regeln, damit es fair bleibt**
+- **Fester Kern**, der immer dabei ist: mindestens 1 Tempoboost (Turbo-Kapsel), 1 Verteidigung (Prisma-Schild oder Seifenblase) und 1 Angriff gegen den Ersten (Jäger-Drohne oder Königsfluch). So funktioniert Aufholen in jedem Rennen
+- Mindestens 1 Item aus jeder Gruppe (Tempo, Verteidigung, Nervig, Angriff, Lustig)
+- Höchstens 1 bis 2 superseltene Items pro Rennen
+- Die Wahrscheinlichkeiten aus der Tabelle oben werden auf die gezogenen 15 Items umgerechnet, jede Spalte ergibt wieder 100
+
+**Anzeige**
+- Vor dem Start zeigt ein kurzer Bildschirm die 15 Items dieses Rennens. Sie fliegen nacheinander ein, wie bei einer Ziehung
+- Im Pausenmenü kann man die Liste nochmal ansehen
+
+**Im Menü umschaltbar**
+- **Klassisch:** feste Kernliste, immer dieselben Items
+- **Rotation:** 15 zufällige aus 26, wie oben beschrieben (Vorschlag: Standard für Rennen unter Freunden)
+- **Chaos:** alle 26 Items, mehr nervige und lustige Items, Superselten öfter
+
+**Später möglich**
+- Cup-Rotation: Die Items wechseln von Rennen zu Rennen innerhalb eines Cups
+- Item-Abstimmung in der Multiplayer-Lobby: Jeder Spieler darf ein Item sperren
+
+## 5. Nicht gewählt (Parkplatz)
 
 Diese Ideen aus dem Entwurf sind vorerst raus, können aber später zurückkommen: Glockenschlag, Spiegel-Schirm, Stachel-Rüstung, Kleber-Pfütze, Nebelbombe, Gänsemarsch, Aufblas-Pumpe, Disco-Kugel, Portal-Paar, Rückenwind-Fächer, Federsprung, Gummi-Schleuder, Wechselkarte, Kronenwächter-Ruf.
 
-## 5. Nächste Schritte
+## 6. Nächste Schritte
 
 - [ ] Look festlegen: Skizze oder Bild pro Item, dann das Modell (Meshy/Blender)
 - [ ] Animationen und Warnungen bauen, zuerst für 4 bis 6 Items, dann den Rest
 - [ ] Wahrscheinlichkeiten oben ins Spiel übernehmen (Tabelle WEIGHTS in index.html)
 - [ ] Item-Test (tests/items.js) für jedes neue Item erweitern
+- [ ] Item-Rotation bauen (Ziehung, Start-Anzeige, Menü Klassisch/Rotation/Chaos)
 - [ ] Testrennen mit Statistik: Gewinnt der Beste etwa 50 bis 60 % der Rennen?

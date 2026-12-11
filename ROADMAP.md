@@ -96,6 +96,7 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 
 - [ ] Deine Item-Liste übernehmen und Steckbriefe anlegen
 - [x] Item-Katalog: Amar hat 17 neue Items ausgewählt (Kronen-Bumerang, Rollfass, Greifhaken, Seifenblase, Airbag-Kissen, Doppel-Ich, Spiegelkäfer, falsche Krone-Box, Party-Tröte, Quietsche-Ente, Königsfluch, Zeit-Sanduhr, Wetterumschwung 5 s, Dreifach-Turbo-Kapsel, Glücksrad, Magnet-Edelsteine). Steckbriefe, Wahrscheinlichkeiten und Warnungen: [ITEMS.md](ITEMS.md)
+- [ ] Item-Rotation: pro Rennen 15 zufällige aus allen 26 Items, fester Kern (Tempo, Verteidigung, Angriff auf den Ersten), höchstens 1 bis 2 superseltene, Anzeige der 15 Items vor dem Start, Menü Klassisch / Rotation / Chaos. Details in [ITEMS.md](ITEMS.md)
 - [ ] Die bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Ringkugel, Spürkugel; Blitz ist seit v15.0 raus und kann umgebaut zurückkommen)
 - [ ] Neue Item-Modelle (Blender/Meshy) mit eigenem Look
 - [ ] Animationen: Item-Box-Roulette, Halten am Fahrzeug, Wurf, Einschlag, Taumeln, Ausweichen
@@ -300,6 +301,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Item-Rotation (15 aus 26 pro Rennen, Menü Klassisch/Rotation/Chaos) in Phase 1 und ITEMS.md aufgenommen.
 - 11.12.2026: Item-Katalog ITEMS.md mit Amars Auswahl (17 neue + 9 bestehende Items) und neuen Wahrscheinlichkeiten in Phase 1 verlinkt.
 - 11.12.2026: Leitlinien (Kontrolle, Chaos, Charakter) und Phase 0.5 Spielgefühl-Sprint eingefügt (Bande/Gras/Rempeln, Kronenwächter, Treffer-Reaktionen, Aufholen), lustige Items in Phase 1.
 - 11.12.2026: v15.1 live: Daumen-Stick, +3 % Tempo, federnde Karosserie, freie Linienwahl ohne unsichtbare Wand, Treffer −3 mit 3,5 s Schutz.
