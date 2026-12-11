@@ -45,7 +45,7 @@ const runRace=race=>p.evaluate(async({every,race})=>{const G=window.__G,dt=1/60,
     if(st.air&&!prev.air){airT=0}if(st.air)airT+=dt;if(!st.air&&prev.air&&airT>.2){jumps.push({lap:st.lap,idx:st.idx,air:+airT.toFixed(2),trick:!!st.trickDone||st.boost>0,boost:+st.boost.toFixed(2)});log('land',{air:+airT.toFixed(2),boost:+st.boost.toFixed(2)})}
     if(st.roll>0&&prev.roll<=0){itemsGot.push(st.idx);log('box',{lat:+G.latOf(st).toFixed(1)})}
     if(prev.item&&!st.item&&st.roll<=0){itemsUsed.push(prev.item);log('use',{item:prev.item})}
-    if(st.hit>.28&&prev.hit<=.28){wall++;log('wall',{lat:+G.latOf(st).toFixed(1),spd:+st.spd.toFixed(1)})}
+    if(st.hit>.28&&prev.hit<=.28){const pushed=st.stun>0||st.recover>0;if(!pushed)wall++;log(pushed?'wallHit':'wall',{lat:+G.latOf(st).toFixed(1),spd:+st.spd.toFixed(1)})}   // a slide into the wall after an item hit is not a driving error
     if(st.stun>0&&prev.stun<=0){stuns++;log('stun',{type:st.stunType})}
     if(st.lap!==prev.lap){lapT.push(+st.laps[st.laps.length-1].toFixed(2));log('lap',{time:lapT[lapT.length-1],place:st.place})}
     maxSpd=Math.max(maxSpd,st.spd);

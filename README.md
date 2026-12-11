@@ -1,7 +1,9 @@
 # Turbo Arena
 
 Ein 3D-Arcade-Rennspiel im Querformat für Handy und Laptop, gebaut mit [three.js](https://threejs.org).
-Zwölf Fahrer (du fährst AyVe im cremefarbenen Coupé, elf Computergegner in Autos und auf Motorrädern), zehn eigene Items, Drift-Turbo und die Strecke **Kronenring**.
+Zwölf Fahrer (du fährst AyVe im cremefarbenen Coupé, elf Computergegner in Autos und auf Motorrädern), neun eigene Items, Drift-Turbo, Edelsteine und die Strecke **Kronenring**.
+
+**Neu in v15 (Phase 0):** schnellere, geschmeidigere Lenkung (+3 % Grundtempo), Edelsteine 0–10 pro Fahrer (bei 10: +7 % Tempo, bei einem Treffer −4), Sturz von der Glockenbrücke mit Respawn, lokaler Spielstand (Edelstein-Guthaben, Rennen, Siege, Grafikwahl), Grafikstufen Automatisch / Hoch / Mittel / Niedrig, Hinweis bei 30-FPS-Grenze (iOS-Stromsparmodus).
 Alle Figuren, Strecken, Grafiken und Sounds sind eigene Inhalte oder freie Dateien (siehe unten), nichts stammt aus anderen Spielen.
 
 ## Spielen
@@ -22,6 +24,8 @@ Auf Android (Chrome): Menü ⋮ → **App installieren** bzw. **Zum Startbildsch
 
 - **Laptop:** Pfeil hoch / W = Gas, links/rechts bzw. A/D = lenken, Leertaste, Shift oder X = Drift, E oder Enter = Item, Esc oder P = Pause.
 - **Handy:** links das Lenkpad, rechts Gas und Drift.
+- **Grafik:** Startschirm oder Pause → „Grafik: …“ antippen (Automatisch → Hoch → Mittel → Niedrig). „Niedrig“ ist der Performance-Modus. Die Wahl bleibt gespeichert.
+- **Spielstand:** liegt nur auf dem Gerät (localStorage `ta_save_v1`). Als App auf dem Home-Bildschirm bleibt er am sichersten erhalten.
 
 ## Aufbau
 

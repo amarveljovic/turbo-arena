@@ -15,7 +15,7 @@ const W=[0,0,130,130];
 // window states: empty, rolling, has
 await shot('fenster_leer',{x:0,y:0,width:130,height:130});
 await p.evaluate(()=>{const G=window.__G;G.giveItem(G.st);for(let i=0;i<20;i++)G.step(1/60)});await shot('fenster_rollt',{x:0,y:0,width:130,height:130});
-for(const k of ['turbo','shield','oil','mine','drone','hammer','comet','zap','gball','rball']){
+for(const k of ['turbo','shield','oil','mine','drone','hammer','comet','gball','rball']){   // Blitz ist seit v15 (Phase 0) nicht im Spiel
   await p.evaluate(k=>{const G=window.__G,st=G.st;
     // traps are not laid where the track has two levels (upper line 1322-1440): a rival that the test then puts on the trap would be
     // set down on the lower road and pushed off it by the wall between the two lines
@@ -49,6 +49,6 @@ const warn=await p.evaluate(()=>{const G=window.__G,st=G.st,R=G.racers;const s=G
   return{from:beh.name,seen,tmin:+tmin.toFixed(2),warnOn:document.getElementById('warn').className}});
 console.log('warn',JSON.stringify(warn));await shot('warnung',{x:0,y:0,width:956,height:440});
 const bad=[];if(!(res.turbo.gone&&res.turbo.spdAfter>res.turbo.max))bad.push('turbo');if(!(res.shield.hitBlocked&&res.shield.shieldEnd<=0))bad.push('shield');if(!res.oil.rivalStunned)bad.push('oil');if(!res.mine.rivalStunned)bad.push('mine');
-if(!(res.drone.targetStunned))bad.push('drone');if(!(res.hammer.gone))bad.push('hammer');if(!(res.comet.bodyHidden&&res.comet.bodyBack))bad.push('comet');if(!(res.zap.stunned>=1&&!res.zap.meStunned))bad.push('zap');if(!(res.gball.gone&&res.gball.balls>=1))bad.push('gball');
+if(!(res.drone.targetStunned))bad.push('drone');if(!(res.hammer.gone))bad.push('hammer');if(!(res.comet.bodyHidden&&res.comet.bodyBack))bad.push('comet');if(!(res.gball.gone&&res.gball.balls>=1))bad.push('gball');
 if(!(res.rball.note||res.rball.targetStunned||res.rball.hitAfter!==undefined))bad.push('rball');if(!(warn.note||warn.seen))bad.push('warn');
 console.log('errors',errs.length,bad.length?'FAIL '+bad.join(','):'PASS');fs.writeFileSync(out+'/items.json',JSON.stringify({res,warn},null,1));await b.close();process.exit(errs.length||bad.length?2:0)})();

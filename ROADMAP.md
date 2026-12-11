@@ -1,7 +1,7 @@
 # Turbo Arena – Roadmap zum besten Handy-Rennspiel
 
 > Unser fester Plan. Wir haken hier ab, was fertig ist, und schreiben jede neue Idee sofort dazu.
-> Stand: v14.0 live (Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 10 Items). Zuletzt aktualisiert: 11.12.2026.
+> Stand: v15.0 live (Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 9 Items, Edelsteine, Spielstand). Zuletzt aktualisiert: 11.12.2026.
 
 **So benutzen wir die Liste**
 
@@ -13,16 +13,22 @@
 
 ---
 
-## Phase 0 – Offene Punkte aus v14 (Fundament)
+## Phase 0 – Fundament: Performance, Lenkung, Spielgrundlagen
 
-- [ ] Echte iPhone-Werte messen: Screenshot der „FPS-Anzeige“ aus dem Pausenmenü (Ziel 60 FPS, ohne Hänger)
-- [ ] Falls das iPhone ruckelt: Detailstufen (Grafik niedrig / mittel / hoch) im Menü wählbar machen
+- [x] Echte iPhone-Werte messen: v14.0 auf dem iPhone 18 Pro Max 60 FPS, längstes Bild 18 ms, Rechnen 3,0 ms (Stromsparmodus aus; mit Stromsparmodus deckelt iOS auf 30) – v15.0
+- [x] Grafikstufen Automatisch / Hoch / Mittel / Niedrig im Start- und Pausenmenü, lokal gespeichert (Niedrig = Performance-Modus) – v15.0
+- [x] Hinweis im Spiel, wenn das iPhone auf 30 FPS begrenzt (Stromsparmodus) – v15.0
+- [x] Lenkung: Grundtempo +3 %, Links-rechts-Wechsel ca. ein Drittel schneller, kürzerer Daumenweg, Drift-Linie öffnet/schließt schneller (Driftgefühl gleich, 0 Bandenkontakte) – v15.0
+- [x] Edelsteine pro Fahrer 0–10, bei 10 +7 % Tempo, wirksamer Treffer/Hindernis −4, gleiche Regeln für KI – v15.0
+- [x] Item „Blitz“ für diese Version entfernt, Gewichte angepasst (Gewitterhammer bleibt Abwehr) – v15.0
+- [x] Respawn: Sturz von der Glockenbrücke (offene Kante in der Mitte) oder aus der Welt → nach 2 s auf dem letzten sicheren Abschnitt, richtige Ebene – v15.0
+- [x] Speicherstand-System (Edelstein-Guthaben getrennt vom Rennzähler, Rennen/Siege/Podien/Bestzeit, Freischaltungen vorbereitet, Grafikwahl) – v15.0
+- [~] Streckenproportionen mit dem Raster-Plan abgleichen: Tor höher, Glocke 22 % größer (v15.0); Rest beim Kronenring-Ausbau (Phase 4b)
+- [~] Detailgrad der Concept-Art: Tunnel mit gestaffelten Pfeilern, Wandlampen und Lichtinseln, Schlussrampe mit Asphaltanschluss und Absprungkante (v15.0); weiteres in Phase 4b
+- [ ] v15.0 auf dem iPhone nachmessen (FPS-Anzeige oder ?bench=1) und Lenkung mit echtem Daumen abnehmen
 - [ ] Rundenlänge: Kronenring braucht ca. 41 s statt geplanter 45 s. Entscheiden: so lassen oder Strecke verlängern
-- [ ] Streckenproportionen mit dem Raster-Plan abgleichen (Tor, Tunnel, Glockenbrücke)
-- [ ] Detailgrad der Concept-Art: welche Stellen sehen noch zu leer aus?
 - [ ] Sound einmal mit echten Ohren abnehmen (bisher nur gemessen)
-- [ ] Sonderfall Glockenbrücke über der Startgeraden: Fallen und Rempler beachten die Höhe nicht
-- [ ] Speicherstand-System bauen (Fortschritt, Münzen, Freischaltungen lokal auf dem Handy), Grundlage für alles Weitere
+- [ ] Sonderfall Glockenbrücke über der Startgeraden: Fallen beachten die Höhe noch nicht (Rempler und Stürze schon)
 
 ## Phase 1 – Items neu: Designs, Animationen, Balance
 
@@ -39,7 +45,7 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 | Gegenmittel | wie man sich wehrt oder ausweicht |
 
 - [ ] Deine Item-Liste übernehmen und Steckbriefe anlegen
-- [ ] Die 10 bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Blitz, Ringkugel, Spürkugel)
+- [ ] Die bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Ringkugel, Spürkugel; Blitz ist seit v15.0 raus und kann umgebaut zurückkommen)
 - [ ] Neue Item-Modelle (Blender/Meshy) mit eigenem Look
 - [ ] Animationen: Item-Box-Roulette, Halten am Fahrzeug, Wurf, Einschlag, Taumeln, Ausweichen
 - [ ] Effekte: Partikel, Lichtblitz, Bildschirm-Wackeln, Zeitlupe bei Treffer kurz vorm Ziel
@@ -170,7 +176,7 @@ Ziel: mindestens **16 Strecken** (4 Cups à 4), später 32. Jede mit eigenem Loo
 - [ ] Grand Prix: 4 Rennen pro Cup, Punkte, Siegertreppchen
 - [ ] Pokale in Bronze / Silber / Gold + Sterne-Wertung
 - [ ] Freischalten: Fahrer, Fahrzeuge, Strecken, Skins durch Cup-Siege
-- [ ] Münzen sammeln auf der Strecke (Spielwährung)
+- [~] Edelsteine als Spielwährung: Guthaben wird seit v15.0 lokal gespeichert, Ausgeben kommt mit Freischaltungen/Shop
 - [ ] Erfolge/Herausforderungen („3 Rennen ohne Wandtreffer“ usw.)
 - [ ] Tägliche/wöchentliche Aufgaben
 - [ ] Statistik-Seite (gefahrene km, Siege, Lieblingsstrecke)
@@ -241,6 +247,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Phase 0 fertig bis auf iPhone-Nachmessung, Rundenlänge, Sound-Abnahme (v15.0 live).
 - 11.12.2026: Joystick-Drift mit Zonen in Phase 1 aufgenommen.
 - 11.12.2026: Grafik-Ziel mit 4 Referenzbildern in Phase 4b aufgenommen.
 - 11.12.2026: Phase 1 erweitert: Rückblick-Knopf, Items nach hinten werfen, neue Wahrscheinlichkeiten, Joystick als Option.
