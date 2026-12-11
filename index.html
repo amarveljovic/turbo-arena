@@ -1294,7 +1294,8 @@ function warmUp(){const G=new T.Group(),mk=f=>{try{const o=f();if(o)G.add(o)}cat
   G.position.copy(cam.position);S.add(G);
   const hid=[],unc=[];(function walk(o){if(o.userData&&o.userData.dead)return;if(!o.visible){hid.push(o);o.visible=true}if(o.frustumCulled){unc.push(o);o.frustumCulled=false}for(const c of o.children)walk(c)})(S);
   try{comp.render()}catch(e){}
-  hid.forEach(o=>o.visible=false);unc.forEach(o=>o.frustumCulled=true);S.remove(G)}
+  hid.forEach(o=>o.visible=false);unc.forEach(o=>o.frustumCulled=true);S.remove(G);
+  try{comp.render()}catch(e){}}   // the normal picture again at once: the warm-up picture (everything visible) must never reach the screen
 function bootDone(){if(BOOT.ready)return;BOOT.ready=true;try{warmUp()}catch(e){}const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40}
 loadSkins();
 // make sure the newest build is running: a home-screen app can hold on to the previous page for a few minutes after an update
