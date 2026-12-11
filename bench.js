@@ -2,6 +2,7 @@
 // twelve riders and the time between displayed frames is logged per track section.
 //   ?bench=1            one lap, quality step fixed at 0 (no automatic adaptation, so runs are comparable)
 //   ?bench=1&tier=2     force another quality step        ?bench=1&tier=auto   let the game adapt
+//   ?bench=1&pr=3       force the internal resolution factor (stress test on a strong GPU)
 //   ?bench=1&laps=3     more laps                          ?bench=1&label=xyz  free text that is echoed in the result
 // Result: on screen, in document.title, in window.__benchResult and as a GET to bench_result?... (shows up in the log
 // of a local static server).  Works with every build that exposes window.__G (see tests/mk.py for older builds).
@@ -22,6 +23,7 @@ function stats(a){if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),n=
   const loadMs=Math.round(performance.now()-t0);await wait(600);
   window.__noqa=tierArg!=='auto';
   if(G.QA&&G.setTier&&tierArg!=='auto'){G.QA.done=true;G.setTier(+(tierArg||0))}
+  if(q.get('pr')&&G.setPR){G.setPR(+q.get('pr'));await wait(400)}
   Math.random=rng(20261211);
   const rival=G.racers.find(r=>!r.me);G.st.ai=Object.assign({},rival.ai);window.__auto=true;try{G.auto=true}catch(e){}
   if(G.PERF)G.PERF.skip=0;
