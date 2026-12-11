@@ -968,10 +968,10 @@ const pad=$('pad');let padId=null;
 // v13 steering: the thumb position inside the steering area IS the steering value (absolute, finely graded).
 // Arrow centre = about 70 % lock, pad edge = full lock, middle = straight. A short counter-move of a few millimetres already changes the value.
 // The touch area (#lz) is much larger than the visible pad, and the finger stays captured until it lifts.
-const lz=$('lz'),PADK={raw:0};
-function padCurve(v){const a=Math.abs(v);return a<.05?0:Math.sign(v)*Math.min(1,(a-.05)/.95)}
-function padSet(e){const r=pad.getBoundingClientRect(),raw=Math.max(-1,Math.min(1,(r.left+r.width/2-e.clientX)/(r.width*.42)));PADK.raw=raw;const s=padCurve(raw);inp.steer=s;
-  $('bl').classList.toggle('on',s>.05);$('br').classList.toggle('on',s<-.05);$('padDot').style.transform='translateX('+(-raw*r.width*.42).toFixed(1)+'px)';if(window.__tlog)window.__tlog.push(['steer',performance.now(),e.pointerId,e.clientX,s])}
+const lz=$('lz'),PADK={raw:0,full:.34}; // Phase 0: full lock after a shorter thumb travel (was 42 % of the pad width)
+function padCurve(v){const a=Math.abs(v);return a<.035?0:Math.sign(v)*Math.min(1,(a-.035)/.965)}
+function padSet(e){const r=pad.getBoundingClientRect(),raw=Math.max(-1,Math.min(1,(r.left+r.width/2-e.clientX)/(r.width*PADK.full)));PADK.raw=raw;const s=padCurve(raw);inp.steer=s;
+  $('bl').classList.toggle('on',s>.05);$('br').classList.toggle('on',s<-.05);$('padDot').style.transform='translateX('+(-raw*r.width*PADK.full).toFixed(1)+'px)';if(window.__tlog)window.__tlog.push(['steer',performance.now(),e.pointerId,e.clientX,s])}
 lz.addEventListener('pointerdown',e=>{e.preventDefault();if(padId!==null)return;padId=e.pointerId;try{lz.setPointerCapture(e.pointerId)}catch(_){}padSet(e);pad.classList.add('act');hideTip();audio()});
 lz.addEventListener('pointermove',e=>{if(e.pointerId===padId){const ce=e.getCoalescedEvents?e.getCoalescedEvents():null;padSet(ce&&ce.length?ce[ce.length-1]:e)}});
 const padUp=e=>{if(e.pointerId!==padId)return;padId=null;inp.steer=0;PADK.raw=0;pad.classList.remove('act');$('bl').classList.remove('on');$('br').classList.remove('on');$('padDot').style.transform=''};
@@ -1315,7 +1315,7 @@ addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Enter')&&!e.repeat
 const CAM={d:7.1,h:3.7,la:10,ly:1.9,fov:60};
 
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS=3, MAX=35.5, LV=[2,4,5.5], DR={tight:36,mid:80,wide:220,kick:.14}, LVC=['#3fa9ff','#ffc21f','#ff2e3e'], LVN=['Blauer','Gelber','Roter'], BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];
+const LAPS=3, MAX=36.6, LV=[2,4,5.5], DR={tight:36,mid:80,wide:220,kick:.16}, LVC=['#3fa9ff','#ffc21f','#ff2e3e'], LVN=['Blauer','Gelber','Roter'], BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];
 const ROCKET_V=3,ROCKET_B=0;const big=$('big');let camInit=false,resT=0,mmDots=[],PAUSED=false;
 const fmt=t=>{const m=t/60|0,s=t%60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function shout(t){big.textContent=t;big.classList.remove('on');void big.offsetWidth;big.classList.add('on')}
@@ -1468,7 +1468,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   if(r.fin){const j=(r.idx+16)%N,e=wrap(Math.atan2(P[j].x-r.x,P[j].z-r.z)-r.vh);sIn=Math.max(-1,Math.min(1,e*3));drift=false;gas=true}
   else{r.lapT+=dt;r.tot+=dt}
   r.gas=gas;
-  r.steer+=(sIn-r.steer)*Math.min(1,dt*15);
+  r.steer+=(sIn-r.steer)*Math.min(1,dt*26); // Phase 0: input reaches the wheels in ~40 ms (was ~70 ms)
   r.idx=nearest(r);const p=P[r.idx],n=NL[r.idx];r.ey=EL[r.idx];
   let lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z;
   if(drift&&!r.prevDrift&&r.ground&&r.spd>8&&!nearLip(r)){r.vy=4.6;r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=true;r.pickT=0;r.pickA=0}
@@ -1495,13 +1495,13 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
     const kc=same>=0?1/DR.mid+(1/DR.tight-1/DR.mid)*same:1/DR.mid+(1/DR.mid-1/DR.wide)*same;
     tr=r.dDir*Math.min(2.6,Math.max(r.spd,7)*kc)*sf;slipT=r.dDir*(.56+.16*same);
     // counter-steer is felt at once: while the stick moves, the travel direction shifts a little with it (out when opening, in when closing); the radius then does the rest
-    {const dkP=r.dk??same;r.dk=dkP+(same-dkP)*Math.min(1,dt*9);r.vh+=r.dDir*(r.dk-dkP)*DR.kick*sf}
+    {const dkP=r.dk??same;r.dk=dkP+(same-dkP)*Math.min(1,dt*13);r.vh+=r.dDir*(r.dk-dkP)*DR.kick*sf}
     // charge follows the curve actually driven (yaw rate per speed = 1/radius), on the ground, at usable speed; walls and standing still give nothing
     if(r.ground){const k=Math.abs(r.yr)/Math.max(r.spd,1),kn=Math.max(0,Math.min(1,(k-1/250)/(1/DR.tight-1/250))),vf=Math.max(0,Math.min(1,(r.spd-10)/14));r.kn=kn;r.dT+=dt*vf*Math.min(1.9,.45+1.8*kn)*(r.hit>0?0:1)}}
   else{tr=r.steer*1.65*sf*(1-.2*Math.min(1,r.spd/MAX));slipT=r.steer*.08*sf}
-  r.yr+=(tr-r.yr)*Math.min(1,dt*(r.dDir?8:9));
+  r.yr+=(tr-r.yr)*Math.min(1,dt*(r.dDir?10:15));
   r.vh+=r.yr*dt;
-  const before=r.slip;r.slip+=(slipT-r.slip)*Math.min(1,dt*(r.dDir?3:5));
+  const before=r.slip;r.slip+=(slipT-r.slip)*Math.min(1,dt*(r.dDir?5:6));
   if(!r.dDir)r.vh+=(before-r.slip)*.2;
   r.h=r.vh+r.slip;
   const th=Math.atan2(TG[r.idx].x,TG[r.idx].z), dirE=wrap(th-r.vh), lim=WL[r.idx]-1.1;
