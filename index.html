@@ -37,6 +37,8 @@ canvas#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;disp
 #bl2{position:fixed;left:calc(var(--sl) + 3.5*var(--u));bottom:calc(var(--sb) + 3.5*var(--u));display:flex;gap:calc(2*var(--u));align-items:center;font-size:calc(4.6*var(--u));line-height:1;pointer-events:none}
 #bl2 span{display:flex;align-items:center;gap:calc(.8*var(--u));background:rgba(27,42,74,.32);border-radius:calc(4*var(--u));padding:calc(.7*var(--u)) calc(1.6*var(--u)) calc(.7*var(--u)) calc(.9*var(--u))}
 #bl2 svg{width:calc(4.6*var(--u));height:calc(4.6*var(--u));filter:drop-shadow(0 2px 0 var(--ink))}
+#gemBox{transition:background .2s,box-shadow .2s}#gemBox.max{background:rgba(40,190,230,.55);box-shadow:0 0 calc(2.4*var(--u)) rgba(127,246,255,.85)}#gemBox.max b{color:#eaffff}
+#gemBox.lose{animation:gemLose .5s ease-out}@keyframes gemLose{0%{transform:translateX(0);background:rgba(255,60,60,.7)}25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}100%{transform:none}}
 #place{position:fixed;right:calc(var(--sr) + 4*var(--u));bottom:calc(var(--sb) + 2*var(--u));font-size:calc(15*var(--u));line-height:.9;pointer-events:none;color:#fff;transition:transform .2s}
 #place.p1{color:#ffd23a}
 #place sup{font-size:.5em;vertical-align:baseline;margin-left:.02em;text-shadow:.08em 0 0 var(--ink),-.08em 0 0 var(--ink),0 .08em 0 var(--ink),0 -.08em 0 var(--ink)}
@@ -207,7 +209,7 @@ body.touch .tz{display:block}
   <g id="mMe"><circle class="me-ring" r="9" fill="none" stroke="#fff" stroke-width="3"/><circle r="8" fill="#7b3cff" stroke="#fff" stroke-width="3"/><text y="3.4" text-anchor="middle" font-size="10" fill="#fff" font-family="Lilita One,sans-serif">A</text></g>
 </svg>
 <div id="bl2" class="o">
-  <span><svg viewBox="0 0 24 24"><path d="M12 1.5 20 9l-8 13.5L4 9z" fill="#5ff2ff" stroke="#1b2a4a" stroke-width="2" stroke-linejoin="round"/><path d="M12 1.5 9 9h6zM4 9h16" fill="#c9fbff" stroke="#1b2a4a" stroke-width="1.2" stroke-linejoin="round"/></svg><b id="gemN">00</b></span>
+  <span id="gemBox"><svg viewBox="0 0 24 24"><path d="M12 1.5 20 9l-8 13.5L4 9z" fill="#5ff2ff" stroke="#1b2a4a" stroke-width="2" stroke-linejoin="round"/><path d="M12 1.5 9 9h6zM4 9h16" fill="#c9fbff" stroke="#1b2a4a" stroke-width="1.2" stroke-linejoin="round"/></svg><b id="gemN">00</b></span>
   <span><svg viewBox="0 0 24 24"><path d="M5 22V3" stroke="#1b2a4a" stroke-width="3" stroke-linecap="round"/><path d="M5 3h15l-3 5 3 5H5z" fill="#fff" stroke="#1b2a4a" stroke-width="2" stroke-linejoin="round"/><path d="M8 3h4v5H8zM12 8h4v5h-4z" fill="#1b2a4a"/></svg><b id="lapN">1/3</b></span>
 </div>
 <div id="place" class="o p1">1<sup>.</sup></div>
@@ -1133,17 +1135,17 @@ const ITEMS={
  drone:{n:'Jäger-Drohne',svg:'<path d="M5 7l14 10M19 7L5 17" stroke="#1b2a4a" stroke-width="2.2"/><g fill="#7fd0ff" stroke="#1b2a4a" stroke-width="1.3"><ellipse cx="5" cy="7" rx="3.3" ry="1.4"/><ellipse cx="19" cy="7" rx="3.3" ry="1.4"/><ellipse cx="5" cy="17" rx="3.3" ry="1.4"/><ellipse cx="19" cy="17" rx="3.3" ry="1.4"/></g><circle cx="12" cy="12" r="4.6" fill="#1f6fff" stroke="#1b2a4a" stroke-width="1.6"/><circle cx="12" cy="12" r="1.9" fill="#fff"/><circle cx="12" cy="12" r=".9" fill="#ff3b30"/>'},
  hammer:{n:'Gewitterhammer',svg:'<path d="M11 10l3 3-7.5 8-3-3z" fill="#8a5a34" stroke="#1b2a4a" stroke-width="1.5"/><path d="M8 4l7-2 7 7-2 7-4-1 1-4-3-3-4 1z" fill="#9aa3b3" stroke="#1b2a4a" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 4l-1 3 2 0-1 3M18 8l-2 2 1 1-2 2" stroke="#ffe14a" stroke-width="1.4" fill="none" stroke-linecap="round"/>'},
  comet:{n:'Komet',svg:'<path d="M2 20l6-10 3 3z" fill="#ffb020"/><path d="M4 21l3-6 2 2z" fill="#ff3b30"/><path d="M9 15c0-6 5-11 12-12-1 7-6 12-12 12z" fill="#f4f6ff" stroke="#1b2a4a" stroke-width="1.6"/><circle cx="15.5" cy="8.5" r="2" fill="#3ab0ff" stroke="#1b2a4a" stroke-width="1.2"/><path d="M9 15l-2-3 3-1M9 15l3 2 1-3" fill="#ff5fa2" stroke="#1b2a4a" stroke-width="1"/>'},
- zap:{n:'Blitz',svg:'<path d="M13 2L4 13h6l-2 9 10-12h-6l2-8z" fill="#ffe14a" stroke="#1b2a4a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6l-4 5" stroke="#fff" stroke-width="1.2"/>'},
+ /* Phase 0: Blitz ist in dieser Version nicht im Spiel (keine Ziehung, kein Roulette, keine KI) */ zapOff:{off:1,n:'Blitz',svg:'<path d="M13 2L4 13h6l-2 9 10-12h-6l2-8z" fill="#ffe14a" stroke="#1b2a4a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6l-4 5" stroke="#fff" stroke-width="1.2"/>'},
  gball:{n:'Ringkugel',svg:'<circle cx="12" cy="12" r="8.5" fill="#35c75a" stroke="#1b2a4a" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="10.5" ry="3.4" fill="none" stroke="#f4fff0" stroke-width="2.2"/><ellipse cx="12" cy="12" rx="10.5" ry="3.4" fill="none" stroke="#1b2a4a" stroke-width=".8" opacity=".5"/><circle cx="9" cy="8" r="2" fill="#fff" opacity=".7"/>'},
  rball:{n:'Spürkugel',svg:'<circle cx="12" cy="12" r="8.5" fill="#ee3b3b" stroke="#1b2a4a" stroke-width="1.6"/><path d="M6 9l4 3-4 3M11 9l4 3-4 3" fill="none" stroke="#fff3e0" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="17.5" cy="12" r="1.6" fill="#ffd23a" stroke="#1b2a4a" stroke-width="1"/>'}};
-const IKEYS=Object.keys(ITEMS);
+const IKEYS=Object.keys(ITEMS).filter(k=>!ITEMS[k].off);
 const icon=k=>k?`<svg viewBox="0 0 24 24">${ITEMS[k].svg}</svg>`:'';
 // one shared weighting table for player and computer riders (percent per draw); place 1 never draws the Spürkugel
 const WEIGHTS=[
  {from:1,to:2,  w:{oil:33,mine:17,hammer:24,turbo:13,gball:9,rball:4}},
  {from:3,to:5,  w:{turbo:30,oil:20,mine:15,hammer:9,shield:9,gball:9,rball:8}},
  {from:6,to:7,  w:{turbo:28,oil:11,mine:13,hammer:9,shield:14,drone:6,gball:7,rball:12}},
- {from:8,to:12, w:{turbo:20,oil:6,mine:7,hammer:5,shield:13,drone:7,comet:18,zap:11,gball:4,rball:9}}];
+ {from:8,to:12, w:{turbo:23,oil:6,mine:7,hammer:5,shield:15,drone:9,comet:21,gball:4,rball:10}}];
 function drawItem(place){const row=WEIGHTS.find(r=>place>=r.from&&place<=r.to)||WEIGHTS[3];let tot=0;for(const k in row.w){if(k==='rball'&&place===1)continue;tot+=row.w[k]}let x=Math.random()*tot;for(const k in row.w){if(k==='rball'&&place===1)continue;x-=row.w[k];if(x<=0)return k}return 'turbo'}
 // homing projectiles: a fixed, learnable final approach. HW = hammer window before impact
 const PRJ={drone:{fin:1.5,hw:.9,name:'Jäger-Drohne',col:'#3a8bff'},rball:{fin:1.15,hw:.7,name:'Spürkugel',col:'#ff4a3a'}};
@@ -1219,8 +1221,8 @@ const HANDMK={
 const balls=[];
 
 // ---------- racers: Kaito (player) + eleven rivals, all with the same driving values ----------
-const racers=[];const START_O=2.8;let gemN=0;
-function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.z,y:0,vy:0,vh:h0,h:h0,slip:0,yr:0,spd:0,idx,steer:0,dDir:0,dT:0,pick:false,pickT:0,lvlPrev:0,boost:0,bMul:1,bCol:'#ffb020',lap:1,cp:false,lapT:0,tot:0,laps:[],go:false,fin:false,finT:0,
+const racers=[];const START_O=2.8;const GEM={max:10,bonus:1.07,loss:4};
+function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.z,y:0,vy:0,vh:h0,h:h0,slip:0,yr:0,spd:0,idx,steer:0,dDir:0,dT:0,pick:false,pickT:0,lvlPrev:0,boost:0,bMul:1,bCol:'#ffb020',lap:1,cp:false,lapT:0,tot:0,laps:[],go:false,fin:false,finT:0,gems:0,gemLost:0,
   ground:true,prevDrift:false,prevPr:idx/N,lean:0,ub:0,hit:0,land:0,gas:false,boostEdge:false,
   item:null,roll:0,rollItem:null,stun:0,stunType:'',recover:0,shield:0,cap:0,capBlend:0,spinA:0,slideDir:0,hitBy:new Set(),ham:-1,hamWave:false,kick:0,lastPlace:0,hamUsed:false,warn:null,place:12,prog:0,cd:3.6,ey:EL[idx],air:false,airT:0,trick:false,rampV:0,padT:0,bump:0,grass:false,inc:null}}
 const GRID=[];for(let k=0;k<12;k++){const row=Math.floor(k/2),idx=N-12-row*9;GRID.push([idx,k%2?-3.2:START_O])}
@@ -1360,7 +1362,7 @@ function reset(){const ord=[...Array(11).keys()];for(let i=10;i>0;i--){const j=M
   traps.splice(0).forEach(t=>S.remove(t.mesh));drones.splice(0).forEach(d=>S.remove(d.mesh));waves.splice(0).forEach(w=>S.remove(w.m));balls.splice(0).forEach(b=>S.remove(b.m));
   boxes.forEach(b=>{b.t=0;b.m.scale.setScalar(.01)});critters.forEach(c=>c.hit.clear());
   Object.assign(RACE,{t:0,go:false,cd:3.6,lastC:4,gasAt:null,fin:false,charge:false});st=racers[0];
-  setLamps(0,false);$('res').classList.remove('on');gemN=0;$('gemN').textContent='00';gems.forEach(g=>{g.m.visible=true;g.t=0});camInit=false;big.classList.remove('on');
+  setLamps(0,false);$('res').classList.remove('on');gemHud(true);gems.forEach(g=>{g.m.visible=true;g.t=0});camInit=false;big.classList.remove('on');
   hudItem(null);$('inc').classList.remove('on');resT=0;standings()}
 function standings(){for(const r of racers)r.prog=r.fin?1e7-r.finT*100:progOf(r);const s=[...racers].sort((a,b)=>b.prog-a.prog);s.forEach((r,i)=>r.place=i+1);return s}
 function finish(r){r.fin=true;r.finT=RACE.t;r.dDir=0;r.pick=false;
@@ -1374,7 +1376,7 @@ function restart(){clearTouch();reset();PERF.n=0;PERF.hit.length=0;RACE.wait=fal
 $('again').addEventListener('click',restart);
 
 // ---------- hits, recovery, items ----------
-function hitRacer(r,type){if(prot(r)||r.stun>0||r.recover>0||r.fin)return false;r.stun=DUR[type];r.stunType=type;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;
+function hitRacer(r,type){if(prot(r)||r.stun>0||r.recover>0||r.fin)return false;gemLoss(r);r.stun=DUR[type];r.stunType=type;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;
   if(type==='mine'||type==='drone'){r.vy=5.5;r.ground=false;r.air=false}if(type==='ball'){r.vy=3.2;r.ground=false;r.air=false}if(type==='slip')r.slideDir=Math.random()<.5?-1:1;
   if(r.me){sfx('hit');flash({slip:'Ausgerutscht!',mine:'Bumm!',drone:'Getroffen!',zap:'Geblitzt!',tumble:'Gerammt!',ball:'Getroffen!'}[type],'#ffd23a')}return true}
 function throwTrap(r,type){const fx=Math.sin(r.vh),fz=Math.cos(r.vh),d=type==='oil'?6.5:8,from=v3(r.x-fx*1.6,r.ey+1.4,r.z-fz*1.6),to=v3(r.x-fx*d,0,r.z-fz*d);to.y=EL[nearestXZ(to.x,to.z,r.idx)];
@@ -1382,6 +1384,13 @@ function throwTrap(r,type){const fx=Math.sin(r.vh),fz=Math.cos(r.vh),d=type==='o
   if(r.me||dist2(r,st)<900)sfx('throwIt')}
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 // the rider directly ahead by race progress (Spürkugel target); null when leading
+// ---------- gems: counter per rider for the running race (0..10) ----------
+function gemHud(force){const n=st.gems;if(!force&&gemHud.n===n)return;const up=gemHud.n!==undefined&&n>gemHud.n;gemHud.n=n;$('gemN').textContent=String(n).padStart(2,'0');const b=$('gemBox');b.classList.toggle('max',n>=GEM.max);if(force){b.classList.remove('pop');return}if(up&&n>=GEM.max)flash('10 Edelsteine: Tempo-Bonus!','#7ff6ff')}
+function gemLoss(r){if(r.fin||r.gems<=0)return;const had=r.gems;r.gems=Math.max(0,r.gems-GEM.loss);r.gemLost=had-r.gems;if(r.me){gemHud();const b=$('gemBox');b.classList.remove('lose');void b.offsetWidth;b.classList.add('lose');if(window.__gemLog)window.__gemLog.push(['loss',RACE.t,had,r.gems])}
+  if(r.me||dist2(r,st)<900)for(let k=0;k<Math.min(4,had-r.gems);k++)emit(v3(r.x,r.ey+r.y+1.2,r.z),'#7ff6ff',v3((Math.random()-.5)*6,3+Math.random()*3,(Math.random()-.5)*6),.6,.35,9,true)}
+function gemTick(dt){for(let gk=0;gk<gems.length;gk++){const g=gems[gk];if(g.t>0){g.t-=dt;if(g.t<=0)g.m.visible=true;continue}if(!g.m.visible||!RACE.go)continue;const gp=g.m.position;
+  for(const r of racers){if(r.fin||r.fall)continue;const dx=gp.x-r.x,dz=gp.z-r.z;if(dx*dx+dz*dz<3.2&&r.y<2){g.m.visible=false;g.t=7;if(r.gems<GEM.max)r.gems++;
+    if(r.me){gemHud();beep(1660,.08,.04);if(window.__gemLog)window.__gemLog.push(['pick',RACE.t,r.gems])}if(r.me||dist2(r,st)<900)for(let k=0;k<5;k++)emit(gp.clone(),'#7ff6ff',v3((Math.random()-.5)*4,2+Math.random()*2,(Math.random()-.5)*4),.4,.35,6,true);break}}}}
 function aheadOf(r){const s=standings();const q=s[r.place-2];return q&&!q.fin?q:null}
 function useItem(r){if(!r.item||r.roll>0||r.stun>0||!RACE.go||r.fin)return;
   if(r.item==='rball'&&!aheadOf(r)){if(r.me)flash('Niemand vor dir: Kugel bleibt in der Hand','#ffd0c8');return}
@@ -1484,7 +1493,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   // boost pads
   if(r.padT>0)r.padT-=dt;else if(r.ground)for(const pd of SEC.pads){const d=idw(r.idx-pd.i+5);if(d<10&&Math.abs(lat-pd.o)<(pd.w||3.2)/2+.3&&Math.abs(r.y-rampH(pd.i,pd.o))<.5){if(r.boost<=.42){r.boost=.42;r.bMul=1.2;r.bSoft=true}r.bCol='#ff9a2f';r.padT=.6;r.kick=.15;if(r.me)sfx('pad');break}}
   const onGrass=Math.abs(lat)>W+KB*.55&&r.ground&&r.y<.05;r.grass=onGrass;
-  const top=r.fin?20:MAX*(r.boost>0?r.bMul:1)*mulTop*(onGrass&&r.boost<=0&&r.cap<=0?.58:1);
+  const top=r.fin?20:Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*mulTop*(onGrass&&r.boost<=0&&r.cap<=0?.58:1);
   if(r.boost>0){r.boost-=dt;if(r.spd<top*.97)r.spd+=(top*.97-r.spd)*Math.min(1,dt*(r.bSoft?6:16));if(r.boost<=0)r.bSoft=false}
   if(gas||r.dDir){if(r.spd<top)r.spd=Math.min(top,r.spd+(48*(1-r.spd/top)+10)*dt);else r.spd=Math.max(top,r.spd-(onGrass?14:26)*dt)}
   else r.spd=Math.max(0,r.spd-15*dt);
@@ -1578,13 +1587,14 @@ function step(dt){const pc=playerCtl();
         for(const [s,o] of [[a,b],[b,a]])if(prot(s)&&!prot(o)&&!s.hitBy.has(o.id)){s.hitBy.add(o.id);hitRacer(o,'tumble')}}}
     else if(d2>25){a.hitBy.delete(b.id);b.hitBy.delete(a.id)}}
   for(const r of racers)if(r.ct>0)r.ct-=dt;
+  gemTick(dt);gemHud();
   standings();
   // the bell swings across part of the bridge; a soft chime when it passes the middle
   {const B=bellTick(RACE.t);if(Math.sign(B.ang)!==Math.sign(B.prev)&&B.prev!==0){const d=Math.sqrt(dist2(at(B.i,B.lat),st)),v=Math.max(0,1-d/180);if(v>0)sfx('bell',v)}
    for(const r of racers){const d=idw(r.idx-B.i),dd=(d>N/2?d-N:d)*.6;if(Math.abs(dd)>5)continue;const dl=latOf(r)-B.lat;if(dd*dd+dl*dl<(B.r+.55)**2&&B.h-B.r<r.y+1.7){if(!r.bellHit){r.bellHit=true;if(hitRacer(r,'tumble')&&r.me)flash('Gong!','#ffd27a')}}else if(Math.abs(dd)>4)r.bellHit=false}}
   // track residents: walk slowly across; one contact slows a rider once
   for(const c of critters){c.lat+=c.dir*c.spd*dt;if(c.lat>c.hi){c.dir=-1;c.lat=c.hi}if(c.lat<c.lo){c.dir=1;c.lat=c.lo}const p=at(c.i,c.lat);c.x=p.x;c.z=p.z;c.y=p.y;if(c.hop>0)c.hop-=dt;
-    for(const r of racers){const d2=(r.x-c.x)**2+(r.z-c.z)**2;if(d2<c.r2&&r.y<.9){if(!c.hit.has(r.id)){c.hit.add(r.id);c.hop=.3;if(!prot(r)&&r.stun<=0){r.spd*=.6;r.bump=.4;r.dDir=0;r.dT=0;if(r.me){sfx('bump');flash('Rums!','#ffd27a')}}}}else if(d2>16)c.hit.delete(r.id)}}
+    for(const r of racers){const d2=(r.x-c.x)**2+(r.z-c.z)**2;if(d2<c.r2&&r.y<.9){if(!c.hit.has(r.id)){c.hit.add(r.id);c.hop=.3;if(!prot(r)&&r.stun<=0){gemLoss(r);r.spd*=.6;r.bump=.4;r.dDir=0;r.dT=0;if(r.me){sfx('bump');flash('Rums!','#ffd27a')}}}}else if(d2>16)c.hit.delete(r.id)}}
   // boxes: whoever touches first gets it; riders with an item (or rolling) pass through
   for(let k=order.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[order[k],order[j]]=[order[j],order[k]]}
   for(const b of boxes){if(b.t>0){b.t-=dt;continue}if(RACE.t<BOX_APPEAR)continue;
@@ -1706,7 +1716,7 @@ function render(dt,t){FRAME++;R.info.reset();
   for(const b of balls)if(b.m.userData.spin)b.m.userData.spin.rotation.z+=dt*12;
   hudRoll(dt);
   const place=st.place;if(place!==st.lastPlace){const pe=$('place');pe.innerHTML=place+'<sup>.</sup>';pe.classList.toggle('p1',place===1);pe.classList.add('pop');setTimeout(()=>pe.classList.remove('pop'),200);st.lastPlace=place}
-  gems.forEach((g,gk)=>{g.m.rotation.y=t*2+g.i;g.m.position.y=g.y+Math.sin(t*3+g.i)*.15;if(g.t>0){g.t-=dt;if(g.t<=0)g.m.visible=true}else if(g.m.visible&&RACE.go){const dx=g.m.position.x-st.x,dz=g.m.position.z-st.z;if(dx*dx+dz*dz<3.2&&st.y<2){g.m.visible=false;g.t=7;if(gemN<10){gemN++;$('gemN').textContent=String(gemN).padStart(2,'0')}beep(1660,.08,.04);for(let k=0;k<5;k++)emit(g.m.position.clone(),'#7ff6ff',v3((Math.random()-.5)*4,2+Math.random()*2,(Math.random()-.5)*4),.4,.35,6,true)}}if(g.m.visible){g.m.updateMatrix();gemI.setMatrixAt(gk,g.m.matrix)}else gemI.setMatrixAt(gk,ZEROM)});gemI.instanceMatrix.needsUpdate=true;
+  gems.forEach((g,gk)=>{g.m.rotation.y=t*2+g.i;g.m.position.y=g.y+Math.sin(t*3+g.i)*.15;if(g.m.visible){g.m.updateMatrix();gemI.setMatrixAt(gk,g.m.matrix)}else gemI.setMatrixAt(gk,ZEROM)});gemI.instanceMatrix.needsUpdate=true;
   if(MAPF&&(FRAME%3)===0){racers.forEach((r,i)=>{if(!r.me){const [a,b]=MAPF(r.x,r.z);mmDots[i].setAttribute('transform','translate('+a+' '+b+')')}});const [a,b]=MAPF(st.x,st.z);$('mMe').setAttribute('transform','translate('+a+' '+b+')')}
   // race camera: slightly raised chaser; looks into the bend ahead, follows the travel direction (so a drifting tail shows), soft over jumps
   const dist=CAM.d, hgt=CAM.h;
