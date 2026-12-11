@@ -1362,7 +1362,7 @@ function standings(){for(const r of racers)r.prog=r.fin?1e7-r.finT*100:progOf(r)
 function finish(r){r.fin=true;r.finT=RACE.t;r.dDir=0;r.pick=false;
   if(!r.me)return;const tot=r.laps.reduce((a,b)=>a+b,0);let rec=false;if(bestTot===null||tot<bestTot){bestTot=tot;rec=true;try{localStorage.setItem('turboArenaBest2',tot)}catch(e){}}
   RACE.fin=true;RACE.rec=rec;shout(r.place+'. Platz!');elPlay('finish',.6);for(let k=0;k<5;k++)setTimeout(()=>firework(r.x+(Math.random()-.5)*60,30+Math.random()*25,r.z+(Math.random()-.5)*60,40),k*260);
-  setTimeout(()=>{big.classList.remove('on');fillResults();$('res').classList.add('on')},1600)}
+  setTimeout(()=>{if(!RACE.fin)return;big.classList.remove('on');fillResults();$('res').classList.add('on')},1600)}  // (a restart inside these 1.6 s must not bring the old result card up)
 function fillResults(){const r=st,tot=r.laps.reduce((a,b)=>a+b,0);$('rTot').textContent=r.place+'. Platz · '+fmt(tot);const ol=$('rLaps');ol.innerHTML='';
   standings().forEach(q=>{const li=document.createElement('li');if(q.me)li.className='me';const a=document.createElement('span'),b=document.createElement('span');a.textContent=q.place+'. '+q.name;b.textContent=q.fin?fmt(q.finT):'unterwegs';li.append(a,b);ol.append(li)});
   $('rBest').textContent='Runden: '+r.laps.map(fmt).join(' · ')+(RACE.rec?' · Neuer Rekord!':bestTot?' · Rekord '+fmt(bestTot):'')}
@@ -1422,7 +1422,11 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
   const j=r.idx+16+Math.round(r.spd*.3),tp=at(j,to),e=wrap(Math.atan2(tp.x-r.x,tp.z-r.z)-r.vh);
   let steer=Math.max(-1,Math.min(1,e*2.6+(Math.random()-.5)*.08)),drift=false;
   // Ringkugel: line the bike up on a rider ahead before throwing
-  if(r.item==='gball'&&r.roll<=0&&a.useT<=0){let best=null,bd=1e9;for(const q of racers){if(q===r||q.fin)continue;const dx=q.x-r.x,dz=q.z-r.z,d=Math.hypot(dx,dz);if(d>7&&d<38){const ang=wrap(Math.atan2(dx,dz)-r.h);if(Math.abs(ang)<.45&&d<bd){bd=d;best=ang}}}if(best!==null)steer=Math.max(-1,Math.min(1,steer*.35-best*3.2))}
+  // (only on straighter parts, and never further towards an edge that is already close: aiming used to pin riders to the tunnel wall)
+  if(r.item==='gball'&&r.roll<=0&&a.useT<=0&&Math.abs(CURV[idw(r.idx+20)])<1/160){let best=null,bd=1e9;for(const q of racers){if(q===r||q.fin)continue;const dx=q.x-r.x,dz=q.z-r.z,d=Math.hypot(dx,dz);if(d>7&&d<38){const ang=wrap(Math.atan2(dx,dz)-r.h);if(Math.abs(ang)<.45&&d<bd){bd=d;best=ang}}}
+    if(best!==null){const s2=Math.max(-1,Math.min(1,steer*.35-best*3.2));if(!(Math.abs(lat)>W-3.5&&s2*lat>0))steer=s2}}
+  // close to a wall: steer away from it (steer > 0 is left, lat > 0 is the left side)
+  if(Math.abs(lat)>WL[r.idx]-2.6)steer=Math.max(-1,Math.min(1,steer-Math.sign(lat)*.7));
   // drift-turbos in real bends only, in the bend's direction
   const cD=CURV[idw(r.idx+25)];
   a.driftCool-=dt;if(a.drift>0){a.drift-=dt;drift=true;if(a.drift>a.driftLen-.3)steer=-Math.sign(a.dSign)*.7;if(Math.abs(cD)<1/200&&a.drift<a.driftLen-1)a.drift=0}
@@ -1438,7 +1442,7 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
     // Turbo-Kapsel: on a straight, with a free line ahead; in the tunnel wait if the line is blocked
     if(k==='turbo'&&use){const curvy=Math.abs(CURV[idw(r.idx+30)])>1/70;let blocked=false;for(const q of racers){if(q===r)continue;const dd=q.prog-r.prog;if(dd>0&&dd<14&&Math.abs(latOf(q)-lat)<2.2)blocked=true}if((curvy||blocked)&&a.useT>-4)use=false}
     if(k==='hammer'){use=false;if(inc){if(a.hamFor!==inc.p){a.hamFor=inc.p;const hw=PRJ[inc.type].hw,x=Math.random();a.hamAt=x<.8?.14+Math.random()*(hw+.12)+a.react*.2:x<.9?hw+.45+Math.random()*.3:Math.random()*.05}if(inc.t<=a.hamAt)use=true}}
-    if(k==='gball'){const ready=a.useT<=0;use=false;if(ready)for(const q of racers){if(q===r||q.fin)continue;const dx=q.x-r.x,dz=q.z-r.z,d=Math.hypot(dx,dz);if(d>7&&d<34){const ang=Math.abs(wrap(Math.atan2(dx,dz)-r.h));if(ang<.07+Math.random()*.06){use=true;break}}}if(a.useT<-8)use=true}
+    if(k==='gball'){const ready=a.useT<=0;use=false;if(ready)for(const q of racers){if(q===r||q.fin)continue;const dx=q.x-r.x,dz=q.z-r.z,d=Math.hypot(dx,dz);if(d>7&&d<34){const ang=Math.abs(wrap(Math.atan2(dx,dz)-r.h));if(ang<.07+Math.random()*.06){use=true;break}}}if(a.useT<-6)use=true}
     if(k==='rball')use=use&&!!aheadOf(r);
     if(use)useItem(r)}
   return {steer,drift,gas:true}}
