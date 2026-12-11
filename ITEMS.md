@@ -223,7 +223,7 @@ Steckbrief pro Item: **Aussehen · Wirkung · Wann man es bekommt · Animationen
 - Spieler und KI ziehen nach denselben Regeln
 - **Anzeige:** Zu Beginn jeder Runde fliegen die 12 Items oben ein (die 4 festen golden hinterlegt). Im Pausenmenü stehen alle drei Runden
 
-**Lücke (nicht erfunden):** Der Katalog spricht von 17 neuen Items, nennt aber nur 16. Im Spiel sind deshalb **25 Items**; Platz 26 ist offen. Kandidaten: Blitz (umgebaut, seit v15.0 aus) oder ein Item aus dem Parkplatz. Amar entscheidet. Pro Runde werden deshalb 8 aus 21 statt aus 22 gezogen.
+**Item-Anzahl (entschieden):** Der Katalog sprach von 17 neuen Items, nannte aber nur 16. Amar hat am 11.12.2026 entschieden: **es bleibt bei 25 Items**, kein Item 26.
 
 **Später möglich**
 - Menü Klassisch (feste Liste) / Rotation / Chaos (alle Items, mehr nervige und lustige)
@@ -266,5 +266,5 @@ Diese Ideen aus dem Entwurf sind vorerst raus, können aber später zurückkomme
 - [x] Wahrscheinlichkeiten im Spiel (Tabelle WT in index.html, v16.0)
 - [x] Item-Test für jedes Item (tests/items26.js, v16.0)
 - [~] Item-Rotation gebaut (12 pro Runde, Anzeige pro Runde + Pausenmenü); Menü Klassisch/Rotation/Chaos offen
-- [ ] Item 26: Amar entscheidet (Blitz neu bauen oder ein Item aus dem Parkplatz)
+- [x] Item-Anzahl: bleibt bei 25, kein Item 26 (Amar, 11.12.2026)
 - [ ] Testrennen mit Statistik: Gewinnt der Beste etwa 50 bis 60 % der Rennen?
