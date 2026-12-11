@@ -4,6 +4,6 @@
  "secs": 6.6,
  "audio": false,
  "cd": 0.05,
- "pre": "const st=G.st,q=G.at(200,4);st.x=q.x;st.z=q.z;st.idx=200;st.vh=st.h=G.yawAt(200);st.spd=8;for(const r of G.racers)if(!r.me){r.x+=600}document.querySelectorAll('body>*:not(canvas)').forEach(e=>e.style.visibility='hidden');window.__camHook=(cam,st)=>{const h=st.h+0.95;cam.position.set(st.x+Math.sin(h)*4.6,st.ey+1.25,st.z+Math.cos(h)*4.6);cam.lookAt(st.x,st.ey+.6,st.z);cam.fov=38;cam.updateProjectionMatrix()}",
- "each": "const st=G.st,i=G.inp;window.__auto=false;i.gas=t>3&&t<5.5;i.drift=false;i.steer=0;if(t<3){st.spd=8;if(t>1.0&&t<1.9)i.steer=1;if(t>2.0&&t<2.9)i.steer=-1}else{if(t<3.25)st.spd=31;if(t>3.3&&t<5.5){i.drift=true;i.steer=t<3.9?-1:1}}"
+ "pre": "const st=G.st,q=G.at(200,3);st.x=q.x;st.z=q.z;st.idx=200;st.vh=st.h=G.yawAt(200);st.spd=8;for(const r of G.racers)if(!r.me){r.x+=600}document.querySelectorAll('body>*:not(canvas)').forEach(e=>e.style.visibility='hidden');window.__camHook=(cam,st)=>{const h=st.h+0.95;cam.position.set(st.x+Math.sin(h)*4.6,st.ey+1.25,st.z+Math.cos(h)*4.6);cam.lookAt(st.x,st.ey+.6,st.z);cam.fov=38;cam.updateProjectionMatrix()}",
+ "each": "const st=G.st,i=G.inp;window.__auto=false;i.gas=t>3&&t<5.5;i.drift=false;i.steer=0;if(t<3){st.spd=8;if(t>1.0&&t<1.9)i.steer=-1;if(t>2.0&&t<2.9)i.steer=1}else{if(t<3.25)st.spd=31;if(t>3.3&&t<5.5){i.drift=true;i.steer=t<3.9?-1:1}}"
 }

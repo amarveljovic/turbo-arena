@@ -16,18 +16,24 @@ const W=[0,0,130,130];
 await shot('fenster_leer',{x:0,y:0,width:130,height:130});
 await p.evaluate(()=>{const G=window.__G;G.giveItem(G.st);for(let i=0;i<20;i++)G.step(1/60)});await shot('fenster_rollt',{x:0,y:0,width:130,height:130});
 for(const k of ['turbo','shield','oil','mine','drone','hammer','comet','zap','gball','rball']){
-  await p.evaluate(k=>{const G=window.__G,st=G.st;st.roll=0;st.item=k;G.hudItem(k);for(let i=0;i<3;i++){for(const r of G.racers)if(!r.me){r.item=null;r.roll=0}G.step(1/60)}},k);
+  await p.evaluate(k=>{const G=window.__G,st=G.st;
+    // traps are not laid where the track has two levels (upper line 1322-1440): a rival that the test then puts on the trap would be
+    // set down on the lower road and pushed off it by the wall between the two lines
+    if(k==='oil'||k==='mine'){let g=0;while(st.idx>1250&&st.idx<1480&&g++<1500){for(const r of G.racers){r.item=null;r.roll=0}G.step(1/60)}}
+    st.roll=0;st.item=k;G.hudItem(k);for(let i=0;i<3;i++){for(const r of G.racers)if(!r.me){r.item=null;r.roll=0}G.step(1/60)}},k);
   await shot('hand_'+k,{x:0,y:0,width:956,height:440});
   res[k]=await p.evaluate(async k=>{const G=window.__G,st=G.st,R=G.racers,o={place:st.place};const run=(s,f)=>{for(let i=0;i<s*60;i++){for(const r of R)if(!r.me){r.item=null;r.roll=0}G.step(1/60);if(f&&f())return (i+1)/60}return null};
     const v0=st.spd,stun0=R.filter(r=>r.stun>0).length;
     if(k==='rball'&&!G.standings()[st.place-2]){o.note='leading: kept in hand';return o}
+    {let g=0;while(st.stun>0&&g++<80)run(.1);if(st.item!==k){st.roll=0;st.item=k}}   // (an item cannot be used while the vehicle is tumbling from a hit: wait for it to end)
     G.useItem(st);o.gone=st.item===null;
     if(k==='turbo'){o.boost=+st.boost.toFixed(2);run(.5);o.spdAfter=+st.spd.toFixed(1);o.max=G.MAX}
     if(k==='shield'){o.shield=st.shield;o.hitBlocked=G.hitRacer(st,'mine')===false;run(5.2);o.shieldEnd=+st.shield.toFixed(2)}
     if(k==='oil'||k==='mine'){o.traps=G.traps.length;const t=G.traps[G.traps.length-1];o.state0=t.state;const kind=k==='oil'?'slip':'mine',early=run(1,()=>!G.traps.includes(t));o.state1=t.state;
       // a rival on the ground is put on the trap: must be stunned (if a rival drove into it by itself before that, this one counts)
       if(early!==null){const hit=R.find(r=>!r.me&&r.stun>0&&r.stunType===kind);o.note='a rival drove into it by itself';o.rivalStunned=!!hit;o.stunType=hit?hit.stunType:''}
-      else{const rv=R.find(r=>!r.me&&r.stun<=0&&!r.fin&&!r.air&&r.y<.3);rv.x=t.mesh.position.x;rv.z=t.mesh.position.z;rv.shield=0;rv.cap=0;rv.recover=0;const tt=run(.5,()=>rv.stun>0);o.rivalStunned=tt!==null;o.stunType=rv.stunType}
+      else{const tp=t.mesh.position,rv=R.filter(r=>!r.me&&r.stun<=0&&!r.fin&&!r.air&&r.y<.3).sort((a,b)=>((a.x-tp.x)**2+(a.z-tp.z)**2)-((b.x-tp.x)**2+(b.z-tp.z)**2))[0];rv.x=tp.x;rv.z=tp.z;{let bi=0,bd=1e18;for(let i=0;i<G.N;i++){const d=(G.P[i].x-rv.x)**2+(G.P[i].z-rv.z)**2;if(d<bd){bd=d;bi=i}}rv.idx=bi}rv.pLat=undefined;   // (its track index must move with it and the remembered side offset must be forgotten, or the game sees a jump through the wall between the two lines and puts it back)
+      rv.shield=0;rv.cap=0;rv.recover=0;const tt=run(.5,()=>rv.stun>0);o.rivalStunned=tt!==null;o.stunType=rv.stunType}
       o.trapsAfter=G.traps.length}
     if(k==='drone'){o.drones=G.drones.length;const d=G.drones[G.drones.length-1];o.target=d&&d.target.name;o.targetPlace=d&&d.target.place;const tg=d&&d.target;if(tg){tg.shield=0;const tt=run(14,()=>tg.stun>0||!G.drones.includes(d));o.hitAfter=tt;o.targetStunned=tg.stun>0;o.stunType=tg.stunType}}
     if(k==='hammer'){o.ham=st.ham;run(.6);o.hamEnd=st.ham}
@@ -42,4 +48,7 @@ const warn=await p.evaluate(()=>{const G=window.__G,st=G.st,R=G.racers;const s=G
   let seen=null,tmin=9;for(let i=0;i<600;i++){for(const r of R)if(!r.me){r.item=null;r.roll=0}G.step(1/60);if(st.inc){seen=seen||{type:st.inc.type,t:+st.inc.t.toFixed(2)};tmin=Math.min(tmin,st.inc.t);if(st.inc.t<1.2)break}if(st.stun>0)break}
   return{from:beh.name,seen,tmin:+tmin.toFixed(2),warnOn:document.getElementById('warn').className}});
 console.log('warn',JSON.stringify(warn));await shot('warnung',{x:0,y:0,width:956,height:440});
-console.log('errors',errs.length);fs.writeFileSync(out+'/items.json',JSON.stringify({res,warn},null,1));await b.close();process.exit(errs.length?2:0)})();
+const bad=[];if(!(res.turbo.gone&&res.turbo.spdAfter>res.turbo.max))bad.push('turbo');if(!(res.shield.hitBlocked&&res.shield.shieldEnd<=0))bad.push('shield');if(!res.oil.rivalStunned)bad.push('oil');if(!res.mine.rivalStunned)bad.push('mine');
+if(!(res.drone.targetStunned))bad.push('drone');if(!(res.hammer.gone))bad.push('hammer');if(!(res.comet.bodyHidden&&res.comet.bodyBack))bad.push('comet');if(!(res.zap.stunned>=1&&!res.zap.meStunned))bad.push('zap');if(!(res.gball.gone&&res.gball.balls>=1))bad.push('gball');
+if(!(res.rball.note||res.rball.targetStunned||res.rball.hitAfter!==undefined))bad.push('rball');if(!(warn.note||warn.seen))bad.push('warn');
+console.log('errors',errs.length,bad.length?'FAIL '+bad.join(','):'PASS');fs.writeFileSync(out+'/items.json',JSON.stringify({res,warn},null,1));await b.close();process.exit(errs.length||bad.length?2:0)})();

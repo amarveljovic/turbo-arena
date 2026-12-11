@@ -29,7 +29,7 @@ const info=await p.evaluate(async o=>{const G=window.__G,nat=Math.random,natST=w
     if(st.hit>.28&&pv.hit<=.28)L('WALL','lat'+G.latOf(st).toFixed(1));if(st.stun>0&&pv.stun<=0)L('STUN',st.stunType);
     if(st.dDir&&!pv.dDir)L('drift on','dir'+st.dDir+' lat'+G.latOf(st).toFixed(1)+' v'+st.spd.toFixed(0));if(!st.dDir&&pv.dDir)L('drift off','lvl'+pv.lvl+' lat'+G.latOf(st).toFixed(1));
     if(st.boost>0&&pv.boost<=0)L('boost',st.boost.toFixed(2)+' '+st.bCol);if(st.air&&!pv.air)airT=0;if(st.air)airT+=1/60;if(!st.air&&pv.air&&airT>.15)L('land','air'+airT.toFixed(2)+' boost'+st.boost.toFixed(2));
-    if(st.fin&&!pv.fin)L('FINISH','P'+st.place);if(f%60===0)L('.','lat'+G.latOf(st).toFixed(1)+' v'+st.spd.toFixed(0)+' y'+st.y.toFixed(1)+' P'+st.place);
+    if(st.fin&&!pv.fin)L('FINISH','P'+st.place);if(f%(o.lg||60)===0)L('.','lat'+G.latOf(st).toFixed(1)+' v'+st.spd.toFixed(0)+' y'+st.y.toFixed(1)+' P'+st.place+(st.item?' item:'+st.item:'')+(st.roll>0?' rolling':''));
     pv={hit:st.hit||0,air:st.air,boost:st.boost,dDir:st.dDir,stun:st.stun,lvl:st.lvl||0,fin:st.fin}};
   // timers follow game time from here on (result card, fireworks, 'LOS!' fade), so the clip shows them when the game would
   {const Q=[];window.setTimeout=(fn,ms,...a)=>{Q.push([window.__f/60+(ms||0)/1000,fn,a]);return 0};window.__vt=()=>{const now=window.__f/60;for(let i=0;i<Q.length;i++){if(Q[i][0]<=now){const q=Q.splice(i,1)[0];i--;try{q[1](...q[2])}catch(e){}}}}}
