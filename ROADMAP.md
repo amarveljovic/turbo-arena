@@ -55,6 +55,7 @@ Reihenfolge laut Amar (11.12.2026): erst Bande, Gras und Rempeln, dann Countdown
 - [ ] Gras/Rand: Staubwolke, Rumpeln (Kamera und Sound), sichtbar langsamer
 - [ ] Rempeln mit Gewicht: schwere Fahrer schubsen leichte weg, Funken und Metall-Sound beim Kontakt
 - [ ] Drift-Funken in drei Farben deutlich sichtbar, Starttrick und Stunt bei jedem Sprung mit kleinem Boost (siehe Phase 3)
+- [ ] Turbo-/Boost-Effekt am Fahrzeug viel hochwertiger (auch beim Starttrick): statt kleinem Flackerfeuer echte Düsenflamme mit Kern und Hitzeflimmern, Funkenregen, Lichtschein auf Boden und Karosserie, eigene Farbe je Turbo-Stufe. Muss zur Qualität der Blender-Fahrer passen
 - [ ] Drift-Test und Abnahmefahrt danach: Fahrgefühl darf sich nicht ändern
 
 **Schritt 2: Countdown und Rettungsfigur „Kronenwächter“**
@@ -273,6 +274,8 @@ Kein App Store, einfach per Link oder Raum-Code.
 - [ ] Hauptmenü mit 3D-Szene, Musik, Animation
 - [ ] Ladebildschirm mit Tipps
 - [ ] HUD überarbeiten: Platz, Runde, Item-Slot, Minimap, Münzen
+- [ ] Minimap: Streckenverlauf bleibt wie jetzt, aber statt Punkten die Köpfe (Portraits) der Fahrer, damit man sieht, wer wo ist
+- [ ] Minimap: Wird ein Fahrer getroffen, wackelt sein Kopf kurz auf der Karte und bleibt an der Stelle stehen, bis er weiterfährt
 - [ ] Einstellungen: Steuerung, Lautstärke, Grafikstufe, Kamera, Vibration
 - [ ] Tutorial / erste Fahrt mit Hinweisen
 - [ ] Wiederholung (Replay) und Foto-Modus
@@ -301,6 +304,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Hochwertiger Turbo-Effekt (Phase 0.5) und Minimap mit Fahrerköpfen und Treffer-Wackeln (Phase 10) aufgenommen. Ab jetzt steht alles nur noch in dieser einen ROADMAP.md auf main.
 - 11.12.2026: Fester Kern der Item-Rotation nach Amars Vorgabe festgelegt (4 Items).
 - 11.12.2026: Item-Rotation (15 aus 26 pro Rennen, Menü Klassisch/Rotation/Chaos) in Phase 1 und ITEMS.md aufgenommen.
 - 11.12.2026: Item-Katalog ITEMS.md mit Amars Auswahl (17 neue + 9 bestehende Items) und neuen Wahrscheinlichkeiten in Phase 1 verlinkt.
