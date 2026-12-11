@@ -39,3 +39,18 @@ node tests/save.js                 # Spielstand: einmalige Gutschrift, Browser g
 node tests/scen.js <name> [stufe]  # Rechen-/Zeichenzeit Start, Stadionkurve, Tunnel bis Brücke (SwiftShader: nur Vergleichswerte)
 node tests/tour.js <ordner> '[{"name":"06","i":880,"lat":0}]'   # Rennkamera-Bilder an Streckenpunkten (Raster-Vergleich)
 ```
+
+## v15.1: Fahrgefühl, Daumen-Stick, Trefferregeln
+
+```
+sh tests/v151.sh                   # alles nacheinander, Protokoll in /tmp/res/v151_test.txt
+node tests/feel.js [seite]         # Tempo, Slalom (voll/60 %/30 %), freie Linie: geradeaus/lenkend aufs Gras, Bande am Boden
+                                   # und im Tunnel (Kontakt-Position), selbst zurück vom Gras, weiter Drift, äußere Itembox
+node tests/rivals.js [seite] [s]   # 12 KI-Fahrer: Positions- und Drehruckler des gezeigten Modells, extra direkt nach Kontakten
+node tests/touch.js                # echter Mehrfinger-Test mit dem Daumen-Stick (23 Prüfungen)
+node tests/gems.js                 # 10 -> Treffer -> 7, zwei Items zugleich = ein Treffer, Schutz 3,5 s + Kontur, 7 -> 4 -> 1 -> 0
+node tests/clip.js tests/clips/joy.json /tmp/res/joy && sh tests/mkclip.sh /tmp/res/joy clip.mp4   # Stadionkurve mit Stick
+```
+
+Vergleich mit dem alten Stand: `python3 tests/mk.py <alte index.html> "" /tmp/harness/site/v150.html`, dann `node tests/feel.js v150.html`.
+

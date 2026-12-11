@@ -7,6 +7,5 @@ const D=window.__d||(window.__d={ph:'',t0:0});window.__auto=false;I.gas=true;I.d
 if(idx<262)s=LS(2);
 else if(idx<660){if(D.ph!=='d'){D.ph='d';D.t0=t}I.drift=true;s=t-D.t0<.12?-.6:LS(idx<330?-8:idx<470?11.2:-8)}
 else s=LS(-2);
-I.steer=s;const d=document.getElementById('padDot'),pd=document.getElementById('pad');if(d&&pd){const w=pd.getBoundingClientRect().width;d.style.transform='translateX('+(-s*w*.34).toFixed(1)+'px)';pd.classList.toggle('act',true)}
-document.getElementById('bl').classList.toggle('on',s>.05);document.getElementById('br').classList.toggle('on',s<-.05);
+I.steer=s;const P=G.PADK,F=document.getElementById('pad').offsetWidth/2*.84,a=Math.abs(s),raw=a<.001?0:Math.sign(s)*(P.dz+(1-P.dz)*Math.pow(a,1/1.15));document.getElementById('pad').classList.add('act');if(G.stickShow)G.stickShow(-raw*F,2); // v15.1: the thumb stick shows the input
 document.getElementById('drift').classList.toggle('on',I.drift);document.getElementById('gas').classList.toggle('on',true);
