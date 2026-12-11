@@ -1,7 +1,7 @@
 # Turbo Arena – Roadmap zum besten Handy-Rennspiel
 
 > Unser fester Plan. Wir haken hier ab, was fertig ist, und schreiben jede neue Idee sofort dazu.
-> Stand: v16.5 (19 Meshy-Modelle für Items, Kronenwächter und Glocke, Reifenbande, neue Turboflamme, Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 25 Items mit Rotation 12 pro Runde, AUTO-Gas, Minimap mit Fahrerköpfen, Kronenwächter, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 11.12.2026.
+> Stand: v16.6 (Item-Modi, Siegerehrung, 25 Meshy-Modelle für Items, Kronenwächter und Glocke, Reifenbande, neue Turboflamme, Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 25 Items mit Rotation 12 pro Runde, AUTO-Gas, Minimap mit Fahrerköpfen, Kronenwächter, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 11.12.2026.
 
 **So benutzen wir die Liste**
 
@@ -97,9 +97,9 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 
 - [ ] Deine Item-Liste übernehmen und Steckbriefe anlegen
 - [x] Item-Katalog: Amar hat 17 neue Items ausgewählt (Kronen-Bumerang, Rollfass, Greifhaken, Seifenblase, Airbag-Kissen, Doppel-Ich, Spiegelkäfer, falsche Krone-Box, Party-Tröte, Quietsche-Ente, Königsfluch, Zeit-Sanduhr, Wetterumschwung 5 s, Dreifach-Turbo-Kapsel, Glücksrad, Magnet-Edelsteine). Steckbriefe, Wahrscheinlichkeiten und Warnungen: [ITEMS.md](ITEMS.md)
-- [x] (v16.0, geändert: pro **Rennrunde genau 12** aktive Items, 4 fest + 8 gezogen, Anzeige zu jeder Runde und im Pausenmenü; Menü Klassisch/Rotation/Chaos noch offen) Item-Rotation: ursprünglich pro Rennen 15 zufällige aus allen 26 Items, fester Kern aus 4 Items (Angriff auf den Ersten, die Abwehr des Ersten genau dagegen, ein Boost, eine allgemeine Verteidigung, auch als Wurf-Geschoss), Rest frei gewürfelt, höchstens 1 bis 2 superseltene, Anzeige der 15 Items vor dem Start, Menü Klassisch / Rotation / Chaos. Details in [ITEMS.md](ITEMS.md)
+- [x] (v16.0, geändert: pro **Rennrunde genau 12** aktive Items, 4 fest + 8 gezogen, Anzeige zu jeder Runde und im Pausenmenü; Menü Klassisch/Rotation/Chaos seit v16.6 auf dem Startbildschirm) Item-Rotation: ursprünglich pro Rennen 15 zufällige aus allen 26 Items, fester Kern aus 4 Items (Angriff auf den Ersten, die Abwehr des Ersten genau dagegen, ein Boost, eine allgemeine Verteidigung, auch als Wurf-Geschoss), Rest frei gewürfelt, höchstens 1 bis 2 superseltene, Anzeige der 15 Items vor dem Start, Menü Klassisch / Rotation / Chaos. Details in [ITEMS.md](ITEMS.md)
 - [ ] Die bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Ringkugel, Spürkugel; Blitz ist seit v15.0 raus und kann umgebaut zurückkommen)
-- [~] Item-Modelle aus Meshy+Blender (2,5-6k Dreiecke, 512er Textur): Drohne, Hammer, Turbo-Kapsel, Ringkugel, Mine, Rollfass, Ente, Ölglas, rote Kugel, Komet, Käfer, Bumerang, Tröte, Sanduhr, Magnet, Haken, Prisma (v16.2-16.4); noch Code-Formen: Glücksrad, Blase, Airbag, Doppelgänger, falsche Box, Fluch-Krone, Wetter-Glas; HUD-Icons bleiben SVG
+- [x] Item-Modelle aus Meshy+Blender (2-3,5k Dreiecke, 512er Textur) für 24 von 25 Items (v16.2-16.6); die falsche Krone-Box sieht absichtlich aus wie die echte Box; Blase/Airbag/Doppelgänger zeigen das Modell in der Hand, die Wirkung am Fahrer bleibt ein Effekt. HUD-Icons noch SVG
 - [x] Item-Anzahl: es bleiben **25 Items** (Katalog nannte 17 neue, aufgezählt waren 16). Entscheidung Amar 11.12.2026: kein Item 26
 - [ ] Animationen: Item-Box-Roulette, Halten am Fahrzeug, Wurf, Einschlag, Taumeln, Ausweichen
 - [ ] Effekte: Partikel, Lichtblitz, Bildschirm-Wackeln, Zeitlupe bei Treffer kurz vorm Ziel
@@ -182,7 +182,7 @@ Wir übernehmen nur das Qualitätsniveau, keine Figuren, Items oder Designs aus 
 - [ ] Weiches Sonnenlicht, Abendstimmung als zweite Lichtstimmung
 - [ ] Grasbüschel und Blumen am Streckenrand (instanziert, nur in der Nähe sichtbar)
 - [~] Bäume und Büsche: 3 Baum- und 2 Buschsorten aus Blender, Wind versetzt pro Pflanze, feste Kronen ohne Flimmern (v16.0); Farne, Felsen offen
-- [~] Reifenbande aus Blender entlang der Kurven, Segmente geben bei Kontakt nach (v16.1); Asphalt mit Körnung, Reifenspuren und Rissen (v16.1); Kupferglocke als Meshy-Modell (v16.2), Zahnräder ticken pro Glockenschwung, Gegengewicht folgt (v16.1), Turmfahnen wehen (v16.5); offen: Torbogen-Tiefe, Brückenlager, Übergang Turm-Brücke, Burgen als Meshy-Modelle
+- [~] Reifenbande aus Blender (v16.1), Asphalt mit Spuren (v16.1), Kupferglocke Meshy (v16.2), Glocken-Hemmung + Gegengewicht (v16.1), Turmfahnen (v16.5), tieferer Torbogen mit Bogenring und Brückenlager (v16.6), Meshy-Burg im Innenhof (v16.6); offen: Übergang Turm-Brücke, Meshy-Türme (erster Versuch beim Verkleinern zerfallen, neu erzeugen mit weniger Detail)
 - [ ] Ferne mit Dunst und Nebel, Hintergrund-Kulisse als einfache Silhouetten
 - [ ] Kleine Partikel in der Luft (Blätter, Pollen)
 - [ ] Jeder Schritt nur, wenn das iPhone 60 FPS hält. Sonst eine schwächere Variante für die Grafikstufe „niedrig“
@@ -319,6 +319,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 ## Änderungslog der Roadmap
 
 - 11.12.2026: Phase 8b Minispiele aufgenommen (Kronen-Ball, Edelstein-Jagd, Ballon-Battle, Rempel-Arena).
+- 11.12.2026: v16.6: Item-Modus Rotation/Klassisch/Chaos, Siegerehrung mit Podest, Warnton je Item, Meshy-Modelle für Effekt-Items und Burg, Torbogen-Tiefe, Brückenlager.
 - 11.12.2026: Entscheidung Amar: es bleibt bei 25 Items, kein Item 26.
 - 11.12.2026: v16.1-16.5: Turboflamme, Driftfunken am Rad, Reifenbande, Asphalt-Spuren, Glocken-Hemmung, 19 Meshy-Modelle (Items, Kronenwächter, Glocke), Turmfahnen, Starttrick-Animation.
 - 11.12.2026: v16.0: 25 Items spielbar, Rotation 12 pro Runde (statt 15 pro Rennen), AUTO-Gas, Minimap-Köpfe mit Trefferwackeln, Fahrerreaktionen, Kronenwächter (Countdown + Bergung), Blender-Bäume und -Büsche.

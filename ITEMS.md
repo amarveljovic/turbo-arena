@@ -261,10 +261,10 @@ Diese Ideen aus dem Entwurf sind vorerst raus, können aber später zurückkomme
 ## 6. Nächste Schritte
 
 - [x] Look: 17 Items + Kronenwächter + Glocke als Meshy-Modelle, in Blender verkleinert, gleiches Modell in Hand und Welt (v16.2-16.4)
-- [ ] Restliche Modelle: Glücksrad, Blase, Airbag, Doppelgänger, falsche Box, Fluch-Krone, Wetter-Glas (jetzt Code-Formen); HUD-Icons aus den Modellen rendern statt SVG
-- [x] Animationen und Warnungen für alle 25 Items (v16.0); eigene Warn-Töne pro Item noch offen
+- [x] Restliche Modelle (v16.6): Glücksrad, Blase, Airbag, Spiegel, Fluch-Krone, Wetter-Glas; falsche Box bleibt absichtlich wie die echte. HUD-Icons aus Modellen rendern: offen
+- [x] Animationen und Warnungen für alle 25 Items (v16.0); eigener Warnton für Drohne, rote Kugel, Käfer, Haken, Fluch (v16.6)
 - [x] Wahrscheinlichkeiten im Spiel (Tabelle WT in index.html, v16.0)
 - [x] Item-Test für jedes Item (tests/items26.js, v16.0)
-- [~] Item-Rotation gebaut (12 pro Runde, Anzeige pro Runde + Pausenmenü); Menü Klassisch/Rotation/Chaos offen
+- [x] Item-Rotation + Menü Rotation/Klassisch/Chaos auf dem Startbildschirm, gespeichert (v16.6)
 - [x] Item-Anzahl: bleibt bei 25, kein Item 26 (Amar, 11.12.2026)
 - [ ] Testrennen mit Statistik: Gewinnt der Beste etwa 50 bis 60 % der Rennen?
