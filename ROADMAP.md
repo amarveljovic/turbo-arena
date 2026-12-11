@@ -13,6 +13,18 @@
 
 ---
 
+## Leitlinien (unser „Firmen-Credo“)
+
+Ein Kart-Spiel lebt von drei Gefühlen: **Kontrolle** (ich fahre gut), **Chaos** (alles kann passieren) und **Charakter** (die Welt lebt und reagiert).
+
+- Spielspaß steht über allem.
+- Können wird belohnt, aber unter Freunden muss der Erste durch Items und Glück einholbar sein. Wenn vier Freunde spielen, gewinnt nicht immer derselbe, nur weil er etwas besser fährt.
+- Für Profis (später: Zeitfahren, eigene Modi ohne Aufholhilfe) zählt reines Können.
+- Jedes Rennen soll ein neues Erlebnis sein.
+- Jede Aktion bekommt eine sichtbare und hörbare Reaktion: Funken, Sound, Vibration, Animation.
+
+---
+
 ## Phase 0 – Fundament: Performance, Lenkung, Spielgrundlagen
 
 - [x] Echte iPhone-Werte messen: v14.0 auf dem iPhone 18 Pro Max 60 FPS, längstes Bild 18 ms, Rechnen 3,0 ms (Stromsparmodus aus; mit Stromsparmodus deckelt iOS auf 30) – v15.0
@@ -29,6 +41,41 @@
 - [ ] Rundenlänge: Kronenring braucht ca. 41 s statt geplanter 45 s. Entscheiden: so lassen oder Strecke verlängern
 - [ ] Sound einmal mit echten Ohren abnehmen (bisher nur gemessen)
 - [ ] Sonderfall Glockenbrücke über der Startgeraden: Fallen beachten die Höhe noch nicht (Rempler und Stürze schon)
+
+## Phase 0.5 – Spielgefühl-Sprint (direkt nach v15.1)
+
+Reihenfolge laut Amar (11.12.2026): erst Bande, Gras und Rempeln, dann Countdown und Rettungsfigur, dann die Items (Phase 1).
+
+**Schritt 1: Bande, Gras, Rempeln**
+
+- [ ] Bande: kurzer Abprall mit Funken, Vibration am Handy, kleiner Tempoverlust, nie Stillstand
+- [ ] Gras/Rand: Staubwolke, Rumpeln (Kamera und Sound), sichtbar langsamer
+- [ ] Rempeln mit Gewicht: schwere Fahrer schubsen leichte weg, Funken und Metall-Sound beim Kontakt
+- [ ] Drift-Funken in drei Farben deutlich sichtbar, Starttrick und Stunt bei jedem Sprung mit kleinem Boost (siehe Phase 3)
+- [ ] Drift-Test und Abnahmefahrt danach: Fahrgefühl darf sich nicht ändern
+
+**Schritt 2: Countdown und Rettungsfigur „Kronenwächter“**
+
+- [ ] Eigene Figur entwerfen: kleiner Kronenwächter-Roboter mit Propeller (Meshy/Blender, eigenes Design)
+- [ ] Startcountdown: Kronenwächter schwebt mit Ampel über der Startlinie und zählt runter wie bei echten Rennen
+- [ ] Sturz von der Map (baut auf dem Respawn aus v15.0 auf): Kronenwächter fliegt runter, zieht dich hoch und setzt dich wieder auf die Strecke (mit kurzer, lustiger Animation, kurzer Zeitverlust)
+- [ ] Zielflagge: Kronenwächter schwenkt die Flagge beim Zieleinlauf
+- [ ] Optional: Kronenwächter erscheint bei Runde 3 mit Schild „Letzte Runde!“
+
+**Schritt 3: Treffer und Reaktionen**
+
+- [ ] Treffer-Animation: Überschlag oder Drehen, Sternchen, kurzer Kontrollverlust
+- [ ] Fahrer reagieren: Jubeln beim Treffen, Ärgern beim Getroffenwerden, Lachen vom Werfer
+- [ ] Siegerpose im Ziel, enttäuschte Pose bei den letzten Plätzen
+
+**Schritt 4: Aufholen (fair, aber nicht unfair)**
+
+- [ ] Item-Wahrscheinlichkeit nach Platz: hinten stärkere Items, vorne vor allem Verteidigung
+- [ ] Ein Item, das gezielt den Ersten jagt, mit eigenem Look und Vorwarnung (eigenes Design)
+- [ ] Leichter Windschatten hinter Gegnern
+- [ ] Ziel: Der Beste gewinnt meistens, aber nie sicher. Testrennen mit KI-Statistik prüfen das
+
+**Danach: Phase 1 (Items) mit Humor, siehe unten**
 
 ## Phase 1 – Items neu: Designs, Animationen, Balance
 
@@ -53,6 +100,8 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 - [ ] Doppel-Item-Boxen und Item-Tausch-Mechanik (optional)
 - [ ] Warnsystem für alle neuen Angriffe
 - [ ] Item-Test (tests/items.js) für jedes neue Item erweitern
+- [ ] Jedes Item mit Wurf-, Flug- und Treffer-Animation
+- [ ] Lustig-nervige Items (Ideen, eigenes Design): Kleber-Pfütze (kurz langsam), Nebelbombe (verschmiert den Bildschirm kurz), Lenkungs-Dreher (vertauscht kurz links und rechts), falsche Item-Box als Falle
 
 **Startet direkt nach Phase 0. Zusätzlich gewünscht (11.12.2026):**
 
@@ -247,6 +296,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Leitlinien (Kontrolle, Chaos, Charakter) und Phase 0.5 Spielgefühl-Sprint eingefügt (Bande/Gras/Rempeln, Kronenwächter, Treffer-Reaktionen, Aufholen), lustige Items in Phase 1.
 - 11.12.2026: Phase 0 fertig bis auf iPhone-Nachmessung, Rundenlänge, Sound-Abnahme (v15.0 live).
 - 11.12.2026: Joystick-Drift mit Zonen in Phase 1 aufgenommen.
 - 11.12.2026: Grafik-Ziel mit 4 Referenzbildern in Phase 4b aufgenommen.
