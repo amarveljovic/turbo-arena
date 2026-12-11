@@ -1092,13 +1092,13 @@ const GRIPS={Kobalt:1.15,Basalt:1.25,Knospa:.85,Nori:.9,Zapp:.92,Miso:.95,Vela:.
 racers.forEach(r=>{r.hamMesh=mkHammer();r.arm=r.me?{bar:kArmBar,hold:kHold}:{bar:r.model.armBar,hold:r.model.hold};r.arm.hold.anchor.add(r.hamMesh);r.hamMesh.position.set(0,-.42,0);r.hands={};r.arm.hold.anchor.scale.setScalar((GRIPS[r.name]||1)*2.1)});
 // v13: rider + vehicle models made with Meshy and finished in Blender (assets/models/<file>_lod0.glb for the player, _lod1.glb for rivals).
 // A model replaces the built-in figure of that rider as soon as it has loaded; without the file the built-in figure stays.
-const SKINS={AyVe:{f:'ayve',car:1,grip:[-.95,1.55,-.1]},Vela:{f:'vela',grip:[-.75,1.75,-.2]}};
+const SKINS={AyVe:{f:'ayve',car:1,s:1.28,grip:[-1.15,1.9,-.1]},Vela:{f:'vela',s:1.22,grip:[-.9,2.1,-.2]}};
 const SKIN_LOG=[];
 function applySkin(r,root,cfg){const m=r.model;m.B.children.forEach(c=>{c.visible=false});const g=new T.Group();g.add(root);if(cfg.s)g.scale.setScalar(cfg.s);if(cfg.y)g.position.y=cfg.y;m.B.add(g);
   let tris=0;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;if(o.material){o.material.envMapIntensity=.7;if(o.material.map)o.material.map.anisotropy=4}tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});
   // held item: floats beside the rider's right shoulder on a small glove (the model itself is one piece)
   const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);m.B.add(hg);
-  const old=r.arm.hold.anchor;an.scale.copy(old.scale);[...old.children].forEach(c=>an.add(c));r.arm={bar:null,hold:{g:hg,anchor:an}};
+  const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>an.add(c));r.arm={bar:null,hold:{g:hg,anchor:an}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 function loadSkins(){const L=new GLTFLoader();for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb';L.load(cfg.file,g=>applySkin(r,g.scene,cfg),undefined,()=>{})}}
 loadSkins();
