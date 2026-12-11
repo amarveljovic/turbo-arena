@@ -6,7 +6,7 @@ const p=await b.newPage({viewport:{width:600,height:280}});p.on('pageerror',e=>c
 await p.addInitScript(()=>{window.__noloop=true;window.__norender=true});
 await p.goto('http://localhost:8765/',{waitUntil:'load'});await p.waitForFunction(()=>window.__G,null,{timeout:120000});
 const res=await p.evaluate(()=>{const G=window.__G,dt=1/60,out=[];const ok=(name,c,info)=>out.push([c?'OK  ':'FAIL',name,info===undefined?'':JSON.stringify(info)]);
-  function setup(r,i0,lat0,v){const q=G.at(i0,lat0);Object.assign(r,{x:q.x,z:q.z,idx:i0,spd:v,y:0,ground:true,slip:0,yr:0,steer:0,prevDrift:false,pLat:undefined,dDir:0,dT:0,boost:0,item:null,stun:0,recover:0,shield:0,cap:0});r.vh=r.h=G.yawAt(i0)}
+  function setup(r,i0,lat0,v){const q=G.at(i0,lat0);Object.assign(r,{x:q.x,z:q.z,idx:i0,spd:v,y:0,vy:0,air:false,hit:0,bump:0,ground:true,slip:0,yr:0,steer:0,prevDrift:false,pLat:undefined,dDir:0,dT:0,boost:0,item:null,stun:0,recover:0,shield:0,cap:0});r.vh=r.h=G.yawAt(i0)}
   G.reset();G.RACE.wait=false;G.RACE.go=true;G.RACE.cd=0;G.racers.forEach(r=>r.go=true);
   G.racers.forEach((r,k)=>{if(!r.me){const q=G.at(1500+k*30,0);r.x=q.x;r.z=q.z;r.idx=1500+k*30;r.item=null}});
   const st=G.st,hud=()=>+G.$('gemN').textContent;
@@ -30,7 +30,7 @@ const res=await p.evaluate(()=>{const G=window.__G,dt=1/60,out=[];const ok=(name
   // minimum 0
   st.stun=0;st.recover=0;st.gems=2;G.hitRacer(st,'ball');ok('Verlust höchstens bis 0',st.gems===0,{gems:st.gems});st.stun=0;st.recover=0;
   // boost not multiplied by the gem bonus: pad boost top = MAX*1.2 with 9 or 10 gems
-  const padTop=g=>{st.gems=g;setup(st,10,0,G.MAX);let m=0;for(let k=0;k<150;k++){st.gems=g;st.boost=1;st.bMul=1.2;st.bSoft=false;G.inp.gas=true;G.inp.steer=0;G.step(dt);if(st.idx>200)setup(st,10,0,st.spd);m=st.spd}return m};
+  const padTop=g=>{st.gems=g;setup(st,10,0,G.MAX);let m=0;for(let k=0;k<150;k++){st.gems=g;st.boost=1;st.bMul=1.2;st.bSoft=false;st.stun=0;G.inp.gas=true;G.inp.steer=0;G.step(dt);if(st.idx>200)setup(st,10,0,st.spd);if(k>=120)m=Math.max(m,st.spd)}return m};
   const p9=padTop(9),p10=padTop(10);ok('Boost wird nicht zusätzlich mit dem Bonus multipliziert',Math.abs(p9-p10)<.05,{p9:+p9.toFixed(2),p10:+p10.toFixed(2)});
   // AI: same rules
   const ai=G.racers.find(r=>!r.me);ai.gems=10;ai.stun=0;ai.recover=0;G.hitRacer(ai,'slip');ok('KI verliert ebenfalls 4',ai.gems===6,{gems:ai.gems});ai.stun=0;ai.recover=0;

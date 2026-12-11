@@ -27,3 +27,15 @@ Soll: `hitch.js` meldet nach dem Start keine neuen `physical`/`standard`-Program
 Schlag am Tunneleingang, weil das Tunnel-Licht ein- und ausgeschaltet wurde). `mk.py` baut dafür einen Autopiloten ein
 (`window.__auto=true`: die KI fährt auch das Spielerfahrzeug).
 
+
+## Phase 0 (v15)
+
+```
+sh tests/phase0.sh                 # alles nacheinander, Protokoll in /tmp/res/phase0_test.txt
+node tests/steer.js                # Lenk-Reaktion: L-R-L auf der Geraden (Zeit bis zur Gegenrichtung) und eng/weit im Drift
+node tests/gems.js                 # Edelsteine: 9 -> 10 -> Treffer -> 6 -> 10, Tempo +7 %, Schild, KI, kein Blitz
+node tests/respawn.js              # Sturz links/rechts von der Glockenbrücke, Schlussrampe + Graben ohne Respawn, Runde läuft weiter
+node tests/save.js                 # Spielstand: einmalige Gutschrift, Browser ganz schließen und wieder öffnen
+node tests/scen.js <name> [stufe]  # Rechen-/Zeichenzeit Start, Stadionkurve, Tunnel bis Brücke (SwiftShader: nur Vergleichswerte)
+node tests/tour.js <ordner> '[{"name":"06","i":880,"lat":0}]'   # Rennkamera-Bilder an Streckenpunkten (Raster-Vergleich)
+```
