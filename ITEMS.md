@@ -260,9 +260,11 @@ Diese Ideen aus dem Entwurf sind vorerst raus, können aber später zurückkomme
 
 ## 6. Nächste Schritte
 
-- [ ] Look festlegen: Skizze oder Bild pro Item, dann das Modell (Meshy/Blender)
-- [ ] Animationen und Warnungen bauen, zuerst für 4 bis 6 Items, dann den Rest
-- [ ] Wahrscheinlichkeiten oben ins Spiel übernehmen (Tabelle WEIGHTS in index.html)
-- [ ] Item-Test (tests/items.js) für jedes neue Item erweitern
-- [ ] Item-Rotation bauen (Ziehung, Start-Anzeige, Menü Klassisch/Rotation/Chaos)
+- [x] Look: 17 Items + Kronenwächter + Glocke als Meshy-Modelle, in Blender verkleinert, gleiches Modell in Hand und Welt (v16.2-16.4)
+- [ ] Restliche Modelle: Glücksrad, Blase, Airbag, Doppelgänger, falsche Box, Fluch-Krone, Wetter-Glas (jetzt Code-Formen); HUD-Icons aus den Modellen rendern statt SVG
+- [x] Animationen und Warnungen für alle 25 Items (v16.0); eigene Warn-Töne pro Item noch offen
+- [x] Wahrscheinlichkeiten im Spiel (Tabelle WT in index.html, v16.0)
+- [x] Item-Test für jedes Item (tests/items26.js, v16.0)
+- [~] Item-Rotation gebaut (12 pro Runde, Anzeige pro Runde + Pausenmenü); Menü Klassisch/Rotation/Chaos offen
+- [ ] Item 26: Amar entscheidet (Blitz neu bauen oder ein Item aus dem Parkplatz)
 - [ ] Testrennen mit Statistik: Gewinnt der Beste etwa 50 bis 60 % der Rennen?

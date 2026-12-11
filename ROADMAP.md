@@ -1,7 +1,7 @@
 # Turbo Arena – Roadmap zum besten Handy-Rennspiel
 
 > Unser fester Plan. Wir haken hier ab, was fertig ist, und schreiben jede neue Idee sofort dazu.
-> Stand: v16.0 (Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 25 Items mit Rotation 12 pro Runde, AUTO-Gas, Minimap mit Fahrerköpfen, Kronenwächter, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 11.12.2026.
+> Stand: v16.5 (19 Meshy-Modelle für Items, Kronenwächter und Glocke, Reifenbande, neue Turboflamme, Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 25 Items mit Rotation 12 pro Runde, AUTO-Gas, Minimap mit Fahrerköpfen, Kronenwächter, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 11.12.2026.
 
 **So benutzen wir die Liste**
 
@@ -51,16 +51,16 @@ Reihenfolge laut Amar (11.12.2026): erst Bande, Gras und Rempeln, dann Countdown
 
 **Schritt 1: Bande, Gras, Rempeln**
 
-- [ ] Bande: kurzer Abprall mit Funken, Vibration am Handy, kleiner Tempoverlust, nie Stillstand
+- [~] Bande: Abprall mit Funken nur bei klarem Kontakt (Sperre 0,45 s), Reifenbande an Kurven-Außenseiten gibt nach (v16.1); Handy-Vibration offen
 - [ ] Gras/Rand: Staubwolke, Rumpeln (Kamera und Sound), sichtbar langsamer
 - [ ] Rempeln mit Gewicht: schwere Fahrer schubsen leichte weg, Funken und Metall-Sound beim Kontakt
-- [ ] Drift-Funken in drei Farben deutlich sichtbar, Starttrick und Stunt bei jedem Sprung mit kleinem Boost (siehe Phase 3)
-- [ ] Turbo-/Boost-Effekt am Fahrzeug viel hochwertiger (auch beim Starttrick): statt kleinem Flackerfeuer echte Düsenflamme mit Kern und Hitzeflimmern, Funkenregen, Lichtschein auf Boden und Karosserie, eigene Farbe je Turbo-Stufe. Muss zur Qualität der Blender-Fahrer passen
+- [~] Drift-Funken kommen an den Hinterrädern raus, werden mit der Ladung mehr, Zapp elektrisch (v16.1); Starttrick: Fahrer duckt sich und zittert mit dem Motor (v16.5); Stunt-Boost siehe Phase 3
+- [~] Turbo-/Boost-Effekt: neue Düsenflamme mit Kern pro Fahrer, Drift-Turbo-Stoß (v16.1); Hitzeflimmern und Lichtschein auf dem Boden offen
 - [ ] Drift-Test und Abnahmefahrt danach: Fahrgefühl darf sich nicht ändern
 
 **Schritt 2: Countdown und Rettungsfigur „Kronenwächter“**
 
-- [~] Eigene Figur: Kronenwächter-Roboter mit zwei Propellern, Krone, Greifarmen und Ampel-Schild, vorerst aus Code-Formen gebaut (v16.0); Meshy/Blender-Modell noch offen
+- [x] Eigene Figur: Kronenwächter-Roboter (Meshy-Modell mit Auge und Propeller, Code-Rotoren, Greifarme, Ampel-Schild) – v16.2
 - [x] Startcountdown: Kronenwächter schwebt mit Ampel über dem Startfeld, zählt mit derselben Rennuhr 3-2-1 und fliegt beim Start nach oben weg – v16.0
 - [x] (v16.0: fängt, zieht hoch, setzt auf der richtigen Ebene in Fahrtrichtung ab, ~2 s, Einfedern; mehrere Stürze gleichzeitig) Sturz von der Map (baut auf dem Respawn aus v15.0 auf): Kronenwächter fliegt runter, zieht dich hoch und setzt dich wieder auf die Strecke (mit kurzer, lustiger Animation, kurzer Zeitverlust)
 - [ ] Zielflagge: Kronenwächter schwenkt die Flagge beim Zieleinlauf
@@ -99,7 +99,7 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 - [x] Item-Katalog: Amar hat 17 neue Items ausgewählt (Kronen-Bumerang, Rollfass, Greifhaken, Seifenblase, Airbag-Kissen, Doppel-Ich, Spiegelkäfer, falsche Krone-Box, Party-Tröte, Quietsche-Ente, Königsfluch, Zeit-Sanduhr, Wetterumschwung 5 s, Dreifach-Turbo-Kapsel, Glücksrad, Magnet-Edelsteine). Steckbriefe, Wahrscheinlichkeiten und Warnungen: [ITEMS.md](ITEMS.md)
 - [x] (v16.0, geändert: pro **Rennrunde genau 12** aktive Items, 4 fest + 8 gezogen, Anzeige zu jeder Runde und im Pausenmenü; Menü Klassisch/Rotation/Chaos noch offen) Item-Rotation: ursprünglich pro Rennen 15 zufällige aus allen 26 Items, fester Kern aus 4 Items (Angriff auf den Ersten, die Abwehr des Ersten genau dagegen, ein Boost, eine allgemeine Verteidigung, auch als Wurf-Geschoss), Rest frei gewürfelt, höchstens 1 bis 2 superseltene, Anzeige der 15 Items vor dem Start, Menü Klassisch / Rotation / Chaos. Details in [ITEMS.md](ITEMS.md)
 - [ ] Die bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Ringkugel, Spürkugel; Blitz ist seit v15.0 raus und kann umgebaut zurückkommen)
-- [~] Neue Item-Modelle mit eigenem Look: v16.0 eigene Code-Formen für alle neuen Items (Hand und Welt gleich erkennbar); Meshy-Modelle noch offen
+- [~] Item-Modelle aus Meshy+Blender (2,5-6k Dreiecke, 512er Textur): Drohne, Hammer, Turbo-Kapsel, Ringkugel, Mine, Rollfass, Ente, Ölglas, rote Kugel, Komet, Käfer, Bumerang, Tröte, Sanduhr, Magnet, Haken, Prisma (v16.2-16.4); noch Code-Formen: Glücksrad, Blase, Airbag, Doppelgänger, falsche Box, Fluch-Krone, Wetter-Glas; HUD-Icons bleiben SVG
 - [ ] Lücke: Katalog nennt 17 neue Items, aufgezählt sind 16 → 25 Items im Spiel, Platz 26 offen (Amar entscheidet: umgebauter Blitz oder Parkplatz-Item)
 - [ ] Animationen: Item-Box-Roulette, Halten am Fahrzeug, Wurf, Einschlag, Taumeln, Ausweichen
 - [ ] Effekte: Partikel, Lichtblitz, Bildschirm-Wackeln, Zeitlupe bei Treffer kurz vorm Ziel
@@ -182,7 +182,7 @@ Wir übernehmen nur das Qualitätsniveau, keine Figuren, Items oder Designs aus 
 - [ ] Weiches Sonnenlicht, Abendstimmung als zweite Lichtstimmung
 - [ ] Grasbüschel und Blumen am Streckenrand (instanziert, nur in der Nähe sichtbar)
 - [~] Bäume und Büsche: 3 Baum- und 2 Buschsorten aus Blender, Wind versetzt pro Pflanze, feste Kronen ohne Flimmern (v16.0); Farne, Felsen offen
-- [ ] Bande modular (Meshy + Blender) entlang der echten Kurven, flexible Segmente; Asphalt mit Körnung, Fahrspuren, wenigen Rissen; Glockenturm/Burg/Mechanik nach Raster (Torbogen-Tiefe, Brückenlager, Kupferglocke, Pendelwerk, Zahnräder, Fahnen) – aus dem Auftrag vom 11.12.2026, noch offen
+- [~] Reifenbande aus Blender entlang der Kurven, Segmente geben bei Kontakt nach (v16.1); Asphalt mit Körnung, Reifenspuren und Rissen (v16.1); Kupferglocke als Meshy-Modell (v16.2), Zahnräder ticken pro Glockenschwung, Gegengewicht folgt (v16.1), Turmfahnen wehen (v16.5); offen: Torbogen-Tiefe, Brückenlager, Übergang Turm-Brücke, Burgen als Meshy-Modelle
 - [ ] Ferne mit Dunst und Nebel, Hintergrund-Kulisse als einfache Silhouetten
 - [ ] Kleine Partikel in der Luft (Blätter, Pollen)
 - [ ] Jeder Schritt nur, wenn das iPhone 60 FPS hält. Sonst eine schwächere Variante für die Grafikstufe „niedrig“
@@ -307,6 +307,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: v16.1-16.5: Turboflamme, Driftfunken am Rad, Reifenbande, Asphalt-Spuren, Glocken-Hemmung, 19 Meshy-Modelle (Items, Kronenwächter, Glocke), Turmfahnen, Starttrick-Animation.
 - 11.12.2026: v16.0: 25 Items spielbar, Rotation 12 pro Runde (statt 15 pro Rennen), AUTO-Gas, Minimap-Köpfe mit Trefferwackeln, Fahrerreaktionen, Kronenwächter (Countdown + Bergung), Blender-Bäume und -Büsche.
 - 11.12.2026: Hochwertiger Turbo-Effekt (Phase 0.5) und Minimap mit Fahrerköpfen und Treffer-Wackeln (Phase 10) aufgenommen. Ab jetzt steht alles nur noch in dieser einen ROADMAP.md auf main.
 - 11.12.2026: Fester Kern der Item-Rotation nach Amars Vorgabe festgelegt (4 Items).
