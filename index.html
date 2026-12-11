@@ -135,6 +135,7 @@ body.touch #map{top:calc(15*var(--u));transform:none;width:calc(22*var(--u));hei
 #pause .card{display:flex;flex-direction:column;gap:10px;width:min(80vw,320px)}
 #pause button{font:inherit;font-size:22px;padding:10px 16px;border-radius:16px;border:4px solid var(--ink);background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--ink);cursor:pointer}
 #pause button.main{background:#5be36a;color:#fff;text-shadow:0 2px 0 var(--ink)}
+@media (max-height:520px){#pause.on .card{display:grid;grid-template-columns:1fr 1fr;width:min(92vw,540px);gap:8px 10px;padding:10px 18px}#pause .card h2,#pause .card .main,#pause .card pre{grid-column:1/-1}#pause .card h2{margin:0;font-size:28px}#pause button{font-size:19px;padding:8px 10px}}
 #inc{position:fixed;left:0;top:0;width:calc(12*var(--u));height:calc(12*var(--u));min-width:54px;min-height:54px;margin:calc(-6*var(--u)) 0 0 calc(-6*var(--u));pointer-events:none;display:none;z-index:3}
 #inc.on{display:block}
 #inc .ring{position:absolute;inset:0;border-radius:50%;background:#1f6fff;border:4px solid #fff;box-shadow:0 0 0 3px var(--ink),0 0 26px rgba(58,139,255,.9);display:grid;place-items:center;animation:ip var(--pd,.4s) ease-in-out infinite}
@@ -228,7 +229,7 @@ body.touch .tz{display:block}
 </div>
 <div id="res"><div class="card"><h2>ZIEL!</h2><div class="tot" id="rTot">0:00.00</div><ol id="rLaps"></ol><p id="rBest"></p><button id="again">Nochmal fahren</button></div></div>
 <div id="start" class="on"><div class="in"><h1 class="o">Turbo Arena</h1><p class="o">Strecke: Kronenring</p><button id="startBtn" disabled>Lädt …</button><p style="margin-top:14px;font-size:12px;opacity:.75">Sounds: elevenlabs.io · <span id="ver"></span></p></div></div>
-<div id="pause"><div class="card"><h2>Pause</h2><button id="pResume" class="main">Weiter</button><button id="pRestart">Rennen neu starten</button><button id="pSound">Ton: an</button><button id="pFps">FPS-Anzeige: aus</button><pre id="perfRep"></pre></div></div>
+<div id="pause"><div class="card"><h2>Pause</h2><button id="pResume" class="main">Weiter</button><button id="pRestart">Rennen neu starten</button><button id="pSound">Ton: an</button><button id="pGfx">Grafik: Automatisch</button><button id="pFps">FPS-Anzeige: aus</button><pre id="perfRep"></pre></div></div>
 <div id="fps"></div>
 <div id="rot" class="o"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="44" rx="5" fill="#fff" stroke="#1b2a4a" stroke-width="4"/><circle cx="32" cy="43" r="2.5" fill="#1b2a4a"/></svg>Bitte Gerät drehen</div>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
@@ -1776,6 +1777,10 @@ function perfReport(){const n=PERF.n;let gpu='?';try{const g=R.getContext(),e=g.
   else L.push('Noch zu wenig Messwerte: erst ein Stück fahren, dann Pause.');
   L.push('Zeichnen: '+R.info.render.calls+' Aufrufe · '+Math.round(R.info.render.triangles/1000)+'k Dreiecke · Rechnen '+PERF.js.toFixed(1)+' ms');return L.join('\n')}
 function perfUI(){$('pFps').textContent='FPS-Anzeige: '+(PERF.on?'an':'aus');PERF.el.classList.toggle('on',PERF.on);$('pause').classList.toggle('fps',PERF.on);const r=$('perfRep');r.classList.toggle('on',PERF.on);if(PERF.on)r.textContent=perfReport()}
+// graphics choice in the pause menu: automatic (adapts to the device, default) or one fixed step (sharp / balanced / smooth)
+const GFX={names:['Automatisch','Scharf','Ausgewogen','Flüssig'],v:0};try{GFX.v=Math.max(0,Math.min(3,+localStorage.getItem('ta_gfx')||0))}catch(e){}
+function gfxApply(user){$('pGfx').textContent='Grafik: '+GFX.names[GFX.v];if(GFX.v===0){if(user){QA.done=false;QA.cap=false;QA.n=QA.sum=QA.slow=QA.wait=0;setTier(0)}}else{QA.done=true;setTier(GFX.v-1)}PERF.skip=30;if(user){try{localStorage.setItem('ta_gfx',String(GFX.v))}catch(e){}if(PERF.on)$('perfRep').textContent=perfReport()}}
+$('pGfx').addEventListener('click',()=>{GFX.v=(GFX.v+1)%4;gfxApply(true)});gfxApply(false);
 $('pFps').addEventListener('click',()=>{PERF.on=!PERF.on;try{localStorage.setItem('ta_fps',PERF.on?'1':'0')}catch(e){}perfUI()});perfUI();$('ver').textContent='Version '+BUILD;
 // ---------- self-test (?bench=1): the AI drives a seeded lap, frame times are logged per section (see bench.js) ----------
 let AUTO=false;
