@@ -100,7 +100,7 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 - [x] (v16.0, geändert: pro **Rennrunde genau 12** aktive Items, 4 fest + 8 gezogen, Anzeige zu jeder Runde und im Pausenmenü; Menü Klassisch/Rotation/Chaos noch offen) Item-Rotation: ursprünglich pro Rennen 15 zufällige aus allen 26 Items, fester Kern aus 4 Items (Angriff auf den Ersten, die Abwehr des Ersten genau dagegen, ein Boost, eine allgemeine Verteidigung, auch als Wurf-Geschoss), Rest frei gewürfelt, höchstens 1 bis 2 superseltene, Anzeige der 15 Items vor dem Start, Menü Klassisch / Rotation / Chaos. Details in [ITEMS.md](ITEMS.md)
 - [ ] Die bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Ringkugel, Spürkugel; Blitz ist seit v15.0 raus und kann umgebaut zurückkommen)
 - [~] Item-Modelle aus Meshy+Blender (2,5-6k Dreiecke, 512er Textur): Drohne, Hammer, Turbo-Kapsel, Ringkugel, Mine, Rollfass, Ente, Ölglas, rote Kugel, Komet, Käfer, Bumerang, Tröte, Sanduhr, Magnet, Haken, Prisma (v16.2-16.4); noch Code-Formen: Glücksrad, Blase, Airbag, Doppelgänger, falsche Box, Fluch-Krone, Wetter-Glas; HUD-Icons bleiben SVG
-- [ ] Lücke: Katalog nennt 17 neue Items, aufgezählt sind 16 → 25 Items im Spiel, Platz 26 offen (Amar entscheidet: umgebauter Blitz oder Parkplatz-Item)
+- [x] Item-Anzahl: es bleiben **25 Items** (Katalog nannte 17 neue, aufgezählt waren 16). Entscheidung Amar 11.12.2026: kein Item 26
 - [ ] Animationen: Item-Box-Roulette, Halten am Fahrzeug, Wurf, Einschlag, Taumeln, Ausweichen
 - [ ] Effekte: Partikel, Lichtblitz, Bildschirm-Wackeln, Zeitlupe bei Treffer kurz vorm Ziel
 - [ ] Wahrscheinlichkeits-Tabelle nach Platzierung (Aufholhilfe für hinten)
@@ -258,6 +258,17 @@ Ziel: mindestens **16 Strecken** (4 Cups à 4), später 32. Jede mit eigenem Loo
 - [ ] Drift-Wettbewerb (Punkte für lange Drifts)
 - [ ] Tägliche Challenge-Strecke mit festen Regeln
 
+## Phase 8b – Minispiele (später, Details besprechen wir noch)
+
+Amars Idee vom 11.12.2026: kleine Spiele neben den Rennen, mit denselben Fahrern und derselben Steuerung. Später auch online mit Freunden.
+
+- [ ] Kronen-Ball (Auto-Fußball mit eigenem Dreh): Karts schieben einen großen Ball ins Tor, gespielt im Burghof. Turbo und Drift funktionieren wie im Rennen. Teams 1 gegen 1 bis 4 gegen 4
+- [ ] Edelstein-Jagd: in einer Arena so viele Edelsteine wie möglich sammeln, getroffen verliert man welche
+- [ ] Ballon-Battle: Ballons am Fahrzeug, wer alle verliert, ist raus
+- [ ] Rempel-Arena („König der Krone“): wer am längsten oben auf dem Hügel steht und nicht weggeschubst wird, gewinnt
+- [ ] Eigene Mini-Arenen für die Minispiele (klein, damit sie schnell laden)
+- [ ] Weitere Ideen sammeln (hier eintragen)
+
 ## Phase 9 – Multiplayer unter Freunden
 
 Kein App Store, einfach per Link oder Raum-Code.
@@ -307,6 +318,8 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Phase 8b Minispiele aufgenommen (Kronen-Ball, Edelstein-Jagd, Ballon-Battle, Rempel-Arena).
+- 11.12.2026: Entscheidung Amar: es bleibt bei 25 Items, kein Item 26.
 - 11.12.2026: v16.1-16.5: Turboflamme, Driftfunken am Rad, Reifenbande, Asphalt-Spuren, Glocken-Hemmung, 19 Meshy-Modelle (Items, Kronenwächter, Glocke), Turmfahnen, Starttrick-Animation.
 - 11.12.2026: v16.0: 25 Items spielbar, Rotation 12 pro Runde (statt 15 pro Rennen), AUTO-Gas, Minimap-Köpfe mit Trefferwackeln, Fahrerreaktionen, Kronenwächter (Countdown + Bergung), Blender-Bäume und -Büsche.
 - 11.12.2026: Hochwertiger Turbo-Effekt (Phase 0.5) und Minimap mit Fahrerköpfen und Treffer-Wackeln (Phase 10) aufgenommen. Ab jetzt steht alles nur noch in dieser einen ROADMAP.md auf main.
