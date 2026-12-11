@@ -1,0 +1,256 @@
+# Turbo Arena – Roadmap zum besten Handy-Rennspiel
+
+> Unser fester Plan. Wir haken hier ab, was fertig ist, und schreiben jede neue Idee sofort dazu.
+> Stand: v15.0 live (Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 9 Items, Edelsteine, Spielstand). Zuletzt aktualisiert: 11.12.2026.
+
+**So benutzen wir die Liste**
+
+- `[ ]` offen · `[~]` in Arbeit · `[x]` fertig (mit Version dahinter, z. B. „v15.2“)
+- Jede Phase endet mit einer spielbaren Version auf GitHub Pages, die du auf dem iPhone testest.
+- Neue Ideen landen erst im **Ideen-Parkplatz** ganz unten und wandern in eine Phase, wenn wir sie einplanen.
+- Grundregel: alles bleibt unser eigenes Design. Keine Namen, Figuren, Strecken oder Grafiken aus fremden Spielen.
+- Fahrgefühl und Drift (Stand v13.1) bleiben, wie sie sind, außer du willst es ausdrücklich ändern.
+
+---
+
+## Phase 0 – Fundament: Performance, Lenkung, Spielgrundlagen
+
+- [x] Echte iPhone-Werte messen: v14.0 auf dem iPhone 18 Pro Max 60 FPS, längstes Bild 18 ms, Rechnen 3,0 ms (Stromsparmodus aus; mit Stromsparmodus deckelt iOS auf 30) – v15.0
+- [x] Grafikstufen Automatisch / Hoch / Mittel / Niedrig im Start- und Pausenmenü, lokal gespeichert (Niedrig = Performance-Modus) – v15.0
+- [x] Hinweis im Spiel, wenn das iPhone auf 30 FPS begrenzt (Stromsparmodus) – v15.0
+- [x] Lenkung: Grundtempo +3 %, Links-rechts-Wechsel ca. ein Drittel schneller, kürzerer Daumenweg, Drift-Linie öffnet/schließt schneller (Driftgefühl gleich, 0 Bandenkontakte) – v15.0
+- [x] Edelsteine pro Fahrer 0–10, bei 10 +7 % Tempo, wirksamer Treffer/Hindernis −4, gleiche Regeln für KI – v15.0
+- [x] Item „Blitz“ für diese Version entfernt, Gewichte angepasst (Gewitterhammer bleibt Abwehr) – v15.0
+- [x] Respawn: Sturz von der Glockenbrücke (offene Kante in der Mitte) oder aus der Welt → nach 2 s auf dem letzten sicheren Abschnitt, richtige Ebene – v15.0
+- [x] Speicherstand-System (Edelstein-Guthaben getrennt vom Rennzähler, Rennen/Siege/Podien/Bestzeit, Freischaltungen vorbereitet, Grafikwahl) – v15.0
+- [~] Streckenproportionen mit dem Raster-Plan abgleichen: Tor höher, Glocke 22 % größer (v15.0); Rest beim Kronenring-Ausbau (Phase 4b)
+- [~] Detailgrad der Concept-Art: Tunnel mit gestaffelten Pfeilern, Wandlampen und Lichtinseln, Schlussrampe mit Asphaltanschluss und Absprungkante (v15.0); weiteres in Phase 4b
+- [ ] v15.0 auf dem iPhone nachmessen (FPS-Anzeige oder ?bench=1) und Lenkung mit echtem Daumen abnehmen
+- [ ] Rundenlänge: Kronenring braucht ca. 41 s statt geplanter 45 s. Entscheiden: so lassen oder Strecke verlängern
+- [ ] Sound einmal mit echten Ohren abnehmen (bisher nur gemessen)
+- [ ] Sonderfall Glockenbrücke über der Startgeraden: Fallen beachten die Höhe noch nicht (Rempler und Stürze schon)
+
+## Phase 1 – Items neu: Designs, Animationen, Balance
+
+Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Animationen). Pro Item füllen wir diesen Steckbrief aus:
+
+| Feld | Inhalt |
+|---|---|
+| Name | unser eigener Name |
+| Bild / Look | deine Skizze oder Referenz |
+| Was es macht | Effekt, Dauer, Reichweite |
+| Wahrscheinlichkeit | je nach Platz (vorne / Mitte / hinten) |
+| Animationen | Halten, Werfen/Zünden, Treffer, Ausweichen |
+| Sound | Zünd- und Treffer-Ton |
+| Gegenmittel | wie man sich wehrt oder ausweicht |
+
+- [ ] Deine Item-Liste übernehmen und Steckbriefe anlegen
+- [ ] Die bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Ringkugel, Spürkugel; Blitz ist seit v15.0 raus und kann umgebaut zurückkommen)
+- [ ] Neue Item-Modelle (Blender/Meshy) mit eigenem Look
+- [ ] Animationen: Item-Box-Roulette, Halten am Fahrzeug, Wurf, Einschlag, Taumeln, Ausweichen
+- [ ] Effekte: Partikel, Lichtblitz, Bildschirm-Wackeln, Zeitlupe bei Treffer kurz vorm Ziel
+- [ ] Wahrscheinlichkeits-Tabelle nach Platzierung (Aufholhilfe für hinten)
+- [ ] Doppel-Item-Boxen und Item-Tausch-Mechanik (optional)
+- [ ] Warnsystem für alle neuen Angriffe
+- [ ] Item-Test (tests/items.js) für jedes neue Item erweitern
+
+**Startet direkt nach Phase 0. Zusätzlich gewünscht (11.12.2026):**
+
+- [ ] Rückblick-Knopf: kurz nach hinten schauen (Kamera dreht sich, solange man drückt)
+- [ ] Items nach hinten werfen: Rückblick halten + Item-Knopf = Wurf nach hinten (Ölklecks, Minen, Kugeln usw.)
+- [ ] Zielen nach vorne und hinten auch über die Lenkung (siehe Joystick unten)
+- [ ] Wahrscheinlichkeiten komplett neu abstimmen, mit Testrennen, die zählen, wer was bekommt
+
+**Steuerung: Joystick als Option**
+
+- [ ] Links/Rechts-Lenkung optional als sichtbarer analoger Joystick (stufenlos lenken, feiner zielen)
+- [ ] Im Menü umschaltbar: Joystick oder bisherige Lenkfläche
+- [ ] Drift-Gefühl muss gleich bleiben: Drift-Test mit beiden Steuerungen
+- [ ] Joystick nach oben/unten zum Zielen nach vorne/hinten nutzen (optional)
+
+**Joystick-Drift (Beispielbild: roadmap/refs/joystick_drift_zonen.png)**
+
+Idee: Der Ausschlag des Joysticks bestimmt, wie eng du driftest, genauer abgestuft als heute.
+
+- [ ] Mittelbereich: sanfter Drift, weite Linie, lädt langsamer
+- [ ] Klare Randzone ganz in Driftrichtung (das rote Segment im Bild): härtester Einschlag, engste Linie, lädt am schnellsten
+- [ ] Gegenrichtung: Drift aufmachen, weite Linie, lädt am langsamsten
+- [ ] Übergänge stufenlos, keine Sprünge zwischen den Zonen
+- [ ] Kleine tote Zone in der Mitte, damit der Daumen nicht zittert
+- [ ] Ring-Anzeige am Joystick, die zeigt, in welcher Zone du gerade bist (optional, abschaltbar)
+- [ ] Basis bleibt das heutige Driftgefühl (eng 36 m, mittel 80 m, weit 220 m Radius). Wir verfeinern nur die Abstufung
+- [ ] Drift-Test mit drei Linien (innen, mittel, außen) für Joystick und alte Lenkfläche, beide ohne Wandtreffer
+
+
+
+## Phase 2 – Fahrer, Fahrzeuge, Werte
+
+- [ ] Fahrerwerte: Tempo, Beschleunigung, Gewicht, Handling, Drift, Item-Glück
+- [ ] Autos und Bikes fahren sich spürbar anders (Bikes: engerer Drift, leichter rempelbar)
+- [ ] Werte im Auswahlbildschirm als Balken anzeigen
+- [ ] Fahrerauswahl-Bildschirm mit drehendem 3D-Modell und Pose
+- [ ] Eigene Siegerposen und Jubel-Animationen pro Fahrer
+- [ ] Fahrer-Persönlichkeit: Sprüche/Sounds bei Überholen, Treffer, Sieg
+- [ ] Neue Fahrer (Ziel: 24 bis 30), jeweils mit Board-Bild, Modell, Werten
+- [ ] Neue Fahrzeugklassen: z. B. Buggy, Hover-Kart, Trike, Mini-Truck
+- [ ] Fahrzeug-Baukasten (optional): Karosserie + Räder + Flügel ändern die Werte
+
+## Phase 3 – Gefühl und Action auf der Strecke
+
+- [ ] Starttrick verfeinern (perfekter Start = Boost, zu früh = kurzer Abwürger)
+- [ ] Stunts bei Sprüngen (Trick-Taste in der Luft = Mini-Turbo bei Landung)
+- [ ] Windschatten hinter Gegnern (Luftlinien-Effekt, dann Schub)
+- [ ] Rempel-Funken, Kollisionssounds, kurze Kamera-Stöße
+- [ ] Perfekter-Drift-Bonus, Combo-Anzeige
+- [ ] Zieleinlauf-Kamera, Fotofinish, Zeitlupe
+- [ ] Haptik/Vibration am Handy (wo der Browser es erlaubt)
+
+## Phase 4 – Gegner (KI) mit Charakter
+
+- [ ] Schwierigkeitsstufen: 50 / 100 / 150 / Spiegel
+- [ ] Gegner-Stile: Rempler, Item-Spammer, Sauberfahrer, Abkürzungs-Jäger
+- [ ] Rivale pro Cup, der dich gezielt jagt
+- [ ] Aufholhilfe (fair, abschaltbar) damit es bis zur letzten Runde spannend bleibt
+- [ ] KI nutzt Abkürzungen, Stunts, Windschatten
+
+## Phase 4b – Kronenring im Detail ausbauen (vor neuen Strecken)
+
+Entscheidung vom 11.12.2026: Bevor wir neue Strecken bauen, machen wir den Kronenring Schritt für Schritt detaillierter, mit eigenen 3D-Modellen aus Meshy und Blender. Bedingung für jeden Schritt: 60 FPS auf dem iPhone bleiben.
+
+**Grafik-Ziel (Referenzbilder vom 11.12.2026 in den Projektdateien unter roadmap/refs/)**
+
+Wir übernehmen nur das Qualitätsniveau, keine Figuren, Items oder Designs aus dem Referenzspiel.
+
+- [ ] Böden mit echten Texturen: Pflaster mit Fugen, Asphalt mit Körnung und Rissen, Erde mit Spuren (Poly Haven, fürs Handy verkleinert)
+- [ ] Licht in Blender „einbacken“ (Lightmaps/Ambient Occlusion): weiche Schatten, die fast keine Leistung kosten
+- [ ] Weiches Sonnenlicht, Abendstimmung als zweite Lichtstimmung
+- [ ] Grasbüschel und Blumen am Streckenrand (instanziert, nur in der Nähe sichtbar)
+- [ ] Detaillierte Bäume, Büsche, Farne, Felsen (wenige Sorten, oft wiederverwendet)
+- [ ] Ferne mit Dunst und Nebel, Hintergrund-Kulisse als einfache Silhouetten
+- [ ] Kleine Partikel in der Luft (Blätter, Pollen)
+- [ ] Jeder Schritt nur, wenn das iPhone 60 FPS hält. Sonst eine schwächere Variante für die Grafikstufe „niedrig“
+
+- [ ] Liste der Stellen, die mehr Details brauchen (Start/Ziel, Tor, Tunnel, Glockenbrücke, Stadion, Schlussrampe)
+- [ ] Burgen und Türme als eigene Meshy-Modelle statt einfacher Formen
+- [ ] Glockenturm mit Glocke (Glocke schwingt und läutet bei der letzten Runde)
+- [ ] Zahnräder, Schwungrad und Mechanik im Tunnel als echte Modelle
+- [ ] Laternen, Fahnen, Blumenkästen, Banner als Modelle
+- [ ] Wenige Baumsorten (2 bis 3), mehrfach platziert (instanziert), damit es schnell bleibt
+- [ ] Blender-Nachbearbeitung für jedes Modell: Polygone reduzieren, Detailstufen (nah/fern), einheitlicher Stil und Farben
+- [ ] Texturen für Asphalt, Stein, Gras, Holz über Poly Haven oder Blender, fürs Handy verkleinert
+- [ ] Nach jedem Schritt: FPS-Messung auf dem iPhone, sonst zurückbauen
+
+**Spielerisch ausbauen: jedes Rennen auf dem Kronenring soll sich anders anfühlen**
+
+- [ ] Abkürzungen: 2 bis 3 Risiko-Wege, die nur mit Turbo oder perfektem Drift klappen (z. B. über die Burgmauer, durch eine Seitenhalle)
+- [ ] Alternative Routen: obere und untere Linie an Tunnel und Glockenbrücke, beide etwa gleich schnell, aber mit anderen Risiken
+- [ ] Mehr kleine Rampen verteilt über die Strecke, jede mit Stunt-Möglichkeit und Mini-Turbo bei Landung
+- [ ] Turbo-Felder an neuen Stellen, teils auf der riskanteren Linie
+- [ ] Item-Boxen wechseln pro Rennen ihre Position (mehrere feste Sets, zufällig gewählt)
+- [ ] Bewegliche Hindernisse: schwingende Glocke, Zugbrücke, die mal offen und mal zu ist, drehende Zahnräder am Rand
+- [ ] Zufällige Ereignisse pro Rennen: Wetter (Sonne, Regen, Nebel), Tageszeit (Tag, Abend, Nacht), Feuerwerk, Zuschauer-Wellen
+- [ ] Spiegelmodus des Kronenrings
+- [ ] Geheimnisse zum Finden: versteckte Münzen oder eine Abkürzung, die man erst nach einem Cup-Sieg freischaltet
+- [ ] KI nutzt die neuen Wege und Abkürzungen auch, damit die Gegner mithalten
+- [ ] Drift-Test und Abnahmefahrt nach jedem Umbau neu laufen lassen (Fahrgefühl bleibt gleich)
+
+- [ ] Erst wenn der Kronenring „fertig schön“ ist: weiter mit Phase 5 (neue Strecken)
+
+## Phase 5 – Strecken, Strecken, Strecken
+
+Startet erst, wenn Phase 4b abgeschlossen ist. Die Asset-Werkzeuge aus 4b nutzen wir dann für jede neue Welt.
+
+Ziel: mindestens **16 Strecken** (4 Cups à 4), später 32. Jede mit eigenem Look, Musik und einer Besonderheit.
+
+- [ ] Strecken-Werkzeug: Strecke aus Raster/Skizze schneller bauen (Pfad, Breite, Höhen, Deko-Sets)
+- [ ] Kronenring als Cup-Strecke 1 fertig
+- [ ] Ideen für neue Welten (eigene Designs): Wüsten-Canyon, Eis-Gipfel, Neon-Stadt bei Nacht, Dschungel-Tempel, Unterwasser-Tunnel, Vulkan, Wolken-Burg, Spielzeug-Werkstatt, Strand-Hafen, Weltraum-Station, Herbstwald, Süßigkeiten-Fabrik
+- [ ] Abkürzungen und Risiko-Linien pro Strecke (nur mit Turbo oder Drift)
+- [ ] Dynamische Strecke: bewegliche Hindernisse, Rampen die nur manchmal offen sind, Zeitschaltungen
+- [ ] Wetter und Tageszeit: Regen, Nacht, Nebel, Schnee (verändern Grip)
+- [ ] Spiegel-Modus für alle Strecken
+- [ ] Eigene Musik pro Strecke, letzte Runde schneller
+
+## Phase 6 – Cups, Fortschritt, Belohnungen
+
+- [ ] Grand Prix: 4 Rennen pro Cup, Punkte, Siegertreppchen
+- [ ] Pokale in Bronze / Silber / Gold + Sterne-Wertung
+- [ ] Freischalten: Fahrer, Fahrzeuge, Strecken, Skins durch Cup-Siege
+- [~] Edelsteine als Spielwährung: Guthaben wird seit v15.0 lokal gespeichert, Ausgeben kommt mit Freischaltungen/Shop
+- [ ] Erfolge/Herausforderungen („3 Rennen ohne Wandtreffer“ usw.)
+- [ ] Tägliche/wöchentliche Aufgaben
+- [ ] Statistik-Seite (gefahrene km, Siege, Lieblingsstrecke)
+
+## Phase 7 – Skins, Skin-Fähigkeiten, Shop
+
+- [ ] Skins: Lackierungen, Outfits, Räder, Reifenspuren, Turbo-Farben, Hupen
+- [ ] Seltenheiten (normal / selten / episch / legendär) mit eigenen Effekten
+- [ ] Skin-Fähigkeiten (nur kleine Vorteile oder rein optisch, damit es fair bleibt), z. B. andere Turbo-Flamme, eigener Sieges-Effekt, kleiner Startvorteil in einem Modus
+- [ ] Shop im Spiel: nur mit Spielwährung (Münzen, Sterne), kein echtes Geld
+- [ ] Täglich wechselndes Shop-Angebot
+- [ ] Garage: alles Freigeschaltete ansehen und kombinieren
+- [ ] Hinweis: Echtgeld-Käufe würden einen App-Store oder Zahlungsanbieter brauchen. Nicht geplant.
+
+## Phase 8 – Spielmodi
+
+- [ ] Zeitfahren mit Geist-Fahrer (eigene Bestzeit, später die deiner Freunde)
+- [ ] Ballon-Battle in einer Arena
+- [ ] Münzen-Jagd
+- [ ] Eliminator (Letzter fliegt jede Runde raus)
+- [ ] Item-Chaos (nur starke Items) und Ohne-Items-Rennen
+- [ ] Drift-Wettbewerb (Punkte für lange Drifts)
+- [ ] Tägliche Challenge-Strecke mit festen Regeln
+
+## Phase 9 – Multiplayer unter Freunden
+
+Kein App Store, einfach per Link oder Raum-Code.
+
+- [ ] Technik festlegen: Verbindung Handy zu Handy (WebRTC) mit kleinem Vermittlungs-Server, oder ein kleiner Renn-Server
+- [ ] Raum erstellen, Code teilen, Freunde treten bei (2 bis 8 Spieler), freie Plätze mit KI füllen
+- [ ] Lobby: Fahrer, Skin, Strecke wählen, Abstimmen über Strecke
+- [ ] Synchronisation von Positionen, Items und Treffern ohne spürbare Verzögerung
+- [ ] Ergebnisse, Rangliste unter Freunden, Revanche-Knopf
+- [ ] Geister der Freunde im Zeitfahren
+- [ ] Battle-Modus online
+- [ ] Optional später: Party-Modus am selben Gerät (geteilter Bildschirm auf Tablet)
+
+## Phase 10 – Menüs, HUD, Präsentation
+
+- [ ] Hauptmenü mit 3D-Szene, Musik, Animation
+- [ ] Ladebildschirm mit Tipps
+- [ ] HUD überarbeiten: Platz, Runde, Item-Slot, Minimap, Münzen
+- [ ] Einstellungen: Steuerung, Lautstärke, Grafikstufe, Kamera, Vibration
+- [ ] Tutorial / erste Fahrt mit Hinweisen
+- [ ] Wiederholung (Replay) und Foto-Modus
+- [ ] Eigenes Logo, App-Icon, Startbildschirm
+
+## Phase 11 – Technik und Qualität (läuft immer mit)
+
+- [ ] 60 FPS auf dem iPhone halten, auch mit mehr Strecken und Fahrern
+- [ ] Strecken einzeln nachladen statt alles auf einmal
+- [ ] Automatische Tests für jede Strecke (Drift, Rennen, Items, Abnahmefahrt)
+- [ ] Offline spielbar (PWA) bleibt erhalten
+- [ ] Code in Module aufteilen, wenn index.html zu groß wird
+
+---
+
+## Ideen-Parkplatz (noch nicht eingeplant)
+
+Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase.
+
+- Story-/Abenteuer-Modus mit kleinen Zwischensequenzen
+- Strecken-Editor zum Selberbauen und Teilen per Code
+- Saisonale Events (Winter-Strecke, Halloween-Skins)
+- Fahrer-Teams mit Team-Wertung
+- Fotos/Clips direkt teilen
+- (deine nächste Idee …)
+
+## Änderungslog der Roadmap
+
+- 11.12.2026: Phase 0 fertig bis auf iPhone-Nachmessung, Rundenlänge, Sound-Abnahme (v15.0 live).
+- 11.12.2026: Joystick-Drift mit Zonen in Phase 1 aufgenommen.
+- 11.12.2026: Grafik-Ziel mit 4 Referenzbildern in Phase 4b aufgenommen.
+- 11.12.2026: Phase 1 erweitert: Rückblick-Knopf, Items nach hinten werfen, neue Wahrscheinlichkeiten, Joystick als Option.
+- 11.12.2026: Phase 4b erweitert: Abkürzungen, mehr Rampen, wechselnde Item-Boxen, bewegliche Hindernisse, zufällige Ereignisse.
+- 11.12.2026: Phase 4b eingefügt: erst Kronenring mit Meshy/Blender-Modellen detaillierter ausbauen, dann neue Strecken.
+- 11.12.2026: Roadmap angelegt (v14.0 live). Nächster Schritt: Phase 0 + deine Item-Liste für Phase 1.
