@@ -1,36 +1,16 @@
 // Offline-Cache: Nach dem ersten Laden läuft das Spiel auch ohne Internet.
-// Bei jeder neuen Version VERSION hochzählen, dann holen sich Handys die neuen Dateien.
-const VERSION='turbo-arena-v13-7';
-const FILES=['./','index.html',
+// Bei jeder neuen Version VERSION hochzählen (und BUILD in index.html), dann holen sich Handys die neuen Dateien.
+// Ablauf seit v13.8:
+//  - Die Seite selbst kommt immer frisch aus dem Netz (nur ohne Netz aus dem Cache).
+//  - Beim Installieren wird nur der kleine Kern geladen. Modelle und Sounds landen im Cache, sobald das Spiel sie
+//    das erste Mal holt. So läuft während eines Rennens kein großer Download im Hintergrund.
+//  - Es wird nur im Cache DIESER Version gesucht; Modelle und Sounds tragen ?v=BUILD, alte Dateien können nicht mehr
+//    unter gleichem Namen wieder auftauchen.
+const VERSION='turbo-arena-v13-8';
+const CORE=['./','index.html',
   'assets/fonts/lilita-one-latin-400-normal.woff2',
   'assets/fonts/lilita-one-latin-ext-400-normal.woff2',
   'assets/fonts/lilita-one.css',
-  'assets/models/ayve_lod0.glb','assets/models/vela_lod1.glb','assets/models/fenn_lod1.glb','assets/models/orbi_lod1.glb','assets/models/basalt_lod1.glb','assets/models/sirin_lod1.glb','assets/models/nori_lod1.glb','assets/models/kobalt_lod1.glb','assets/models/knospa_lod1.glb','assets/models/riff_lod1.glb','assets/models/miso_lod1.glb','assets/models/zapp_lod1.glb',
-  'assets/sfx/boom.mp3',
-  'assets/sfx/bump.mp3',
-  'assets/sfx/cd1.mp3',
-  'assets/sfx/cd2.mp3',
-  'assets/sfx/cd3.mp3',
-  'assets/sfx/cdgo.mp3',
-  'assets/sfx/clang.mp3',
-  'assets/sfx/engine_high2.wav',
-  'assets/sfx/engine_idle2.wav',
-  'assets/sfx/engine_mid2.wav',
-  'assets/sfx/finish.mp3',
-  'assets/sfx/hit.mp3',
-  'assets/sfx/land.mp3',
-  'assets/sfx/launch.mp3',
-  'assets/sfx/lock.mp3',
-  'assets/sfx/music_race.mp3',
-  'assets/sfx/pad.mp3',
-  'assets/sfx/pickup.mp3',
-  'assets/sfx/pop.mp3',
-  'assets/sfx/shield.mp3',
-  'assets/sfx/splat.mp3',
-  'assets/sfx/throw.mp3',
-  'assets/sfx/tick.mp3',
-  'assets/sfx/turbo.mp3',
-  'assets/sfx/zap.mp3',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -51,11 +31,11 @@ const FILES=['./','index.html',
   'vendor/three/examples/jsm/shaders/OutputShader.js',
   'vendor/three/examples/jsm/utils/BufferGeometryUtils.js',
 ];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request; if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
-  // Seite selbst: erst Netz (neueste Version), sonst Cache. Alles andere: erst Cache.
-  if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{const cp=res.clone();caches.open(VERSION).then(c=>c.put('index.html',cp));return res}).catch(()=>caches.match('index.html')));return}
-  e.respondWith(caches.match(r).then(hit=>hit||fetch(r)));
+  if(r.mode==='navigate'){e.respondWith(fetch(r.url,{cache:'no-cache'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(VERSION).then(c=>c.put('index.html',cp))}return res}).catch(()=>caches.open(VERSION).then(c=>c.match('index.html'))));return}
+  if(new URL(r.url).pathname.endsWith('/sw.js'))return;
+  e.respondWith(caches.open(VERSION).then(c=>c.match(r).then(hit=>hit||fetch(r).then(res=>{if(res.ok&&res.type==='basic')c.put(r,res.clone());return res}))));
 });
