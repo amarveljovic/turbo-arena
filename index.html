@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Ein spielbares 3D-Rennspiel im Querformat für Laptop und Handy. Man fährt mit dem Anime-Fahrer Kaito auf einem sportlichen Bike drei Runden gegen elf Computergegner (Mantarochen, Topfpflanze, Cyborg, Fuchs, Waschbär-Koch, Nachtfalter, Steingolem, Oktopus, DJ, Wartungsroboter, Pfau) auf einer sonnigen Kreisstrecke mit Wasserfall. Itemboxen mit acht Items: Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet und Blitz. Kristalle sammeln, Außen-Drift mit dreistufigem Drift-Turbo, Minikarte, Platzierung, Rundenzeiten und Zielscreen.">
 <link rel="stylesheet" href="assets/fonts/lilita-one.css">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d1430">
+<meta name="theme-color" content="#05070f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,9 +22,9 @@
    LAYOUT: Item oben links, Zeit und Ton oben rechts, Minikarte rechts mittig, Kristalle und Runde unten links, Platzierung unten rechts; auf Touch-Geräten Lenkpad und Gas/Drift darunter */
 :root{color-scheme:light;--ink:#1b2a4a;--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--u:min(1vh,0.5625vw)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#0d1430;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#05070f;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 body{font-family:"Lilita One",system-ui,sans-serif;color:#fff}
-canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block}
 #lines{position:fixed;inset:-10%;pointer-events:none;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 60%,rgba(255,255,255,0) 0deg 5deg,rgba(255,255,255,.5) 5deg 5.4deg,rgba(255,255,255,0) 5.4deg 11deg);-webkit-mask:radial-gradient(circle at 50% 60%,transparent 0 32%,#000 78%);mask:radial-gradient(circle at 50% 60%,transparent 0 32%,#000 78%)}
 .o{text-shadow:0 .2em 0 var(--ink),.12em 0 0 var(--ink),-.12em 0 0 var(--ink),0 -.12em 0 var(--ink),.12em .12em 0 var(--ink),-.12em .12em 0 var(--ink),0 .28em 0 rgba(0,0,0,.25)}
 /* HUD: sized from the 16:9 play area, anchored to the real screen edges */
@@ -164,6 +164,14 @@ body.touch #map{top:calc(15*var(--u));transform:none;width:calc(22*var(--u));hei
 #ib{background:radial-gradient(circle at 50% 35%,#2b2f37,#0a0b0e 72%);border:2px solid rgba(255,255,255,.32);opacity:.8}
 #ib.has{background:radial-gradient(circle at 50% 35%,#3a3f4a,#0c0d10 72%);border-color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.55),0 0 14px rgba(255,214,110,.5);opacity:1}
 #ib::before{font:800 11px/1 -apple-system,system-ui,sans-serif;letter-spacing:.1em}
+.tz{position:fixed;bottom:0;display:none;touch-action:none;z-index:2}
+body.touch .tz{display:block}
+#lz{left:0;width:46vw;height:66vh}#rz{right:0;width:44vw;height:74vh}
+#pad,#right,#ib{pointer-events:none;z-index:3}
+#pad{width:216px;height:92px;border-radius:46px;padding:6px}.arr{width:78px;height:78px}
+#pad.act{border-color:rgba(255,255,255,.6)}
+#padDot{width:30px;height:30px;margin:-15px;background:rgba(255,255,255,.95)}
+@media (max-height:400px){#pad{width:190px;height:80px}.arr{width:66px;height:66px}}
 #fsBtn{width:calc(6.4*var(--u));height:calc(6.4*var(--u));min-width:36px;min-height:36px;border-radius:50%;border:3px solid var(--ink);background:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
 #fsBtn svg{width:55%;height:55%}
 #start p{margin:0 0 calc(2*var(--u));font-size:calc(4*var(--u));color:#ffd9a0}
@@ -199,6 +207,7 @@ body.touch #map{top:calc(15*var(--u));transform:none;width:calc(22*var(--u));hei
 <div id="mid"><div id="big" class="o"></div></div>
 <div id="msg" class="o"></div>
 <div id="tip" class="o">Pfeiltasten oder A/D: Lenken · W/Pfeil hoch: Gas · Leertaste: Drift (loslassen = Drift-Turbo)</div>
+<div id="lz" class="tz"></div><div id="rz" class="tz"></div>
 <div id="pad" class="ctl" aria-label="Lenken">
   <i id="padDot"></i><div class="b arr" id="bl"><svg viewBox="0 0 24 24"><path d="M15 4 6 12l9 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div class="b arr" id="br"><svg viewBox="0 0 24 24"><path d="m9 4 9 8-9 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -210,7 +219,7 @@ body.touch #map{top:calc(15*var(--u));transform:none;width:calc(22*var(--u));hei
 </div>
 <div id="res"><div class="card"><h2>ZIEL!</h2><div class="tot" id="rTot">0:00.00</div><ol id="rLaps"></ol><p id="rBest"></p><button id="again">Nochmal fahren</button></div></div>
 <div id="start" class="on"><div class="in"><h1 class="o">Turbo Arena</h1><p class="o">Strecke: Kronenring</p><button id="startBtn">Jetzt spielen</button><p style="margin-top:14px;font-size:12px;opacity:.75">Sounds: elevenlabs.io</p></div></div>
-<div id="pause"><div class="card"><h2>Pause</h2><button id="pResume" class="main">Weiter</button><button id="pRestart">Neu starten</button><button id="pSound">Ton: an</button></div></div>
+<div id="pause"><div class="card"><h2>Pause</h2><button id="pResume" class="main">Weiter</button><button id="pRestart">Rennen neu starten</button><button id="pSound">Ton: an</button></div></div>
 <div id="rot" class="o"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="44" rx="5" fill="#fff" stroke="#1b2a4a" stroke-width="4"/><circle cx="32" cy="43" r="2.5" fill="#1b2a4a"/></svg>Bitte Gerät drehen</div>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 <script type="module">
@@ -275,7 +284,7 @@ function trackDef(){
   const S=1.2;
   const C=[
    [0,-20,0],[0,20,0],[0,60,0],[0,100,0],                  // start straight (heading north)
-   [8,138,0],[32,164,0],[75,176,0],[118,166,0],[142,140,0],[150,100,0], // stadium: long right bend, three lines
+   [2.6,119.4,0],[10.0,137.5,0],[22.0,153.0,0],[37.5,165.0,0],[55.6,172.4,0],[75.0,175.0,0],[94.4,172.4,0],[112.5,165.0,0],[128.0,153.0,0],[140.0,137.5,0],[147.4,119.4,0],[150.0,100.0,0], // stadium: long right bend on a true circle (R 90 m), three lines; reference bend for the drift test
    [153,60,0],[159,20,0],[155,-20,0],[145,-58,0],          // castle gate + workshop tunnel
    [126,-94,1.2],[94,-113,3],[62,-104,5],[48,-74,7],[56,-38,9],[63,-4,10.8],[62,30,12.4], // rampart: rising S, two levels
    [46,57,13.6],[14,72,14.2],[-24,74,14.2],[-56,64,13.8],  // bell bridge over the start straight
@@ -798,21 +807,27 @@ function firework(x,y,z,n=36){const c=RAINBOW[(Math.random()*7)|0],c2=RAINBOW[(M
 // ---------- input ----------
 const inp={steer:0,gas:false,drift:false};
 const pad=$('pad');let padId=null;
-// the first touch gives a direct, moderate steer from where it lands (an arrow ~ half lock); sliding from there adds or removes steer smoothly
-const PADK={x0:0,s0:0};
-function padCurve(v){const a=Math.abs(v);return Math.sign(v)*Math.min(1,a<.04?0:(a-.04)/.96)**1.2}
-function padSet(e,first){const r=pad.getBoundingClientRect();if(first){const d=(r.left+r.width/2-e.clientX)/(r.width/2);PADK.x0=e.clientX;PADK.s0=Math.max(-1,Math.min(1,d))}
-  const raw=Math.max(-1,Math.min(1,PADK.s0+(PADK.x0-e.clientX)/(r.width*.42)));const s=padCurve(raw);inp.steer=s;$('bl').classList.toggle('on',s>.05);$('br').classList.toggle('on',s<-.05);$('padDot').style.transform='translateX('+(-raw*r.width*.36).toFixed(1)+'px)'}
-pad.addEventListener('pointerdown',e=>{padId=e.pointerId;pad.setPointerCapture(e.pointerId);padSet(e,true);hideTip();audio()});
-pad.addEventListener('pointermove',e=>{if(e.pointerId===padId)padSet(e)});
-const padUp=e=>{if(e.pointerId!==padId)return;padId=null;inp.steer=0;$('bl').classList.remove('on');$('br').classList.remove('on');$('padDot').style.transform=''};
-pad.addEventListener('pointerup',padUp);pad.addEventListener('pointercancel',padUp);
-const right=$('right'),rz=new Map();
-function rUpd(){let g=false,d=false;for(const v of rz.values()){if(v==='gas')g=true;if(v==='drift')d=true}inp.gas=g;inp.drift=d;$('gas').classList.toggle('on',g);$('drift').classList.toggle('on',d)}
-function zone(e){const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.closest('#drift')?'drift':el&&el.closest('#gas')?'gas':(rz.get(e.pointerId)||null)}
-right.addEventListener('pointerdown',e=>{right.setPointerCapture(e.pointerId);rz.set(e.pointerId,zone(e));rUpd();hideTip();audio()});
-right.addEventListener('pointermove',e=>{if(rz.has(e.pointerId)){rz.set(e.pointerId,zone(e));rUpd()}});
-['pointerup','pointercancel'].forEach(t=>right.addEventListener(t,e=>{rz.delete(e.pointerId);rUpd()}));
+// v13 steering: the thumb position inside the steering area IS the steering value (absolute, finely graded).
+// Arrow centre = about 70 % lock, pad edge = full lock, middle = straight. A short counter-move of a few millimetres already changes the value.
+// The touch area (#lz) is much larger than the visible pad, and the finger stays captured until it lifts.
+const lz=$('lz'),PADK={raw:0};
+function padCurve(v){const a=Math.abs(v);return a<.05?0:Math.sign(v)*Math.min(1,(a-.05)/.95)}
+function padSet(e){const r=pad.getBoundingClientRect(),raw=Math.max(-1,Math.min(1,(r.left+r.width/2-e.clientX)/(r.width*.42)));PADK.raw=raw;const s=padCurve(raw);inp.steer=s;
+  $('bl').classList.toggle('on',s>.05);$('br').classList.toggle('on',s<-.05);$('padDot').style.transform='translateX('+(-raw*r.width*.42).toFixed(1)+'px)';if(window.__tlog)window.__tlog.push(['steer',performance.now(),e.pointerId,e.clientX,s])}
+lz.addEventListener('pointerdown',e=>{e.preventDefault();if(padId!==null)return;padId=e.pointerId;try{lz.setPointerCapture(e.pointerId)}catch(_){}padSet(e);pad.classList.add('act');hideTip();audio()});
+lz.addEventListener('pointermove',e=>{if(e.pointerId===padId){const ce=e.getCoalescedEvents?e.getCoalescedEvents():null;padSet(ce&&ce.length?ce[ce.length-1]:e)}});
+const padUp=e=>{if(e.pointerId!==padId)return;padId=null;inp.steer=0;PADK.raw=0;pad.classList.remove('act');$('bl').classList.remove('on');$('br').classList.remove('on');$('padDot').style.transform=''};
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>lz.addEventListener(t,padUp));
+// right hand: every finger keeps the button it landed on until it lifts; rolling the thumb onto the neighbouring button adds that one too.
+const rzEl=$('rz'),rz=new Map(),BTN=[['gas',$('gas')],['drift',$('drift')],['item',$('ib')]];
+function hitBtn(x,y){let best=null,bd=1e9;for(const [k,el] of BTN){const r=el.getBoundingClientRect(),d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2))/(r.width/2);if(d<bd){bd=d;best=k}}return bd<1.75?best:null}
+function rUpd(){let g=false,d=false;for(const v of rz.values()){if(v.base==='gas'||v.over==='gas')g=true;if(v.base==='drift'||v.over==='drift')d=true}inp.gas=g;inp.drift=d;$('gas').classList.toggle('on',g);$('drift').classList.toggle('on',d);if(window.__tlog)window.__tlog.push(['btn',performance.now(),g,d])}
+rzEl.addEventListener('pointerdown',e=>{e.preventDefault();const k=hitBtn(e.clientX,e.clientY);if(!k)return;try{rzEl.setPointerCapture(e.pointerId)}catch(_){}rz.set(e.pointerId,{base:k,over:k});
+  if(k==='item'){$('ib').classList.add('on');audio();useItem(st);if(window.__tlog)window.__tlog.push(['item',performance.now()])}rUpd();hideTip();audio()});
+rzEl.addEventListener('pointermove',e=>{const v=rz.get(e.pointerId);if(!v||v.base==='item')return;const k=hitBtn(e.clientX,e.clientY);const o=k&&k!=='item'?k:v.base;if(o!==v.over){v.over=o;rUpd()}});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>rzEl.addEventListener(t,e=>{const v=rz.get(e.pointerId);if(!v)return;if(v.base==='item')$('ib').classList.remove('on');rz.delete(e.pointerId);rUpd()}));
+function clearTouch(){rz.clear();rUpd();padId=null;inp.steer=0;PADK.raw=0;inp.trick=false;$('ib').classList.remove('on');pad.classList.remove('act');$('bl').classList.remove('on');$('br').classList.remove('on');$('padDot').style.transform=''}
+addEventListener('blur',clearTouch);
 // motion trick: a short, sharp flick (rotation-rate spike) counts; slow tilts and normal hand movement are ignored
 const MOT={ok:false,last:0,base:0};
 function onMotion(e){const r=e.rotationRate;if(!r)return;MOT.ok=true;const m=Math.hypot(r.alpha||0,r.beta||0,r.gamma||0),now=performance.now();MOT.base+=(m-MOT.base)*.05;if(m>260&&m>MOT.base*3.2&&now-MOT.last>450){MOT.last=now;if(st&&(st.air||nearLip(st)))inp.trick=true}}
@@ -1046,13 +1061,12 @@ const RACE={t:0,go:false,cd:3.6,lastC:4,gasAt:null,fin:false,wait:true,charge:fa
 // ---------- input: item button + key ----------
 const TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);document.body.classList.toggle('touch',TOUCH);
 $('tip').innerHTML=TOUCH?'Links: Lenken · Rechts: Gas und Drift · darüber: Item<br>Drift loslassen = Drift-Turbo · in der Luft Drift tippen = Landeboost':'Pfeiltasten oder A/D: Lenken · W: Gas · Leertaste: Drift (in der Luft: Trick) · E: Item · P: Pause';
-const ib=$('ib');ib.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ib.classList.add('on');audio();useItem(st)});
-['pointerup','pointercancel','pointerleave'].forEach(t=>ib.addEventListener(t,()=>ib.classList.remove('on')));
+const ib=$('ib');
 addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Enter')&&!e.repeat)useItem(st)});
 const CAM={d:7.1,h:3.7,la:10,ly:1.9,fov:60};
 
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS=3, MAX=34, LV=[2,4,5.5], DR={tight:18,mid:38,wide:110}, LVC=['#3fa9ff','#ffc21f','#ff2e3e'], LVN=['Blauer','Gelber','Roter'], BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];
+const LAPS=3, MAX=34, LV=[2,4,5.5], DR={tight:36,mid:80,wide:220,kick:.14}, LVC=['#3fa9ff','#ffc21f','#ff2e3e'], LVN=['Blauer','Gelber','Roter'], BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];
 const ROCKET_V=3,ROCKET_B=0;const big=$('big');let camInit=false,resT=0,mmDots=[],PAUSED=false;
 const fmt=t=>{const m=t/60|0,s=t%60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function shout(t){big.textContent=t;big.classList.remove('on');void big.offsetWidth;big.classList.add('on')}
@@ -1105,7 +1119,7 @@ function finish(r){r.fin=true;r.finT=RACE.t;r.dDir=0;r.pick=false;
 function fillResults(){const r=st,tot=r.laps.reduce((a,b)=>a+b,0);$('rTot').textContent=r.place+'. Platz · '+fmt(tot);const ol=$('rLaps');ol.innerHTML='';
   standings().forEach(q=>{const li=document.createElement('li');if(q.me)li.className='me';const a=document.createElement('span'),b=document.createElement('span');a.textContent=q.place+'. '+q.name;b.textContent=q.fin?fmt(q.finT):'unterwegs';li.append(a,b);ol.append(li)});
   $('rBest').textContent='Runden: '+r.laps.map(fmt).join(' · ')+(RACE.rec?' · Neuer Rekord!':bestTot?' · Rekord '+fmt(bestTot):'')}
-function restart(){reset();RACE.wait=false;PAUSED=false;$('pause').classList.remove('on');$('start').classList.remove('on')}
+function restart(){clearTouch();reset();RACE.wait=false;PAUSED=false;$('pause').classList.remove('on');$('start').classList.remove('on')}
 $('again').addEventListener('click',restart);
 
 // ---------- hits, recovery, items ----------
@@ -1206,7 +1220,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   // trick: a fresh drift tap or a small phone flick in the take-off window; one per jump
   if(c.trick||(drift&&!r.prevDrift))r.trickBuf=.22;else if(r.trickBuf>0)r.trickBuf-=dt;
   if(r.trickBuf>0&&r.air&&!r.trick&&r.airT<.6){r.trick=true;r.trickT=0;r.trickBuf=0;if(r.me)sfx('swing')}
-  if(r.pick){if(!drift)r.pick=false;else{r.pickA=(r.pickA||0)+dt;if(r.ground)r.pickT+=dt;if(Math.abs(r.steer)>.25&&r.spd>8&&r.pickA>.07){r.dDir=Math.sign(r.steer);r.pick=false;r.lvlPrev=0;r.pickA=0}else if(r.pickT>.28){r.pick=false;r.pickA=0}}}
+  if(r.pick){if(!drift)r.pick=false;else{r.pickA=(r.pickA||0)+dt;if(r.ground)r.pickT+=dt;if(Math.abs(r.steer)>.25&&r.spd>8&&r.pickA>.07){r.dDir=Math.sign(r.steer);r.dk=null;r.pick=false;r.lvlPrev=0;r.pickA=0}else if(r.pickT>.28){r.pick=false;r.pickA=0}}}
   const lvl=r.dT>=LV[2]?3:r.dT>=LV[1]?2:r.dT>=LV[0]?1:0;r.lvl=r.dDir?lvl:0;
   if(r.dDir&&lvl>r.lvlPrev){if(r.me)beep([0,660,880,1175][lvl],.12,.05);r.lvlPrev=lvl}
   if(r.dDir&&(!drift||r.spd<6)){if(lvl&&!drift){const b=BOOST[lvl-1];r.boost=Math.max(r.boost,b[0]+Math.min(.8,(r.dT-LV[lvl-1])*.1));r.bMul=b[1];r.bCol=LVC[lvl-1];if(r.me)flash(LVN[lvl-1]+' Drift-Turbo!',LVC[lvl-1])}r.dDir=0;r.dT=0}
@@ -1222,19 +1236,25 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   const sf=Math.min(1,r.spd/8);let tr,slipT;
   if(r.dDir){const same=r.steer*r.dDir;
     // the stick sets the radius continuously: into the bend = tighter, neutral = medium arc, against = long wide arc; the base direction stays
-    const Rd=same>=0?DR.mid*Math.pow(DR.tight/DR.mid,same):DR.mid*Math.pow(DR.wide/DR.mid,-same);
-    tr=r.dDir*Math.min(2.6,Math.max(r.spd,7)/Rd)*sf;slipT=r.dDir*(.56+.16*same);
+    // v13: the radius follows the stick linearly in curvature (1/R), so a small thumb movement always does a little: tight 36 m, neutral 80 m, wide 220 m
+    const kc=same>=0?1/DR.mid+(1/DR.tight-1/DR.mid)*same:1/DR.mid+(1/DR.mid-1/DR.wide)*same;
+    tr=r.dDir*Math.min(2.6,Math.max(r.spd,7)*kc)*sf;slipT=r.dDir*(.56+.16*same);
+    // counter-steer is felt at once: while the stick moves, the travel direction shifts a little with it (out when opening, in when closing); the radius then does the rest
+    {const dkP=r.dk??same;r.dk=dkP+(same-dkP)*Math.min(1,dt*9);r.vh+=r.dDir*(r.dk-dkP)*DR.kick*sf}
     // charge follows the curve actually driven (yaw rate per speed = 1/radius), on the ground, at usable speed; walls and standing still give nothing
-    if(r.ground){const k=Math.abs(r.yr)/Math.max(r.spd,1),kn=Math.max(0,Math.min(1,(k-1/DR.wide)/(1/DR.tight-1/DR.wide))),vf=Math.max(0,Math.min(1,(r.spd-10)/14));r.kn=kn;r.dT+=dt*vf*(.55+1.25*kn)*(r.hit>0?.25:1)}}
+    if(r.ground){const k=Math.abs(r.yr)/Math.max(r.spd,1),kn=Math.max(0,Math.min(1,(k-1/250)/(1/DR.tight-1/250))),vf=Math.max(0,Math.min(1,(r.spd-10)/14));r.kn=kn;r.dT+=dt*vf*Math.min(1.9,.45+1.8*kn)*(r.hit>0?0:1)}}
   else{tr=r.steer*1.65*sf*(1-.2*Math.min(1,r.spd/MAX));slipT=r.steer*.08*sf}
-  r.yr+=(tr-r.yr)*Math.min(1,dt*(r.dDir?4.6:9));
+  r.yr+=(tr-r.yr)*Math.min(1,dt*(r.dDir?8:9));
   r.vh+=r.yr*dt;
   const before=r.slip;r.slip+=(slipT-r.slip)*Math.min(1,dt*(r.dDir?3:5));
   if(!r.dDir)r.vh+=(before-r.slip)*.2;
   r.h=r.vh+r.slip;
   const th=Math.atan2(TG[r.idx].x,TG[r.idx].z), dirE=wrap(th-r.vh), lim=WL[r.idx]-1.1;
   if(Math.abs(dirE)<Math.PI/2){const side=Math.sign(lat)||1,latV=Math.sin(r.vh)*n.x+Math.cos(r.vh)*n.z,dist=lim-Math.abs(lat);
-    if(side*latV>0&&dist<6){const k=Math.pow(1-Math.max(0,dist)/6,2)*(r.dDir?5:3.5);r.vh+=dirE*Math.min(1,k*dt)}}
+    if(side*latV>0&&dist<6){const k=Math.pow(1-Math.max(0,dist)/6,2)*(r.dDir?5:3.5);r.vh+=dirE*Math.min(1,k*dt);}
+
+      // drifting at a shallow angle towards a wall: the closer, the less sideways speed is left, so a long wide drift runs along the edge instead of into it
+      if(side*latV>0&&r.dDir&&Math.abs(dirE)<.5&&Math.abs(lat)<W+KB*.5){const out=side*Math.sin(wrap(r.vh-th))*r.spd,mx=Math.max(0,Math.min(dist-1.1,W+KB*.5-.5-Math.abs(lat)))*2.2;if(out>mx){const a=Math.asin(Math.min(1,mx/Math.max(r.spd,1)));r.vh=th+side*a}}}
   const fx=Math.sin(r.vh),fz=Math.cos(r.vh);
   r.x+=fx*r.spd*dt;r.z+=fz*r.spd*dt;
   lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z;
@@ -1427,7 +1447,7 @@ function render(dt,t){
   if(st.stun>0&&(st.stunType==='mine'||st.stunType==='drone'||st.stunType==='ball'))shake=.25;shake=Math.max(0,shake-dt);if(shake>0)cam.position.y+=(Math.random()-.5)*shake;
   look.set(st.x+Math.sin(camYaw)*CAM.la,camEl+CAM.ly+camAir*.3,st.z+Math.cos(camYaw)*CAM.la);cam.lookAt(look);
   if(st.boostEdge)fovKick=1;fovKick*=Math.exp(-dt*2.4);fovB+=((st.boost>0?1.5:0)+(st.cap>0?6:0)+6*fovKick-fovB)*Math.min(1,dt*7);
-  const asp=innerWidth/innerHeight,baseF=asp>=16/9?CAM.fov:2*Math.atan(Math.tan(CAM.fov*Math.PI/360)*(16/9)/asp)*180/Math.PI;const tf=baseF+(st.spd/MAX)*3+fovB;if(!RACE.go&&!fovB)cam.fov=tf;cam.fov+=(tf-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();
+  const asp=cam.aspect,baseF=asp>=16/9?CAM.fov:2*Math.atan(Math.tan(CAM.fov*Math.PI/360)*(16/9)/asp)*180/Math.PI;const tf=baseF+(st.spd/MAX)*3+fovB;if(!RACE.go&&!fovB)cam.fov=tf;cam.fov+=(tf-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();
   sun.position.set(st.x+SUND.x*100,st.ey+SUND.y*100,st.z+SUND.z*100);sun.target.position.set(st.x,st.ey,st.z);sunF.position.set(st.x+SUND.x*900,SUND.y*900,st.z+SUND.z*900);
   // tunnel: warm fill light that travels with the rider, so riders and items stay readable
   {const it=TUN[st.idx]||TUN[idw(st.idx+12)];tunL.intensity+=((it?60:0)-tunL.intensity)*Math.min(1,dt*4);tunL.visible=tunL.intensity>.5;tunL.position.set(st.x+fx*4,st.ey+5.5,st.z+fz*4);hemi.intensity+=((it?.55:.8)-hemi.intensity)*Math.min(1,dt*3)}
@@ -1443,24 +1463,24 @@ const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4});const com
 const bloom=new UnrealBloomPass(new T.Vector2(256,256),.16,.4,.97);comp.addPass(bloom);comp.addPass(new OutputPass());
 const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},sat:{value:1.02},vig:{value:.16},wb:{value:new T.Vector3(1.03,1.0,.91)},con:{value:1.04}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform sampler2D tDiffuse;uniform float sat,vig,con;uniform vec3 wb;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);c.rgb*=wb;c.rgb=clamp((c.rgb-.5)*con+.5,0.,1.);float l=dot(c.rgb,vec3(.299,.587,.114));c.rgb=mix(vec3(l),c.rgb,sat);float d=distance(vUv,vec2(.5));c.rgb*=1.-vig*smoothstep(.45,.9,d);gl_FragColor=c;}'});comp.addPass(grade);
-function resize(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);R.setSize(w,h,false);comp.setPixelRatio(PR);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
-addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,250);setTimeout(resize,700)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);
+function resize(){const cv=$('c'),w=Math.max(1,Math.round(cv.clientWidth||innerWidth)),h=Math.max(1,Math.round(cv.clientHeight||innerHeight));if(w===resize.w&&h===resize.h&&PR===resize.p)return;resize.w=w;resize.h=h;resize.p=PR;R.setSize(w,h,false);comp.setPixelRatio(PR);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($('c'));addEventListener('pageshow',()=>{resize.w=0;resize()});addEventListener('orientationchange',()=>{resize();setTimeout(resize,250);setTimeout(resize,700)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 document.addEventListener('fullscreenchange',resize);document.addEventListener('webkitfullscreenchange',resize);document.addEventListener('visibilitychange',()=>{if(!document.hidden){resize();setTimeout(resize,300)}});
 const FS={el:document.documentElement};FS.can=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 function goFull(){try{const el=FS.el,f=el.requestFullscreen||el.webkitRequestFullscreen;if(f&&!(document.fullscreenElement||document.webkitFullscreenElement)){const p=f.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
 if(FS.can)$('fsBtn').style.display='';$('fsBtn').addEventListener('click',()=>{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else goFull()});resize();setupMap();reset();RACE.wait=true;
 // start screen (exactly one button) and pause menu
 $('startBtn').addEventListener('click',()=>{audio();askMotion();goFull();$('start').classList.remove('on');RACE.wait=false;hideTip();setTimeout(resize,300)});
-const setPause=on=>{PAUSED=on;$('pause').classList.toggle('on',on);if(on)rz.clear(),rUpd(),inp.steer=0};
+const setPause=on=>{PAUSED=on;$('pause').classList.toggle('on',on);if(on)clearTouch()};
 $('pauseBtn').addEventListener('click',()=>{if(!RACE.wait)setPause(true)});$('pResume').addEventListener('click',()=>setPause(false));$('pRestart').addEventListener('click',()=>{restart();audio()});
 $('pSound').addEventListener('click',()=>{muted=!muted;$('pSound').textContent=muted?'Ton: aus':'Ton: an';$('mute').textContent=muted?'AUS':'TON';audio()});
 addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&!RACE.wait)setPause(!PAUSED)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&RACE.go&&!RACE.fin)setPause(true)});
+document.addEventListener('visibilitychange',()=>{clearTouch();if(document.hidden&&!RACE.wait&&!RACE.fin)setPause(true);last=performance.now()});addEventListener('pagehide',clearTouch);
+let last=performance.now();
 // adaptive quality: if the phone can't hold ~45 fps, lower resolution step by step (look stays the same)
 const QA={n:0,sum:0,lvl:0};function quality(raw){if(!RACE.go||QA.lvl>=2||document.hidden||PAUSED)return;QA.sum+=raw;QA.n++;if(QA.n<90)return;const avg=QA.sum/QA.n;QA.n=0;QA.sum=0;
   if(avg>.022){QA.lvl++;PR=QA.lvl===1?Math.min(PR,1.2):Math.min(PR,.95);R.setPixelRatio(PR);resize();if(QA.lvl===2)bloom.enabled=false}}
-let last=performance.now();
-function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;if(raw<.2)quality(raw);if(innerHeight>innerWidth){requestAnimationFrame(loop);return}if(!PAUSED)step(dt);sound(dt);render(PAUSED?0:dt,now/1000);requestAnimationFrame(loop)}
+function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;if(raw<.2)quality(raw);if(resize.h>resize.w){requestAnimationFrame(loop);return}if(!PAUSED)step(dt);sound(dt);render(PAUSED?0:dt,now/1000);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }
 </script>
