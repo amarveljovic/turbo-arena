@@ -1,7 +1,7 @@
 # Turbo Arena – Roadmap zum besten Handy-Rennspiel
 
 > Unser fester Plan. Wir haken hier ab, was fertig ist, und schreiben jede neue Idee sofort dazu.
-> Stand: v15.0 live (Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 9 Items, Edelsteine, Spielstand). Zuletzt aktualisiert: 11.12.2026.
+> Stand: v15.1 live (Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 9 Items, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 11.12.2026.
 
 **So benutzen wir die Liste**
 
@@ -32,12 +32,15 @@ Ein Kart-Spiel lebt von drei Gefühlen: **Kontrolle** (ich fahre gut), **Chaos**
 - [x] Hinweis im Spiel, wenn das iPhone auf 30 FPS begrenzt (Stromsparmodus) – v15.0
 - [x] Lenkung: Grundtempo +3 %, Links-rechts-Wechsel ca. ein Drittel schneller, kürzerer Daumenweg, Drift-Linie öffnet/schließt schneller (Driftgefühl gleich, 0 Bandenkontakte) – v15.0
 - [x] Edelsteine pro Fahrer 0–10, bei 10 +7 % Tempo, wirksamer Treffer/Hindernis −4, gleiche Regeln für KI – v15.0
+- [x] Treffer kosten nur noch 3 Edelsteine (nie unter 0), danach 3,5 s Schutz vor weiteren Item-Treffern mit ruhiger leuchtender Kontur, gleichzeitige Items zählen einmal, Spieler und KI – v15.1
 - [x] Item „Blitz“ für diese Version entfernt, Gewichte angepasst (Gewitterhammer bleibt Abwehr) – v15.0
 - [x] Respawn: Sturz von der Glockenbrücke (offene Kante in der Mitte) oder aus der Welt → nach 2 s auf dem letzten sicheren Abschnitt, richtige Ebene – v15.0
 - [x] Speicherstand-System (Edelstein-Guthaben getrennt vom Rennzähler, Rennen/Siege/Podien/Bestzeit, Freischaltungen vorbereitet, Grafikwahl) – v15.0
 - [~] Streckenproportionen mit dem Raster-Plan abgleichen: Tor höher, Glocke 22 % größer (v15.0); Rest beim Kronenring-Ausbau (Phase 4b)
 - [~] Detailgrad der Concept-Art: Tunnel mit gestaffelten Pfeilern, Wandlampen und Lichtinseln, Schlussrampe mit Asphaltanschluss und Absprungkante (v15.0); weiteres in Phase 4b
-- [ ] v15.0 auf dem iPhone nachmessen (FPS-Anzeige oder ?bench=1) und Lenkung mit echtem Daumen abnehmen
+- [x] Fahrgefühl: Grundtempo noch einmal +3 % (37,7 m/s), Karosserie federt (rollt nach außen, Nase taucht beim Gaswegnehmen ein), Rempler ohne seitliche Sprünge – v15.1
+- [x] Freie Linienwahl: unsichtbare Wand am Asphaltrand entfernt (Spieler wird nie mehr von der Strecke gelenkt), überall aufs Gras, sanft langsamer, Kontakt erst an der sichtbaren Mauer; im Tunnel ein sichtbarer Gehweg-Bordstein – v15.1
+- [ ] v15.1 auf dem iPhone nachmessen (FPS-Anzeige oder ?bench=1) und Daumen-Stick + Fahrgefühl mit echtem Daumen abnehmen
 - [ ] Rundenlänge: Kronenring braucht ca. 41 s statt geplanter 45 s. Entscheiden: so lassen oder Strecke verlängern
 - [ ] Sound einmal mit echten Ohren abnehmen (bisher nur gemessen)
 - [ ] Sonderfall Glockenbrücke über der Startgeraden: Fallen beachten die Höhe noch nicht (Rempler und Stürze schon)
@@ -92,6 +95,7 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 | Gegenmittel | wie man sich wehrt oder ausweicht |
 
 - [ ] Deine Item-Liste übernehmen und Steckbriefe anlegen
+- [x] Item-Katalog: Amar hat 17 neue Items ausgewählt (Kronen-Bumerang, Rollfass, Greifhaken, Seifenblase, Airbag-Kissen, Doppel-Ich, Spiegelkäfer, falsche Krone-Box, Party-Tröte, Quietsche-Ente, Königsfluch, Zeit-Sanduhr, Wetterumschwung 5 s, Dreifach-Turbo-Kapsel, Glücksrad, Magnet-Edelsteine). Steckbriefe, Wahrscheinlichkeiten und Warnungen: [ITEMS.md](ITEMS.md)
 - [ ] Die bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Ringkugel, Spürkugel; Blitz ist seit v15.0 raus und kann umgebaut zurückkommen)
 - [ ] Neue Item-Modelle (Blender/Meshy) mit eigenem Look
 - [ ] Animationen: Item-Box-Roulette, Halten am Fahrzeug, Wurf, Einschlag, Taumeln, Ausweichen
@@ -101,7 +105,7 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 - [ ] Warnsystem für alle neuen Angriffe
 - [ ] Item-Test (tests/items.js) für jedes neue Item erweitern
 - [ ] Jedes Item mit Wurf-, Flug- und Treffer-Animation
-- [ ] Lustig-nervige Items (Ideen, eigenes Design): Kleber-Pfütze (kurz langsam), Nebelbombe (verschmiert den Bildschirm kurz), Lenkungs-Dreher (vertauscht kurz links und rechts), falsche Item-Box als Falle
+- [ ] Lustig-nervige Items aus dem Katalog bauen (Spiegelkäfer vertauscht die Lenkung, falsche Krone-Box, Quietsche-Ente, Party-Tröte). Kleber-Pfütze und Nebelbombe liegen im Parkplatz
 
 **Startet direkt nach Phase 0. Zusätzlich gewünscht (11.12.2026):**
 
@@ -112,9 +116,9 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 
 **Steuerung: Joystick als Option**
 
-- [ ] Links/Rechts-Lenkung optional als sichtbarer analoger Joystick (stufenlos lenken, feiner zielen)
-- [ ] Im Menü umschaltbar: Joystick oder bisherige Lenkfläche
-- [ ] Drift-Gefühl muss gleich bleiben: Drift-Test mit beiden Steuerungen
+- [x] Links/Rechts-Lenkung als sichtbarer analoger Daumen-Stick (stufenlos, nur seitlich, Gegenlenken im selben Griff, kleine Totzone) – v15.1, ersetzt die Pfeiltasten
+- [ ] Im Menü umschaltbar: Daumen-Stick oder alte Lenkfläche (nur falls du die alte Fläche vermisst)
+- [x] Drift-Gefühl gleich geblieben: Drift-Test innen/mittel/außen und eng-weit-eng, rechts und links gleich, 0 Wandtreffer – v15.1
 - [ ] Joystick nach oben/unten zum Zielen nach vorne/hinten nutzen (optional)
 
 **Joystick-Drift (Beispielbild: roadmap/refs/joystick_drift_zonen.png)**
@@ -124,8 +128,8 @@ Idee: Der Ausschlag des Joysticks bestimmt, wie eng du driftest, genauer abgestu
 - [ ] Mittelbereich: sanfter Drift, weite Linie, lädt langsamer
 - [ ] Klare Randzone ganz in Driftrichtung (das rote Segment im Bild): härtester Einschlag, engste Linie, lädt am schnellsten
 - [ ] Gegenrichtung: Drift aufmachen, weite Linie, lädt am langsamsten
-- [ ] Übergänge stufenlos, keine Sprünge zwischen den Zonen
-- [ ] Kleine tote Zone in der Mitte, damit der Daumen nicht zittert
+- [x] Übergänge stufenlos, keine Sprünge zwischen den Zonen – v15.1 (Driftradius folgt dem Stick in Echtzeit)
+- [x] Kleine tote Zone in der Mitte, damit der Daumen nicht zittert – v15.1
 - [ ] Ring-Anzeige am Joystick, die zeigt, in welcher Zone du gerade bist (optional, abschaltbar)
 - [ ] Basis bleibt das heutige Driftgefühl (eng 36 m, mittel 80 m, weit 220 m Radius). Wir verfeinern nur die Abstufung
 - [ ] Drift-Test mit drei Linien (innen, mittel, außen) für Joystick und alte Lenkfläche, beide ohne Wandtreffer
@@ -296,7 +300,9 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Item-Katalog ITEMS.md mit Amars Auswahl (17 neue + 9 bestehende Items) und neuen Wahrscheinlichkeiten in Phase 1 verlinkt.
 - 11.12.2026: Leitlinien (Kontrolle, Chaos, Charakter) und Phase 0.5 Spielgefühl-Sprint eingefügt (Bande/Gras/Rempeln, Kronenwächter, Treffer-Reaktionen, Aufholen), lustige Items in Phase 1.
+- 11.12.2026: v15.1 live: Daumen-Stick, +3 % Tempo, federnde Karosserie, freie Linienwahl ohne unsichtbare Wand, Treffer −3 mit 3,5 s Schutz.
 - 11.12.2026: Phase 0 fertig bis auf iPhone-Nachmessung, Rundenlänge, Sound-Abnahme (v15.0 live).
 - 11.12.2026: Joystick-Drift mit Zonen in Phase 1 aufgenommen.
 - 11.12.2026: Grafik-Ziel mit 4 Referenzbildern in Phase 4b aufgenommen.

@@ -60,18 +60,16 @@ canvas#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;disp
 /* touch controls: only on touch screens */
 .ctl{position:fixed;bottom:calc(var(--sb) + 14px);display:none;gap:14px;align-items:flex-end}
 body.touch .ctl{display:flex}
-#pad{left:calc(var(--sl) + 16px);width:190px;height:88px;border-radius:44px;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.55);padding:5px;justify-content:space-between}
+#pad{left:calc(var(--sl) + 22px)}
 #right{right:calc(var(--sr) + 16px)}
 .b{border-radius:50%;border:4px solid var(--ink);display:grid;place-items:center;color:#fff;font-size:17px;box-shadow:0 6px 0 var(--ink),inset 0 -8px 0 rgba(0,0,0,.18),inset 0 6px 0 rgba(255,255,255,.35);transition:transform .06s}
 .b.on{transform:translateY(5px);box-shadow:0 1px 0 var(--ink),inset 0 -4px 0 rgba(0,0,0,.18)}
-.arr{width:74px;height:74px;background:#2a7bff}
-.arr svg{width:34px;height:34px}
 #drift{width:76px;height:76px;background:#a24dff;margin-bottom:30px}
 #gas{width:96px;height:96px;background:#2fc556;font-size:22px}
-body.touch #bl2{bottom:calc(var(--sb) + 118px)}
+body.touch #bl2{bottom:calc(var(--sb) + 140px)}
 body.touch #place{bottom:calc(var(--sb) + 124px);font-size:calc(11*var(--u))}
 #tip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 4*var(--u));font-size:calc(2.6*var(--u));text-align:center;width:min(70vw,620px);pointer-events:none;transition:opacity .6s}
-body.touch #tip{bottom:calc(var(--sb) + 116px);width:min(44vw,420px)}
+body.touch #tip{bottom:calc(var(--sb) + 140px);width:min(44vw,420px)}
 #res{position:fixed;inset:0;display:none;place-items:center;background:rgba(27,42,74,.35);z-index:8}  /* above the touch areas, or a finger never reaches 'Nochmal fahren' */
 #res.on{display:grid}
 .gemline{color:#bff8ff}.gemline b{color:#7ff6ff}
@@ -159,7 +157,7 @@ body.touch #map{top:calc(15*var(--u));transform:none;width:calc(22*var(--u));hei
 #rot svg{width:96px;height:96px;animation:turn 2.2s ease-in-out infinite}
 @keyframes turn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait){#rot{display:flex}}
-@media (max-height:420px){.arr{width:64px;height:64px}#pad{height:78px;width:170px}#gas{width:84px;height:84px}#drift{width:68px;height:68px;margin-bottom:24px}body.touch #bl2{bottom:calc(var(--sb) + 100px)}body.touch #place{bottom:calc(var(--sb) + 106px)}body.touch #tip{bottom:calc(var(--sb) + 100px)}.card{padding:10px 20px}.card h2{font-size:32px}.card ol{margin:4px 0;font-size:15px}}
+@media (max-height:420px){#gas{width:84px;height:84px}#drift{width:68px;height:68px;margin-bottom:24px}body.touch #bl2{bottom:calc(var(--sb) + 124px)}body.touch #place{bottom:calc(var(--sb) + 106px)}body.touch #tip{bottom:calc(var(--sb) + 124px)}.card{padding:10px 20px}.card h2{font-size:32px}.card ol{margin:4px 0;font-size:15px}}
 @media (prefers-reduced-motion:reduce){#big{transition:none}#rot svg{animation:none}}
 
 #gas,#drift{background:linear-gradient(#2c2f36,#0b0c0f);border:2px solid rgba(255,255,255,.24);color:#f4f6fa;text-shadow:none;font:800 15px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:.09em}
@@ -168,10 +166,16 @@ body.touch #map{top:calc(15*var(--u));transform:none;width:calc(22*var(--u));hei
 #gas.on,#drift.on{transform:translateY(3px) scale(.97);background:linear-gradient(#15171b,#050506)}
 #gas.on{box-shadow:0 1px 0 rgba(0,0,0,.6),0 0 0 3px #5be36a,0 0 18px rgba(91,227,106,.65)}
 #drift.on{box-shadow:0 1px 0 rgba(0,0,0,.6),0 0 0 3px #b37bff,0 0 18px rgba(179,123,255,.65)}
-.arr{background:linear-gradient(#2c2f36,#0b0c0f);border:2px solid rgba(255,255,255,.22);box-shadow:0 3px 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)}
-.arr.on{background:linear-gradient(#3a3f4a,#15171b);box-shadow:0 0 0 2px rgba(255,255,255,.7)}
-#pad{position:fixed;background:rgba(8,10,16,.38);border:2px solid rgba(255,255,255,.3)}
-#padDot{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 0 3px rgba(0,0,0,.35);pointer-events:none}
+/* v15.1: analog thumb stick (left). Only the sideways travel steers; the base comes to the thumb and follows it past full lock */
+#pad{position:fixed;--js:120px;width:var(--js);height:var(--js);border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(8,10,16,.22),rgba(8,10,16,.46) 70%);border:2px solid rgba(255,255,255,.3);box-shadow:inset 0 0 0 6px rgba(255,255,255,.04);transition:transform .14s ease-out,border-color .1s}
+#pad.act{transition:border-color .1s;border-color:rgba(255,255,255,.62)}
+#padTrack{position:absolute;left:12%;right:12%;top:50%;height:8px;margin-top:-4px;border-radius:4px;background:rgba(255,255,255,.13);pointer-events:none}
+#padTrack::before,#padTrack::after{content:'';position:absolute;top:50%;width:7px;height:7px;margin-top:-4.5px;border:solid rgba(255,255,255,.45);border-width:0 0 2.5px 2.5px}
+#padTrack::before{left:-14px;transform:rotate(45deg)}#padTrack::after{right:-14px;transform:rotate(-135deg)}
+#padFill{position:absolute;left:50%;top:50%;width:1px;height:8px;margin-top:-4px;background:rgba(127,214,255,.85);transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+#padDot{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#454b57,#14161b 72%);border:2.5px solid rgba(255,255,255,.88);box-shadow:0 3px 0 rgba(0,0,0,.45),0 4px 14px rgba(0,0,0,.35);pointer-events:none;transition:transform .14s ease-out}
+#padDot::after{content:'';position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:rgba(255,255,255,.55)}
+#pad.act #padDot{transition:none;box-shadow:0 2px 0 rgba(0,0,0,.45),0 0 0 3px rgba(127,214,255,.35),0 4px 16px rgba(0,0,0,.4)}
 #item{background:radial-gradient(circle at 50% 35%,#2b2f37,#0a0b0e 70%);border:calc(.55*var(--u)) solid rgba(255,255,255,.88);box-shadow:0 calc(.5*var(--u)) 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)}
 #item::after{border-color:rgba(255,255,255,.26)}
 #item.roll{border-color:#7ff6ff;box-shadow:0 0 0 calc(.45*var(--u)) rgba(127,246,255,.35),0 0 calc(2.2*var(--u)) rgba(127,246,255,.55)}
@@ -185,10 +189,7 @@ body.touch #map{top:calc(15*var(--u));transform:none;width:calc(22*var(--u));hei
 body.touch .tz{display:block}
 #lz{left:0;width:46vw;height:66vh}#rz{right:0;width:44vw;height:74vh}
 #pad,#right,#ib{pointer-events:none;z-index:3}
-#pad{width:216px;height:92px;border-radius:46px;padding:6px}.arr{width:78px;height:78px}
-#pad.act{border-color:rgba(255,255,255,.6)}
-#padDot{width:30px;height:30px;margin:-15px;background:rgba(255,255,255,.95)}
-@media (max-height:400px){#pad{width:190px;height:80px}.arr{width:66px;height:66px}}
+@media (max-height:420px){#pad{--js:106px;left:calc(var(--sl) + 18px)}#padDot{width:48px;height:48px;margin:-24px}}
 #fsBtn{width:calc(6.4*var(--u));height:calc(6.4*var(--u));min-width:36px;min-height:36px;border-radius:50%;border:3px solid var(--ink);background:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
 #fsBtn svg{width:55%;height:55%}
 #start p{margin:0 0 calc(2*var(--u));font-size:calc(4*var(--u));color:#ffd9a0}
@@ -225,10 +226,7 @@ body.touch .tz{display:block}
 <div id="msg" class="o"></div>
 <div id="tip" class="o">Pfeiltasten oder A/D: Lenken · W/Pfeil hoch: Gas · Leertaste: Drift (loslassen = Drift-Turbo)</div>
 <div id="lz" class="tz"></div><div id="rz" class="tz"></div>
-<div id="pad" class="ctl" aria-label="Lenken">
-  <i id="padDot"></i><div class="b arr" id="bl"><svg viewBox="0 0 24 24"><path d="M15 4 6 12l9 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <div class="b arr" id="br"><svg viewBox="0 0 24 24"><path d="m9 4 9 8-9 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-</div>
+<div id="pad" class="ctl" aria-label="Lenken"><i id="padTrack"></i><i id="padFill"></i><i id="padDot"></i></div>
 <div id="ib" role="button" aria-label="Item benutzen"><div id="ibIcon"></div></div>
 <div id="right" class="ctl">
   <div class="b o" id="drift">DRIFT</div>
@@ -342,6 +340,10 @@ const inTun=i=>{i=idw(i);return i>=SEC.tun0&&i<=SEC.tun1};
 for(let i=0;i<N;i++){TUN.push(inTun(i));ELV.push(EL[i]>.55);WL.push(TUN[i]?W+KB+.9:ELV[i]?W+KB+.7:WALL)}
 // the shoulders narrow towards the castle gate and stay narrow from the tunnel up to the rampart, so nobody drives through the gate piers
 {const TW=W+KB+.9,FUN=46;for(let d=1;d<=FUN+20;d++){const i=SEC.tun0-d;WL[i]=d<=20?TW:TW+(WALL-TW)*sm((d-20)/FUN)}for(let i=SEC.tun1+1;i<N&&!ELV[i];i++)WL[i]=TW}
+// v15.1: WF = inner face of the wall as it is drawn (ground: the stone balustrade stands just outside WL; rampart, bridges and
+// tunnel: the wall is at WL). GRASS = there is grass beside the road (ground only, wide shoulders)
+const WF=[],GRASS=[];{const okW=j=>!TUN[idw(j)]&&!TUN[idw(j-6)]&&!TUN[idw(j+6)]&&!ELV[idw(j)]&&!ELV[idw(j+4)]&&!ELV[idw(j-4)];
+ for(let i=0;i<N;i++){WF.push(okW(i)?WL[i]+.38:TUN[i]?WL[i]-1.2*sm(Math.min(i-SEC.tun0,SEC.tun1-i)/12):WL[i]);GRASS.push(!TUN[i]&&!ELV[i]&&WL[i]>W+KB+1.5)}} // tunnel: the kerb of the raised walkway
 const at=(i,o,y=0)=>{i=idw(Math.round(i));const p=P[i],n=NL[i];return v3(p.x+n.x*o,y+EL[i],p.z+n.z*o)}; // o>0 = driver's left
 const START_I=N-57, START_P=at(START_I,2.8);
 const yawAt=i=>{const t=TG[idw(Math.round(i))];return Math.atan2(t.x,t.z)};
@@ -557,6 +559,8 @@ const TH=8.4,TWo=W+KB+.9,MECH={};
  const wm=mat('#fff',{map:wallT,roughness:.85,envMapIntensity:.15,emissive:'#ffb878',emissiveMap:wallT,emissiveIntensity:.3}),cm=mat('#6b5440',{roughness:.9,envMapIntensity:.1,emissive:'#5a3418',emissiveIntensity:.55}),g0=SEC.gate+2;
  const WIN0=a+64,WIN1=a+148,inWin=k=>k>=WIN0&&k<WIN1;
  ribbon([[TWo,TH],[TWo,0]],8,wm,1,g0,b);ribbon([[-TWo,0],[-TWo,TH]],8,wm.clone(),1,g0,b,k=>!inWin(k));
+ // v15.1: a raised stone walkway along both walls; its kerb is where a car touches (WF), the workshop props stand on it
+ {const wk=k=>WF[k];ribbon([[wk,0],[wk,.2],[TWo,.2]],4,stoneD,1,a,b,null,true);ribbon([[-TWo,.2],[k=>-wk(k),.2],[k=>-wk(k),0]],4,stoneD.clone(),1,a,b,null,true)}
  // open bay: low parapet, stone piers and round arches; the stadium shows through
  ribbon([[-TWo-.9,0],[-TWo-.9,1.1],[-TWo,1.1],[-TWo,0]],6,stoneM.clone(),1,WIN0,WIN1,null,true);
  for(let i=WIN0;i<WIN1;i+=21){const g=new T.Group();g.position.copy(at(i+10.5,-TWo-.45));g.rotation.y=yawAt(i+10.5)+Math.PI/2;S.add(g);add(archGeo(12.8,TH+.4,10.4,4.6,TH-.9,1.2,1.0),stoneM,g,0,0,0)}
@@ -564,7 +568,7 @@ const TH=8.4,TWo=W+KB+.9,MECH={};
  // the hall above: stone walls and a copper roof, so the tunnel reads as a long workshop building
  {const hallM=patM.clone();ribbon([[TWo+3.4,TH+3.7],[0,TH+9],[-TWo-3.4,TH+3.7]],14,hallM,2,g0,b+6,null,true);ribbon([[-TWo-3,TH+4],[-TWo-3,-.3]],14,stoneD.clone(),2,g0,b+6,k=>!(k>=WIN0-2&&k<WIN1));ribbon([[TWo+3,-.3],[TWo+3,TH+4]],14,stoneD.clone(),2,g0,b+6,null,true)}
  // the bell's machinery beside the road: a big copper flywheel with brass gears on the left wall, the counterweight on its rope on the right
- {const brassM=mat('#d9a441',{metalness:.85,roughness:.3}),g=new T.Group(),fi=a+40;g.position.copy(at(fi,TWo-.75,0));g.rotation.y=yawAt(fi)+Math.PI/2;S.add(g);
+ {const brassM=mat('#d9a441',{metalness:.85,roughness:.3}),g=new T.Group(),fi=a+40;g.position.copy(at(fi,TWo-.62,0));g.rotation.y=yawAt(fi)+Math.PI/2;S.add(g);
   const wheel=(r,x,y,m,teeth)=>{const w=new T.Group();w.position.set(x,y,0);g.add(w);add(new T.TorusGeometry(r,r*.11,10,36),m,w);add(new T.CylinderGeometry(r*.17,r*.17,.7,14),m,w).rotation.x=Math.PI/2;for(let k=0;k<(teeth?4:6);k++){const s=add(new T.BoxGeometry(r*1.9,r*.1,.16),m,w);s.rotation.z=k/(teeth?4:6)*Math.PI}
     if(teeth)for(let k=0;k<teeth;k++){const an=k/teeth*Math.PI*2,t=add(new T.BoxGeometry(r*.2,r*.2,.3),m,w,Math.cos(an)*r*1.1,Math.sin(an)*r*1.1,0);t.rotation.z=an}return w};
   MECH.fly=wheel(3.7,0,4.1,copperM);MECH.g1=wheel(1.5,5.6,2.3,brassM,14);MECH.g2=wheel(1.0,7.9,3.7,brassM,10);MECH.g3=wheel(1.25,-5.4,2.0,brassM,12);
@@ -593,7 +597,7 @@ const TH=8.4,TWo=W+KB+.9,MECH={};
   pil.count=pk;sc.count=cap.count=sk;pil.castShadow=true;S.add(pil,sc,cap)}
  beam.count=k;lamp.count=shade.count=l;beam.castShadow=true;dm.scale.set(1,1,1);dm.rotation.set(0,0,0,'XYZ');S.add(beam,lamp,shade);
  const crate=new T.InstancedMesh(RB(1,1,1,.06,1),woodM,60),barrel=new T.InstancedMesh(new T.CylinderGeometry(.45,.45,1.1,12),copperM,40);let c=0,q=0;
- for(let i=a+8;i<b-6;i+=9){const s=rnd()<.5?1:-1,p=at(i,s*(TWo-.75));if(rnd()<.55&&c<60){dm.position.set(p.x,p.y+.45,p.z);dm.rotation.set(0,rnd()*3,0);dm.scale.setScalar(.8+rnd()*.3);dm.updateMatrix();crate.setMatrixAt(c++,dm.matrix)}else if(q<40){dm.position.set(p.x,p.y+.55,p.z);dm.rotation.set(0,0,0);dm.scale.setScalar(1);dm.updateMatrix();barrel.setMatrixAt(q++,dm.matrix)}}
+ for(let i=a+8;i<b-6;i+=9){const s=rnd()<.5?1:-1,p=at(i,s*(TWo-.6));if(rnd()<.55&&c<60){dm.position.set(p.x,p.y+.2+.33,p.z);dm.rotation.set(0,rnd()*3,0);dm.scale.setScalar(.6+rnd()*.12);dm.updateMatrix();crate.setMatrixAt(c++,dm.matrix)}else if(q<40){dm.position.set(p.x,p.y+.2+.47,p.z);dm.rotation.set(0,0,0);dm.scale.setScalar(.85);dm.updateMatrix();barrel.setMatrixAt(q++,dm.matrix)}}
  crate.count=c;barrel.count=q;S.add(crate,barrel);dm.scale.set(1,1,1);
  // gate: two round towers with copper roofs, a stone arch with a raised portcullis and banners
  const tower=(x,z,r,h,rm=patM)=>{add(new T.CylinderGeometry(r,r*1.06,h,16),stoneM,S,x,h/2-.25,z);add(new T.ConeGeometry(r*1.25,r*1.6,16),rm,S,x,h+r*.8-.25,z);const mr=new T.InstancedMesh(new T.BoxGeometry(r*.45,1,r*.3),stoneM,10);for(let k=0;k<10;k++){const an=k/10*Math.PI*2;dm.position.set(x+Math.cos(an)*r*.98,h+.2,z+Math.sin(an)*r*.98);dm.rotation.set(0,-an,0);dm.updateMatrix();mr.setMatrixAt(k,dm.matrix)}S.add(mr);FREE.push([x,z,r+2])};
@@ -987,16 +991,30 @@ function firework(x,y,z,n=36){const c=RAINBOW[(Math.random()*7)|0],c2=RAINBOW[(M
 // ---------- input ----------
 const inp={steer:0,gas:false,drift:false};
 const pad=$('pad');let padId=null;
-// v13 steering: the thumb position inside the steering area IS the steering value (absolute, finely graded).
-// Arrow centre = about 70 % lock, pad edge = full lock, middle = straight. A short counter-move of a few millimetres already changes the value.
-// The touch area (#lz) is much larger than the visible pad, and the finger stays captured until it lifts.
-const lz=$('lz'),PADK={raw:0,full:.34}; // Phase 0: full lock after a shorter thumb travel (was 42 % of the pad width)
-function padCurve(v){const a=Math.abs(v);return a<.035?0:Math.sign(v)*Math.min(1,(a-.035)/.965)}
-function padSet(e){const r=pad.getBoundingClientRect(),raw=Math.max(-1,Math.min(1,(r.left+r.width/2-e.clientX)/(r.width*PADK.full)));PADK.raw=raw;const s=padCurve(raw);inp.steer=s;
-  $('bl').classList.toggle('on',s>.05);$('br').classList.toggle('on',s<-.05);$('padDot').style.transform='translateX('+(-raw*r.width*PADK.full).toFixed(1)+'px)';if(window.__tlog)window.__tlog.push(['steer',performance.now(),e.pointerId,e.clientX,s])}
-lz.addEventListener('pointerdown',e=>{e.preventDefault();if(padId!==null)return;padId=e.pointerId;try{lz.setPointerCapture(e.pointerId)}catch(_){}padSet(e);pad.classList.add('act');hideTip();audio()});
+// v15.1 steering: an analog thumb stick. Only the sideways travel of the thumb counts (up/down does nothing), the value is stepless:
+// a small push = a small correction, half way = a medium bend, full travel (about 84 % of the stick radius) = full lock.
+// A thumb that lands on the stick steers at once from the stick centre; one that lands elsewhere in the big left touch area
+// brings the stick to itself and starts straight. Past full lock the stick follows the thumb, so going from full right to
+// full left is always the same short way, in the same touch, without lifting or staying on a narrow strip.
+// The finger stays captured until it lifts; lift, cancel, pause, blur, app switch and page hide all give a clean zero.
+const lz=$('lz'),PADK={raw:0,full:50,ox:0,oy:0,bx:0,by:0,dz:.06};
+function padCurve(v){const a=Math.abs(v);return a<PADK.dz?0:Math.sign(v)*Math.min(1,Math.pow((a-PADK.dz)/(1-PADK.dz),1.15))}
+// drawing only: knob offset (px from the stick centre) and stick offset from its home place
+function stickShow(dx,dy,bx=PADK.bx,by=PADK.by){const F=PADK.full,k=Math.max(-F,Math.min(F,dx));pad.style.transform=bx||by?'translate('+bx.toFixed(1)+'px,'+by.toFixed(1)+'px)':'';
+  $('padDot').style.transform=k||dy?'translate('+k.toFixed(1)+'px,'+Math.max(-12,Math.min(12,dy*.3)).toFixed(1)+'px)':'';$('padFill').style.transform='translateX('+Math.min(0,k).toFixed(1)+'px) scaleX('+Math.abs(k).toFixed(1)+')'}
+function padStart(e){const R=pad.offsetWidth/2,hx=pad.offsetLeft+R,hy=pad.offsetTop+R; // home place (layout, without the stick's own offset or snap-back)
+  PADK.full=R*.84;PADK.hx=hx;PADK.hy=hy;
+  if(Math.hypot(e.clientX-hx,e.clientY-hy)<=R*1.15){PADK.ox=hx;PADK.oy=hy}else{PADK.ox=e.clientX;PADK.oy=e.clientY}padSet(e)}
+function padSet(e){const F=PADK.full,R=F/.84;let dx=e.clientX-PADK.ox,dy=e.clientY-PADK.oy;
+  if(dx>F)PADK.ox+=dx-F;else if(dx<-F)PADK.ox+=dx+F;if(dy>R*.75)PADK.oy+=dy-R*.75;else if(dy<-R*.75)PADK.oy+=dy+R*.75;
+  // the stick stays on screen and inside the left half; a thumb further out simply holds full lock
+  PADK.ox=Math.max(R+4,Math.min(innerWidth*.46-R,PADK.ox));PADK.oy=Math.max(innerHeight*.34+R,Math.min(innerHeight-R-4,PADK.oy));
+  dx=e.clientX-PADK.ox;dy=e.clientY-PADK.oy;const raw=Math.max(-1,Math.min(1,-dx/F));PADK.raw=raw;const s=padCurve(raw);inp.steer=s;
+  PADK.bx=PADK.ox-PADK.hx;PADK.by=PADK.oy-PADK.hy;stickShow(dx,dy);if(window.__tlog)window.__tlog.push(['steer',performance.now(),e.pointerId,e.clientX,s])}
+function padReset(){padId=null;inp.steer=0;PADK.raw=0;PADK.bx=PADK.by=0;pad.classList.remove('act');stickShow(0,0,0,0)}
+lz.addEventListener('pointerdown',e=>{e.preventDefault();if(padId!==null)return;padId=e.pointerId;try{lz.setPointerCapture(e.pointerId)}catch(_){}pad.classList.add('act');padStart(e);hideTip();audio()});
 lz.addEventListener('pointermove',e=>{if(e.pointerId===padId){const ce=e.getCoalescedEvents?e.getCoalescedEvents():null;padSet(ce&&ce.length?ce[ce.length-1]:e)}});
-const padUp=e=>{if(e.pointerId!==padId)return;padId=null;inp.steer=0;PADK.raw=0;pad.classList.remove('act');$('bl').classList.remove('on');$('br').classList.remove('on');$('padDot').style.transform=''};
+const padUp=e=>{if(e.pointerId!==padId)return;padReset()};
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>lz.addEventListener(t,padUp));
 // right hand: every finger keeps the button it landed on until it lifts; rolling the thumb onto the neighbouring button adds that one too.
 const rzEl=$('rz'),rz=new Map(),BTN=[['gas',$('gas')],['drift',$('drift')],['item',$('ib')]];
@@ -1006,7 +1024,7 @@ rzEl.addEventListener('pointerdown',e=>{e.preventDefault();const k=hitBtn(e.clie
   if(k==='item'){$('ib').classList.add('on');audio();useItem(st);if(window.__tlog)window.__tlog.push(['item',performance.now()])}rUpd();hideTip();audio()});
 rzEl.addEventListener('pointermove',e=>{const v=rz.get(e.pointerId);if(!v||v.base==='item')return;const k=hitBtn(e.clientX,e.clientY);const o=k&&k!=='item'?k:v.base;if(o!==v.over){v.over=o;rUpd()}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>rzEl.addEventListener(t,e=>{const v=rz.get(e.pointerId);if(!v)return;if(v.base==='item')$('ib').classList.remove('on');rz.delete(e.pointerId);rUpd()}));
-function clearTouch(){rz.clear();rUpd();padId=null;inp.steer=0;PADK.raw=0;inp.trick=false;$('ib').classList.remove('on');pad.classList.remove('act');$('bl').classList.remove('on');$('br').classList.remove('on');$('padDot').style.transform=''}
+function clearTouch(){rz.clear();rUpd();padReset();inp.trick=false;$('ib').classList.remove('on')}
 addEventListener('blur',clearTouch);
 // motion trick: a short, sharp flick (rotation-rate spike) counts; slow tilts and normal hand movement are ignored
 const MOT={ok:false,last:0,base:0};
@@ -1241,8 +1259,8 @@ const HANDMK={
 const balls=[];
 
 // ---------- racers: Kaito (player) + eleven rivals, all with the same driving values ----------
-const racers=[];const START_O=2.8;const GEM={max:10,bonus:1.07,loss:4};
-function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.z,y:0,vy:0,vh:h0,h:h0,slip:0,yr:0,spd:0,idx,steer:0,dDir:0,dT:0,pick:false,pickT:0,lvlPrev:0,boost:0,bMul:1,bCol:'#ffb020',lap:1,cp:false,lapT:0,tot:0,laps:[],go:false,fin:false,finT:0,gems:0,gemLost:0,
+const racers=[];const START_O=2.8;const GEM={max:10,bonus:1.07,loss:3,prot:3.5};
+function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.z,y:0,vy:0,vh:h0,h:h0,slip:0,yr:0,spd:0,idx,steer:0,dDir:0,dT:0,pick:false,pickT:0,lvlPrev:0,boost:0,bMul:1,bCol:'#ffb020',lap:1,cp:false,lapT:0,tot:0,laps:[],go:false,fin:false,finT:0,gems:0,gemLost:0,vox:0,voz:0,voh:0,hitProt:0,
   ground:true,prevDrift:false,prevPr:idx/N,lean:0,ub:0,hit:0,land:0,gas:false,boostEdge:false,
   item:null,roll:0,rollItem:null,stun:0,stunType:'',recover:0,shield:0,cap:0,capBlend:0,spinA:0,slideDir:0,hitBy:new Set(),ham:-1,hamWave:false,kick:0,lastPlace:0,hamUsed:false,warn:null,place:12,prog:0,cd:3.6,ey:EL[idx],air:false,airT:0,trick:false,rampV:0,padT:0,bump:0,grass:false,inc:null}}
 const GRID=[];for(let k=0;k<12;k++){const row=Math.floor(k/2),idx=N-12-row*9;GRID.push([idx,k%2?-3.2:START_O])}
@@ -1270,18 +1288,18 @@ const RDV0='attribute float _wheel;uniform vec4 uWc[4];uniform vec2 uWr[4];unifo
  else{float hh=transformed.y,wr=smoothstep(uRid.x,uRid.y,hh);transformed.x+=(hh-uRid.x)*uRid.z*wr;transformed.z+=(hh-uRid.x)*uRid.w*wr;
   float ws=max(0.,hh-uFx.x);transformed.x+=uFx.y*ws*ws;float wf=max(0.,abs(transformed.x)-uFx.z);transformed.y+=uFx.w*wf;
   transformed.y+=transformed.x*uBody.y+transformed.z*uBody.z-uBody.x;transformed.x-=(hh-uBody.w)*uBody.y;}
-`,RDF0='uniform vec4 uTyre;uniform float uFade;varying float vTy;varying vec3 vWq;\n',
+`,RDF0='uniform vec4 uTyre;uniform float uFade;uniform vec4 uProt;varying float vTy;varying vec3 vWq;\n',RDF2='gl_FragColor.rgb+=uProt.rgb*uProt.a*pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.);\n',
  RDF1='if(uFade<.99){float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(ign>uFade)discard;}\nif(vTy>.5){float rr=length(vWq.xy)/vWq.z;float lug=step(0.,sin(atan(vWq.y,vWq.x)*16.))*smoothstep(.9,.96,rr);diffuseColor.rgb=uTyre.rgb*(1.+uTyre.w*lug);}\n';
 function riderRig(mesh,cfg){const ws=mesh.userData.wheels||[],M=mesh.material,bb=mesh.geometry.boundingBox||(mesh.geometry.computeBoundingBox(),mesh.geometry.boundingBox),H=bb.max.y;
   const tc=new T.Color().setRGB(...(ws[0]?ws[0].tyre:[.09,.09,.09]),T.SRGBColorSpace).multiplyScalar(1.5);
   const u={uWc:{value:[0,1,2,3].map(k=>ws[k]?new T.Vector4(ws[k].c[0],ws[k].c[1],ws[k].c[2],ws[k].r):new T.Vector4(0,0,0,1))},uWr:{value:[0,1,2,3].map(()=>new T.Vector2())},
-    uBody:{value:new T.Vector4(0,0,0,ws[0]?ws[0].c[1]:.35)},uRid:{value:new T.Vector4((cfg.rid?cfg.rid[0]:.5)*H,(cfg.rid?cfg.rid[1]:.78)*H,0,0)},uFx:{value:new T.Vector4((cfg.sway?cfg.sway[0]:9)*H,0,cfg.flap?cfg.flap[0]:9,0)},uTyre:{value:new T.Vector4(tc.r,tc.g,tc.b,.8)},uFade:{value:1}};
+    uBody:{value:new T.Vector4(0,0,0,ws[0]?ws[0].c[1]:.35)},uRid:{value:new T.Vector4((cfg.rid?cfg.rid[0]:.5)*H,(cfg.rid?cfg.rid[1]:.78)*H,0,0)},uFx:{value:new T.Vector4((cfg.sway?cfg.sway[0]:9)*H,0,cfg.flap?cfg.flap[0]:9,0)},uTyre:{value:new T.Vector4(tc.r,tc.g,tc.b,.8)},uFade:{value:1},uProt:{value:new T.Vector4(.62,.95,1,0)}};
   M.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+RDV0).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+RDV1).replace('#include <begin_vertex>','#include <begin_vertex>\n'+RDV2);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+RDF0).replace('#include <map_fragment>','#include <map_fragment>\n'+RDF1)};
-  M.customProgramCacheKey=()=>'rider2';M.needsUpdate=true;
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+RDF0).replace('#include <map_fragment>','#include <map_fragment>\n'+RDF1).replace('#include <dithering_fragment>',RDF2+'#include <dithering_fragment>')};
+  M.customProgramCacheKey=()=>'rider3';M.needsUpdate=true;
   const fr=ws.find(w=>w.front)||ws[0],re=ws.find(w=>!w.front)||ws[0];
-  return {u,ws,H,rf:fr?fr.r:.33,rr:re?re.r:.33,sf:0,sr:0,st:0,sus:0,sv:0,pl:0,pv:0,pit:0,rol:0,mx:cfg.car?.6:.2}}
+  return {u,ws,H,rf:fr?fr.r:.33,rr:re?re.r:.33,sf:0,sr:0,st:0,sus:0,sv:0,pl:0,pv:0,pit:0,rol:0,pv2:0,rv:0,mx:cfg.car?.6:.2}}
 // per frame: wheel angles, steering lock (in a drift the front wheels point where the car is going = visible counter-steer), suspension, rider
 function riderAnim(r,m,dt,t){const d=m.rd,u=d.u,cfg=m.skin,sc=cfg.s||1,TAU=6.283185307;
   const roll=r.stun>0?r.spd*.4:r.spd;d.sf=(d.sf+roll*dt/(d.rf*sc))%TAU;d.sr=(d.sr+roll*dt/(d.rr*sc))%TAU;
@@ -1290,8 +1308,12 @@ function riderAnim(r,m,dt,t){const d=m.rd,u=d.u,cfg=m.skin,sc=cfg.s||1,TAU=6.283
   // suspension: a spring; landing pushes the body down onto the wheels, in the air the wheels hang a little
   if(dt>0){if(r.land>d.pl+.01)d.sv+=1.1+Math.min(1.6,((r.landK||.05)-.05)*16);d.pl=r.land>0?r.land:0;
     const rest=r.air?-.035:0;d.sv+=(-(d.sus-rest)*230-d.sv*13)*dt;d.sus=Math.max(-.05,Math.min(.11,d.sus+d.sv*dt));
-    const acc=(r.spd-d.pv)/dt;d.pv=r.spd;const pt=Math.max(-.05,Math.min(.06,acc*.0028+(r.boost>0?.02:0)))+(r.air?Math.max(-.12,Math.min(.1,-r.vy*.012)):0);d.pit+=(pt-d.pit)*Math.min(1,dt*8);
-    const rt=cfg.car?Math.max(-.075,Math.min(.075,r.yr*.05+r.dDir*.02)):0;d.rol+=(rt-d.rol)*Math.min(1,dt*7)}
+    // v15.1 weight: pitch and roll are springs (slightly under-damped), so the body settles onto the wheels like a real car:
+    // it squats on the throttle, dips its nose when the speed drops, rolls outwards with the sideways force (speed x turn rate)
+    // and swings back through the middle once in a quick slalom. Drawing only: the input reaches the wheels without delay.
+    const ds=Math.min(dt,.05),acc=(r.spd-d.pv)/dt;d.pv=r.spd;const pt=Math.max(-.055,Math.min(.06,acc*.003+(r.boost>0?.02:0)))+(r.air?Math.max(-.12,Math.min(.1,-r.vy*.012)):0);
+    d.pv2+=((pt-d.pit)*110-d.pv2*15)*ds;d.pit+=d.pv2*ds;
+    const rt=cfg.car&&r.ground?Math.max(-.09,Math.min(.09,r.spd*r.yr*.0017+r.dDir*.015)):0;d.rv+=((rt-d.rol)*150-d.rv*17)*ds;d.rol+=d.rv*ds}
   u.uBody.value.set(d.sus/sc,d.rol,d.pit,u.uBody.value.w);
   // rider: leans into the bend, tucks in on a boost, dips on landing; ears / hair / wings follow (each model has its own settings)
   const sp=Math.min(1,r.spd/MAX),lean=cfg.car?Math.max(-.16,Math.min(.16,r.yr*.09+r.steer*.05)):-r.lean*.12;
@@ -1304,9 +1326,9 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   // held item: floats beside the rider's right shoulder on a small glove (the model itself is one piece)
   const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);const gl=add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);gl.visible=false;m.B.add(hg);
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
-  m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
+  m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='15.0',BOOT={ready:false,left:0,tot:0};
+const BUILD='15.1',BOOT={ready:false,left:0,tot:0};
 function loadSkins(){const L=new GLTFLoader();const one=()=>{BOOT.left--;const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone))};
   for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;BOOT.left++;BOOT.tot++;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb?v='+BUILD;L.load(cfg.file,g=>{try{applySkin(r,g.scene,cfg)}catch(e){}one()},undefined,one)}
   if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,25000)}
@@ -1331,13 +1353,13 @@ const RACE={t:0,go:false,cd:3.6,lastC:4,gasAt:null,fin:false,wait:true,charge:fa
 
 // ---------- input: item button + key ----------
 const TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);document.body.classList.toggle('touch',TOUCH);
-$('tip').innerHTML=TOUCH?'Links: Lenken · Rechts: Gas und Drift · darüber: Item<br>Drift loslassen = Drift-Turbo · in der Luft Drift tippen = Landeboost':'Pfeiltasten oder A/D: Lenken · W: Gas · Leertaste: Drift (in der Luft: Trick) · E: Item · P: Pause';
+$('tip').innerHTML=TOUCH?'Links: Daumen-Stick (nur seitlich) · Rechts: Gas und Drift · darüber: Item<br>Drift loslassen = Drift-Turbo · in der Luft Drift tippen = Landeboost':'Pfeiltasten oder A/D: Lenken · W: Gas · Leertaste: Drift (in der Luft: Trick) · E: Item · P: Pause';
 const ib=$('ib');
 addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Enter')&&!e.repeat)useItem(st)});
 const CAM={d:7.1,h:3.7,la:10,ly:1.9,fov:60};
 
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS=3, MAX=36.6, LV=[2,4,5.5], DR={tight:36,mid:80,wide:220,kick:.16}, LVC=['#3fa9ff','#ffc21f','#ff2e3e'], LVN=['Blauer','Gelber','Roter'], BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];
+const LAPS=3, MAX=37.7, LV=[2,4,5.5], DR={tight:36,mid:80,wide:220,kick:.16}, LVC=['#3fa9ff','#ffc21f','#ff2e3e'], LVN=['Blauer','Gelber','Roter'], BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];
 const ROCKET_V=3,ROCKET_B=0;const big=$('big');let camInit=false,resT=0,mmDots=[],PAUSED=false;
 const fmt=t=>{const m=t/60|0,s=t%60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function shout(t){big.textContent=t;big.classList.remove('on');void big.offsetWidth;big.classList.add('on')}
@@ -1413,7 +1435,9 @@ function restart(){clearTouch();reset();PERF.n=0;PERF.hit.length=0;RACE.wait=fal
 $('again').addEventListener('click',restart);
 
 // ---------- hits, recovery, items ----------
-function hitRacer(r,type){if(prot(r)||r.stun>0||r.recover>0||r.fin||r.fall)return false;gemLoss(r);r.stun=DUR[type];r.stunType=type;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;
+// v15.1: an effective item hit costs 3 gems (never below 0) and gives 3.5 s of protection against further ITEM hits (no new
+// stun, speed loss or gem loss; items landing in the same moment count once). Obstacles (the bell) keep their own rule.
+function hitRacer(r,type,src='item'){if(prot(r)||r.stun>0||r.recover>0||r.fin||r.fall)return false;if(src==='item'){if(r.hitProt>0)return false;r.hitProt=GEM.prot}gemLoss(r);r.stun=DUR[type];r.stunType=type;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;
   if(type==='mine'||type==='drone'){r.vy=5.5;r.ground=false;r.air=false}if(type==='ball'){r.vy=3.2;r.ground=false;r.air=false}if(type==='slip')r.slideDir=Math.random()<.5?-1:1;
   if(r.me){sfx('hit');flash({slip:'Ausgerutscht!',mine:'Bumm!',drone:'Getroffen!',zap:'Geblitzt!',tumble:'Gerammt!',ball:'Getroffen!'}[type],'#ffd23a')}return true}
 function throwTrap(r,type){const fx=Math.sin(r.vh),fz=Math.cos(r.vh),d=type==='oil'?6.5:8,from=v3(r.x-fx*1.6,r.ey+1.4,r.z-fz*1.6),to=v3(r.x-fx*d,0,r.z-fz*d);to.y=EL[nearestXZ(to.x,to.z,r.idx)];
@@ -1513,6 +1537,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
     else if(ty==='ball'){r.spd=Math.max(MAX*.3,r.spd-70*dt);r.spinA+=dt*11}
     if(r.stun<=0){r.recover=1.2;r.spinA=0}}
   else if(r.recover>0)r.recover-=dt;
+  if(r.hitProt>0)r.hitProt-=dt;
   if(r.shield>0){r.shield-=dt;mulTop*=1.1;if(r.shield<=0)r.hitBy.clear()}
   if(r.cap>0){r.cap-=dt;mulTop*=1.65;drift=false;gas=true;const tp=at(r.idx+30,0);sIn=Math.max(-1,Math.min(1,wrap(Math.atan2(tp.x-r.x,tp.z-r.z)-r.vh)*3));r.boost=Math.max(r.boost,.05);r.bMul=1;
     if(r.cap<=0){r.capBlend=.6;r.boost=.6;r.bMul=1.15;r.vh=yawAt(r.idx);r.slip=0;r.yr=0;r.model.B.visible=true;if(r.comet)r.comet.visible=false;r.hitBy.clear()}}
@@ -1535,10 +1560,12 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   r.prevDrift=drift;
   // boost pads
   if(r.padT>0)r.padT-=dt;else if(r.ground)for(const pd of SEC.pads){const d=idw(r.idx-pd.i+5);if(d<10&&Math.abs(lat-pd.o)<(pd.w||3.2)/2+.3&&Math.abs(r.y-rampH(pd.i,pd.o))<.5){if(r.boost<=.42){r.boost=.42;r.bMul=1.2;r.bSoft=true}r.bCol='#ff9a2f';r.padT=.6;r.kick=.15;if(r.me)sfx('pad');break}}
-  const onGrass=Math.abs(lat)>W+KB*.55&&r.ground&&r.y<.05;r.grass=onGrass;
-  const top=r.fin?20:Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*mulTop*(onGrass&&r.boost<=0&&r.cap<=0?.58:1);
+  // v15.1 grass: only where grass really lies (beside the road on the ground, not on the rampart, the bridges or in the tunnel);
+  // the outer wheels touch it first, so the slowdown blends in over 1.6 m instead of starting at a hard line
+  const gk=GRASS[r.idx]&&r.ground&&r.y<.05?Math.max(0,Math.min(1,(Math.abs(lat)-(W+KB-1))/1.6)):0,onGrass=gk>.5;r.grass=onGrass;r.gk=gk;
+  const top=r.fin?20:Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*mulTop*(r.boost<=0&&r.cap<=0?1-.4*gk:1);
   if(r.boost>0){r.boost-=dt;if(r.spd<top*.97)r.spd+=(top*.97-r.spd)*Math.min(1,dt*(r.bSoft?6:16));if(r.boost<=0)r.bSoft=false}
-  if(gas||r.dDir){if(r.spd<top)r.spd=Math.min(top,r.spd+(48*(1-r.spd/top)+10)*dt);else r.spd=Math.max(top,r.spd-(onGrass?14:26)*dt)}
+  if(gas||r.dDir){if(r.spd<top)r.spd=Math.min(top,r.spd+(48*(1-r.spd/top)+10)*dt);else r.spd=Math.max(top,r.spd-(gk>0?10:26)*dt)}
   else r.spd=Math.max(0,r.spd-15*dt);
   const sf=Math.min(1,r.spd/8);let tr,slipT;
   if(r.dDir){const same=r.steer*r.dDir;
@@ -1556,8 +1583,11 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   const before=r.slip;r.slip+=(slipT-r.slip)*Math.min(1,dt*(r.dDir?5:6));
   if(!r.dDir)r.vh+=(before-r.slip)*.2;
   r.h=r.vh+r.slip;
-  const th=Math.atan2(TG[r.idx].x,TG[r.idx].z), dirE=wrap(th-r.vh), lim=WL[r.idx]-1.1;
-  if(Math.abs(dirE)<Math.PI/2){const side=Math.sign(lat)||1,latV=Math.sin(r.vh)*n.x+Math.cos(r.vh)*n.z,dist=lim-Math.abs(lat);
+  // v15.1: the player is never steered by the track. The heading pull near the edge and the drift glide limit below were an
+  // invisible wall at the asphalt edge; they now only help the AI and the autopilots (Turbo-Kapsel, after the finish line).
+  // The wall itself starts where it is drawn: lim = visible face minus half the vehicle's width.
+  const th=Math.atan2(TG[r.idx].x,TG[r.idx].z), dirE=wrap(th-r.vh), lim=WF[r.idx]-(r.hw||.95);
+  if((!r.me||r.cap>0||r.capBlend>0||r.fin)&&Math.abs(dirE)<Math.PI/2){const side=Math.sign(lat)||1,latV=Math.sin(r.vh)*n.x+Math.cos(r.vh)*n.z,dist=lim-Math.abs(lat);
     if(side*latV>0&&dist<6){const k=Math.pow(1-Math.max(0,dist)/6,2)*(r.dDir?5:3.5);r.vh+=dirE*Math.min(1,k*dt);}
 
       // drifting at a shallow angle towards a wall: the closer, the less sideways speed is left, so a long wide drift runs along the edge instead of into it
@@ -1567,8 +1597,14 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z;
   if(Math.abs(lat)>lim&&openEdge(r.idx)&&r.y<.5){startFall(r);return}
   if(Math.abs(lat)>lim+3||!isFinite(r.x+r.z)){r.safeI=r.safeI??r.idx;startFall(r);return} // anything outside the world: same respawn
-  if(Math.abs(lat)>lim){const cc=Math.sign(lat)*lim-lat;r.x+=n.x*cc;r.z+=n.z*cc;const e=wrap(th-r.vh),e2=wrap(th+Math.PI-r.vh),ee=Math.abs(e)<Math.abs(e2)?e:e2;r.vh+=ee*.3;
-    if(r.hit<=0){const loss=r.dDir?.03:.3*Math.min(1,Math.abs(ee)/.6);r.spd*=1-loss;r.hit=.3;if(loss>.08&&r.me)for(let k=0;k<8;k++)emit(v3(r.x+n.x*Math.sign(lat)*1.6,r.ey+1,r.z+n.z*Math.sign(lat)*1.6),'#ffe9a0',v3((Math.random()-.5)*8,3+Math.random()*3,(Math.random()-.5)*8),.4,1)}}
+  if(Math.abs(lat)>lim){const sd=Math.sign(lat),cc=sd*lim-lat;r.x+=n.x*cc;r.z+=n.z*cc;
+    // v15.1 wall contact: the travel direction turns along the wall with a small bounce away (the shown body follows within
+    // ~0.1 s, so nothing snaps); speed loss grows with the angle of the hit; the player can steer away at once
+    const lv=Math.sin(r.vh-th); // sideways part of the travel direction (+ = left); into the wall when it points to the wall's side
+    if(lv*sd>0){const a=Math.asin(Math.min(1,Math.abs(lv))),dfl=Math.min(.05,a*.2),nv=Math.cos(r.vh-th)>=0?th-sd*dfl:th+Math.PI+sd*dfl,dv=wrap(nv-r.vh);r.vh+=dv;r.h+=dv;r.voh=(r.voh||0)-dv*.85;if(r.yr*Math.cos(r.vh-th)*sd>0)r.yr*=.5;
+      if(r.hit<=0){const sa=Math.sin(Math.min(a,1.2)),loss=r.dDir?Math.min(.3,.03+.5*sa):Math.min(.45,.04+.8*sa);r.spd*=1-loss;r.hit=.3;r.wallHit=(r.wallHit||0)+1;
+        if(r.me){if(loss>.1)sfx('bump');for(let k=0;k<(loss>.1?8:3);k++)emit(v3(r.x+n.x*sd*(r.hw||.95),r.ey+.7,r.z+n.z*sd*(r.hw||.95)),'#ffe9a0',v3((Math.random()-.5)*8,3+Math.random()*3,(Math.random()-.5)*8),.4,1)}}
+      else r.spd=Math.max(0,r.spd-6*dt)}}  // scraping along it costs a little more
   // a step up you can't drive onto is a wall (side of the upper line, far face of the gap)
   let fl=rampH(r.idx,lat);if(r.pLat===undefined){r.pLat=lat;r.px=r.x;r.pz=r.z;r.pIdx=r.idx}
   if(fl-r.y>.6){const flL=rampH(r.idx,r.pLat);
@@ -1624,11 +1660,11 @@ function step(dt){const pc=playerCtl();
   for(let i=0;i<racers.length;i++)for(let j=i+1;j<racers.length;j++){const a=racers[i],b=racers[j],dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz;
     if(d2<16&&!a.fall&&!b.fall&&Math.abs(a.y-b.y)<1.2){let best=0,ux=0,uz=0;const ah=[Math.sin(a.h)*CONT.o,Math.cos(a.h)*CONT.o],bh=[Math.sin(b.h)*CONT.o,Math.cos(b.h)*CONT.o];
       for(const sa of [-1,1])for(const sb of [-1,1]){const ex=dx+bh[0]*sb-ah[0]*sa,ez=dz+bh[1]*sb-ah[1]*sa,e=Math.hypot(ex,ez),pen=CONT.r*2-e;if(pen>best&&e>1e-4){best=pen;ux=ex/e;uz=ez/e}}
-      if(best>0){const push=best/2;a.x-=ux*push;a.z-=uz*push;b.x+=ux*push;b.z+=uz*push;
+      if(best>0){const push=best/2;a.x-=ux*push;a.z-=uz*push;b.x+=ux*push;b.z+=uz*push;a.vox=(a.vox||0)+ux*push;a.voz=(a.voz||0)+uz*push;b.vox=(b.vox||0)-ux*push;b.voz=(b.voz||0)-uz*push;
         if(a.stun<=0&&b.stun<=0){const fa=Math.sin(a.vh)*ux+Math.cos(a.vh)*uz,fb=-(Math.sin(b.vh)*ux+Math.cos(b.vh)*uz); // >0: driving into the other
           const k=Math.min(1,best*3);
           for(const [s,f,sg] of [[a,fa,-1],[b,fb,1]]){const cr=(Math.cos(s.vh)*ux-Math.sin(s.vh)*uz)*sg; // side of the push
-            s.vh+=cr*CONT.turn*k*(s.dDir?.4:1);if(f>.5)s.spd*=1-CONT.loss*k*(f-.5)*2;else if(f<-.5)s.spd=Math.min(Math.max(s.spd,MAX*.5),s.spd*(1+CONT.loss*.6*k))}
+            {const dv=cr*CONT.turn*k*(s.dDir?.4:1);s.vh+=dv;s.h+=dv;s.voh=(s.voh||0)-dv}if(f>.5)s.spd*=1-CONT.loss*k*(f-.5)*2;else if(f<-.5)s.spd=Math.min(Math.max(s.spd,MAX*.5),s.spd*(1+CONT.loss*.6*k))}
           if(!(a.ct>0)&&!(b.ct>0)&&best>.04){a.bump=b.bump=.3;if(a.me||b.me)sfx('bump')}a.ct=b.ct=.35}
         for(const [s,o] of [[a,b],[b,a]])if(prot(s)&&!prot(o)&&!s.hitBy.has(o.id)){s.hitBy.add(o.id);hitRacer(o,'tumble')}}}
     else if(d2>25){a.hitBy.delete(b.id);b.hitBy.delete(a.id)}}
@@ -1637,7 +1673,7 @@ function step(dt){const pc=playerCtl();
   standings();
   // the bell swings across part of the bridge; a soft chime when it passes the middle
   {const B=bellTick(RACE.t);if(Math.sign(B.ang)!==Math.sign(B.prev)&&B.prev!==0){const d=Math.sqrt(dist2(at(B.i,B.lat),st)),v=Math.max(0,1-d/180);if(v>0)sfx('bell',v)}
-   for(const r of racers){const d=idw(r.idx-B.i),dd=(d>N/2?d-N:d)*.6;if(Math.abs(dd)>5)continue;const dl=latOf(r)-B.lat;if(dd*dd+dl*dl<(B.r+.55)**2&&B.h-B.r<r.y+1.7){if(!r.bellHit){r.bellHit=true;if(hitRacer(r,'tumble')&&r.me)flash('Gong!','#ffd27a')}}else if(Math.abs(dd)>4)r.bellHit=false}}
+   for(const r of racers){const d=idw(r.idx-B.i),dd=(d>N/2?d-N:d)*.6;if(Math.abs(dd)>5)continue;const dl=latOf(r)-B.lat;if(dd*dd+dl*dl<(B.r+.55)**2&&B.h-B.r<r.y+1.7){if(!r.bellHit){r.bellHit=true;if(hitRacer(r,'tumble','bell')&&r.me)flash('Gong!','#ffd27a')}}else if(Math.abs(dd)>4)r.bellHit=false}}
   // track residents: walk slowly across; one contact slows a rider once
   for(const c of critters){c.lat+=c.dir*c.spd*dt;if(c.lat>c.hi){c.dir=-1;c.lat=c.hi}if(c.lat<c.lo){c.dir=1;c.lat=c.lo}const p=at(c.i,c.lat);c.x=p.x;c.z=p.z;c.y=p.y;if(c.hop>0)c.hop-=dt;
     for(const r of racers){const d2=(r.x-c.x)**2+(r.z-c.z)**2;if(d2<c.r2&&r.y<.9){if(!c.hit.has(r.id)){c.hit.add(r.id);c.hop=.3;if(!prot(r)&&r.stun<=0){gemLoss(r);r.spd*=.6;r.bump=.4;r.dDir=0;r.dT=0;if(r.me){sfx('bump');flash('Rums!','#ffd27a')}}}}else if(d2>16)c.hit.delete(r.id)}}
@@ -1720,10 +1756,14 @@ function hudIncoming(){const inc=st.inc;if(!inc||PAUSED){incEl.classList.remove(
 
 const camPos=new T.Vector3(),look=new T.Vector3(),want=new T.Vector3();let camYaw=0,fovB=0,fovKick=0,shake=0,camEl=0,camAir=0,camDK=0;
 const meter=$('meter'),fill=$('fill'),sl2=$('lines');
-function poseRider(r,dt,t){const m=r.model;m.K.position.set(r.x,r.ey,r.z);m.K.rotation.y=r.h+r.spinA;
+function poseRider(r,dt,t){const m=r.model;
+  // a push from a rider contact moves the physics at once; the shown vehicle glides that way over ~0.1 s (no sideways pop)
+  if(r.vox||r.voh){const k=Math.exp(-Math.min(dt,.05)*16);r.vox*=k;r.voz*=k;r.voh*=k;const om=Math.hypot(r.vox,r.voz);if(om>.25){r.vox*=.25/om;r.voz*=.25/om}if(om+Math.abs(r.voh)<1e-3)r.vox=r.voz=r.voh=0}
+  m.K.position.set(r.x+(r.vox||0),r.ey,r.z+(r.voz||0));m.K.rotation.y=r.h+r.spinA+(r.voh||0);
   const wantLean=-Math.max(-.55,Math.min(.55,r.yr*.32+r.dDir*.12));r.lean+=(wantLean-r.lean)*Math.min(1,dt*7);r.ub+=(wantLean*.35-r.ub)*Math.min(1,dt*6);
   if(r.land>0)r.land-=dt;const sq=r.land>0?Math.sin(Math.max(0,r.land)/(.16+.12*((r.landK||.05)-.05)/.09)*Math.PI)*(r.landK||.06):0;if(r.bump>0)r.bump-=dt;
-  if(m.rd){m.B.position.y=r.y;m.B.rotation.z=(m.skin.car?0:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.08:0);m.B.rotation.x=r.air?Math.max(-.2,Math.min(.16,-r.vy*.022)):0;riderAnim(r,m,dt,t)}
+  // item-hit protection: a calm, soft light along the outline of vehicle and rider; fades out in the last half second
+  if(m.rd){m.rd.u.uProt.value.w=r.hitProt>0?Math.min(1,r.hitProt/.5)*(.85+.12*Math.sin(t*3.1)):0;m.B.position.y=r.y;m.B.rotation.z=(m.skin.car?0:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.08:0);m.B.rotation.x=r.air?Math.max(-.2,Math.min(.16,-r.vy*.022)):0;riderAnim(r,m,dt,t)}
   else{m.B.position.y=r.y+(r.go?Math.sin(t*38+r.id)*.008*Math.min(1,r.spd/10):0);m.B.rotation.z=(m.skin&&m.skin.car?-r.lean*.22:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.12:0);m.B.rotation.x=(r.boost>0?-.03:0)+(r.air?Math.max(-.25,Math.min(.2,-r.vy*.03)):0);m.B.scale.set(1+sq,1-sq,1+sq)}
   if(r.trick&&r.air)r.trickT=(r.trickT||0)+dt;const tk=r.trick&&r.air?Math.min(1,r.trickT/.42):0;m.B.rotation.y=tk*Math.PI*2*(r.id%2?1:-1);
   m.UB.rotation.z=r.ub+(r.trick&&r.air?Math.sin(tk*Math.PI)*.35*(r.id%2?1:-1):0);m.UB.rotation.x=(r.boost>0?.12:0)-(r.trick&&r.air?Math.sin(tk*Math.PI)*.4:0);
@@ -1765,18 +1805,18 @@ function render(dt,t){FRAME++;R.info.reset();
   gems.forEach((g,gk)=>{g.m.rotation.y=t*2+g.i;g.m.position.y=g.y+Math.sin(t*3+g.i)*.15;if(g.m.visible){g.m.updateMatrix();gemI.setMatrixAt(gk,g.m.matrix)}else gemI.setMatrixAt(gk,ZEROM)});gemI.instanceMatrix.needsUpdate=true;
   if(MAPF&&(FRAME%3)===0){racers.forEach((r,i)=>{if(!r.me){const [a,b]=MAPF(r.x,r.z);mmDots[i].setAttribute('transform','translate('+a+' '+b+')')}});const [a,b]=MAPF(st.x,st.z);$('mMe').setAttribute('transform','translate('+a+' '+b+')')}
   // race camera: slightly raised chaser; looks into the bend ahead, follows the travel direction (so a drifting tail shows), soft over jumps
-  const dist=CAM.d, hgt=CAM.h;
+  const dist=CAM.d, hgt=CAM.h, sx=st.x+(st.vox||0), sz=st.z+(st.voz||0); // follows the shown car (a contact push glides, the camera too)
   const ahead=yawAt(st.idx+Math.round(14+st.spd*.45));
   camDK+=((st.dDir?1:0)-camDK)*Math.min(1,dt*5);   // drift on/off blends in: no kink in the camera's turn rate when a drift starts or ends
   const target=st.vh+wrap(ahead-st.vh)*(.3-.04*camDK)+st.slip*.1;camYaw+=wrap(target-camYaw)*Math.min(1,dt*(4.2-1.6*camDK));if(!camInit){camYaw=target;camEl=st.ey;camAir=st.y;camDK=st.dDir?1:0}
   camEl+=(st.ey-camEl)*Math.min(1,dt*5);{const sy=st.fall?Math.max(st.y,-3):st.y;camAir+=(sy-camAir)*Math.min(1,dt*(sy>camAir?3.2:6.5))}
-  want.set(st.x-Math.sin(camYaw)*dist,camEl+hgt+camAir*.55,st.z-Math.cos(camYaw)*dist);
+  want.set(sx-Math.sin(camYaw)*dist,camEl+hgt+camAir*.55,sz-Math.cos(camYaw)*dist);
   if(!camInit){camPos.copy(want);camInit=true}
-  camPos.lerp(want,1-Math.exp(-dt*25));{const dx=camPos.x-st.x,dz=camPos.z-st.z,dd=Math.hypot(dx,dz),mx=dist*1.22;if(dd>mx){camPos.x=st.x+dx/dd*mx;camPos.z=st.z+dz/dd*mx}}
-  {const ci=nearestXZ(camPos.x,camPos.z,st.idx),n=NL[ci],cl=(camPos.x-P[ci].x)*n.x+(camPos.z-P[ci].z)*n.z,lm=WL[ci]-.7;if(TUN[ci]&&Math.abs(cl)>lm){const cc=Math.sign(cl)*lm-cl;camPos.x+=n.x*cc;camPos.z+=n.z*cc}}
+  camPos.lerp(want,1-Math.exp(-dt*25));{const dx=camPos.x-sx,dz=camPos.z-sz,dd=Math.hypot(dx,dz),mx=dist*1.22;if(dd>mx){camPos.x=sx+dx/dd*mx;camPos.z=sz+dz/dd*mx}}
+  {const ci=nearestXZ(camPos.x,camPos.z,st.idx),n=NL[ci],cl=(camPos.x-P[ci].x)*n.x+(camPos.z-P[ci].z)*n.z,lm=WF[ci]-.2;if(TUN[ci]&&Math.abs(cl)>lm){const cc=Math.sign(cl)*lm-cl;camPos.x+=n.x*cc;camPos.z+=n.z*cc}}
   cam.position.copy(camPos);
   if(st.stun>0&&(st.stunType==='mine'||st.stunType==='drone'||st.stunType==='ball'))shake=.25;shake=Math.max(0,shake-dt);if(shake>0)cam.position.y+=(Math.random()-.5)*shake;
-  look.set(st.x+Math.sin(camYaw)*CAM.la,camEl+CAM.ly+camAir*.3,st.z+Math.cos(camYaw)*CAM.la);cam.lookAt(look);if(window.__camHook)window.__camHook(cam,st);
+  look.set(sx+Math.sin(camYaw)*CAM.la,camEl+CAM.ly+camAir*.3,sz+Math.cos(camYaw)*CAM.la);cam.lookAt(look);if(window.__camHook)window.__camHook(cam,st);
   if(st.boostEdge)fovKick=1;fovKick*=Math.exp(-dt*2.4);fovB+=((st.boost>0?1.5:0)+(st.cap>0?6:0)+6*fovKick-fovB)*Math.min(1,dt*7);
   const asp=cam.aspect,baseF=asp>=16/9?CAM.fov:2*Math.atan(Math.tan(CAM.fov*Math.PI/360)*(16/9)/asp)*180/Math.PI;const tf=baseF+(st.spd/MAX)*3+fovB;if(!RACE.go&&!fovB)cam.fov=tf;cam.fov+=(tf-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();
   // the light follows the rider in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while driving

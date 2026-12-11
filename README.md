@@ -3,6 +3,8 @@
 Ein 3D-Arcade-Rennspiel im Querformat für Handy und Laptop, gebaut mit [three.js](https://threejs.org).
 Zwölf Fahrer (du fährst AyVe im cremefarbenen Coupé, elf Computergegner in Autos und auf Motorrädern), neun eigene Items, Drift-Turbo, Edelsteine und die Strecke **Kronenring**.
 
+**Neu in v15.1:** analoger Daumen-Stick statt Pfeiltasten (nur seitlich, stufenlos, Gegenlenken im selben Griff), Grundtempo +3 %, Karosserie federt (rollt nach außen, Nase taucht beim Gaswegnehmen ein), freie Linienwahl: kein unsichtbarer Rand mehr, man kann überall aufs Gras und Kontakt gibt es erst an der sichtbaren Mauer (im Tunnel am Gehweg-Bordstein), Treffer kosten 3 Edelsteine und geben 3,5 s Schutz vor weiteren Item-Treffern (leuchtende Kontur).
+
 **Neu in v15 (Phase 0):** schnellere, geschmeidigere Lenkung (+3 % Grundtempo), Edelsteine 0–10 pro Fahrer (bei 10: +7 % Tempo, bei einem Treffer −4), Sturz von der Glockenbrücke mit Respawn, lokaler Spielstand (Edelstein-Guthaben, Rennen, Siege, Grafikwahl), Grafikstufen Automatisch / Hoch / Mittel / Niedrig, Hinweis bei 30-FPS-Grenze (iOS-Stromsparmodus).
 Alle Figuren, Strecken, Grafiken und Sounds sind eigene Inhalte oder freie Dateien (siehe unten), nichts stammt aus anderen Spielen.
 
@@ -23,7 +25,7 @@ Auf Android (Chrome): Menü ⋮ → **App installieren** bzw. **Zum Startbildsch
 ## Steuerung
 
 - **Laptop:** Pfeil hoch / W = Gas, links/rechts bzw. A/D = lenken, Leertaste, Shift oder X = Drift, E oder Enter = Item, Esc oder P = Pause.
-- **Handy:** links das Lenkpad, rechts Gas und Drift.
+- **Handy:** links der Daumen-Stick (nur die seitliche Bewegung lenkt, stufenlos; wo der Daumen im linken Bereich aufsetzt, ist geradeaus), rechts Gas und Drift, darüber Item.
 - **Grafik:** Startschirm oder Pause → „Grafik: …“ antippen (Automatisch → Hoch → Mittel → Niedrig). „Niedrig“ ist der Performance-Modus. Die Wahl bleibt gespeichert.
 - **Spielstand:** liegt nur auf dem Gerät (localStorage `ta_save_v1`). Als App auf dem Home-Bildschirm bleibt er am sichersten erhalten.
 
