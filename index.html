@@ -494,11 +494,19 @@ const FREE=[];const freeOk=(x,z,r)=>{const cx=Math.floor(x/TG_S),cz=Math.floor(z
 
 // stadium: stepped stands with a copper roof, crowd, ad boards, pit wall and garages, floodlight masts
 const STANDS=[],KEEPFLAG=[];
-{const stand=(i0,i1,s,off)=>{const step=8,cnt=Math.floor((i1-i0)/step);const box=new T.InstancedMesh(new T.BoxGeometry(1,1,1),stoneM,cnt*7),roof=new T.InstancedMesh(new T.BoxGeometry(1,1,1),copperM,cnt),crowd=new T.InstancedMesh(new T.SphereGeometry(.36,5,2),selfLit(mat('#fff',{roughness:.7}),.3),cnt*6*6);
-   box.castShadow=roof.castShadow=true;let b=0,c=0,r=0;const cols=['#ff5a5a','#ffd23a','#5ad1ff','#ffffff','#9a7bff','#5fe07a','#ff9a3d'];
+// spectators: a tapered body with a round head (30 triangles). The body takes the shirt colour of its instance, the head a skin tone;
+// they bob and cheer in waves along the stand, all in the vertex shader (no work per frame in JS)
+const CROWDG=mergeGeometries([new T.CylinderGeometry(.2,.27,.6,5,1,true).translate(0,.01,0),new T.SphereGeometry(.2,5,3).translate(0,.51,0)]);
+const CROWDM=(()=>{const m=mat('#fff',{roughness:.7});m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;')
+   .replace('#include <color_vertex>','#include <color_vertex>\nfloat cph=fract(instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.71);if(position.y>.315)vColor.rgb=mix(vec3(.8,.56,.4),vec3(.36,.23,.15),step(.6,fract(cph*7.3))*.75+fract(cph*3.1)*.25);')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=(.03+.13*smoothstep(.2,1.,sin(uT*.9+instanceMatrix[3][2]*.06+instanceMatrix[3][0]*.03)))*max(0.,sin(uT*(6.+cph*3.)+cph*40.));');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.14;')};m.customProgramCacheKey=()=>'crowd';return m})();
+{const stand=(i0,i1,s,off)=>{const step=8,cnt=Math.floor((i1-i0)/step);const box=new T.InstancedMesh(new T.BoxGeometry(1,1,1),stoneM,cnt*7),roof=new T.InstancedMesh(new T.BoxGeometry(1,1,1),copperM,cnt),crowd=new T.InstancedMesh(CROWDG,CROWDM,cnt*6*6);
+   box.castShadow=roof.castShadow=true;let b=0,c=0,r=0;const cols=['#e23d3d','#f0b81c','#2fa8e8','#e9e4d8','#7a55e6','#38c45a','#f07a1e'];
    for(let k=0;k<cnt;k++){const i=i0+k*step+step/2,yw=yawAt(i),seg=LEN/N*step+.2;
     for(let row=0;row<6;row++){const o=s*(off+row*1.6),p=at(i,o,0);dm.position.set(p.x,.4+row*.75-.25+.5*(row*.75+.8)/2-.2,p.z);dm.rotation.set(0,yw,0);dm.scale.set(1.6,row*.75+.8,seg);dm.position.y=(row*.75+.8)/2-.25;dm.updateMatrix();box.setMatrixAt(b++,dm.matrix);
-     for(let q=0;q<6;q++){if(rnd()<.18)continue;const pp=at(i-step/2+q*step/6+.6,o,0);dm.position.set(pp.x,row*.75+.8-.25+.42,pp.z);dm.scale.set(1,1.25,1);dm.rotation.set(0,0,0);dm.updateMatrix();crowd.setMatrixAt(c,dm.matrix);crowd.setColorAt(c,col.set(cols[(c*7+row)%7]));c++}}
+     for(let q=0;q<6;q++){if(rnd()<.18)continue;const pp=at(i-step/2+q*step/6+.6,o,0);dm.position.set(pp.x,row*.75+.55+.36,pp.z);dm.scale.set(1.15,1.25,1.15);dm.rotation.set(0,yw+rnd()*.8-.4,0);dm.updateMatrix();crowd.setMatrixAt(c,dm.matrix);crowd.setColorAt(c,col.set(cols[(c*13+row*3+(c>>2))%7]));c++}}
     const bw=at(i,s*(off+9.4),0);dm.position.set(bw.x,4.6,bw.z);dm.rotation.set(0,yw,0);dm.scale.set(.7,9.8,seg);dm.updateMatrix();box.setMatrixAt(b++,dm.matrix);
     const rp=at(i,s*(off+4.6),0);dm.position.set(rp.x,9.2,rp.z);dm.rotation.set(0,yw,s*.12);dm.scale.set(11,.45,seg);dm.updateMatrix();roof.setMatrixAt(r++,dm.matrix)}
    box.count=b;crowd.count=c;roof.count=r;dm.scale.set(1,1,1);S.add(box,crowd,roof);STANDS.push({crowd,i0,i1})};
@@ -1339,7 +1347,9 @@ function setupMap(){
   {let td='';for(let i=SEC.tun0;i<=SEC.tun1;i+=4){const [a,b]=MAPF(P[i].x,P[i].z);td+=(i===SEC.tun0?'M':'L')+a+' '+b}$('mTun').setAttribute('d',td)}
   const g=$('mDots');g.innerHTML='';mmDots=racers.map(r=>{const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',r.me?0:4.2);c.setAttribute('fill',r.col);c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','1.4');g.appendChild(c);return c})}
 let MAPF=null;
-function reset(){racers.forEach((r,k)=>{const slot=k===0?PLAYER_SLOT:(k-1<PLAYER_SLOT?k-1:k);const s=mkState(r.id,...GRID[slot]);Object.assign(r,s);
+// start grid: the player keeps the back row; the eleven rivals are drawn into a new order for every race
+function reset(){const ord=[...Array(11).keys()];for(let i=10;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
+  racers.forEach((r,k)=>{const q=k===0?0:ord[k-1],slot=k===0?PLAYER_SLOT:(q<PLAYER_SLOT?q:q+1);const s=mkState(r.id,...GRID[slot]);Object.assign(r,s);
     r.hamMesh.visible=false;if(r.comet)r.comet.visible=false;if(r.shellM)r.shellM.visible=false;r.model.B.visible=true;
     if(!r.me){const q=r.id;r.ai={t:0,line:-7+((q*5.3)%14),wf:.12+((q*.37)%.25),ph:q*1.7,err:.018+((q*.013)%.03),boxSkill:.6+((q*.11)%.32),inside:2.5+((q*1.7)%4),padSkill:.5+((q*.23)%.45),rampSkill:.4+((q*.31)%.5),trickSkill:.5+((q*.19)%.45),sight:.6+((q*.07)%.35),react:.12+((q*.05)%.2),
       wide:0,wideO:0,boxRow:-1,boxGo:false,boxO:0,padI:-1,padGo:false,rampI:-1,rampGo:false,drift:0,driftCool:2+Math.random()*4,useT:0,hamAt:null,hamFor:null,pass:0,passO:0,trickWait:0}}});
