@@ -97,6 +97,19 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 
 Entscheidung vom 11.12.2026: Bevor wir neue Strecken bauen, machen wir den Kronenring Schritt für Schritt detaillierter, mit eigenen 3D-Modellen aus Meshy und Blender. Bedingung für jeden Schritt: 60 FPS auf dem iPhone bleiben.
 
+**Grafik-Ziel (Referenzbilder vom 11.12.2026 in den Projektdateien unter roadmap/refs/)**
+
+Wir übernehmen nur das Qualitätsniveau, keine Figuren, Items oder Designs aus dem Referenzspiel.
+
+- [ ] Böden mit echten Texturen: Pflaster mit Fugen, Asphalt mit Körnung und Rissen, Erde mit Spuren (Poly Haven, fürs Handy verkleinert)
+- [ ] Licht in Blender „einbacken“ (Lightmaps/Ambient Occlusion): weiche Schatten, die fast keine Leistung kosten
+- [ ] Weiches Sonnenlicht, Abendstimmung als zweite Lichtstimmung
+- [ ] Grasbüschel und Blumen am Streckenrand (instanziert, nur in der Nähe sichtbar)
+- [ ] Detaillierte Bäume, Büsche, Farne, Felsen (wenige Sorten, oft wiederverwendet)
+- [ ] Ferne mit Dunst und Nebel, Hintergrund-Kulisse als einfache Silhouetten
+- [ ] Kleine Partikel in der Luft (Blätter, Pollen)
+- [ ] Jeder Schritt nur, wenn das iPhone 60 FPS hält. Sonst eine schwächere Variante für die Grafikstufe „niedrig“
+
 - [ ] Liste der Stellen, die mehr Details brauchen (Start/Ziel, Tor, Tunnel, Glockenbrücke, Stadion, Schlussrampe)
 - [ ] Burgen und Türme als eigene Meshy-Modelle statt einfacher Formen
 - [ ] Glockenturm mit Glocke (Glocke schwingt und läutet bei der letzten Runde)
@@ -214,6 +227,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Grafik-Ziel mit 4 Referenzbildern in Phase 4b aufgenommen.
 - 11.12.2026: Phase 1 erweitert: Rückblick-Knopf, Items nach hinten werfen, neue Wahrscheinlichkeiten, Joystick als Option.
 - 11.12.2026: Phase 4b erweitert: Abkürzungen, mehr Rampen, wechselnde Item-Boxen, bewegliche Hindernisse, zufällige Ereignisse.
 - 11.12.2026: Phase 4b eingefügt: erst Kronenring mit Meshy/Blender-Modellen detaillierter ausbauen, dann neue Strecken.
