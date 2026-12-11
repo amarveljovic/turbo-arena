@@ -19,6 +19,7 @@ const res=await p.evaluate((S)=>{const G=window.__G;const out={};
     let sv=cur[1];if(typeof sv==='string'){const L=cur[3];const tgt=typeof L==='number'?L:(()=>{let v=L[0][1];for(const e of L)if(st.idx>=e[0])v=e[1];return v})();const lat=G.latOf(st),th=G.yawAt(st.idx);let he=st.vh-th;he=Math.atan2(Math.sin(he),Math.cos(he));const pd=Math.max(-.3,Math.min(.3,(tgt-lat)*.06));let ff=0;if(st.dDir){const ia=G.idw(st.idx+4),a=G.TG[G.idw(ia-6)],b=G.TG[G.idw(ia+6)];const kt=Math.abs((a.x*b.z-a.z*b.x)/7.2)*Math.sign(-st.dDir*(a.x*b.z-a.z*b.x)<0?1:1);const D=G.DR;const k=kt*(1-(-st.dDir)*lat*kt*0);const same=k>=1/D.mid?(k-1/D.mid)/(1/D.tight-1/D.mid):(k-1/D.mid)/(1/D.mid-1/D.wide);ff=Math.max(-1,Math.min(1,same))*st.dDir}
     sv=Math.max(-1,Math.min(1,ff+(pd-he)*(S.kp||5)));sv=Math.round(sv*20)/20}
     G.inp.steer=sv;G.inp.drift=!!cur[2];G.inp.gas=true;
+    for(const r of G.racers)if(!r.me){r.item=null;r.roll=0}   // rivals stay far away and may not throw items: the test must be repeatable
     G.step(dt);t+=dt;
     const lat=G.latOf(st);if(st.hit>.28&&lastHit!==k-1){hits++}if(st.hit>.28)lastHit=k;
     minWall=Math.min(minWall,G.WL[st.idx]-1.1-Math.abs(lat));

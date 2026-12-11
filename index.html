@@ -243,7 +243,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 {
-const T=THREE, $=id=>document.getElementById(id);
+const T=THREE, $=id=>document.getElementById(id);const ZEROM=new T.Matrix4().makeScale(0,0,0);
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});
 let PR=Math.min(devicePixelRatio,1.6);R.setPixelRatio(PR);
 R.info.autoReset=false;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
@@ -510,7 +510,7 @@ const TH=8.4,TWo=W+KB+.9,MECH={};
     if(teeth)for(let k=0;k<teeth;k++){const an=k/teeth*Math.PI*2,t=add(new T.BoxGeometry(r*.2,r*.2,.3),m,w,Math.cos(an)*r*1.1,Math.sin(an)*r*1.1,0);t.rotation.z=an}return w};
   MECH.fly=wheel(3.7,0,4.1,copperM);MECH.g1=wheel(1.5,5.6,2.3,brassM,14);MECH.g2=wheel(1.0,7.9,3.7,brassM,10);MECH.g3=wheel(1.25,-5.4,2.0,brassM,12);
   add(new T.CylinderGeometry(.22,.22,9,10),ironM,g,2.8,4.1,-.1).rotation.z=Math.PI/2;add(RB(1.2,1.6,1.1,.1,1),ironM,g,-1.2,.6,0);add(RB(1.2,1.6,1.1,.1,1),ironM,g,1.2,.6,0);
-  const ci=a+118,cp=at(ci,-(TWo-1.5),0);const cw=new T.Group();cw.position.copy(cp);cw.rotation.y=yawAt(ci);S.add(cw);MECH.cw=cw;MECH.cwY=cp.y;
+  const ci=a+118,cp=at(ci,-(TWo-1.5),0);const cw=new T.Group();MECH.bake=()=>[MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw].forEach(bake);cw.position.copy(cp);cw.rotation.y=yawAt(ci);S.add(cw);MECH.cw=cw;MECH.cwY=cp.y;
   add(RB(1.7,2.4,1.7,.18,2),mat('#8d6a3a',{metalness:.8,roughness:.35}),cw,0,0,0);add(new T.CylinderGeometry(.09,.09,8,6),mat('#c8b48a',{roughness:.9}),cw,0,5.2,0);add(new T.TorusGeometry(.3,.08,8,14),ironM,cw,0,1.4,0);for(const y of[-.7,.7])add(new T.BoxGeometry(1.76,.16,1.76),brassM,cw,0,y,0)}
  // timber frames every few metres, hanging lamps with warm light islands, workshop niches
  const n=Math.floor((b-a)/10)+1,beam=new T.InstancedMesh(new T.BoxGeometry(1,1,1),woodM,n*3),lamp=new T.InstancedMesh(new T.SphereGeometry(.42,12,8),glow('#ffc070',3),n);let k=0,l=0;
@@ -622,16 +622,41 @@ const waterT=canvasTex(64,256,(g,w,h)=>{g.fillStyle='#3c6f9a';g.fillRect(0,0,w,h
 SEC.moat.material=mat('#fff',{map:waterT,roughness:.15,metalness:.2,emissive:'#1f4f7f',emissiveIntensity:.3});
 // a few dusk clouds
 const clouds=[];const cm=rim(mat('#e8c8d8',{roughness:1,emissive:'#f0b8a8',emissiveIntensity:.35}),'#ffd8b0',.5,1.8);
-for(let i=0;i<16;i++){const g=new T.Group();for(let j=0;j<7;j++){const r=7+rnd()*8;add(new T.SphereGeometry(r,14,10),cm,g,(j-3.5)*7+(rnd()-.5)*3,r*.3+rnd()*3,(rnd()-.5)*10,false)}const a=rnd()*6.28,r=420+rnd()*380;g.position.set(CX+Math.cos(a)*r,110+rnd()*80,CZ+Math.sin(a)*r);g.scale.y=.6;g.lookAt(CX,g.position.y,CZ);S.add(g);clouds.push(g)}
+for(let i=0;i<16;i++){const gs=[];for(let j=0;j<7;j++){const r=7+rnd()*8,q=new T.SphereGeometry(r,10,7);q.translate((j-3.5)*7+(rnd()-.5)*3,r*.3+rnd()*3,(rnd()-.5)*10);gs.push(q)}const g=new T.Mesh(mergeGeometries(gs),cm);const a=rnd()*6.28,r=420+rnd()*380;g.position.set(CX+Math.cos(a)*r,110+rnd()*80,CZ+Math.sin(a)*r);g.scale.y=.6;g.lookAt(CX,g.position.y,CZ);S.add(g);clouds.push(g)}
 const RAINBOW=['#e8452e','#ff9a2f','#ffc21f','#3ccf4e','#2f9bf0','#8a5cff','#ff6fb0'];
 function setLamps(n,green){document.querySelectorAll('#lamps i').forEach((el,i)=>{el.className=green?'g':(i<n?'r':'')});$('lamps').classList.toggle('on',!green||n<3)}
 const SUND=v3(-.8,.36,-.32).normalize();
 const sunF=flare('#ffc890',160,S,0,0,0,.6);
 let millSails=null;
 // collectibles: floating cyan crystals in short rows
-const gems=[];{const gm=mat('#5ff2ff',{roughness:.15,metalness:.1,emissive:'#19b6e0',emissiveIntensity:.7});const gg=new T.OctahedronGeometry(.55,0);
- [[60,-5],[520,6],[880,-6],[1180,4],[1560,-4],[1950,5],[2280,-3]].forEach(([i,o])=>{for(let k=0;k<4;k++){const j=i+k*6;const m=add(gg,gm,S,0,0,0);m.position.copy(at(j,o,1.1+rampH(j,o)));m.scale.y=1.4;gems.push({m,i:j,o,t:0,y:m.position.y})}})}
+const gems=[];let gemI=null;{const gm=mat('#5ff2ff',{roughness:.15,metalness:.1,emissive:'#19b6e0',emissiveIntensity:.7});const gg=new T.OctahedronGeometry(.55,0);
+ [[60,-5],[520,6],[880,-6],[1180,4],[1560,-4],[1950,5],[2280,-3]].forEach(([i,o])=>{for(let k=0;k<4;k++){const j=i+k*6;const m=new T.Object3D();m.position.copy(at(j,o,1.1+rampH(j,o)));m.scale.y=1.4;gems.push({m,i:j,o,t:0,y:m.position.y})}})
+ gemI=new T.InstancedMesh(gg,gm,gems.length);gemI.frustumCulled=false;gemI.castShadow=false;gemI.receiveShadow=false;S.add(gemI)}
 
+// ---------- static batching: scenery that never moves is merged per material and map square, so the phone issues a few
+// dozen draw calls for the world instead of several hundred. Moving parts (bell, flywheel, flags, clouds, crystals) stay apart.
+const matSig=m=>{if(m.userData.sig)return m.userData.sig;const u=t=>t?t.uuid+(t.repeat?t.repeat.x+','+t.repeat.y+','+t.offset.x+','+t.offset.y:''):'';const h=c=>c?c.getHexString():'';
+  return m.userData.sig=[m.type,h(m.color),m.roughness,m.metalness,h(m.emissive),m.emissiveIntensity,u(m.map),u(m.emissiveMap),u(m.normalMap),u(m.alphaMap),m.side,m.flatShading,m.envMapIntensity,m.opacity,m.clearcoat,m.clearcoatRoughness,m.alphaTest,m.depthWrite,m.fog,m.toneMapped,m.polygonOffset?m.polygonOffsetFactor:'',m.customProgramCacheKey?m.customProgramCacheKey():'',m.onBeforeCompile?String(m.onBeforeCompile).length:''].join('/')};
+function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CELL=150,groups=new Map();let before=0,after=0;S.updateMatrixWorld(true);const c=new T.Vector3();
+  (function walk(o){if(skip.has(o)||!o.visible)return;
+    if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!Array.isArray(o.material)&&!o.material.transparent&&!o.material.vertexColors&&o.frustumCulled&&o.geometry.attributes.position&&!o.userData.keep){
+      const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+      const big=g.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)>CELL*.8; // long ribbons keep their own draw call
+      if(!big){const k=matSig(o.material)+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+o.renderOrder+'|'+Math.floor(c.x/CELL)+','+Math.floor(c.z/CELL);let L=groups.get(k);if(!L)groups.set(k,L=[]);L.push(o)}}
+    for(const ch of o.children)walk(ch)})(S);
+  for(const L of groups.values()){before+=L.length;if(L.length<2){after++;continue}
+    const geos=L.map(o=>{const g=o.geometry.clone();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')g.deleteAttribute(k);g.morphAttributes={};g.clearGroups();
+      if(!g.attributes.normal)g.computeVertexNormals();const n=g.attributes.position.count;if(!g.attributes.uv)g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(n*2),2));
+      for(const k of ['position','normal','uv']){const a=g.attributes[k];if(a.isInterleavedBufferAttribute||!(a.array instanceof Float32Array)||a.normalized){const f=new Float32Array(a.count*a.itemSize);for(let i=0;i<a.count;i++){f[i*a.itemSize]=a.getX(i);f[i*a.itemSize+1]=a.getY(i);if(a.itemSize>2)f[i*a.itemSize+2]=a.getZ(i)}g.setAttribute(k,new T.Float32BufferAttribute(f,a.itemSize))}}
+      if(!g.index){const ix=new Array(n);for(let i=0;i<n;i++)ix[i]=i;g.setIndex(ix)}
+      g.applyMatrix4(o.matrixWorld);if(o.matrixWorld.determinant()<0){const ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+2];ix[i+2]=t}}return g});
+    const mg=mergeGeometries(geos,false);if(!mg){after+=L.length;continue}
+    const m=new T.Mesh(mg,L[0].material);m.castShadow=L[0].castShadow;m.receiveShadow=L[0].receiveShadow;m.renderOrder=L[0].renderOrder;m.matrixAutoUpdate=false;S.add(m);after++;
+    for(const o of L){if(o.children.length)o.geometry=new T.BufferGeometry();else o.parent.remove(o)}}
+  bakeStatic.stat={before,after}}
+bakeStatic([BELLG.userData.g,...Object.values(MECH),...KEEPFLAG,...clouds,sunF]);
+
+if(MECH.bake)MECH.bake();if(BELLG.userData.piv){BELLG.userData.piv.userData.keep=true;bake(BELLG.userData.g)}
 // raised arm that holds the current item beside the upper body (the other hand stays on the bar)
 function holdArm(UB,armM,handM,s=-1,w=1){const g=new T.Group();g.userData.keep=true;UB.add(g);const sh=v3(s*.36*w,.6,.46),el=v3(s*.74*w,.44,.58),hd=v3(s*.84*w,.98,.74);limb(sh,el,.12,armM,g);limb(el,hd,.105,armM,g);add(new T.SphereGeometry(.15,14,10),handM,g,hd.x,hd.y,hd.z);
   const anchor=new T.Group();anchor.position.set(hd.x+s*.03,hd.y+.2,hd.z+.04);g.add(anchor);g.visible=false;return {g,anchor}}
@@ -1033,7 +1058,9 @@ const coreG=(()=>{const hook=new T.TorusGeometry(.23,.085,10,22,Math.PI*1.28);ho
 const coreM=mat('#ffd23a',{emissive:'#ffae00',emissiveIntensity:.85,roughness:.25,metalness:.3});
 const coreO=mat('#1b2a4a',{roughness:.5});
 const ROWS=[420,1092,1880], BOX_O=[-9,-6,-3,0,3,6,9], BOXO={420:[2.5,5.5,8.5,11.2]}, BOX_APPEAR=1.2;
-const boxes=[];ROWS.forEach(i=>(BOXO[i]||BOX_O).forEach(o=>{const m=new T.Group();const sh=new T.Mesh(boxG,boxM);sh.renderOrder=3;m.add(sh);const c=new T.Mesh(coreG,coreM);m.add(c);const co=new T.Mesh(coreG,coreO);co.scale.setScalar(1.14);co.position.z=-.03;m.add(co);m.userData.core=c;m.userData.coreO=co;const p=at(i,o,1.3+rampH(i,o));m.position.copy(p);m.scale.setScalar(.01);S.add(m);boxes.push({m,i,o,p,t:0,ph:Math.random()*6,glint:0})}));
+const boxes=[];ROWS.forEach(i=>(BOXO[i]||BOX_O).forEach(o=>{const m=new T.Object3D();const c=new T.Object3D();m.add(c);const co=new T.Object3D();co.scale.setScalar(1.14);co.position.z=-.03;m.add(co);m.userData.core=c;m.userData.coreO=co;const p=at(i,o,1.3+rampH(i,o));m.position.copy(p);m.scale.setScalar(.01);boxes.push({m,i,o,p,t:0,ph:Math.random()*6,glint:0})}));
+const boxI={sh:new T.InstancedMesh(boxG,boxM,boxes.length),c:new T.InstancedMesh(coreG,coreM,boxes.length),co:new T.InstancedMesh(coreG,coreO,boxes.length)};boxI.sh.renderOrder=3;for(const k in boxI){boxI[k].frustumCulled=false;S.add(boxI[k])}
+function boxSync(){for(let k=0;k<boxes.length;k++){const m=boxes[k].m;m.updateMatrixWorld(true);boxI.sh.setMatrixAt(k,m.matrixWorld);boxI.c.setMatrixAt(k,m.userData.core.matrixWorld);boxI.co.setMatrixAt(k,m.userData.coreO.matrixWorld)}for(const k in boxI)boxI[k].instanceMatrix.needsUpdate=true}
 
 // ---------- shared meshes for item effects ----------
 const fxM={oil:mat('#3d1f5e',{roughness:.08,metalness:.3,envMapIntensity:1.2}),oilHi:mat('#b98cff',{roughness:.1,transparent:true,opacity:.55}),
@@ -1104,7 +1131,7 @@ racers.forEach(r=>{r.hamMesh=mkHammer();r.arm=r.me?{bar:kArmBar,hold:kHold}:{bar
 // A model replaces the built-in figure of that rider as soon as it has loaded; without the file the built-in figure stays.
 const SKINS={AyVe:{f:'ayve',car:1,s:1.2,grip:[-1.15,1.9,-.1]},Fenn:{f:'fenn',car:1,s:1.16,grip:[-1.15,1.9,-.1]},Orbi:{f:'orbi',car:1,s:1.085,grip:[-1.45,2,-.1]},Basalt:{f:'basalt',car:1,s:1.2,grip:[-1.25,1.9,-.1]},'Queen Sirin':{f:'sirin',car:1,s:1.14,grip:[-1.25,1.9,-.1]},Nori:{f:'nori',car:1,s:1.11,grip:[-1.15,1.9,-.1]},Vela:{f:'vela',s:1.26,grip:[-.9,2.1,-.2]},Kobalt:{f:'kobalt',s:1.36,grip:[-.9,2.1,-.2]},Knospa:{f:'knospa',s:1.29,grip:[-.9,2.1,-.2]},Riff:{f:'riff',s:1.33,grip:[-1.1,2.1,-.2]},Miso:{f:'miso',s:1.35,grip:[-.9,2.1,-.2]},Zapp:{f:'zapp',s:1.28,grip:[-.9,2.1,-.2]}};
 const SKIN_LOG=[];
-function applySkin(r,root,cfg){const m=r.model;m.B.children.forEach(c=>{c.visible=false;c.userData.dead=true});const g=new T.Group();g.add(root);if(cfg.s)g.scale.setScalar(cfg.s);if(cfg.y)g.position.y=cfg.y;m.B.add(g);
+function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o.material&&o.material.isMeshBasicMaterial&&o.material.map===softT)){o.visible=false;o.userData.dead=true}});const g=new T.Group();g.add(root);if(cfg.s)g.scale.setScalar(cfg.s);if(cfg.y)g.position.y=cfg.y;m.B.add(g);
   let tris=0;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;if(o.material){const M=o.material;M.normalMap=M.roughnessMap=M.metalnessMap=null;M.roughness=.62;M.metalness=0;M.envMapIntensity=.7;if(o.material.map)o.material.map.anisotropy=4}tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});
   // held item: floats beside the rider's right shoulder on a small glove (the model itself is one piece)
   const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);const gl=add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);gl.visible=false;m.B.add(hg);
@@ -1166,7 +1193,7 @@ const critters=[];
   const cart=new T.Group();cart.position.set(0,0,1.25);g.add(cart);add(RB(1.4,.55,1.0,.08,2),cartM,cart,0,.62,0);[[-.55,-.35],[.55,-.35],[-.55,.35],[.55,.35]].forEach(([x,z])=>add(new T.CylinderGeometry(.18,.18,.12,12),wheelM,cart,x,.18,z).rotation.z=Math.PI/2);
   add(new T.BoxGeometry(.9,.12,.18),toolM,cart,-.1,1.0,.1);add(new T.CylinderGeometry(.08,.08,.7,8),toolM,cart,.35,1.1,-.1).rotation.z=1.2;add(RB(.36,.3,.3,.05,1),mat('#c9473d'),cart,-.35,1.05,-.2);
   const lo=spot.lo??-W,hi=spot.hi??W;
-  critters.push({m:g,feet:[],i:spot.i+k*14,lat:k?lo+1:hi-1,lo,hi,dir:k?1:-1,spd:.85+k*.15,ph:k*2,hit:new Set(),x:0,z:0,hop:0,r2:3.4})}}
+  bake(g);critters.push({m:g,feet:[],i:spot.i+k*14,lat:k?lo+1:hi-1,lo,hi,dir:k?1:-1,spd:.85+k*.15,ph:k*2,hit:new Set(),x:0,z:0,hop:0,r2:3.4})}}
 
 function setupMap(){
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
@@ -1513,11 +1540,12 @@ function render(dt,t){FRAME++;R.info.reset();
   for(const c of critters){c.m.position.set(c.x,c.y+(c.hop>0?Math.sin(c.hop/.3*Math.PI)*.25:Math.abs(Math.sin(t*5+c.ph))*.04),c.z);c.m.rotation.y=yawAt(c.i)+(c.dir>0?-Math.PI/2:Math.PI/2)}
   for(const b of boxes){const on=(RACE.go&&RACE.t>=BOX_APPEAR||RACE.wait||!RACE.go)&&b.t<=0,s=b.m.scale.x,tg=on?1:.01;b.m.scale.setScalar(s+(tg-s)*Math.min(1,dt*(on?6:24)));b.m.rotation.set(Math.sin(t*.7+b.ph)*.12,t*.55+b.ph,Math.cos(t*.6+b.ph)*.1);b.m.position.y=b.p.y+Math.sin(t*1.6+b.ph)*.14;{const cy=Math.atan2(cam.position.x-b.p.x,cam.position.z-b.p.z)-b.m.rotation.y;b.m.userData.core.rotation.y=cy;b.m.userData.coreO.rotation.y=cy;}
     if(on&&Math.random()<dt*.9&&dist2(b.p,st)<3600)emit(v3(b.p.x+(Math.random()-.5)*1.2,b.p.y+(Math.random()-.5)*1.2,b.p.z+(Math.random()-.5)*1.2),'#ffffff',v3(0,.6,0),.5,.25,0,true)}
+  boxSync();
   for(const d of drones)d.mesh.children.forEach(c=>{if(c.geometry===fxG.rotor)c.rotation.y+=dt*40});
   for(const b of balls)if(b.m.userData.spin)b.m.userData.spin.rotation.z+=dt*12;
   hudRoll(dt);
   const place=st.place;if(place!==st.lastPlace){const pe=$('place');pe.innerHTML=place+'<sup>.</sup>';pe.classList.toggle('p1',place===1);pe.classList.add('pop');setTimeout(()=>pe.classList.remove('pop'),200);st.lastPlace=place}
-  gems.forEach(g=>{g.m.rotation.y=t*2+g.i;g.m.position.y=g.y+Math.sin(t*3+g.i)*.15;if(g.t>0){g.t-=dt;if(g.t<=0)g.m.visible=true}else if(g.m.visible&&RACE.go){const dx=g.m.position.x-st.x,dz=g.m.position.z-st.z;if(dx*dx+dz*dz<3.2&&st.y<2){g.m.visible=false;g.t=7;if(gemN<10){gemN++;$('gemN').textContent=String(gemN).padStart(2,'0')}beep(1660,.08,.04);for(let k=0;k<5;k++)emit(g.m.position.clone(),'#7ff6ff',v3((Math.random()-.5)*4,2+Math.random()*2,(Math.random()-.5)*4),.4,.35,6,true)}}});
+  gems.forEach((g,gk)=>{g.m.rotation.y=t*2+g.i;g.m.position.y=g.y+Math.sin(t*3+g.i)*.15;if(g.t>0){g.t-=dt;if(g.t<=0)g.m.visible=true}else if(g.m.visible&&RACE.go){const dx=g.m.position.x-st.x,dz=g.m.position.z-st.z;if(dx*dx+dz*dz<3.2&&st.y<2){g.m.visible=false;g.t=7;if(gemN<10){gemN++;$('gemN').textContent=String(gemN).padStart(2,'0')}beep(1660,.08,.04);for(let k=0;k<5;k++)emit(g.m.position.clone(),'#7ff6ff',v3((Math.random()-.5)*4,2+Math.random()*2,(Math.random()-.5)*4),.4,.35,6,true)}}if(g.m.visible){g.m.updateMatrix();gemI.setMatrixAt(gk,g.m.matrix)}else gemI.setMatrixAt(gk,ZEROM)});gemI.instanceMatrix.needsUpdate=true;
   if(MAPF&&(FRAME%3)===0){racers.forEach((r,i)=>{if(!r.me){const [a,b]=MAPF(r.x,r.z);mmDots[i].setAttribute('transform','translate('+a+' '+b+')')}});const [a,b]=MAPF(st.x,st.z);$('mMe').setAttribute('transform','translate('+a+' '+b+')')}
   // race camera: slightly raised chaser; looks into the bend ahead, follows the travel direction (so a drifting tail shows), soft over jumps
   const dist=CAM.d, hgt=CAM.h;
