@@ -1,6 +1,6 @@
 # Turbo Arena – Item-Katalog (Phase 1)
 
-> Gehört zur [Roadmap](ROADMAP.md), Phase 1. Stand: 11.12.2026, Spiel v15.x. Von Amar ausgewählt am 11.12.2026: 17 neue Items plus die 9 bestehenden = 26 Items.
+> Gehört zur [Roadmap](ROADMAP.md), Phase 1. Stand: 11.12.2026, Spiel v16.0. Von Amar ausgewählt am 11.12.2026: "17 neue Items plus die 9 bestehenden = 26 Items" – genannt sind aber nur 16 neue, also 25 Items (siehe Abschnitt 4, Lücke).
 > Alles hier sind **eigene Ideen und eigene Designs**. Nichts davon soll wie ein Item aus einem anderen Spiel aussehen oder heißen.
 > Amars eigene Item-Liste kann noch dazukommen.
 
@@ -206,32 +206,53 @@ Steckbrief pro Item: **Aussehen · Wirkung · Wann man es bekommt · Animationen
 **Magnet-Edelsteine**
 - Wirkung: Zieht 4 s lang alle Edelsteine in der Nähe an. Das passt zu den Edelsteinen aus v15.0
 
-## 4. Item-Rotation: jedes Rennen andere Items (Amars Idee, 11.12.2026)
+## 4. Item-Rotation: jede Runde andere Items (umgesetzt in v16.0)
 
-Aus allen 26 Items werden **pro Rennen 15 zufällig gezogen**. Nur diese 15 gibt es in diesem Rennen. So fühlt sich jedes Rennen anders an.
+**Änderung vom 11.12.2026 (Amar):** nicht mehr 15 pro Rennen, sondern **pro Rennrunde genau 12 aktive Items**.
 
-**Regeln, damit es fair bleibt**
-- **Fester Kern, immer dabei (genau 4 Items, Amars Festlegung):**
-  1. **Angriff von hinten gezielt auf den Ersten:** heute die Jäger-Drohne. Name und Look können sich noch ändern
-  2. **Die Verteidigung des Ersten gegen genau dieses Item:** heute der Gewitterhammer, der die Drohne im richtigen Moment abwehrt
-  3. **Ein Boost-Item:** Turbo-Kapsel
-  4. **Ein allgemeines Verteidigungs-Item:** Das kann auch ein Wurf-Geschoss sein, das man nach vorne oder hinten wirft, zum Beispiel die Ringkugel. Alternativ das Prisma-Schild
-- **Die restlichen 11 werden frei aus allen übrigen Items gewürfelt**
-- Höchstens 1 bis 2 superseltene Items pro Rennen
-- Die Wahrscheinlichkeiten aus der Tabelle oben werden auf die gezogenen 15 Items umgerechnet, jede Spalte ergibt wieder 100
+- **Fester Kern, in jeder Runde dabei (4):**
+  1. **Angriff von hinten gezielt auf den Ersten:** Jäger-Drohne
+  2. **Die Abwehr des Ersten genau dagegen:** Gewitterhammer (wehrt Drohne und Spürkugel im richtigen Moment ab)
+  3. **Boost:** Turbo-Kapsel
+  4. **Allgemeine Verteidigung / Wurf-Geschoss:** Ringkugel (Alternative wäre das Prisma-Schild; im Spiel steht die Ringkugel fest)
+- **8 weitere pro Runde** aus den übrigen Items gezogen, keine Doppelten, **höchstens 1 superseltenes pro Runde**, jede Runde unterscheidet sich von der vorherigen in mindestens 3 Items
+- Die Ziehung passiert **beim Vorbereiten des Rennens** (Start oder Neustart = neue Ziehung, Pause ändert nichts). Mit Seed reproduzierbar (Test: 3000 Rennen)
+- **Box-Ziehung:** nach Platz und Gewichtstabelle oben, aber nur über die 12 aktiven Items **der Runde, in der der Fahrer gerade ist** (persönliche Runde und Platz beim Einsammeln). Die Gewichte werden auf die aktiven Items umgerechnet. Weil die Turbo-Kapsel im Kern ist, hat jede Platzierung immer mindestens ein Item
+- Superselten: nur eins gleichzeitig im Rennen, danach 20 s Pause
+- Ein gehaltenes Item darf über die Ziellinie in die nächste Runde mitgenommen werden
+- Spieler und KI ziehen nach denselben Regeln
+- **Anzeige:** Zu Beginn jeder Runde fliegen die 12 Items oben ein (die 4 festen golden hinterlegt). Im Pausenmenü stehen alle drei Runden
 
-**Anzeige**
-- Vor dem Start zeigt ein kurzer Bildschirm die 15 Items dieses Rennens. Sie fliegen nacheinander ein, wie bei einer Ziehung
-- Im Pausenmenü kann man die Liste nochmal ansehen
-
-**Im Menü umschaltbar**
-- **Klassisch:** feste Kernliste, immer dieselben Items
-- **Rotation:** 15 zufällige aus 26, wie oben beschrieben (Vorschlag: Standard für Rennen unter Freunden)
-- **Chaos:** alle 26 Items, mehr nervige und lustige Items, Superselten öfter
+**Lücke (nicht erfunden):** Der Katalog spricht von 17 neuen Items, nennt aber nur 16. Im Spiel sind deshalb **25 Items**; Platz 26 ist offen. Kandidaten: Blitz (umgebaut, seit v15.0 aus) oder ein Item aus dem Parkplatz. Amar entscheidet. Pro Runde werden deshalb 8 aus 21 statt aus 22 gezogen.
 
 **Später möglich**
-- Cup-Rotation: Die Items wechseln von Rennen zu Rennen innerhalb eines Cups
+- Menü Klassisch (feste Liste) / Rotation / Chaos (alle Items, mehr nervige und lustige)
 - Item-Abstimmung in der Multiplayer-Lobby: Jeder Spieler darf ein Item sperren
+
+### Stand im Spiel (v16.0)
+
+Alle 25 Items sind spielbar (Spieler und KI), mit eigenem 3D-Objekt in der Hand und in der Welt, HUD-Symbol, Wirkung, Treffer/Abwehr und Aufräumen. Prüfung: `tests/items26.js`.
+
+| Item | Umsetzung v16.0 |
+|---|---|
+| Dreifach-Turbo-Kapsel | 3 einzelne Turbos, Zahl im Item-Fenster |
+| Magnet-Edelsteine | 4 s, Edelsteine im Umkreis von 14 m werden eingesammelt |
+| Seifenblase | 10 s, fängt einen Item-Treffer ab, Rempler prallen ab |
+| Airbag-Kissen | 10 s, Absturz oder Bandenstoß ohne Zeitverlust (federt zurück) |
+| Doppel-Ich | 6 s Hologramm neben dir, Drohne/Spürkugel/Bumerang treffen zu 50 % nur das Hologramm |
+| Falsche Krone-Box | Falle mit schiefer Krone, Dreher mit Konfetti |
+| Spiegelkäfer | fliegt zum Fahrer vor dir (Warnung 1 s), 3 s Lenkung vertauscht, 4 kräftige Lenkwechsel schütteln ihn ab |
+| Kronen-Bumerang | 40 m Bogen nach vorne und zurück, bis zu 2 Treffer, nie der Werfer |
+| Rollfass | rollt 140 m die Strecke entlang, zerbricht in Bretter |
+| Greifhaken | Fahrer vor dir bis 35 m, rote Warnlinie 0,6 s, klaut sein Item und zieht dich ran |
+| Party-Tröte | Schallstoß schubst alle im Umkreis von 8 m zur Seite |
+| Quietsche-Ente | Falle: Hüpfer, Item weg, Ente ploppt wieder auf |
+| Glücksrad | Tröte (Witz) 35 %, normales Item 53 %, superselten 12 % |
+| Königsfluch | fliegt zum Ersten, 8 s 8 % langsamer, Rempler gibt ihn weiter, Schild/Blase blocken |
+| Zeit-Sanduhr | alle anderen 3 s 25 % langsamer, Bild bläulich |
+| Wetterumschwung | 5 s Regen, alle außer dir mit weniger Grip |
+
+Noch offen: Modelle aus Meshy statt der eigenen Blender-/Code-Formen, eigene Warn- und Wirkungstöne pro Item, Rand-Pfeil, Vibration, Rückwärts-Wurf.
 
 ## 5. Nicht gewählt (Parkplatz)
 
