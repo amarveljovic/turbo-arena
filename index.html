@@ -729,6 +729,19 @@ const leafT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#3a7a26';g.fillRect(0,0,w,h
 const leafM=rim(mat('#fff',{map:leafT,roughness:.85,envMapIntensity:.4}),'#ffd9a8',.22);
 const barkM=mat('#6e4c30',{roughness:.85});
 const treeSpots=[];
+// v16: own Blender trees (3 kinds) and bushes (2 kinds), vertex-coloured, solid crowns (nothing flickers in the distance),
+// one instanced draw per kind, wind sways from the height up with a phase from each plant's position (never in step)
+const VEG={old:[],bush:null,files:['tree_a','tree_b','tree_c','bush_a','bush_b'],geo:{},uT:{value:0}};
+function vegMat(amp){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,envMapIntensity:.35});m.onBeforeCompile=s=>{s.uniforms.uT=VEG.uT;s.vertexShader='uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec4 ip=instanceMatrix[3];float ph=uT*1.6+ip.x*.13+ip.z*.11;float wv=max(0.,position.y-1.5)*'+amp+';transformed.x+=sin(ph)*wv;transformed.z+=cos(ph*.83)*wv*.6;\n#endif')};m.customProgramCacheKey=()=>'veg'+amp;return m}
+function vegBuild(){if(VEG.done||VEG.files.some(f=>!VEG.geo[f]))return;VEG.done=true;const tm=vegMat('.022'),bm=vegMat('.05');
+  const trees=[0,1,2].map(v=>new T.InstancedMesh(VEG.geo[VEG.files[v]],tm,treeSpots.length)),cnt=[0,0,0];
+  treeSpots.forEach(([x,z,s],k)=>{const v=k%3;dm.rotation.set(0,(k*2.399)%6.283,0);dm.position.set(x,-.1,z);dm.scale.setScalar(s*1.3);dm.updateMatrix();trees[v].setMatrixAt(cnt[v]++,dm.matrix)});
+  trees.forEach((m,v)=>{m.count=cnt[v];m.receiveShadow=true;S.add(m)});
+  const bu=[3,4].map(v=>new T.InstancedMesh(VEG.geo[VEG.files[v]],bm,VEG.bush.length)),bc=[0,0];
+  VEG.bush.forEach((mx,k)=>{const v=k%2;dm.matrix.copy(mx).decompose(dm.position,dm.quaternion,dm.scale);dm.position.y-=dm.scale.y*.75;dm.rotation.set(0,k*1.7,0);dm.scale.multiplyScalar(.85);dm.updateMatrix();bu[v].setMatrixAt(bc[v]++,dm.matrix)});
+  bu.forEach((m,v)=>{m.count=bc[v];m.castShadow=true;S.add(m)});dm.scale.set(1,1,1);dm.rotation.set(0,0,0);
+  VEG.old.forEach(o=>{S.remove(o);o.dispose&&o.dispose()});VEG.meshes=[...trees,...bu]}
 function tree(x,z,s,m=4){if(!freeOk(x,z,m+s*2.4))return;if(Math.hypot(x-CX,(z-CZ)/.85)>340)return;treeSpots.push([x,z,s])}
 for(let i=0;i<N;i+=7){if(TUN[i])continue;for(const sd of[1,-1]){if(rnd()<.45)continue;const p=at(i,sd*(WL[i]+(ELV[i]?8:6)+rnd()*22));if(sd>0&&(i>N-310||i<240||(i>255&&i<680)))continue;tree(p.x,p.z,1+rnd()*.8,ELV[i]?6:3)}}
 for(let k=0;k<340;k++){const a=rnd()*Math.PI*2,r=120+rnd()*215;tree(CX+Math.cos(a)*r,CZ+Math.sin(a)*r*.85,1.1+rnd()*1.1,8)}
@@ -736,11 +749,11 @@ for(let k=0;k<340;k++){const a=rnd()*Math.PI*2,r=120+rnd()*215;tree(CX+Math.cos(
  const tints=['#ffffff','#eaffd6','#d8f2c0','#f4ffe2','#cfe8b6'];let c=0;
  treeSpots.forEach(([x,z,s],k)=>{dm.rotation.set(0,rnd()*6,0);dm.position.set(x,2.5*s,z);dm.scale.set(s,s,s);dm.updateMatrix();trunk.setMatrixAt(k,dm.matrix);
   [[0,7.4,0,1.15],[2.6,6,1.2,.85],[-2.4,6.2,-1.3,.88],[-1.2,8.8,.9,.78]].forEach(([ox,oy,oz,cs])=>{dm.position.set(x+ox*s,oy*s,z+oz*s);dm.scale.set(s*cs,s*cs*.92,s*cs);dm.updateMatrix();crown.setMatrixAt(c,dm.matrix);crown.setColorAt(c,col.set(tints[(c*7)%5]));c++})});
- dm.scale.set(1,1,1);S.add(trunk,crown)}
+ dm.scale.set(1,1,1);S.add(trunk,crown);VEG.old.push(trunk,crown)}
 // low hedges on the shoulders of ground sections
 {const BU=new T.InstancedMesh(new T.IcosahedronGeometry(1.3,1),leafM,240);BU.castShadow=true;let k=0;
  for(let i=0;i<N&&k<240;i+=6){if(rnd()<.5||TUN[i]||ELV[i]||TUN[idw(i+20)]||TUN[idw(i-20)])continue;const s=.8+rnd()*.7,p=at(i,(rnd()<.5?1:-1)*(WALL+3.2+rnd()*2));if(!freeOk(p.x,p.z,.5))continue;dm.position.set(p.x,p.y+s*.6,p.z);dm.scale.set(s,s*.8,s);dm.updateMatrix();BU.setMatrixAt(k,dm.matrix);BU.setColorAt(k,col.set(['#ffffff','#e2f7c8','#d0ecb4'][k%3]));k++}
- BU.count=k;S.add(BU);dm.scale.set(1,1,1)}
+ BU.count=k;S.add(BU);dm.scale.set(1,1,1);VEG.old.push(BU);VEG.bush=[];for(let q=0;q<k;q++){BU.getMatrixAt(q,dm.matrix);VEG.bush.push(dm.matrix.clone())}}
 // arrow boards on the outside of real bends (ground sections), facing the oncoming rider
 {const arT=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#f7f5f0';g.fillRect(0,0,w,h);g.fillStyle='#e0622a';for(let x=-40;x<w+40;x+=86){g.beginPath();g.moveTo(x,6);g.lineTo(x+34,6);g.lineTo(x+70,h/2);g.lineTo(x+34,h-6);g.lineTo(x,h-6);g.lineTo(x+36,h/2);g.closePath();g.fill()}g.strokeStyle='#e0622a';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8)});
  const arT2=arT.clone();arT2.repeat.set(-1,1);arT2.needsUpdate=true;const bm=mat('#fff',{map:arT,roughness:.55,emissive:'#ffffff',emissiveMap:arT,emissiveIntensity:.15}),bm2=mat('#fff',{map:arT2,roughness:.55,emissive:'#ffffff',emissiveMap:arT2,emissiveIntensity:.15}),lm=mat('#cfd5dc',{metalness:.5,roughness:.35});
@@ -1368,7 +1381,7 @@ function riderAnim(r,m,dt,t){const d=m.rd,u=d.u,cfg=m.skin,sc=cfg.s||1,TAU=6.283
     // v15.1 weight: pitch and roll are springs (slightly under-damped), so the body settles onto the wheels like a real car:
     // it squats on the throttle, dips its nose when the speed drops, rolls outwards with the sideways force (speed x turn rate)
     // and swings back through the middle once in a quick slalom. Drawing only: the input reaches the wheels without delay.
-    const ds=Math.min(dt,.05),acc=(r.spd-d.pv)/dt;d.pv=r.spd;const pt=Math.max(-.055,Math.min(.06,acc*.003+(r.boost>0?.02:0)))+(r.air?Math.max(-.12,Math.min(.1,-r.vy*.012)):0);
+    const ds=Math.min(dt,.05),acc=(r.spd-d.pv)/dt;d.pv=r.spd;const chg=r.me&&!RACE.go&&RACE.charge?Math.min(1,(RACE.gasAt-RACE.cd)/1.2):0;const pt=Math.max(-.055,Math.min(.06,acc*.003+(r.boost>0?.02:0)))+chg*(.05+Math.sin(t*60)*.008)+(r.air?Math.max(-.12,Math.min(.1,-r.vy*.012)):0);
     d.pv2+=((pt-d.pit)*110-d.pv2*15)*ds;d.pit+=d.pv2*ds;
     const rt=cfg.car&&r.ground?Math.max(-.09,Math.min(.09,r.spd*r.yr*.0017+r.dDir*.015)):0;d.rv+=((rt-d.rol)*150-d.rv*17)*ds;d.rol+=d.rv*ds}
   u.uBody.value.set(d.sus/sc,d.rol,d.pit,u.uBody.value.w);
@@ -1393,6 +1406,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
 const BUILD='16.0',BOOT={ready:false,left:0,tot:0};
 function loadSkins(){const L=new GLTFLoader();const one=()=>{BOOT.left--;const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone))};
   for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;BOOT.left++;BOOT.tot++;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb?v='+BUILD;L.load(cfg.file,g=>{try{applySkin(r,g.scene,cfg)}catch(e){}one()},undefined,one)}
+  for(const f of VEG.files){BOOT.left++;BOOT.tot++;L.load('assets/models/veg/'+f+'.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});VEG.geo[f]=geo;vegBuild()}catch(e){console.warn('veg',e)}one()},undefined,()=>one())}
   if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,25000)}
 // one hidden frame with everything visible and nothing culled: every shader variant (colour + shadow pass), mesh and texture is
 // created now, so nothing has to be built when it first shows up mid-race (that was the freeze at the tunnel and at first sight of things)
@@ -2039,7 +2053,7 @@ function render(dt,t){FRAME++;R.info.reset();
   {const tc=RACE.rain>0?'rain on':st.slow>0?'blue on':'';if(HUDC.tint!==tc){HUDC.tint=tc;$('tint').className=tc}}
   const place=st.place;if(place!==st.lastPlace){const pe=$('place');pe.innerHTML=place+'<sup>.</sup>';pe.classList.toggle('p1',place===1);pe.classList.add('pop');setTimeout(()=>pe.classList.remove('pop'),200);st.lastPlace=place}
   gems.forEach((g,gk)=>{g.m.rotation.y=t*2+g.i;g.m.position.y=g.y+Math.sin(t*3+g.i)*.15;if(g.m.visible){g.m.updateMatrix();gemI.setMatrixAt(gk,g.m.matrix)}else gemI.setMatrixAt(gk,ZEROM)});gemI.instanceMatrix.needsUpdate=true;
-  mmTick(dt,t);guardTick(dt,t);
+  mmTick(dt,t);guardTick(dt,t);VEG.uT.value=t;
   // race camera: slightly raised chaser; looks into the bend ahead, follows the travel direction (so a drifting tail shows), soft over jumps
   const dist=CAM.d, hgt=CAM.h, sx=st.x+(st.vox||0), sz=st.z+(st.voz||0); // follows the shown car (a contact push glides, the camera too)
   const ahead=yawAt(st.idx+Math.round(14+st.spd*.45));

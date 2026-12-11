@@ -1,7 +1,7 @@
 # Turbo Arena – Roadmap zum besten Handy-Rennspiel
 
 > Unser fester Plan. Wir haken hier ab, was fertig ist, und schreiben jede neue Idee sofort dazu.
-> Stand: v15.1 live (Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 9 Items, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 11.12.2026.
+> Stand: v16.0 (Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 25 Items mit Rotation 12 pro Runde, AUTO-Gas, Minimap mit Fahrerköpfen, Kronenwächter, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 11.12.2026.
 
 **So benutzen wir die Liste**
 
@@ -60,21 +60,21 @@ Reihenfolge laut Amar (11.12.2026): erst Bande, Gras und Rempeln, dann Countdown
 
 **Schritt 2: Countdown und Rettungsfigur „Kronenwächter“**
 
-- [ ] Eigene Figur entwerfen: kleiner Kronenwächter-Roboter mit Propeller (Meshy/Blender, eigenes Design)
-- [ ] Startcountdown: Kronenwächter schwebt mit Ampel über der Startlinie und zählt runter wie bei echten Rennen
-- [ ] Sturz von der Map (baut auf dem Respawn aus v15.0 auf): Kronenwächter fliegt runter, zieht dich hoch und setzt dich wieder auf die Strecke (mit kurzer, lustiger Animation, kurzer Zeitverlust)
+- [~] Eigene Figur: Kronenwächter-Roboter mit zwei Propellern, Krone, Greifarmen und Ampel-Schild, vorerst aus Code-Formen gebaut (v16.0); Meshy/Blender-Modell noch offen
+- [x] Startcountdown: Kronenwächter schwebt mit Ampel über dem Startfeld, zählt mit derselben Rennuhr 3-2-1 und fliegt beim Start nach oben weg – v16.0
+- [x] (v16.0: fängt, zieht hoch, setzt auf der richtigen Ebene in Fahrtrichtung ab, ~2 s, Einfedern; mehrere Stürze gleichzeitig) Sturz von der Map (baut auf dem Respawn aus v15.0 auf): Kronenwächter fliegt runter, zieht dich hoch und setzt dich wieder auf die Strecke (mit kurzer, lustiger Animation, kurzer Zeitverlust)
 - [ ] Zielflagge: Kronenwächter schwenkt die Flagge beim Zieleinlauf
 - [ ] Optional: Kronenwächter erscheint bei Runde 3 mit Schild „Letzte Runde!“
 
 **Schritt 3: Treffer und Reaktionen**
 
 - [ ] Treffer-Animation: Überschlag oder Drehen, Sternchen, kurzer Kontrollverlust
-- [ ] Fahrer reagieren: Jubeln beim Treffen, Ärgern beim Getroffenwerden, Lachen vom Werfer
+- [~] Fahrer reagieren: Jubeln beim bestätigten Treffer und Zusammenzucken beim Getroffenen, nichts bei Abwehr, ein Trefferereignis für Pose, Minimap, Ton und Edelsteine (v16.0); Lachen und Ärger-Gesten noch offen
 - [ ] Siegerpose im Ziel, enttäuschte Pose bei den letzten Plätzen
 
 **Schritt 4: Aufholen (fair, aber nicht unfair)**
 
-- [ ] Item-Wahrscheinlichkeit nach Platz: hinten stärkere Items, vorne vor allem Verteidigung
+- [x] Item-Wahrscheinlichkeit nach Platz: hinten stärkere Items, vorne vor allem Verteidigung (Tabelle aus ITEMS.md im Spiel) – v16.0
 - [ ] Ein Item, das gezielt den Ersten jagt, mit eigenem Look und Vorwarnung (eigenes Design)
 - [ ] Leichter Windschatten hinter Gegnern
 - [ ] Ziel: Der Beste gewinnt meistens, aber nie sicher. Testrennen mit KI-Statistik prüfen das
@@ -97,17 +97,18 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 
 - [ ] Deine Item-Liste übernehmen und Steckbriefe anlegen
 - [x] Item-Katalog: Amar hat 17 neue Items ausgewählt (Kronen-Bumerang, Rollfass, Greifhaken, Seifenblase, Airbag-Kissen, Doppel-Ich, Spiegelkäfer, falsche Krone-Box, Party-Tröte, Quietsche-Ente, Königsfluch, Zeit-Sanduhr, Wetterumschwung 5 s, Dreifach-Turbo-Kapsel, Glücksrad, Magnet-Edelsteine). Steckbriefe, Wahrscheinlichkeiten und Warnungen: [ITEMS.md](ITEMS.md)
-- [ ] Item-Rotation: pro Rennen 15 zufällige aus allen 26 Items, fester Kern aus 4 Items (Angriff auf den Ersten, die Abwehr des Ersten genau dagegen, ein Boost, eine allgemeine Verteidigung, auch als Wurf-Geschoss), Rest frei gewürfelt, höchstens 1 bis 2 superseltene, Anzeige der 15 Items vor dem Start, Menü Klassisch / Rotation / Chaos. Details in [ITEMS.md](ITEMS.md)
+- [x] (v16.0, geändert: pro **Rennrunde genau 12** aktive Items, 4 fest + 8 gezogen, Anzeige zu jeder Runde und im Pausenmenü; Menü Klassisch/Rotation/Chaos noch offen) Item-Rotation: ursprünglich pro Rennen 15 zufällige aus allen 26 Items, fester Kern aus 4 Items (Angriff auf den Ersten, die Abwehr des Ersten genau dagegen, ein Boost, eine allgemeine Verteidigung, auch als Wurf-Geschoss), Rest frei gewürfelt, höchstens 1 bis 2 superseltene, Anzeige der 15 Items vor dem Start, Menü Klassisch / Rotation / Chaos. Details in [ITEMS.md](ITEMS.md)
 - [ ] Die bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Ringkugel, Spürkugel; Blitz ist seit v15.0 raus und kann umgebaut zurückkommen)
-- [ ] Neue Item-Modelle (Blender/Meshy) mit eigenem Look
+- [~] Neue Item-Modelle mit eigenem Look: v16.0 eigene Code-Formen für alle neuen Items (Hand und Welt gleich erkennbar); Meshy-Modelle noch offen
+- [ ] Lücke: Katalog nennt 17 neue Items, aufgezählt sind 16 → 25 Items im Spiel, Platz 26 offen (Amar entscheidet: umgebauter Blitz oder Parkplatz-Item)
 - [ ] Animationen: Item-Box-Roulette, Halten am Fahrzeug, Wurf, Einschlag, Taumeln, Ausweichen
 - [ ] Effekte: Partikel, Lichtblitz, Bildschirm-Wackeln, Zeitlupe bei Treffer kurz vorm Ziel
 - [ ] Wahrscheinlichkeits-Tabelle nach Platzierung (Aufholhilfe für hinten)
 - [ ] Doppel-Item-Boxen und Item-Tausch-Mechanik (optional)
 - [ ] Warnsystem für alle neuen Angriffe
-- [ ] Item-Test (tests/items.js) für jedes neue Item erweitern
+- [x] Item-Test für jedes neue Item: tests/items26.js (alle 25 Items + 3000 Ziehungen) – v16.0
 - [ ] Jedes Item mit Wurf-, Flug- und Treffer-Animation
-- [ ] Lustig-nervige Items aus dem Katalog bauen (Spiegelkäfer vertauscht die Lenkung, falsche Krone-Box, Quietsche-Ente, Party-Tröte). Kleber-Pfütze und Nebelbombe liegen im Parkplatz
+- [x] (v16.0: alle 16 neuen Items spielbar, siehe ITEMS.md) Lustig-nervige Items aus dem Katalog bauen (Spiegelkäfer vertauscht die Lenkung, falsche Krone-Box, Quietsche-Ente, Party-Tröte). Kleber-Pfütze und Nebelbombe liegen im Parkplatz
 
 **Startet direkt nach Phase 0. Zusätzlich gewünscht (11.12.2026):**
 
@@ -180,7 +181,8 @@ Wir übernehmen nur das Qualitätsniveau, keine Figuren, Items oder Designs aus 
 - [ ] Licht in Blender „einbacken“ (Lightmaps/Ambient Occlusion): weiche Schatten, die fast keine Leistung kosten
 - [ ] Weiches Sonnenlicht, Abendstimmung als zweite Lichtstimmung
 - [ ] Grasbüschel und Blumen am Streckenrand (instanziert, nur in der Nähe sichtbar)
-- [ ] Detaillierte Bäume, Büsche, Farne, Felsen (wenige Sorten, oft wiederverwendet)
+- [~] Bäume und Büsche: 3 Baum- und 2 Buschsorten aus Blender, Wind versetzt pro Pflanze, feste Kronen ohne Flimmern (v16.0); Farne, Felsen offen
+- [ ] Bande modular (Meshy + Blender) entlang der echten Kurven, flexible Segmente; Asphalt mit Körnung, Fahrspuren, wenigen Rissen; Glockenturm/Burg/Mechanik nach Raster (Torbogen-Tiefe, Brückenlager, Kupferglocke, Pendelwerk, Zahnräder, Fahnen) – aus dem Auftrag vom 11.12.2026, noch offen
 - [ ] Ferne mit Dunst und Nebel, Hintergrund-Kulisse als einfache Silhouetten
 - [ ] Kleine Partikel in der Luft (Blätter, Pollen)
 - [ ] Jeder Schritt nur, wenn das iPhone 60 FPS hält. Sonst eine schwächere Variante für die Grafikstufe „niedrig“
@@ -274,8 +276,9 @@ Kein App Store, einfach per Link oder Raum-Code.
 - [ ] Hauptmenü mit 3D-Szene, Musik, Animation
 - [ ] Ladebildschirm mit Tipps
 - [ ] HUD überarbeiten: Platz, Runde, Item-Slot, Minimap, Münzen
-- [ ] Minimap: Streckenverlauf bleibt wie jetzt, aber statt Punkten die Köpfe (Portraits) der Fahrer, damit man sieht, wer wo ist
-- [ ] Minimap: Wird ein Fahrer getroffen, wackelt sein Kopf kurz auf der Karte und bleibt an der Stelle stehen, bis er weiterfährt
+- [x] Minimap: Köpfe der 12 Fahrer, beim Laden aus den eigenen Modellen fotografiert, Position aus dem Rennfortschritt (Brücke/Unterführung sauber), weich nachgeführt – v16.0
+- [x] Minimap: Wird ein Fahrer getroffen, wackelt sein Kopf einmal (getrennt von der Position, die einfach dem Fahrer folgt), abgewehrt = nichts – v16.0
+- [x] AUTO-Gas: Schalter knapp über GAS, Standard manuell, Tipp an/aus, Starttrick bleibt manuell – v16.0
 - [ ] Einstellungen: Steuerung, Lautstärke, Grafikstufe, Kamera, Vibration
 - [ ] Tutorial / erste Fahrt mit Hinweisen
 - [ ] Wiederholung (Replay) und Foto-Modus
@@ -304,6 +307,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: v16.0: 25 Items spielbar, Rotation 12 pro Runde (statt 15 pro Rennen), AUTO-Gas, Minimap-Köpfe mit Trefferwackeln, Fahrerreaktionen, Kronenwächter (Countdown + Bergung), Blender-Bäume und -Büsche.
 - 11.12.2026: Hochwertiger Turbo-Effekt (Phase 0.5) und Minimap mit Fahrerköpfen und Treffer-Wackeln (Phase 10) aufgenommen. Ab jetzt steht alles nur noch in dieser einen ROADMAP.md auf main.
 - 11.12.2026: Fester Kern der Item-Rotation nach Amars Vorgabe festgelegt (4 Items).
 - 11.12.2026: Item-Rotation (15 aus 26 pro Rennen, Menü Klassisch/Rotation/Chaos) in Phase 1 und ITEMS.md aufgenommen.

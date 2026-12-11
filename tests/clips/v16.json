@@ -1,0 +1,1 @@
+{"w":854,"h":394,"secs":24,"seed":11,"touch":true,"each":"if(!G.st.ai)G.st.ai=Object.assign({},G.racers.find(r=>!r.me).ai);window.__auto=true;if(f===600&&G.st.place>1){G.st.item='rball';G.st.roll=0;G.hudItem('rball')}if(f===640)G.useItem(G.st);if(f===1080)G.startFall(G.st);"}
