@@ -231,6 +231,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 {
 const T=THREE, $=id=>document.getElementById(id);
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});
@@ -1084,11 +1085,23 @@ function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.
 const GRID=[];for(let k=0;k<12;k++){const row=Math.floor(k/2),idx=N-12-row*9;GRID.push([idx,k%2?-3.2:START_O])}
 // grid order: Kaito starts last on the left, rivals fill the rows ahead
 const PLAYER_SLOT=10;
-const st0={me:true,name:'Kaito',col:'#7b3cff',model:{K,B,UB,head:headG}};
+const st0={me:true,name:'AyVe',col:'#7b3cff',model:{K,B,UB,head:headG}};
 racers.push(Object.assign(mkState(0,...GRID[PLAYER_SLOT]),st0));
 let gi=0;RIVALS.forEach((spec,k)=>{if(gi===PLAYER_SLOT)gi++;const m=mkBike(spec);racers.push(Object.assign(mkState(k+1,...GRID[gi]),{me:false,name:spec.name,col:spec.paint==='#f1f1ee'?'#ffcc22':spec.paint,model:m,spec}));gi++});
 const GRIPS={Kobalt:1.15,Basalt:1.25,Knospa:.85,Nori:.9,Zapp:.92,Miso:.95,Vela:.9};
 racers.forEach(r=>{r.hamMesh=mkHammer();r.arm=r.me?{bar:kArmBar,hold:kHold}:{bar:r.model.armBar,hold:r.model.hold};r.arm.hold.anchor.add(r.hamMesh);r.hamMesh.position.set(0,-.42,0);r.hands={};r.arm.hold.anchor.scale.setScalar((GRIPS[r.name]||1)*2.1)});
+// v13: rider + vehicle models made with Meshy and finished in Blender (assets/models/<file>_lod0.glb for the player, _lod1.glb for rivals).
+// A model replaces the built-in figure of that rider as soon as it has loaded; without the file the built-in figure stays.
+const SKINS={AyVe:{f:'ayve',car:1,grip:[-.95,1.55,-.1]},Vela:{f:'vela',grip:[-.75,1.75,-.2]}};
+const SKIN_LOG=[];
+function applySkin(r,root,cfg){const m=r.model;m.B.children.forEach(c=>{c.visible=false});const g=new T.Group();g.add(root);if(cfg.s)g.scale.setScalar(cfg.s);if(cfg.y)g.position.y=cfg.y;m.B.add(g);
+  let tris=0;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;if(o.material){o.material.envMapIntensity=.7;if(o.material.map)o.material.map.anisotropy=4}tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});
+  // held item: floats beside the rider's right shoulder on a small glove (the model itself is one piece)
+  const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);m.B.add(hg);
+  const old=r.arm.hold.anchor;an.scale.copy(old.scale);[...old.children].forEach(c=>an.add(c));r.arm={bar:null,hold:{g:hg,anchor:an}};
+  m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
+function loadSkins(){const L=new GLTFLoader();for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb';L.load(cfg.file,g=>applySkin(r,g.scene,cfg),undefined,()=>{})}}
+loadSkins();
 let st=racers[0];
 const traps=[],drones=[],waves=[];
 const RACE={t:0,go:false,cd:3.6,lastC:4,gasAt:null,fin:false,wait:true,charge:false};
@@ -1434,7 +1447,7 @@ const meter=$('meter'),fill=$('fill'),sl2=$('lines');
 function poseRider(r,dt,t){const m=r.model;m.K.position.set(r.x,r.ey,r.z);m.K.rotation.y=r.h+r.spinA;
   const wantLean=-Math.max(-.55,Math.min(.55,r.yr*.32+r.dDir*.12));r.lean+=(wantLean-r.lean)*Math.min(1,dt*7);r.ub+=(wantLean*.35-r.ub)*Math.min(1,dt*6);
   if(r.land>0)r.land-=dt;const sq=r.land>0?Math.sin(Math.max(0,r.land)/(.16+.12*((r.landK||.05)-.05)/.09)*Math.PI)*(r.landK||.06):0;if(r.bump>0)r.bump-=dt;
-  m.B.position.y=r.y+(r.go?Math.sin(t*38+r.id)*.008*Math.min(1,r.spd/10):0);m.B.rotation.z=r.lean+(r.bump>0?Math.sin(r.bump*40)*.12:0);m.B.rotation.x=(r.boost>0?-.03:0)+(r.air?Math.max(-.25,Math.min(.2,-r.vy*.03)):0);m.B.scale.set(1+sq,1-sq,1+sq);
+  m.B.position.y=r.y+(r.go?Math.sin(t*38+r.id)*.008*Math.min(1,r.spd/10):0);m.B.rotation.z=(m.skin&&m.skin.car?-r.lean*.22:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.12:0);m.B.rotation.x=(r.boost>0?-.03:0)+(r.air?Math.max(-.25,Math.min(.2,-r.vy*.03)):0);m.B.scale.set(1+sq,1-sq,1+sq);
   if(r.trick&&r.air)r.trickT=(r.trickT||0)+dt;const tk=r.trick&&r.air?Math.min(1,r.trickT/.42):0;m.B.rotation.y=tk*Math.PI*2*(r.id%2?1:-1);
   m.UB.rotation.z=r.ub+(r.trick&&r.air?Math.sin(tk*Math.PI)*.35*(r.id%2?1:-1):0);m.UB.rotation.x=(r.boost>0?.12:0)-(r.trick&&r.air?Math.sin(tk*Math.PI)*.4:0);
   // item in hand: visible once the roulette has locked, gone the moment it is used
