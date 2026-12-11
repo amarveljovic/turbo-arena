@@ -56,3 +56,11 @@ Bearbeitung: gekürzt, ausgeblendet, auf -3 dB Spitze normalisiert, mono 22,05 k
 - **Reifen/Drift-Rutschen, Projektil-Warnton, Countdown-Pieptöne:** eigene WebAudio-Synthese, weil sie exakt auf Spielzeit (Driftstufe, Ankunft des Projektils) abgestimmt werden müssen.
 
 Sobald eine passende CC0-Motoraufnahme vorliegt (z. B. von freesound.org mit CC0-Filter), kann sie als Loop eingesetzt werden; Quelle bitte hier ergänzen.
+
+## v13: Motor entdröhnt
+
+- Messung am v12-Motor: In der mittleren Schleife lagen 79 % der Energie zwischen 100 und 300 Hz, mit einem stehenden Ton bei etwa 222 Hz. Das ist das Dröhnen bei Dauertempo.
+- `tools/engine_detone.py` nimmt diese stehenden Einzeltöne aus den drei ElevenLabs-Schleifen heraus (Ergebnis: `engine_idle2 / mid2 / high2.wav`), die Schleifennaht bleibt sauber. Quelle und Lizenz bleiben wie oben (ElevenLabs, Free-Plan: nicht kommerziell, Nennung erforderlich).
+- Im Spiel: Nach etwa 1,5 s konstantem Tempo nimmt sich der Motor zurück (leiser, weicher); bei Gaswechsel oder Turbo ist er sofort wieder da. Die Drehzahl schwankt minimal, damit kein Dauerton steht.
+- Gemessen (Motor allein, gleicher Ablauf): Anteil der 20 stärksten Einzeltöne bei Dauertempo vorher 12 %, nachher 4 %; Pegel bei Dauertempo etwa 4 dB niedriger.
+- Echte Fahrzeugaufnahmen mit freier Lizenz waren aus der Arbeitsumgebung nicht erreichbar; die Schleifen sind KI-erzeugt, keine Mikrofonaufnahmen.
