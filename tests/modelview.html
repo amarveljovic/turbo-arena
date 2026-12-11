@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Modellansicht</title>
+<style>html,body{margin:0;height:100%;background:#8fa3b8;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+// Test view for the rider models: ?m=assets/models/ayve_lod0.glb&spin=0.7&steer=0.35&yaw=35&el=12&dist=5
+// several models side by side: ?m=a.glb,b.glb   The wheels (nodes w_fl w_fr w_rl w_rr / w_f w_r) are turned and steered.
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search),num=(k,d)=>q.has(k)?+q.get(k):d;
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(num('pr',1));R.setSize(innerWidth,innerHeight);R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;document.body.appendChild(R.domElement);
+const S=new T.Scene();S.background=new T.Color(q.get('bg')||'#8fa3b8');S.add(new T.HemisphereLight('#ffffff','#7a6a5a',1.7));const sun=new T.DirectionalLight('#fff4e0',2.2);sun.position.set(-3,6,4);S.add(sun);
+const grid=new T.GridHelper(20,40,'#556','#99a');grid.position.y=0;if(!q.has('nogrid'))S.add(grid);
+const cam=new T.PerspectiveCamera(num('fov',32),innerWidth/innerHeight,.1,100);
+const files=(q.get('m')||'assets/models/ayve_lod0.glb').split(','),L=new GLTFLoader(),models=[];
+const gap=num('gap',2.2);
+function pose(spin,steer,sus){for(const m of models){for(const w of m.wheels){w.o.rotation.order='YXZ';w.o.rotation.x=spin;w.o.rotation.y=w.front?steer:0}if(m.body)m.body.position.y=m.by-(sus||0)}}
+function view(yaw,el,dist,ty){const a=yaw*Math.PI/180,e=el*Math.PI/180,cx=(files.length-1)*gap/2*0;cam.position.set(Math.sin(a)*Math.cos(e)*dist,ty+Math.sin(e)*dist,Math.cos(a)*Math.cos(e)*dist);cam.lookAt(0,ty,0);R.render(S,cam)}
+Promise.all(files.map((f,i)=>new Promise(res=>L.load(f,g=>{const root=g.scene;root.position.x=(i-(files.length-1)/2)*gap;S.add(root);const wheels=[];root.traverse(o=>{if(/^w_/.test(o.name))wheels.push({o,front:/^w_f/.test(o.name),name:o.name})});
+  const body=root.getObjectByName('body');if(q.get('only')==='body')wheels.forEach(w=>w.o.visible=false);if(q.get('only')==='wheels'&&body)body.visible=false;models.push({root,wheels,body,by:body?body.position.y:0,file:f});res()},undefined,e=>{console.log('load error',f,e&&e.message);res()})))).then(()=>{
+  window.__models=models;window.__pose=pose;window.__view=view;pose(num('spin',0),num('steer',0),num('sus',0));view(num('yaw',35),num('el',12),num('dist',5.2),num('ty',.75));
+  console.log('models',JSON.stringify(models.map(m=>({f:m.file,wheels:m.wheels.map(w=>w.name+'@'+w.o.position.toArray().map(v=>v.toFixed(2)).join('/'))}))));window.__ready=true});
+</script></body></html>
