@@ -15,6 +15,6 @@ for(let k=0;k<n;k++){const r=await p.evaluate(()=>{const G=window.__G,R=G.racers
      if(Math.abs(G.latOf(r))>G.WL[r.idx]-1.3)s.wallT+=1/60;
      q.item=r.item;q.roll=r.roll;q.stun=r.stun;q.air=r.air;q.dDir=r.dDir;q.dT=r.dT;q.trick=r.trick});
    if(Math.round(t*60)%600===0)lead.push(G.standings()[0].name);if(R.every(r=>r.fin))break}
-  return{t:+t.toFixed(1),lead,rows:G.standings().map(r=>{const i=R.indexOf(r),s=S[i];return{n:r.name,me:!!r.me,fin:!!r.fin,tot:+(r.tot||0).toFixed(1),best:r.laps.length?+Math.min(...r.laps).toFixed(1):null,items:s.items,boxes:s.boxes,drift:s.drift,jumps:s.jumps,tricks:s.tricks,hits:s.hits,wall:+s.wallT.toFixed(1)}})}});
+  return{t:+t.toFixed(1),lead,rows:G.standings().map(r=>{const i=R.indexOf(r),s=S[i];return{n:r.name,me:!!r.me,fin:!!r.fin,tot:+(r.tot||0).toFixed(1),best:r.laps.length?+Math.min(...r.laps).toFixed(1):null,items:s.items,boxes:s.boxes,drift:s.drift,jumps:s.jumps,tricks:s.tricks,hits:s.hits,wall:+s.wallT.toFixed(1),falls:r.falls||0,gems:r.gems}})}});
  console.log('race',k+1,'t',r.t,'leaders every 10 s:',r.lead.join(' > '));r.rows.forEach((x,i)=>console.log(String(i+1).padStart(2),JSON.stringify(x)))}
 console.log('errors',errs.length);await b.close();process.exit(errs.length?2:0)})();
