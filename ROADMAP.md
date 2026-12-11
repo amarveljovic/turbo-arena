@@ -302,6 +302,7 @@ Kein App Store, einfach per Link oder Raum-Code.
 - [ ] Automatische Tests für jede Strecke (Drift, Rennen, Items, Abnahmefahrt)
 - [ ] Offline spielbar (PWA) bleibt erhalten
 - [ ] Code in Module aufteilen, wenn index.html zu groß wird
+- [x] Studio-Plugin `turbo-studio` (Game-Design, Balancing, QA/Tests, Leistung, Planung; angepasst aus Claude Code Game Studios, MIT): `plugins/turbo-studio/`, Befehle wie `/turbo-studio:start`, Ablage unter `design/studio/`
 
 ---
 
@@ -318,6 +319,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Phase 11: Studio-Plugin turbo-studio (11 Befehle, 6 Fachleute, ohne Hooks/Skripte) als installierbares Claude-Code-Plugin im Repo.
 - 11.12.2026: Phase 8b Minispiele aufgenommen (Kronen-Ball, Edelstein-Jagd, Ballon-Battle, Rempel-Arena).
 - 11.12.2026: v16.6: Item-Modus Rotation/Klassisch/Chaos, Siegerehrung mit Podest, Warnton je Item, Meshy-Modelle für Effekt-Items und Burg, Torbogen-Tiefe, Brückenlager.
 - 11.12.2026: v16.7: Ladezeit gesenkt (9,4 statt 15,3 MB vor dem Start, Item-Modelle laden im Hintergrund, kleinere Texturen); alle 12 Fahrer mit Bikes abgesichert (zweiter Ladeversuch, später Austausch, Notstart erst nach 45 s). iPhone-Check offen.

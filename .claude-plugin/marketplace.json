@@ -1,0 +1,12 @@
+{
+  "name": "turbo-arena-studio",
+  "description": "Game-Studio-Werkzeuge für Turbo Arena (Three.js-Webspiel)",
+  "owner": { "name": "Amar Veljovic" },
+  "plugins": [
+    {
+      "name": "turbo-studio",
+      "source": "./plugins/turbo-studio",
+      "description": "Game-Design, Balancing, QA/Tests, Leistung und Planung für Turbo Arena. Angepasst aus Claude Code Game Studios (MIT)."
+    }
+  ]
+}
