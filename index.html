@@ -1379,7 +1379,7 @@ function step(dt){const pc=playerCtl();
     return}
   RACE.t+=dt;
   for(const r of racers){if(r.roll>0){r.roll-=dt;if(r.roll<=0){r.item=r.rollItem;r.rollItem=null;if(r.me){sfx('lock');hudItem(r.item)}}}}
-  const ctl=racers.map(r=>r.me?pc:aiCtl(r,dt));
+  const ctl=racers.map(r=>r.me&&!(AUTO||window.__auto)?pc:aiCtl(r,dt));
   const ns=Math.max(1,Math.ceil(dt*120-1e-6)),h=dt/ns;
   for(let s=0;s<ns;s++)for(let i=0;i<racers.length;i++)drive(racers[i],h,ctl[i]); // same inputs for each sub-step
   // rider contact: every vehicle is two circles (nose + tail, same size for cars and bikes); solid push apart, a light shove
@@ -1569,7 +1569,7 @@ const TIERS=[{pr:1.6,ms:4,bloom:1,sh:1},{pr:1.35,ms:2,bloom:1,sh:1},{pr:1.15,ms:
 let SHN=1;const QA={n:0,sum:0,slow:0,lvl:0,wait:0,before:0,done:false,cap:false};
 function setTier(k){k=Math.max(0,Math.min(TIERS.length-1,k));QA.lvl=k;const q=TIERS[k];PR=Math.min(devicePixelRatio,q.pr);R.setPixelRatio(PR);bloom.enabled=!!q.bloom;
   const t2=comp.renderTarget2;if(t2.samples!==q.ms){t2.samples=q.ms;t2.dispose()}SHN=q.sh;R.shadowMap.autoUpdate=q.sh===1;R.shadowMap.needsUpdate=true;resize();try{localStorage.setItem('ta_tier',String(k))}catch(e){}}
-function quality(raw){if(QA.done||!BOOT.ready||document.hidden||PAUSED||PERF.skip>0)return;QA.sum+=Math.min(raw,.05);QA.n++;if(raw>.0205)QA.slow++;if(QA.n<50)return;
+function quality(raw){if(QA.done||window.__noqa||!BOOT.ready||document.hidden||PAUSED||PERF.skip>0)return;QA.sum+=Math.min(raw,.05);QA.n++;if(raw>.0205)QA.slow++;if(QA.n<50)return;
   const avg=QA.sum/QA.n,slow=QA.slow;QA.n=0;QA.sum=0;QA.slow=0; // single long frames do not count: at least 6 of 10 frames must be slow
   if(QA.wait){QA.wait=0; // did the last step down help at all? if not, the limit is elsewhere (e.g. the phone's 30-fps battery saver): go back up and stop
     if(avg>QA.before*.93&&avg>.028&&avg<.04){QA.cap=true;QA.done=true;setTier(QA.lvl-1);PERF.skip=30;return}}
@@ -1590,6 +1590,9 @@ function perfReport(){const n=PERF.n;let gpu='?';try{const g=R.getContext(),e=g.
   L.push('Zeichnen: '+R.info.render.calls+' Aufrufe · '+Math.round(R.info.render.triangles/1000)+'k Dreiecke · Rechnen '+PERF.js.toFixed(1)+' ms');return L.join('\n')}
 function perfUI(){$('pFps').textContent='FPS-Anzeige: '+(PERF.on?'an':'aus');PERF.el.classList.toggle('on',PERF.on);$('pause').classList.toggle('fps',PERF.on);const r=$('perfRep');r.classList.toggle('on',PERF.on);if(PERF.on)r.textContent=perfReport()}
 $('pFps').addEventListener('click',()=>{PERF.on=!PERF.on;try{localStorage.setItem('ta_fps',PERF.on?'1':'0')}catch(e){}perfUI()});perfUI();$('ver').textContent='Version '+BUILD;
+// ---------- self-test (?bench=1): the AI drives a seeded lap, frame times are logged per section (see bench.js) ----------
+let AUTO=false;
+if(/[?&]bench=/.test(location.search)){window.__G={get st(){return st},racers,RACE,R,BOOT,PERF,QA,setTier,SEC,N,TIERS,BUILD,set auto(v){AUTO=!!v},setPR(v){PR=v;R.setPixelRatio(PR);resize()}};import('./bench.js').catch(()=>{})}
 let sndAcc=0,sndN=0;
 function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;if(raw<.25)quality(raw);if(resize.h>resize.w){requestAnimationFrame(loop);return}const j0=performance.now();if(!PAUSED)step(dt);
   if(AC&&ENG){if(st.boostEdge&&!muted)sfx('turbo');sndAcc+=dt;if(++sndN%3===0){sound(sndAcc);sndAcc=0}}

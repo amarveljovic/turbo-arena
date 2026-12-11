@@ -1,18 +1,34 @@
 # builds a test copy of the game with a hook exposing internals
-import sys,os,shutil
-src=sys.argv[1]; out='/tmp/harness/site'; root=sys.argv[2] if len(sys.argv)>2 else os.path.dirname(src)
+#   python3 tests/mk.py <index.html> [assetRoot] [outFile]
+# without outFile: /tmp/harness/site/index.html (+ mirror.html, track mirrored) with vendor/assets/icons linked from assetRoot
+# with outFile:    only the hooked page is written there (e.g. bench_v137.html next to the real index.html)
+import sys,os
+src=sys.argv[1]; out='/tmp/harness/site'; root=sys.argv[2] if len(sys.argv)>2 and sys.argv[2] else os.path.dirname(os.path.abspath(src))
+outfile=sys.argv[3] if len(sys.argv)>3 else None
+h=open(src).read()
+hook=("{const o=window.__G;window.__G={get st(){return st},racers,RACE,inp,drive,step,at,P,NL,TG,N,LEN,SEC,W,WL,KB,latOf,idw,DR,LV,reset,restart,render:typeof render!=='undefined'?render:null,yawAt,EL,cam,R,comp,CAM,progOf,PADK,padSet,$,"
+ "BOOT:typeof BOOT!=='undefined'?BOOT:null,PERF:typeof PERF!=='undefined'?PERF:null,QA:typeof QA!=='undefined'?QA:null,S:typeof S!=='undefined'?S:null,perfReport:typeof perfReport!=='undefined'?perfReport:null,setTier:typeof setTier!=='undefined'?setTier:null};"
+ "if(o)for(const k of Object.getOwnPropertyNames(o))if(!(k in window.__G))Object.defineProperty(window.__G,k,Object.getOwnPropertyDescriptor(o,k))}\n")
+if 'bench.js' not in h: hook+="if(/[?&]bench=/.test(location.search))import('./bench.js').catch(()=>{});\n"
+hook+="if(!window.__noloop)requestAnimationFrame(loop);\n}\n</script>"
+assert h.count("requestAnimationFrame(loop);\n}\n</script>")==1
+h=h.replace("requestAnimationFrame(loop);\n}\n</script>",hook)
+# autopilot for benchmarks: window.__auto=true lets the AI drive the player's vehicle too (newer builds have this built in)
+ap='racers.map(r=>r.me?pc:aiCtl(r,dt))'
+if ap in h: h=h.replace(ap,'racers.map(r=>r.me&&!window.__auto?pc:aiCtl(r,dt))')
+# older builds: let a benchmark switch the automatic quality steps off
+if 'window.__noqa' not in h and 'function quality(raw){' in h: h=h.replace('function quality(raw){','function quality(raw){if(window.__noqa)return;')
+if outfile:
+    open(outfile,'w').write(h); print('ok',outfile); sys.exit()
 os.makedirs(out,exist_ok=True)
 for d in ['vendor','assets','icons']:
     p=os.path.join(out,d)
     if os.path.islink(p): os.unlink(p)
     os.symlink(os.path.join(root,d),p)
-h=open(src).read()
-hook="window.__G={get st(){return st},racers,RACE,inp,drive,step,at,P,NL,TG,N,LEN,SEC,W,WL,KB,latOf,idw,DR,LV,reset,restart,render:typeof render!=='undefined'?render:null,yawAt,EL,cam,R,comp,CAM,progOf,PADK,padSet,$,BOOT:typeof BOOT!=='undefined'?BOOT:null,PERF:typeof PERF!=='undefined'?PERF:null,QA:typeof QA!=='undefined'?QA:null,S:typeof S!=='undefined'?S:null,perfReport:typeof perfReport!=='undefined'?perfReport:null,setTier:typeof setTier!=='undefined'?setTier:null};\nif(!window.__noloop)requestAnimationFrame(loop);\n}\n</script>"
-assert h.count("requestAnimationFrame(loop);\n}\n</script>")==1
-h=h.replace("requestAnimationFrame(loop);\n}\n</script>",hook)
-# autopilot for benchmarks: window.__auto=true lets the AI drive the player's vehicle too
-ap='racers.map(r=>r.me?pc:aiCtl(r,dt))'
-if ap in h: h=h.replace(ap,'racers.map(r=>r.me&&!window.__auto?pc:aiCtl(r,dt))')
+for f in ['bench.js']:
+    p=os.path.join(out,f)
+    if os.path.islink(p) or os.path.exists(p): os.unlink(p)
+    if os.path.exists(os.path.join(root,f)): os.symlink(os.path.join(root,f),p)
 open(out+'/index.html','w').write(h)
 m=h.replace('[-x*S,z*S,y]','[x*S,z*S,y]');assert m!=h;open(out+'/mirror.html','w').write(m)
 print('ok')
