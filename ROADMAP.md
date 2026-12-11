@@ -78,7 +78,24 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 - [ ] Aufholhilfe (fair, abschaltbar) damit es bis zur letzten Runde spannend bleibt
 - [ ] KI nutzt Abkürzungen, Stunts, Windschatten
 
+## Phase 4b – Kronenring im Detail ausbauen (vor neuen Strecken)
+
+Entscheidung vom 11.12.2026: Bevor wir neue Strecken bauen, machen wir den Kronenring Schritt für Schritt detaillierter, mit eigenen 3D-Modellen aus Meshy und Blender. Bedingung für jeden Schritt: 60 FPS auf dem iPhone bleiben.
+
+- [ ] Liste der Stellen, die mehr Details brauchen (Start/Ziel, Tor, Tunnel, Glockenbrücke, Stadion, Schlussrampe)
+- [ ] Burgen und Türme als eigene Meshy-Modelle statt einfacher Formen
+- [ ] Glockenturm mit Glocke (Glocke schwingt und läutet bei der letzten Runde)
+- [ ] Zahnräder, Schwungrad und Mechanik im Tunnel als echte Modelle
+- [ ] Laternen, Fahnen, Blumenkästen, Banner als Modelle
+- [ ] Wenige Baumsorten (2 bis 3), mehrfach platziert (instanziert), damit es schnell bleibt
+- [ ] Blender-Nachbearbeitung für jedes Modell: Polygone reduzieren, Detailstufen (nah/fern), einheitlicher Stil und Farben
+- [ ] Texturen für Asphalt, Stein, Gras, Holz über Poly Haven oder Blender, fürs Handy verkleinert
+- [ ] Nach jedem Schritt: FPS-Messung auf dem iPhone, sonst zurückbauen
+- [ ] Erst wenn der Kronenring „fertig schön“ ist: weiter mit Phase 5 (neue Strecken)
+
 ## Phase 5 – Strecken, Strecken, Strecken
+
+Startet erst, wenn Phase 4b abgeschlossen ist. Die Asset-Werkzeuge aus 4b nutzen wir dann für jede neue Welt.
 
 Ziel: mindestens **16 Strecken** (4 Cups à 4), später 32. Jede mit eigenem Look, Musik und einer Besonderheit.
 
@@ -167,4 +184,5 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Phase 4b eingefügt: erst Kronenring mit Meshy/Blender-Modellen detaillierter ausbauen, dann neue Strecken.
 - 11.12.2026: Roadmap angelegt (v14.0 live). Nächster Schritt: Phase 0 + deine Item-Liste für Phase 1.
