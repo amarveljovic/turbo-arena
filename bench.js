@@ -4,10 +4,11 @@
 //   ?bench=1&tier=2     force another quality step        ?bench=1&tier=auto   let the game adapt
 //   ?bench=1&pr=3       force the internal resolution factor (stress test on a strong GPU)
 //   ?bench=1&laps=3     more laps                          ?bench=1&label=xyz  free text that is echoed in the result
+//   ?bench=1&runs=3     several races in a row in the same page (restart without reload), one result per race
 // Result: on screen, in document.title, in window.__benchResult and as a GET to bench_result?... (shows up in the log
 // of a local static server).  Works with every build that exposes window.__G (see tests/mk.py for older builds).
 const q=new URLSearchParams(location.search),G=window.__G;
-const laps=+(q.get('laps')||1),tierArg=q.get('tier'),label=q.get('label')||'',maxT=+(q.get('secs')||0);
+const laps=+(q.get('laps')||1),tierArg=q.get('tier'),label0=q.get('label')||'',maxT=+(q.get('secs')||0),runs=Math.max(1,+(q.get('runs')||1));let label=label0;const texts=[];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const SEGS=['Start','Stadionkurve','Tor+Tunnel','Wehrmauer','Glockenbruecke','Rueckweg'];
@@ -24,11 +25,12 @@ function stats(a){if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),n=
   window.__noqa=tierArg!=='auto';
   if(G.QA&&G.setTier&&tierArg!=='auto'){G.QA.done=true;G.setTier(+(tierArg||0))}
   if(q.get('pr')&&G.setPR){G.setPR(+q.get('pr'));await wait(400)}
+  for(let run=1;run<=runs;run++){if(run>1){await wait(2500);if(G.restart)G.restart();else break;await wait(300)}label=runs>1?label0+'#'+run:label0;
   Math.random=rng(20261211);
   const rival=G.racers.find(r=>!r.me);G.st.ai=Object.assign({},rival.ai);window.__auto=true;try{G.auto=true}catch(e){}
   if(G.PERF)G.PERF.skip=0;
   const st=document.getElementById('start');if(st)st.classList.remove('on');G.RACE.wait=false;
-  box.textContent='Messfahrt läuft … (eine Runde, bitte nichts antippen)';
+  box.textContent=texts.concat(['Messfahrt läuft … ('+(runs>1?'Rennen '+run+' von '+runs+', ':'')+'bitte nichts antippen)']).join('\n\n');
   const all=[],per=SEGS.map(()=>[]),worst=[];let last=0,frames=0,started=false,calls=0,tris=0,cN=0,done=false;
   await new Promise(res=>{function f(now){if(done)return;if(last){const d=now-last;
         if(G.RACE.go&&!G.st.fin){started=true;const k=seg();all.push(d);per[k].push(d);if(d>40){worst.push([Math.round(d),SEGS[k],+G.RACE.t.toFixed(1),G.st.idx]);worst.sort((a,b)=>b[0]-a[0]);if(worst.length>10)worst.length=10}
@@ -44,7 +46,9 @@ function stats(a){if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),n=
   const txt=['Turbo Arena Messfahrt '+(o.build||'')+(label?' ['+label+']':''),o.gpu,'Fenster '+o.css+' · Gerät x'+o.dpr+' · gezeichnet '+o.canvas+' · Stufe '+o.tier+(o.cap?' (30er-Grenze)':'')+' · Laden '+loadMs+' ms',
     line('Gesamt',o.all)].concat(SEGS.map((n,i)=>line(n,o.seg[n])),['Längste Bilder: '+(worst.length?worst.map(w=>w[0]+'ms '+w[1]+' @'+w[2]+'s').join(', '):'keine über 40 ms'),
     (o.calls?'Zeichenaufrufe '+o.calls+' · Dreiecke '+Math.round(o.tris/1000)+'k · ':'')+'Runde '+(o.lapTime||'-')+' s']).join('\n');
-  box.textContent=txt;document.title='BENCH '+(o.all?o.all.fps+'fps p95 '+o.all.p95+' p99 '+o.all.p99+' max '+o.all.max:'-');console.log(txt);
+  texts.push(txt);box.textContent=texts.join('\n\n');document.title=(runs>1?'('+run+'/'+runs+') ':'')+'BENCH '+(o.all?o.all.fps+'fps p95 '+o.all.p95+' p99 '+o.all.p99+' max '+o.all.max:'-');console.log(txt);
   try{const s=o.all||{};fetch('bench_result?'+new URLSearchParams({label,build:o.build,gpu:o.gpu,canvas:o.canvas,dpr:o.dpr,tier:o.tier,fps:s.fps,p50:s.p50,p95:s.p95,p99:s.p99,max:s.max,o25:s.over25,o50:s.over50,o100:s.over100,
       segs:SEGS.map(n=>{const z=o.seg[n];return z?[z.fps,z.p50,z.p95,z.p99,z.max].join('/'):'-'}).join('|'),worst:worst.slice(0,6).map(w=>w.join(':')).join(','),calls:o.calls,tris:o.tris,lap:o.lapTime,load:loadMs}).toString(),{cache:'no-store'}).catch(()=>{})}catch(e){}
+  (window.__benchAll=window.__benchAll||[]).push(o)}
+  document.title='FERTIG '+document.title;
 })();
