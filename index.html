@@ -399,6 +399,11 @@ const lightPools=[];
 // v13 art pass: stone balustrades with pillars, gold lanterns and crown banners along the ground sections; crenellated parapets on raised parts
 const aGoldM=mat('#d2a444',{metalness:.85,roughness:.28}),aBurgM=mat('#7d1730',{roughness:.75}),aNavyM=mat('#232b5e',{roughness:.7});
 function crownPath(g,cx,cy,s){g.beginPath();g.moveTo(cx-s,cy+s*.55);g.lineTo(cx-s*1.05,cy-s*.35);g.lineTo(cx-s*.5,cy+.05*s);g.lineTo(cx,cy-s*.75);g.lineTo(cx+s*.5,cy+.05*s);g.lineTo(cx+s*1.05,cy-s*.35);g.lineTo(cx+s,cy+s*.55);g.closePath();g.fill();g.fillRect(cx-s,cy+s*.68,2*s,s*.22);for(const [dx,dy] of[[-1.05,-.35],[0,-.75],[1.05,-.35]]){g.beginPath();g.arc(cx+dx*s,cy+dy*s-s*.12,s*.14,0,7);g.fill()}}
+// the Kronenring crown as a solid: body with three points, a band and three pearls (item boxes, start gantry)
+function crownGeo(){const sh=new T.Shape();[[-.4,-.2],[-.47,.26],[-.22,.02],[0,.4],[.22,.02],[.47,.26],[.4,-.2]].forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));
+  const gs=[new T.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false}).translate(0,0,-.1),new T.BoxGeometry(.92,.16,.27).translate(0,-.29,0)];for(const [x,y] of[[-.47,.3],[0,.45],[.47,.3]])gs.push(new T.OctahedronGeometry(.09).translate(x,y,0));
+  return mergeGeometries(gs.map(q=>{const n=q.index?q.toNonIndexed():q;for(const k of Object.keys(n.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')n.deleteAttribute(k);n.clearGroups();return n}))}
+const GLOWP=[];   // lantern positions: one soft glow sprite each, all in a single draw call
 const bannerT=(bg,edge='#d9b25a')=>canvasTex(128,256,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(0,0,0,.28)');gr.addColorStop(.35,'rgba(255,255,255,.08)');gr.addColorStop(.7,'rgba(0,0,0,.12)');gr.addColorStop(1,'rgba(0,0,0,.3)');g.fillStyle=gr;g.fillRect(0,0,w,h);
   g.strokeStyle=edge;g.lineWidth=7;g.strokeRect(7,7,w-14,h-14);g.fillStyle=edge;crownPath(g,w/2,h*.42,30)});
 const banNavyT=bannerT('#232b5e'),banBurgT=bannerT('#7d1730');
@@ -423,7 +428,7 @@ const bigBanM=wavy(mat('#fff',{map:banNavyT,side:T.DoubleSide,emissive:'#ffffff'
  for(const s of[1,-1])for(let i=0;i<N;i+=12){const e=edgeAt(i,s);if(!e)continue;const [o,dy]=e,yw=yawAt(i),p=at(i,o,.7+dy),j=i/12|0,E=dy>0;
    dm.position.copy(p);dm.rotation.set(0,yw,0);dm.updateMatrix();pil.setMatrixAt(k,dm.matrix);
    dm.position.y=p.y+.86;dm.rotation.set(0,yw+Math.PI/4,0);dm.updateMatrix();cap.setMatrixAt(k++,dm.matrix);
-   if(j%2===0){dm.rotation.set(0,yw,0);dm.position.y=p.y+1;dm.updateMatrix();lan.setMatrixAt(l,dm.matrix);glass.setMatrixAt(l++,dm.matrix);
+   if(j%2===0){dm.rotation.set(0,yw,0);dm.position.y=p.y+1;dm.updateMatrix();lan.setMatrixAt(l,dm.matrix);glass.setMatrixAt(l++,dm.matrix);GLOWP.push(p.x,p.y+2.85,p.z);
      if(j%4===0){const lp=at(i,s*(W+KB+(E?-.8:1.5)));lightPools.push([lp.x,EL[idw(i)]+.06,lp.z,9,'#ffb45a'])}}
    else if(j%6===(E?3:1)&&q<nB&&!(UBR(i)&&!E)){const yb=E?1.6:0,po=E?o:o+s*1.93,c=(j/6|0)%2;
      dm.position.copy(at(i,po,3.7+yb));dm.rotation.set(0,yw,0);dm.updateMatrix();bp.setMatrixAt(q,dm.matrix);
@@ -515,7 +520,9 @@ const STANDS=[],KEEPFLAG=[];
  {const g=new T.Group();g.position.copy(at(0,0));g.rotation.y=yawAt(0);S.add(g);const fm=mat('#1b2a4a',{metalness:.4,roughness:.4});
   [-1,1].forEach(s=>add(RB(1,9,1,.2,2),fm,g,s*(W+KB+.8),4.5,0));add(RB(2*(W+KB)+2.6,1.6,1.1,.2,2),fm,g,0,9.3,0);
   const zT=canvasTex(1024,128,(q,w,h)=>{q.fillStyle='#1b2a4a';q.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){q.fillStyle=(x/32)%2?'#fff':'#111';q.fillRect(x,0,32,16);q.fillStyle=(x/32)%2?'#111':'#fff';q.fillRect(x,h-16,32,16)}q.fillStyle='#ffd23a';q.font='bold 78px '+FONT;q.textAlign='center';q.fillText('KRONENRING · ZIEL',w/2,92)});
-  for(const z of[-.58,.58]){const b=add(new T.PlaneGeometry(2*(W+KB)+2,1.5),mat('#fff',{map:zT,emissive:'#ffffff',emissiveMap:zT,emissiveIntensity:.4}),g,0,9.3,z,false);if(z<0)b.rotation.y=Math.PI}}}
+  for(const z of[-.58,.58]){const b=add(new T.PlaneGeometry(2*(W+KB)+2,1.5),mat('#fff',{map:zT,emissive:'#ffffff',emissiveMap:zT,emissiveIntensity:.4}),g,0,9.3,z,false);if(z<0)b.rotation.y=Math.PI}
+  add(crownGeo().scale(5.2,5.2,3.4),aGoldM,g,0,12.1,0);
+  const pbM=mat('#fff',{map:banBurgT,side:T.DoubleSide,emissive:'#ffffff',emissiveMap:banBurgT,emissiveIntensity:.14,roughness:.8});for(const s of[-1,1])for(const z of[-.56,.56])add(new T.PlaneGeometry(1.5,3.3),pbM,g,s*(W+KB+.8),5.6,z,false)}}
 
 // stone arch: a wall with a round-topped opening (gate, bell tower, window bays)
 function archGeo(wOut,hOut,wIn,hSide,hTop,depth,y0=-.3){const sh=new T.Shape();sh.moveTo(-wOut/2,y0);sh.lineTo(-wOut/2,hOut);sh.lineTo(wOut/2,hOut);sh.lineTo(wOut/2,y0);sh.lineTo(wIn/2,y0);sh.lineTo(wIn/2,hSide);sh.absellipse(0,hSide,wIn/2,hTop-hSide,0,Math.PI,false);sh.lineTo(-wIn/2,y0);sh.lineTo(-wOut/2,y0);
@@ -556,7 +563,7 @@ const TH=8.4,TWo=W+KB+.9,MECH={};
     dm.position.copy(at(i+5,s*TWo*.52,TH+1.15));dm.rotation.set(0,yawAt(i+5),0);dm.scale.set(.4,.4,6.3);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix)}
   const pc=at(i,0,TH+.6);dm.position.copy(pc);dm.rotation.set(0,yw,0);dm.scale.set(2*TWo,.55,.6);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix);
   dm.position.copy(at(i,0,TH+1.25));dm.scale.set(.5,.8,.5);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix);
-  if(((i-g0)/10|0)%2===0){const pl=at(i,(((i/20)|0)%2?1:-1)*3.5,TH-2.1);dm.position.copy(pl);dm.scale.set(1,1,1);dm.updateMatrix();lamp.setMatrixAt(l,dm.matrix);shade.setMatrixAt(l++,dm.matrix);lightPools.push([pl.x,EL[idw(i)]+.07,pl.z,12,'#ffb45a'])}}
+  if(((i-g0)/10|0)%2===0){const pl=at(i,(((i/20)|0)%2?1:-1)*3.5,TH-2.1);dm.position.copy(pl);dm.scale.set(1,1,1);dm.updateMatrix();lamp.setMatrixAt(l,dm.matrix);shade.setMatrixAt(l++,dm.matrix);GLOWP.push(pl.x,pl.y,pl.z);lightPools.push([pl.x,EL[idw(i)]+.07,pl.z,12,'#ffb45a'])}}
  beam.count=k;lamp.count=shade.count=l;beam.castShadow=true;dm.scale.set(1,1,1);dm.rotation.set(0,0,0,'XYZ');S.add(beam,lamp,shade);
  const crate=new T.InstancedMesh(RB(1,1,1,.06,1),woodM,60),barrel=new T.InstancedMesh(new T.CylinderGeometry(.45,.45,1.1,12),copperM,40);let c=0,q=0;
  for(let i=a+8;i<b-6;i+=9){const s=rnd()<.5?1:-1,p=at(i,s*(TWo-.75));if(rnd()<.55&&c<60){dm.position.set(p.x,p.y+.45,p.z);dm.rotation.set(0,rnd()*3,0);dm.scale.setScalar(.8+rnd()*.3);dm.updateMatrix();crate.setMatrixAt(c++,dm.matrix)}else if(q<40){dm.position.set(p.x,p.y+.55,p.z);dm.rotation.set(0,0,0);dm.scale.setScalar(1);dm.updateMatrix();barrel.setMatrixAt(q++,dm.matrix)}}
@@ -573,7 +580,7 @@ const TH=8.4,TWo=W+KB+.9,MECH={};
    for(const s of[1,-1]){const fl=add(new T.PlaneGeometry(3.3,6.9,1,6),bigBanM,g,s*(TWo+3.2),TH+2.6,-2.75,false);fl.rotation.y=Math.PI;
     // wall lanterns beside the arch
     add(new T.CylinderGeometry(.42,.3,1.0,8),glow('#ffd9a0',2.8),g,s*(TWo+3.2),3.3,-2.95,false);add(new T.ConeGeometry(.7,.55,8),aGoldM,g,s*(TWo+3.2),4.1,-2.95);add(new T.CylinderGeometry(.5,.5,.14,8),aGoldM,g,s*(TWo+3.2),2.74,-2.95);add(new T.BoxGeometry(.16,.16,.5),aGoldM,g,s*(TWo+3.2),3.9,-2.7);
-    const lp=at(i-8,s*(W+KB-1));lightPools.push([lp.x,EL[idw(i)]+.06,lp.z,11,'#ffb45a'])}}}}
+    const lp=at(i-8,s*(W+KB-1));lightPools.push([lp.x,EL[idw(i)]+.06,lp.z,11,'#ffb45a']);const gp=at(i-5,s*(TWo+3.2),3.3);GLOWP.push(gp.x,gp.y,gp.z)}}}}
 // rider-sized track residents get their models in the game section (mechanical castle guards with a tool cart)
 
 // bell tower over the bridge: two stone towers, an oak yoke, a big copper bell in an open pendulum frame
@@ -612,6 +619,9 @@ const padT=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#ff6408';g.fillRect(0,0,w,h)
 const padM=mat('#fff',{map:padT,emissive:'#ff5a00',emissiveMap:padT,emissiveIntensity:.75,roughness:.4,envMapIntensity:.2});
 for(const pd of SEC.pads){const m=add(new T.PlaneGeometry(pd.w||3.2,6.2),padM,S,0,0,0,false);const p=at(pd.i,pd.o,.06+rampH(pd.i,pd.o));m.position.copy(p);m.rotation.set(-Math.PI/2,yawAt(pd.i),0,'YXZ');pd.m=m;pd.p=p}
 
+// every lantern gets a soft warm halo (points with the soft disc texture: one draw call for all of them)
+{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(GLOWP,3));const pm=new T.PointsMaterial({map:softT,color:'#ffc27a',size:3.4,sizeAttenuation:true,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false});
+ const pts=new T.Points(g,pm);pts.frustumCulled=false;pts.renderOrder=3;S.add(pts)}
 // soft light islands (floodlights, workshop lamps): additive discs on the asphalt
 {const geos=[];for(const [x,y,z,s] of lightPools){const g=new T.PlaneGeometry(s,s);g.rotateX(-Math.PI/2);g.translate(x,y,z);geos.push(g)}
  const cool=[],warm=[];lightPools.forEach((l,k)=>(l[4]==='#ffb45a'?warm:cool).push(geos[k]));
@@ -1123,10 +1133,7 @@ const boxM=new T.MeshPhysicalMaterial({map:boxT,emissive:'#ffffff',emissiveMap:b
 const boxG=RB(1.42,1.42,1.42,.34,1);boxM.flatShading=true;boxM.color.set('#a9dcff');boxM.opacity=.5;
 // inner core: our crystal star, solid and bright so it reads against sky and dark walls alike
 // the sign inside the crystal cube is the Kronenring crown: a gold crown with three pearls on a band
-const coreG=(()=>{const sh=new T.Shape();[[-.4,-.2],[-.47,.26],[-.22,.02],[0,.4],[.22,.02],[.47,.26],[.4,-.2]].forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));
-  const body=new T.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false}).translate(0,0,-.1),band=new T.BoxGeometry(.92,.16,.27).translate(0,-.29,0),gs=[body,band];
-  for(const [x,y] of[[-.47,.3],[0,.45],[.47,.3]])gs.push(new T.OctahedronGeometry(.09).translate(x,y,0));
-  const g=mergeGeometries(gs.map(q=>{const n=q.index?q.toNonIndexed():q;for(const k of Object.keys(n.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')n.deleteAttribute(k);n.clearGroups();return n}));g.scale(1.05,1.05,1.25);return g})();
+const coreG=crownGeo().scale(1.05,1.05,1.25);
 const coreM=mat('#ffd23a',{emissive:'#ffae00',emissiveIntensity:.85,roughness:.25,metalness:.3});
 const coreO=mat('#1b2a4a',{roughness:.5});
 const ROWS=[420,1092,1880], BOX_O=[-9,-6,-3,0,3,6,9], BOXO={420:[2.5,5.5,8.5,11.2]}, BOX_APPEAR=1.2;
