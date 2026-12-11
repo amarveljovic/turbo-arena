@@ -13,6 +13,18 @@
 
 ---
 
+## Leitlinien (unser „Firmen-Credo“)
+
+Ein Kart-Spiel lebt von drei Gefühlen: **Kontrolle** (ich fahre gut), **Chaos** (alles kann passieren) und **Charakter** (die Welt lebt und reagiert).
+
+- Spielspaß steht über allem.
+- Können wird belohnt, aber unter Freunden muss der Erste durch Items und Glück einholbar sein. Wenn vier Freunde spielen, gewinnt nicht immer derselbe, nur weil er etwas besser fährt.
+- Für Profis (später: Zeitfahren, eigene Modi ohne Aufholhilfe) zählt reines Können.
+- Jedes Rennen soll ein neues Erlebnis sein.
+- Jede Aktion bekommt eine sichtbare und hörbare Reaktion: Funken, Sound, Vibration, Animation.
+
+---
+
 ## Phase 0 – Fundament: Performance, Lenkung, Spielgrundlagen
 
 - [x] Echte iPhone-Werte messen: v14.0 auf dem iPhone 18 Pro Max 60 FPS, längstes Bild 18 ms, Rechnen 3,0 ms (Stromsparmodus aus; mit Stromsparmodus deckelt iOS auf 30) – v15.0
@@ -33,6 +45,41 @@
 - [ ] Sound einmal mit echten Ohren abnehmen (bisher nur gemessen)
 - [ ] Sonderfall Glockenbrücke über der Startgeraden: Fallen beachten die Höhe noch nicht (Rempler und Stürze schon)
 
+## Phase 0.5 – Spielgefühl-Sprint (direkt nach v15.1)
+
+Reihenfolge laut Amar (11.12.2026): erst Bande, Gras und Rempeln, dann Countdown und Rettungsfigur, dann die Items (Phase 1).
+
+**Schritt 1: Bande, Gras, Rempeln**
+
+- [ ] Bande: kurzer Abprall mit Funken, Vibration am Handy, kleiner Tempoverlust, nie Stillstand
+- [ ] Gras/Rand: Staubwolke, Rumpeln (Kamera und Sound), sichtbar langsamer
+- [ ] Rempeln mit Gewicht: schwere Fahrer schubsen leichte weg, Funken und Metall-Sound beim Kontakt
+- [ ] Drift-Funken in drei Farben deutlich sichtbar, Starttrick und Stunt bei jedem Sprung mit kleinem Boost (siehe Phase 3)
+- [ ] Drift-Test und Abnahmefahrt danach: Fahrgefühl darf sich nicht ändern
+
+**Schritt 2: Countdown und Rettungsfigur „Kronenwächter“**
+
+- [ ] Eigene Figur entwerfen: kleiner Kronenwächter-Roboter mit Propeller (Meshy/Blender, eigenes Design)
+- [ ] Startcountdown: Kronenwächter schwebt mit Ampel über der Startlinie und zählt runter wie bei echten Rennen
+- [ ] Sturz von der Map (baut auf dem Respawn aus v15.0 auf): Kronenwächter fliegt runter, zieht dich hoch und setzt dich wieder auf die Strecke (mit kurzer, lustiger Animation, kurzer Zeitverlust)
+- [ ] Zielflagge: Kronenwächter schwenkt die Flagge beim Zieleinlauf
+- [ ] Optional: Kronenwächter erscheint bei Runde 3 mit Schild „Letzte Runde!“
+
+**Schritt 3: Treffer und Reaktionen**
+
+- [ ] Treffer-Animation: Überschlag oder Drehen, Sternchen, kurzer Kontrollverlust
+- [ ] Fahrer reagieren: Jubeln beim Treffen, Ärgern beim Getroffenwerden, Lachen vom Werfer
+- [ ] Siegerpose im Ziel, enttäuschte Pose bei den letzten Plätzen
+
+**Schritt 4: Aufholen (fair, aber nicht unfair)**
+
+- [ ] Item-Wahrscheinlichkeit nach Platz: hinten stärkere Items, vorne vor allem Verteidigung
+- [ ] Ein Item, das gezielt den Ersten jagt, mit eigenem Look und Vorwarnung (eigenes Design)
+- [ ] Leichter Windschatten hinter Gegnern
+- [ ] Ziel: Der Beste gewinnt meistens, aber nie sicher. Testrennen mit KI-Statistik prüfen das
+
+**Danach: Phase 1 (Items) mit Humor, siehe unten**
+
 ## Phase 1 – Items neu: Designs, Animationen, Balance
 
 Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Animationen). Pro Item füllen wir diesen Steckbrief aus:
@@ -48,6 +95,8 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 | Gegenmittel | wie man sich wehrt oder ausweicht |
 
 - [ ] Deine Item-Liste übernehmen und Steckbriefe anlegen
+- [x] Item-Katalog: Amar hat 17 neue Items ausgewählt (Kronen-Bumerang, Rollfass, Greifhaken, Seifenblase, Airbag-Kissen, Doppel-Ich, Spiegelkäfer, falsche Krone-Box, Party-Tröte, Quietsche-Ente, Königsfluch, Zeit-Sanduhr, Wetterumschwung 5 s, Dreifach-Turbo-Kapsel, Glücksrad, Magnet-Edelsteine). Steckbriefe, Wahrscheinlichkeiten und Warnungen: [ITEMS.md](ITEMS.md)
+- [ ] Item-Rotation: pro Rennen 15 zufällige aus allen 26 Items, fester Kern aus 4 Items (Angriff auf den Ersten, die Abwehr des Ersten genau dagegen, ein Boost, eine allgemeine Verteidigung, auch als Wurf-Geschoss), Rest frei gewürfelt, höchstens 1 bis 2 superseltene, Anzeige der 15 Items vor dem Start, Menü Klassisch / Rotation / Chaos. Details in [ITEMS.md](ITEMS.md)
 - [ ] Die bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Ringkugel, Spürkugel; Blitz ist seit v15.0 raus und kann umgebaut zurückkommen)
 - [ ] Neue Item-Modelle (Blender/Meshy) mit eigenem Look
 - [ ] Animationen: Item-Box-Roulette, Halten am Fahrzeug, Wurf, Einschlag, Taumeln, Ausweichen
@@ -56,6 +105,8 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 - [ ] Doppel-Item-Boxen und Item-Tausch-Mechanik (optional)
 - [ ] Warnsystem für alle neuen Angriffe
 - [ ] Item-Test (tests/items.js) für jedes neue Item erweitern
+- [ ] Jedes Item mit Wurf-, Flug- und Treffer-Animation
+- [ ] Lustig-nervige Items aus dem Katalog bauen (Spiegelkäfer vertauscht die Lenkung, falsche Krone-Box, Quietsche-Ente, Party-Tröte). Kleber-Pfütze und Nebelbombe liegen im Parkplatz
 
 **Startet direkt nach Phase 0. Zusätzlich gewünscht (11.12.2026):**
 
@@ -250,6 +301,10 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 11.12.2026: Fester Kern der Item-Rotation nach Amars Vorgabe festgelegt (4 Items).
+- 11.12.2026: Item-Rotation (15 aus 26 pro Rennen, Menü Klassisch/Rotation/Chaos) in Phase 1 und ITEMS.md aufgenommen.
+- 11.12.2026: Item-Katalog ITEMS.md mit Amars Auswahl (17 neue + 9 bestehende Items) und neuen Wahrscheinlichkeiten in Phase 1 verlinkt.
+- 11.12.2026: Leitlinien (Kontrolle, Chaos, Charakter) und Phase 0.5 Spielgefühl-Sprint eingefügt (Bande/Gras/Rempeln, Kronenwächter, Treffer-Reaktionen, Aufholen), lustige Items in Phase 1.
 - 11.12.2026: v15.1 live: Daumen-Stick, +3 % Tempo, federnde Karosserie, freie Linienwahl ohne unsichtbare Wand, Treffer −3 mit 3,5 s Schutz.
 - 11.12.2026: Phase 0 fertig bis auf iPhone-Nachmessung, Rundenlänge, Sound-Abnahme (v15.0 live).
 - 11.12.2026: Joystick-Drift mit Zonen in Phase 1 aufgenommen.
