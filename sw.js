@@ -6,7 +6,7 @@
 //    das erste Mal holt. So läuft während eines Rennens kein großer Download im Hintergrund.
 //  - Es wird nur im Cache DIESER Version gesucht; Modelle und Sounds tragen ?v=BUILD, alte Dateien können nicht mehr
 //    unter gleichem Namen wieder auftauchen.
-const VERSION='turbo-arena-v16-7';
+const VERSION='turbo-arena-v17-0';
 const CORE=['./','index.html',
   'assets/fonts/lilita-one-latin-400-normal.woff2',
   'assets/fonts/lilita-one-latin-ext-400-normal.woff2',
