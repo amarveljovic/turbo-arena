@@ -1,7 +1,7 @@
 # Turbo Arena – Roadmap zum besten Handy-Rennspiel
 
 > Unser fester Plan. Wir haken hier ab, was fertig ist, und schreiben jede neue Idee sofort dazu.
-> Stand: v16.7 (schneller Start, alle 12 Meshy-Fahrer abgesichert, Item-Modi, Siegerehrung, 25 Meshy-Modelle für Items, Kronenwächter und Glocke, Reifenbande, neue Turboflamme, Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 25 Items mit Rotation 12 pro Runde, AUTO-Gas, Minimap mit Fahrerköpfen, Kronenwächter, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 11.12.2026.
+> Stand: v17.2 (Kronenring-Optik: Abendlicht mit Dunst, echte Texturen, Tribünen mit 8 Zuschauer-Figuren, Märchenschloss und Burgen aus Meshy, Uhrwerk-Tunnel mit Dampfmaschinen, Eichen, Tannen, Blütenbüsche, Item-Box als Goldkäfig; schneller Start, alle 12 Meshy-Fahrer abgesichert, Item-Modi, Siegerehrung, 25 Meshy-Modelle für Items, Kronenwächter und Glocke, Reifenbande, neue Turboflamme, Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 25 Items mit Rotation 12 pro Runde, AUTO-Gas, Minimap mit Fahrerköpfen, Kronenwächter, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 12.12.2026.
 
 **So benutzen wir die Liste**
 
@@ -177,24 +177,24 @@ Entscheidung vom 11.12.2026: Bevor wir neue Strecken bauen, machen wir den Krone
 
 Wir übernehmen nur das Qualitätsniveau, keine Figuren, Items oder Designs aus dem Referenzspiel.
 
-- [ ] Böden mit echten Texturen: Pflaster mit Fugen, Asphalt mit Körnung und Rissen, Erde mit Spuren (Poly Haven, fürs Handy verkleinert)
-- [ ] Licht in Blender „einbacken“ (Lightmaps/Ambient Occlusion): weiche Schatten, die fast keine Leistung kosten
-- [ ] Weiches Sonnenlicht, Abendstimmung als zweite Lichtstimmung
-- [ ] Grasbüschel und Blumen am Streckenrand (instanziert, nur in der Nähe sichtbar)
-- [~] Bäume und Büsche: 3 Baum- und 2 Buschsorten aus Blender, Wind versetzt pro Pflanze, feste Kronen ohne Flimmern (v16.0); Farne, Felsen offen
-- [~] Reifenbande aus Blender (v16.1), Asphalt mit Spuren (v16.1), Kupferglocke Meshy (v16.2), Glocken-Hemmung + Gegengewicht (v16.1), Turmfahnen (v16.5), tieferer Torbogen mit Bogenring und Brückenlager (v16.6), Meshy-Burg im Innenhof (v16.6); offen: Übergang Turm-Brücke, Meshy-Türme (erster Versuch beim Verkleinern zerfallen, neu erzeugen mit weniger Detail)
-- [ ] Ferne mit Dunst und Nebel, Hintergrund-Kulisse als einfache Silhouetten
-- [ ] Kleine Partikel in der Luft (Blätter, Pollen)
-- [ ] Jeder Schritt nur, wenn das iPhone 60 FPS hält. Sonst eine schwächere Variante für die Grafikstufe „niedrig“
+- [x] Böden mit echten Texturen (v17.0/17.1): Asphalt mit Körnung, Rissen und Fahrspuren, Stein, Gras, Kopfsteinpflaster im Tunnel (Poly Haven CC0, 512 px); Erde mit Spuren offen
+- [~] Licht „einbacken“: Fugenschatten in der Steintextur und weiche Bodenschatten unter den Bäumen (v17.2); echte Lightmaps aus Blender offen
+- [x] Weiches Sonnenlicht und Abendstimmung mit rosa-violettem Himmel, Abendglühen zur Sonne hin (v17.0/17.1); ist jetzt die Grundstimmung
+- [~] Blumen am Streckenrand: Blütenbüsche und Blumenkästen als Meshy-Modelle (v17.0/17.1); Grasbüschel offen
+- [~] Bäume und Büsche: 3 Baum- und 2 Buschsorten aus Blender, Wind versetzt pro Pflanze, feste Kronen ohne Flimmern (v16.0); dazu Eiche, Tanne und Blütenbusch aus Meshy mit weichen Bodenschatten (v17.0), zusammen 5 Baum- und 3 Buschsorten; Farne, Felsen offen
+- [~] Reifenbande aus Blender (v16.1), Asphalt mit Spuren (v16.1), Kupferglocke Meshy (v16.2), Glocken-Hemmung + Gegengewicht (v16.1), Turmfahnen (v16.5), tieferer Torbogen mit Bogenring und Brückenlager (v16.6), Meshy-Burg im Innenhof (v16.6); Meshy-Türme, Mauern, Torhäuser und Märchenschloss (v17.0, je in 2 bis 3 Detailstufen); offen: Übergang Turm-Brücke
+- [x] Ferne mit Dunst, zwei Hügelketten und Burg-Silhouetten rund um die Strecke (v17.0/17.1)
+- [~] Leben in der Luft: Vogelschwärme über Schloss, Stadion und Glockenturm (v17.2); Blätter und Pollen offen
+- [~] Jeder Schritt nur, wenn das iPhone 60 FPS hält. v17: in der Cloud gemessen (Draw Calls 209 auf 222, Dreiecke plus 17 %), Zuschauer-Detail hängt an der Grafikstufe; iPhone-Messung offen
 
-- [ ] Liste der Stellen, die mehr Details brauchen (Start/Ziel, Tor, Tunnel, Glockenbrücke, Stadion, Schlussrampe)
-- [ ] Burgen und Türme als eigene Meshy-Modelle statt einfacher Formen
-- [ ] Glockenturm mit Glocke (Glocke schwingt und läutet bei der letzten Runde)
-- [ ] Zahnräder, Schwungrad und Mechanik im Tunnel als echte Modelle
-- [ ] Laternen, Fahnen, Blumenkästen, Banner als Modelle
-- [ ] Wenige Baumsorten (2 bis 3), mehrfach platziert (instanziert), damit es schnell bleibt
-- [ ] Blender-Nachbearbeitung für jedes Modell: Polygone reduzieren, Detailstufen (nah/fern), einheitlicher Stil und Farben
-- [ ] Texturen für Asphalt, Stein, Gras, Holz über Poly Haven oder Blender, fürs Handy verkleinert
+- [x] Stellen mit mehr Details: Start/Ziel, Tor, Tunnel, Glockenbrücke, Stadion, Schlussrampe (v17.0 bis 17.2); Balustraden mit echten Säulchen offen
+- [x] Burgen und Türme als eigene Meshy-Modelle statt einfacher Formen (v17.0)
+- [~] Glockenturm mit Glocke: schwingt, Meshy-Glocke (v16.2), Turmhauben aus Meshy und Steinfugen (v17.0/17.2); Läuten bei der letzten Runde offen
+- [~] Mechanik im Tunnel: Dampfmaschinen und Messing-Mechaniker als Meshy-Modelle, Holzmaserung, Bretterdecke (v17.1); Zahnräder und Schwungrad sind noch einfache Formen
+- [x] Laternen und Blumenkästen als Meshy-Modelle (v17.1), Fahnen und Banner bleiben wehende Tücher
+- [x] Wenige Baumsorten, mehrfach platziert (instanziert, in 6 Gruppen entlang der Runde), damit es schnell bleibt (v17.0)
+- [x] Nachbearbeitung für jedes Modell: Polygone reduzieren, Detailstufen (nah/fern), kleine Texturen; Skript tests/lod.py (v17.0)
+- [x] Texturen für Asphalt, Stein, Gras, Holz, Pflaster und Schiefer über Poly Haven, fürs Handy verkleinert (v17.0 bis 17.2)
 - [ ] Nach jedem Schritt: FPS-Messung auf dem iPhone, sonst zurückbauen
 
 **Spielerisch ausbauen: jedes Rennen auf dem Kronenring soll sich anders anfühlen**
@@ -318,6 +318,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 
+- 12.12.2026: v17.0 bis 17.2 (Phase 4b, nur Optik): Abendlicht und Dunst, echte Texturen, Tribünen mit 8 Zuschauer-Figuren in 3 Detailstufen, Zielbogen, Märchenschloss und Burggruppen (Meshy), Eichen, Tannen, Blütenbüsche, Uhrwerk-Tunnel mit Dampfmaschinen und Mechanikern, Himmel mit Abendglühen, Blumenkästen, große Laternen, Schieferdächer, Vogelschwärme, Item-Box als Goldkäfig mit Krone und 1 s Respawn. 12 Meshy-Modelle und 8 Textur-Sätze vom Mac. iPhone-Messung der Bildrate offen.
 - 11.12.2026: Phase 8b Minispiele aufgenommen (Kronen-Ball, Edelstein-Jagd, Ballon-Battle, Rempel-Arena).
 - 11.12.2026: v16.6: Item-Modus Rotation/Klassisch/Chaos, Siegerehrung mit Podest, Warnton je Item, Meshy-Modelle für Effekt-Items und Burg, Torbogen-Tiefe, Brückenlager.
 - 11.12.2026: v16.7: Ladezeit gesenkt (9,4 statt 15,3 MB vor dem Start, Item-Modelle laden im Hintergrund, kleinere Texturen); alle 12 Fahrer mit Bikes abgesichert (zweiter Ladeversuch, später Austausch, Notstart erst nach 45 s). iPhone-Check offen.

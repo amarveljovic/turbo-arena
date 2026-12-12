@@ -11,11 +11,14 @@ const res=await p.evaluate(()=>{const G=window.__G,dt=1/60,out=[];const ok=(name
   G.reset();G.RACE.wait=false;G.RACE.go=true;G.RACE.cd=0;G.racers.forEach(r=>r.go=true);
   G.racers.forEach((r,k)=>{if(!r.me){const q=G.at(1500+k*30,0);r.x=q.x;r.z=q.z;r.idx=1500+k*30;r.item=null}});
   const st=G.st,hud=()=>+G.$('gemN').textContent;
-  const topAt=(r,g)=>{r.gems=g;setup(r,10,0,10);for(let k=0;k<200;k++){if(r.me){G.inp.steer=0;G.inp.gas=true;G.inp.drift=false}r.gems=g;G.step(dt);if(r.idx>200)setup(r,10,0,r.spd)}return r.spd};
+  // v17: item boxes return after 1 s, so rivals carry items far more often. These checks measure the gem rules, not item luck:
+  // rivals hold nothing while a value is measured, and the test rival has no shield or bubble when it is hit on purpose.
+  const calm=()=>{for(const q of G.racers)if(!q.me){q.item=null;q.roll=0}};
+  const topAt=(r,g)=>{r.gems=g;setup(r,10,0,10);for(let k=0;k<200;k++){calm();if(r.me){G.inp.steer=0;G.inp.gas=true;G.inp.drift=false}r.gems=g;G.step(dt);if(r.idx>200)setup(r,10,0,r.spd)}return r.spd};
   // keep the player clear of gems while measuring top speed (gems would raise the counter): lane far right
   const v9=topAt(st,9),v10=topAt(st,10);ok('Tempo bei 10 = +7 % ggü. Grundtempo',Math.abs(v10/G.MAX-1.07)<.003&&Math.abs(v9/G.MAX-1)<.003,{v9:+v9.toFixed(2),v10:+v10.toFixed(2),MAX:G.MAX});
   // real-time sequence through the simulation: 10 -> hit -> 7 (bonus ends) -> 2nd hit inside the protection: nothing -> after it: 4 -> 1 -> 0
-  let T=0;const run=(sec,f)=>{for(let k=0;k<Math.round(sec*60);k++){G.inp.steer=0;G.inp.gas=true;G.inp.drift=false;if(f)f();G.step(dt);T+=dt;if(G.render)G.render(dt,T);if(st.idx>2000||st.idx<5)setup(st,10,-8,st.spd)}};
+  let T=0;const run=(sec,f)=>{for(let k=0;k<Math.round(sec*60);k++){G.inp.steer=0;G.inp.gas=true;G.inp.drift=false;calm();if(f)f();G.step(dt);T+=dt;if(G.render)G.render(dt,T);if(st.idx>2000||st.idx<5)setup(st,10,-8,st.spd)}};
   const glow=()=>st.model.rd?+st.model.rd.u.uProt.value.w.toFixed(2):null;
   setup(st,10,-8,G.MAX);st.gems=10;G.step(dt);const seq=[st.gems,hud()];
   const h1=G.hitRacer(st,'mine'),h1b=G.hitRacer(st,'ball');seq.push(st.gems,hud());   // two items arriving in the same moment
@@ -41,7 +44,7 @@ const res=await p.evaluate(()=>{const G=window.__G,dt=1/60,out=[];const ok=(name
   const padTop=g=>{st.gems=g;setup(st,10,0,G.MAX);let m=0;for(let k=0;k<150;k++){st.gems=g;st.boost=1;st.bMul=1.2;st.bSoft=false;st.stun=0;G.inp.gas=true;G.inp.steer=0;G.step(dt);if(st.idx>200)setup(st,10,0,st.spd);if(k>=120)m=Math.max(m,st.spd)}return m};
   const p9=padTop(9),p10=padTop(10);ok('Boost wird nicht zusätzlich mit dem Bonus multipliziert',Math.abs(p9-p10)<.05,{p9:+p9.toFixed(2),p10:+p10.toFixed(2)});
   // AI: same rules
-  const ai=G.racers.find(r=>!r.me);ai.gems=10;ai.stun=0;ai.recover=0;ai.hitProt=0;G.hitRacer(ai,'slip');ok('KI verliert ebenfalls 3',ai.gems===7,{gems:ai.gems});ai.stun=0;ai.recover=0;const ah=G.hitRacer(ai,'mine');ok('KI hat ebenfalls 3,5 s Schutz',!ah&&ai.gems===7&&ai.hitProt>3,{gems:ai.gems,prot:ai.hitProt});ai.hitProt=0;
+  const ai=G.racers.find(r=>!r.me);ai.gems=10;ai.stun=0;ai.recover=0;ai.hitProt=0;ai.shield=0;ai.cap=0;ai.bubble=0;G.hitRacer(ai,'slip');ok('KI verliert ebenfalls 3',ai.gems===7,{gems:ai.gems});ai.stun=0;ai.recover=0;const ah=G.hitRacer(ai,'mine');ok('KI hat ebenfalls 3,5 s Schutz',!ah&&ai.gems===7&&ai.hitProt>3,{gems:ai.gems,prot:ai.hitProt});ai.hitProt=0;
   // obstacle: critter contact once per approach
   // (critters: one contact per approach is already enforced by c.hit; here: gemLoss is called from that branch)
   // items: no Blitz anywhere
