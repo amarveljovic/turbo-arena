@@ -76,6 +76,12 @@ node tests/fw.js [seite] [ordner]  # Feuerwerk hinter den Schlössern: kein Star
                                    # Mit Ordner: Rennkamera-Bilder der Schau. FW_PART=2: nur der Pausentest in der echten Spielschleife.
 node tests/perf18.js <name> [seite] [rennen] [jedesNteBild]   # Messrennen mit 12 Fahrern: Zeichenzeit (p50/p95/max), Aufrufe und
                                    # Dreiecke je Vorlagen-Stelle, langsamste Bilder, alles nach dem Start neu Gebaute, Objektzahlen
+node tests/leak.js [seite] [rennen=6]   # Neustart-Prüfung: mehrere volle Rennen hintereinander über „Nochmal fahren“. Nach jedem
+                                   # Neustart wird die Szene gezählt. Bleiben darf nur, was benannt und begrenzt ist (Effektteile und
+                                   # Item-Modelle in der Hand, höchstens eines je Fahrer und Art). Dazu: Feuerwerk genau einmal je Rennen.
+node tests/clip.js <ordner> tests/clips/v18_glocke_drift.json   # Clip des Glocken-Manövers aus bell.js: innen im Drift anfahren,
+                                   # gegenlenken, außen an der Glocke vorbei, Linie wieder zuziehen (weitere Rezepte: v18_jubel,
+                                   # v18_werkstatt, v18_glocke, v18_feuerwerk)
 node tests/view.js bild.png '[i,lat,h]' '[i,lat,h]' [w h] [seite] [zeit] [1]   # freie Kamera von Streckenpunkt zu Streckenpunkt
 node tests/top.js bild.png cx cz hoehe [w h] [seite] [neigung]                 # Draufsicht für die Platzierung
 node tests/q.js '<js, bekommt G>' [seite]                                      # Zahlen aus dem laufenden Spiel (Streckenpunkte, Zähler)
