@@ -6,7 +6,9 @@ const rollUI={t:0,last:-1};
 const ICON3={},IC=160,icRT=new T.WebGLRenderTarget(IC,IC,{samples:4}),icSc=new T.Scene(),icCam=new T.PerspectiveCamera(28,1,.1,40),icCv=document.createElement('canvas'),icPix=new Uint8Array(IC*IC*4);
 icRT.texture.colorSpace=T.SRGBColorSpace;icCv.width=icCv.height=IC;icCam.position.set(0,0,4.4);
 icSc.add(new T.HemisphereLight('#ffffff','#7f8aa6',2.1));{const d=new T.DirectionalLight('#fff4e0',2.6);d.position.set(2,3,4);icSc.add(d)}
-function bakeIcon(k){if(!ITEMS[k])return;try{
+// a model that streams in later is baked in a quiet moment (menu, countdown, pause: the read-back would cost a frame), or at once when the player holds it
+const ICQ=[];
+function bakeIcon(k){if(!ITEMS[k])return;const q=ICQ.indexOf(k);if(q>=0)ICQ.splice(q,1);try{
   const src=k==='hammer'?(MSH.hammer?mshFit('hammer',1,false):mkHammer()):HANDMK[k]();src.visible=true;
   const P=new T.Group(),g=new T.Group();g.add(src);g.rotation.set(.35,-.7,k==='hammer'?.5:0);P.add(g);icSc.add(P);P.updateMatrixWorld(true);
   const bb=new T.Box3().setFromObject(P),c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3());g.position.sub(c);P.scale.setScalar(1.9/Math.max(sz.x,sz.y,sz.z));
@@ -16,7 +18,7 @@ function bakeIcon(k){if(!ITEMS[k])return;try{
   const x=icCv.getContext('2d'),im=x.createImageData(IC,IC);for(let y=0;y<IC;y++)im.data.set(icPix.subarray((IC-1-y)*IC*4,(IC-y)*IC*4),y*IC*4);x.putImageData(im,0,0);
   ICON3[k]=icCv.toDataURL();if(st&&(st.item===k||st.item2===k))hudItem()}catch(e){console.warn('icon',k,e)}}
 const slotImg=(k,n)=>k?(ICON3[k]?'<img src="'+ICON3[k]+'" alt="">':icon(k))+(k==='turbo3'&&n>1?'<b class="icnt">'+n+'</b>':''):'';
-function hudItem(){const a=st.item,b=st.item2,fa=slotImg(a,st.icount);$('itemIcon').innerHTML=fa;$('ibIcon').innerHTML=fa;$('item2Icon').innerHTML=slotImg(b,st.icount2);
+function hudItem(){const a=st.item,b=st.item2;for(const k of [a,b])if(k&&ICQ.includes(k)){bakeIcon(k);return}const fa=slotImg(a,st.icount);$('itemIcon').innerHTML=fa;$('ibIcon').innerHTML=fa;$('item2Icon').innerHTML=slotImg(b,st.icount2);
   for(const [e,k] of [['item',a],['item2',b],['ib',a]]){const el=$(e);el.classList.toggle('has',!!k);el.dataset.g=k?IG[k]:''}
   $('item').setAttribute('aria-label',a?'Item: '+ITEMS[a].n:'Item-Slot leer');if(a&&a!==hudItem.f)flashName(ITEMS[a].n);hudItem.f=a}
 function flashName(n){const e=$('itemName');e.textContent=n;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
@@ -104,7 +106,7 @@ function flameTick(r,t){const show=(r.boost>0||(r.me&&RACE.charge))&&r.cap<=0&&!
     emit(v3(g.position.x+sx-hx*.3,g.position.y,g.position.z+sz-hz*.3),Math.random()<.5?col:'#fff1c0',v3(hx*(r.spd*.8-5)+(Math.random()-.5)*2,.6+Math.random()*1.4,hz*(r.spd*.8-5)+(Math.random()-.5)*2),.18,.22,4,true)}
   g.visible=true}
 let FRAME=0;const HUDC={lap:'',time:'',sl:-1,lapE:$('lapN'),timeE:$('time')};
-function render(dt,t){FRAME++;R.info.reset();
+function render(dt,t){FRAME++;if(ICQ.length&&(!RACE.go||PAUSED))bakeIcon(ICQ[0]);R.info.reset();
   const fx=Math.sin(st.vh),fz=Math.cos(st.vh),hx=Math.sin(st.h),hz=Math.cos(st.h);
   poseRider(st,dt,t);
   headG.rotation.z=-st.lean*.55-st.ub;headG.rotation.y=st.steer*.3;headG.position.y=.9+Math.sin(t*3)*.012;
