@@ -145,7 +145,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
     // physics step is either double or zero depending on where the step falls; measured this way every jump launches the same
     if(fl>=r.y-.02){const dy=fl-r.y;r.rampA=(r.rampA||0)+dt;if(dy>.002){r.rampV=dy/Math.max(r.rampA,1e-4);r.rampA=0}else if(r.rampA>.09)r.rampV=0;r.y=fl}else if(r.y-fl>.12&&(r.rampV>1||r.y-fl>FAHR.kleben||nearLip(r))){r.ground=false;r.air=true;r.airT=0;r.trick=false;r.vy=r.rampV>1?Math.min(9,r.rampV*.95+1.4):0;r.rampV=0}else r.y=fl}
   const pr=r.idx/N;if(pr>.4&&pr<.6)r.cp=true;
-  if(!r.fin&&r.prevPr>.85&&pr<.15&&r.cp){r.laps.push(r.lapT);r.cp=false;r.lapT=0;if(r.lap>=LAPS)finish(r);else{r.lap++;if(r.me){flash(r.lap===LAPS?'Letzte Runde!':'Runde '+r.lap+'/'+LAPS);beep(990,.2)}}}
+  if(!r.fin&&r.prevPr>.85&&pr<.15&&r.cp){r.laps.push(r.lapT);r.cp=false;r.lapT=0;if(r.lap>=LAPS)finish(r);else{r.lap++;if(r.me){note(r.lap===LAPS?'Letzte Runde!':'Runde '+r.lap+'/'+LAPS);beep(990,.2)}}}
   if(r.prevPr<.15&&pr>.85)r.cp=false;
   if(r.me&&!RACE.fw&&r.lap===LAPS&&r.cp&&!r.fin&&r.idx>=FW.at[0]&&r.idx<FW.at[1]){RACE.fw=true;FW.fire()}   // v18: castle fireworks, once per race
   r.prevPr=pr;

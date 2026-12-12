@@ -36,10 +36,6 @@ canvas#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;disp
 #big.on{transform:scale(1)}
 #msg{position:fixed;left:0;right:0;top:27%;text-align:center;font-size:calc(5*var(--u));pointer-events:none;opacity:0;transition:opacity .3s}
 #msg.on{opacity:1}
-#meter{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--st) + 4*var(--u));width:calc(34*var(--u));height:calc(3*var(--u));min-height:14px;border-radius:10px;border:3px solid var(--ink);background:rgba(255,255,255,.35);overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none}
-#meter.on{opacity:1}
-#fill{height:100%;width:100%;background:#fff;transform:scaleX(0);transform-origin:0 50%;will-change:transform}
-#meter i{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
 /* touch controls: only on touch screens */
 .ctl{position:fixed;bottom:calc(var(--sb) + 14px);display:none;gap:14px;align-items:flex-end}
 body.touch .ctl{display:flex}
