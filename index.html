@@ -476,6 +476,7 @@ const grassT=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#4f8f2c';g.fillRect(0,0,w,
 const grassM=boxMap(mat('#fff',{map:grassT,roughness:.95,envMapIntensity:.25}),1/9,true,'g');grassT.repeat.set(1,1);
 const ground=add(new T.PlaneGeometry(3200,3200),grassM,S,0,-.25,0,false);ground.rotation.x=-Math.PI/2;
 TXA.push(['grass_col',1,t=>{grassM.map=t;grassM.needsUpdate=true}]);
+TXA.push(['roof_col',1,t=>{patM.map=t;patM.color.set('#e9f6f3');patM.metalness=.12;patM.roughness=.62;patM.needsUpdate=true}],['roof_nor',0,t=>{patM.normalMap=t;patM.normalScale.set(.9,.9);patM.needsUpdate=true}]);
 {const gm=grassM;
  const outW=i=>WL[i]+2.5,ok=k=>!TUN[k]&&!ELV[k]&&!ELV[idw(k+3)];
  ribbon([[W+KB,.02],[i=>outW(i),.02],[i=>outW(i)+12,-.25,1]],10,gm,1,0,N,ok);
@@ -485,7 +486,7 @@ TXA.push(['grass_col',1,t=>{grassM.map=t;grassM.needsUpdate=true}]);
 const stoneT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d9cdb5';g.fillRect(0,0,w,h);const bh=32;for(let y=0;y<h;y+=bh){const off=(y/bh)%2?32:0;for(let x=-64;x<w;x+=64){const v=200+rnd()*35|0;g.fillStyle=`rgb(${v},${v-10},${v-28})`;g.fillRect(x+off+2,y+2,60,bh-4)}}
   for(let i=0;i<3000;i++){g.fillStyle=rnd()<.5?'rgba(120,100,80,.18)':'rgba(255,245,225,.18)';g.fillRect(rnd()*w,rnd()*h,2,2)}});
 const stoneM=boxMap(mat('#fff',{map:stoneT,roughness:.86,envMapIntensity:.35}),1/4.2,false,'s'),stoneD=boxMap(mat('#fff',{map:stoneT.clone(),roughness:.9,color:'#b9ad98'}),1/3.6,false,'d');stoneD.userData.dark=true;
-const copperM=mat('#c9773d',{metalness:.65,roughness:.38}),patM=mat('#2c6470',{metalness:.25,roughness:.5}),woodM=grainMat(mat('#7a5433',{roughness:.8}),1/1.1,1/1.1),ironM=mat('#3a3d44',{metalness:.6,roughness:.45});
+const copperM=mat('#c9773d',{metalness:.65,roughness:.38}),patM=boxMap(mat('#2c6470',{metalness:.25,roughness:.5}),1/4,false,'rf'),woodM=grainMat(mat('#7a5433',{roughness:.8}),1/1.1,1/1.1),ironM=mat('#3a3d44',{metalness:.6,roughness:.45});
 
 const lightPools=[];
 // v13 art pass: stone balustrades with pillars, gold lanterns and crown banners along the ground sections; crenellated parapets on raised parts
@@ -666,7 +667,7 @@ function crowdBlock(len,lod,side){const gs=[],R4=(()=>{let s=977;return()=>(s=(s
  const frame=(list,geo,m,sh)=>{const o=new T.InstancedMesh(geo,m,list.length);list.forEach(([x,z,yw,s],k)=>{const i=0;dm.position.set(x,0,z);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.updateMatrix();const c=Math.cos(yw),sn=Math.sin(yw);
      // x along the track (tangent), z outwards
      dm.matrix.makeBasis(v3(sn,0,c),v3(0,1,0),v3(c*s,0,-sn*s));dm.matrix.setPosition(x,0,z);o.setMatrixAt(k,dm.matrix)});o.castShadow=sh;o.receiveShadow=false;o.frustumCulled=false;S.add(o);return o};
- frame(roofs,awG,awM,true);frame(posts,postG,aGoldM,true);frame(posts,lampG,glow('#ffd9a0',2.6),false);
+ frame(roofs,awG,awM,false);frame(posts,postG,aGoldM,true);frame(posts,lampG,glow('#ffd9a0',2.6),false);
  dm.scale.set(1,1,1);dm.rotation.set(0,0,0);
  CROWD.tick=()=>{const n2=CROWD.near*CROWD.near,m2=CROWD.mid*CROWD.mid;for(const c of CROWD.chunks){const d=(cam.position.x-c.x)**2+(cam.position.z-c.z)**2,l=d<n2?0:d<m2?1:2;c.near.visible=l===0;c.far.visible=l===1;c.far2.visible=l===2}};
  // ad boards along the stands
@@ -711,7 +712,7 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
  for(let i=WIN0;i<WIN1;i+=21){const g=new T.Group();g.position.copy(at(i+10.5,-TWo-.45));g.rotation.y=yawAt(i+10.5)+Math.PI/2;S.add(g);add(archGeo(12.8,TH+.4,10.4,4.6,TH-.9,1.2,1.0),stoneM,g,0,0,0)}
  ribbon([[-TWo,TH],[-TWo*.55,TH+1.4],[0,TH+1.8],[TWo*.55,TH+1.4],[TWo,TH]],10,cm,1,g0,b);
  // the hall above: stone walls and a copper roof, so the tunnel reads as a long workshop building
- {const hallM=patM.clone();ribbon([[TWo+3.4,TH+3.7],[0,TH+9],[-TWo-3.4,TH+3.7]],14,hallM,2,g0,b+6,null,true);ribbon([[-TWo-3,TH+4],[-TWo-3,-.3]],14,stoneD.clone(),2,g0,b+6,k=>!(k>=WIN0-2&&k<WIN1));ribbon([[TWo+3,-.3],[TWo+3,TH+4]],14,stoneD.clone(),2,g0,b+6,null,true)}
+ {const hallM=patM;ribbon([[TWo+3.4,TH+3.7],[0,TH+9],[-TWo-3.4,TH+3.7]],14,hallM,2,g0,b+6,null,true);ribbon([[-TWo-3,TH+4],[-TWo-3,-.3]],14,stoneD.clone(),2,g0,b+6,k=>!(k>=WIN0-2&&k<WIN1));ribbon([[TWo+3,-.3],[TWo+3,TH+4]],14,stoneD.clone(),2,g0,b+6,null,true)}
  // the bell's machinery beside the road: a big copper flywheel with brass gears on the left wall, the counterweight on its rope on the right
  {const brassM=mat('#d9a441',{metalness:.85,roughness:.3}),g=new T.Group(),fi=a+40;g.position.copy(at(fi,TWo-.62,0));g.rotation.y=yawAt(fi)+Math.PI/2;S.add(g);
   const wheel=(r,x,y,m,teeth)=>{const w=new T.Group();w.position.set(x,y,0);g.add(w);add(new T.TorusGeometry(r,r*.11,10,36),m,w);add(new T.CylinderGeometry(r*.17,r*.17,.7,14),m,w).rotation.x=Math.PI/2;for(let k=0;k<(teeth?4:6);k++){const s=add(new T.BoxGeometry(r*1.9,r*.1,.16),m,w);s.rotation.z=k/(teeth?4:6)*Math.PI}
@@ -930,6 +931,13 @@ const clouds=[];{const cm=rim(mat('#f0cfe0',{roughness:1,emissive:'#f2a8b4',emis
 // v17: long thin cloud streaks low in the sky, lit warm from below; most of them on the sun side
 {const gs=[],sa=Math.atan2(-.32,-.8);for(let i=0;i<16;i++){const a=sa+(i<11?(rnd4()-.5)*2.2:rnd4()*6.283),r=980+rnd4()*220,q=new T.SphereGeometry(1,12,6);q.scale(90+rnd4()*150,4+rnd4()*5,26+rnd4()*20);q.rotateY(-a+Math.PI/2);q.translate(Math.cos(a)*r,70+rnd4()*230,Math.sin(a)*r);gs.push(q)}
  const st=new T.Mesh(mergeGeometries(gs),new T.MeshBasicMaterial({color:'#ffc9a4',transparent:true,opacity:.5,fog:false,depthWrite:false}));st.position.set(CX,0,CZ);st.frustumCulled=false;st.renderOrder=-1;S.add(st);clouds.push(st)}
+// v17: three small flocks of birds circling over the palace side, the stadium and the bell tower (one draw each, all motion in the shader)
+{const g0=new T.BufferGeometry();g0.setAttribute('position',new T.Float32BufferAttribute([0,0,.3,-1.25,0,-.3,0,0,-.1, 0,0,.3,0,0,-.1,1.25,0,-.3],3));
+ const bm=new T.MeshBasicMaterial({color:'#4b3b68',side:T.DoubleSide});bm.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader='uniform float uT;attribute vec4 aB;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ float ban=uT*aB.y+aB.z,bc=cos(ban),bs=sin(ban),bsg=sign(aB.y);transformed.y+=abs(transformed.x)*sin(uT*7.5+aB.z*5.)*.6;
+ transformed=vec3(aB.x*bc+bc*transformed.x-bs*transformed.z*bsg,transformed.y+aB.w+sin(uT*.5+aB.z*3.)*2.5,aB.x*bs+bs*transformed.x+bc*transformed.z*bsg);`)};bm.customProgramCacheKey=()=>'birds17';
+ for(const [x,z,n,r0,h0] of[[-60,250,9,46,58],[-150,110,7,34,44],[20,88,6,26,52]]){const ab=new Float32Array(n*4);for(let k=0;k<n;k++){ab[k*4]=r0*(.55+rnd4()*.6);ab[k*4+1]=(.22+rnd4()*.16)*(k%4===3?-1:1);ab[k*4+2]=rnd4()*6.283;ab[k*4+3]=h0+rnd4()*16}
+  const g=g0.clone();g.setAttribute('aB',new T.InstancedBufferAttribute(ab,4));const im=new T.InstancedMesh(g,bm,n);im.position.set(x,0,z);im.scale.setScalar(1.5);im.frustumCulled=false;im.castShadow=im.receiveShadow=false;S.add(im)}}
 const RAINBOW=['#e8452e','#ff9a2f','#ffc21f','#3ccf4e','#2f9bf0','#8a5cff','#ff6fb0'];
 function setLamps(n,green){document.querySelectorAll('#lamps i').forEach((el,i)=>{el.className=green?'g':(i<n?'r':'')});$('lamps').classList.toggle('on',!green||n<3)}
 const SUND=v3(-.8,.5,-.32).normalize();
@@ -1583,7 +1591,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='17.1',BOOT={ready:false,left:0,tot:0};
+const BUILD='17.2',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
