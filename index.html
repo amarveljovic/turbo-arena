@@ -298,9 +298,9 @@ const softT=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,
 const flare=(c,s,parent,x,y,z,o=.9)=>{const sp=new T.Sprite(new T.SpriteMaterial({map:softT,color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,fog:false}));sp.scale.set(s,s,1);sp.position.set(x,y,z);parent.add(sp);return sp};
 
 // ---------- sky + light: dusk over the castle; low warm sun from the west, cool floodlights, warm workshop lamps ----------
-const SKY=(()=>{const g=new T.SphereGeometry(1400,32,24),c=[],p=g.attributes.position,A=new T.Color(),B=new T.Color();
-  const stops=[[-1,'#4a3f6e'],[0,'#f4b48c'],[.05,'#f7c49a'],[.12,'#eea0ac'],[.24,'#b487c8'],[.42,'#6f66b8'],[.7,'#3c4796'],[1,'#232f6e']];
-  for(let i=0;i<p.count;i++){const y=p.getY(i)/1400;let k=0;while(k<stops.length-2&&y>stops[k+1][0])k++;const [y0,c0]=stops[k],[y1,c1]=stops[k+1],f=Math.max(0,Math.min(1,(y-y0)/(y1-y0)));A.set(c0).lerp(B.set(c1),f);c.push(A.r,A.g,A.b)}
+const SKY=(()=>{const g=new T.SphereGeometry(1400,48,32),c=[],p=g.attributes.position,A=new T.Color(),B=new T.Color();
+  const stops=[[-1,'#54447a'],[0,'#f6b892'],[.04,'#f9c7a0'],[.1,'#f3a3b0'],[.2,'#cf8fc6'],[.34,'#9879cc'],[.52,'#6462b8'],[.75,'#3f4899'],[1,'#27337a']],GL=new T.Color('#ffe2a6'),CO=new T.Color('#8c7ccc'),sa=Math.atan2(-.32,-.8);
+  for(let i=0;i<p.count;i++){const y=p.getY(i)/1400;let k=0;while(k<stops.length-2&&y>stops[k+1][0])k++;const [y0,c0]=stops[k],[y1,c1]=stops[k+1],f=Math.max(0,Math.min(1,(y-y0)/(y1-y0)));A.set(c0).lerp(B.set(c1),f);const sd=Math.cos(Math.atan2(p.getZ(i),p.getX(i))-sa),yy=Math.max(0,Math.min(1,y));A.lerp(GL,Math.pow(Math.max(0,sd),3)*Math.pow(1-yy,5)*.8).lerp(CO,Math.pow(Math.max(0,-sd),2)*Math.pow(1-yy,3)*.3);c.push(A.r,A.g,A.b)}
   g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false}));m.renderOrder=-1;S.add(m);return m})();
 S.background=new T.Color('#27397a');
 const hemi=new T.HemisphereLight('#c6b6f2','#a3876c',1.15);S.add(hemi);
@@ -461,7 +461,7 @@ const kerbM=mat('#fff',{map:kerb,roughness:.62,envMapIntensity:.3});
 const MAPM={q:[],on:{},busy:true};window.__map=MAPM;
 function mapMat(tex,em=.16){return new T.MeshStandardMaterial({map:tex,roughness:.82,metalness:0,envMapIntensity:.4,emissive:'#ffffff',emissiveMap:tex,emissiveIntensity:em})}
 function mapAdd(file,spots,after,em){MAPM.q.push([file,spots,after,em])}
-function mapNext(){const e=MAPM.q.shift();if(!e){MAPM.busy=false;return}MAPM.busy=true;const [file,spots0,after,em]=e,groups=Array.isArray(spots0[0][0])?spots0:[spots0],L=MAPM.L||(MAPM.L=new GLTFLoader()),nx=()=>setTimeout(mapNext,60);
+function mapNext(){const e=MAPM.q.shift();if(!e){MAPM.busy=false;return}MAPM.busy=true;const [file,spots0,after,em]=e,groups=spots0.some(s=>s.length&&Array.isArray(s[0]))?spots0:[spots0],L=MAPM.L||(MAPM.L=new GLTFLoader()),nx=()=>setTimeout(mapNext,60);
   L.load('assets/models/map/'+file+'.glb?v='+BUILD,g=>{try{let src=null;g.scene.traverse(o=>{if(o.isMesh&&!src)src=o});const tex=src.material.map;tex.anisotropy=4;R.initTexture(tex);
     const mt=mapMat(tex,em);let im=null;for(const spots of groups){if(!spots.length)continue;im=new T.InstancedMesh(src.geometry,mt,spots.length);spots.forEach(([x,y,z,ry,s,sy,sz],k)=>{dm.position.set(x,y,z);dm.rotation.set(0,ry,0);dm.scale.set(s,sy||s,sz||s);dm.updateMatrix();im.setMatrixAt(k,dm.matrix)});
       im.castShadow=false;im.receiveShadow=false;im.computeBoundingSphere();S.add(im)}dm.scale.set(1,1,1);dm.rotation.set(0,0,0);MAPM.on[file]=im;if(after)after(im)}catch(e){console.warn('map',file,e)}nx()},undefined,nx)}
@@ -528,11 +528,16 @@ const bigBanM=wavy(mat('#fff',{map:banNavyT,side:T.DoubleSide,emissive:'#ffffff'
      dm.position.copy(at(i,po+(E?s:-s)*.95,4.95+yb));dm.rotation.set(0,yw,0);dm.updateMatrix();ban[c].setMatrixAt(bq[c]++,dm.matrix)}}
  pil.count=cap.count=k;lan.count=glass.count=l;bp.count=arm.count=q;ban[0].count=bq[0];ban[1].count=bq[1];S.add(pil,cap,lan,glass,bp,arm,ban[0],ban[1]);
  // flower boxes between the pillars: stone troughs with pink and white blossoms
- const nF=Math.ceil(N/24)*2,fbox=new T.InstancedMesh(new T.BoxGeometry(2.1,.36,.62),stoneD,nF),flo=new T.InstancedMesh(new T.SphereGeometry(.26,5,2),selfLit(mat('#fff',{roughness:.8}),.22),nF*7),FC=['#e8508f','#f48ab4','#fff0e4','#d63a78','#ff9ec4','#f6c85a'];let f=0,g=0;
+ const PLANT=[[],[],[],[],[],[]],nF=Math.ceil(N/24)*2,fbox=new T.InstancedMesh(new T.BoxGeometry(2.1,.36,.62),stoneD,nF),flo=new T.InstancedMesh(new T.SphereGeometry(.26,5,2),selfLit(mat('#fff',{roughness:.8}),.22),nF*7),FC=['#e8508f','#f48ab4','#fff0e4','#d63a78','#ff9ec4','#f6c85a'];let f=0,g=0;
  for(const s of[1,-1])for(let i=6;i<N;i+=24){const e=edgeAt(i,s);if(!e||!edgeAt(i-6,s)||!edgeAt(i+6,s))continue;const yw=yawAt(i),t=TG[idw(i)],p=at(i,e[0],(e[1]>0?1.05:.98)+.17);
-   dm.position.copy(p);dm.rotation.set(0,yw+Math.PI/2,0);dm.scale.set(1,1,1);dm.updateMatrix();fbox.setMatrixAt(f++,dm.matrix);
+   dm.position.copy(p);dm.rotation.set(0,yw+Math.PI/2,0);dm.scale.set(1,1,1);dm.updateMatrix();fbox.setMatrixAt(f++,dm.matrix);PLANT[i/N*6|0].push([p.x,p.y-.2,p.z,yw+Math.PI/2+(f%2?Math.PI:0),4.5,2.7,3.6]);
    for(let b=0;b<7;b++){const u=(b-3)*.29,gr=b%2===1,sc=gr?1:.85+rnd()*.5;dm.position.set(p.x+t.x*u,p.y+(gr?.2:.3+rnd()*.08),p.z+t.z*u);dm.rotation.set(rnd()*3,rnd()*3,0);dm.scale.set(gr?1.5*sc:sc,gr?.8:sc,gr?1.3:sc);dm.updateMatrix();flo.setMatrixAt(g,dm.matrix);flo.setColorAt(g++,col.set(gr?'#3f8f30':FC[(g*5+f)%6]))}}
- fbox.count=f;flo.count=g;fbox.castShadow=true;S.add(fbox,flo);dm.scale.set(1,1,1);dm.rotation.set(0,0,0)}
+ fbox.count=f;flo.count=g;fbox.castShadow=true;S.add(fbox,flo);dm.scale.set(1,1,1);dm.rotation.set(0,0,0);
+ // v17: Meshy planter (320 triangles) takes their place when it has streamed in
+ mapAdd('flower_planter_f',PLANT,()=>{fbox.visible=flo.visible=false},.2)
+ // v17: tall stone-footed lanterns (Meshy, 600 triangles) at the special places: start line, castle gate, final ramp
+ {const gl=[];for(const i of[SEC.gate-18,SEC.gate-46,2096,2164,N-34,N-150,34,118])for(const s of[1,-1]){if(ELV[idw(i)]||TUN[idw(i)])continue;const p=at(i,s*(WALL+1.5));gl.push([p.x,-.05,p.z,yawAt(i)+(s>0?Math.PI:0),2.7]);GLOWP.push(p.x,3.72,p.z);lightPools.push([p.x,.07,p.z,10,'#ffb45a']);(MAPM.free||(MAPM.free=[])).push([p.x,p.z,2.5])}
+  mapAdd('grand_lantern_m',gl,null,.5)}}
 {const PW=W+KB+.7,el=k=>ELV[k]&&!TUN[k]&&!openEdge(k),oe=k=>openEdge(k)||openEdge(k+1);
  ribbon([[PW,0],[PW,1.05],[PW+.7,1.05],[PW+.7,0]],6,stoneM,1,0,N,el,true);ribbon([[-PW-.7,0],[-PW-.7,1.05],[-PW,1.05],[-PW,0]],6,stoneM.clone(),1,0,N,el,true);
  // Phase 0: open edge in the middle of the bell bridge: only a low kerb with gold-capped posts, so a fall is possible (and visible)
@@ -588,7 +593,7 @@ const bigBanM=wavy(mat('#fff',{map:banNavyT,side:T.DoubleSide,emissive:'#ffffff'
 const TGRID=new Map(),TG_S=20;for(let i=0;i<N;i+=2){const k=Math.floor(P[i].x/TG_S)+','+Math.floor(P[i].z/TG_S);if(!TGRID.has(k))TGRID.set(k,[]);TGRID.get(k).push(i)}
 function trackDist(x,z){let bd=1e9,bi=0;const cx=Math.floor(x/TG_S),cz=Math.floor(z/TG_S);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=TGRID.get((cx+a)+','+(cz+b));if(!l)continue;for(const i of l){const d=(P[i].x-x)**2+(P[i].z-z)**2;if(d<bd){bd=d;bi=i}}}return [Math.sqrt(bd),bi]}
 const marg=i=>WL[i]+(EL[i]>1.5||ELV[i]||idw(i-SEC.deck.i0+25)<SEC.deck.tot+45?(EL[i]>4?20:10):0);
-const FREE=[];const freeOk=(x,z,r)=>{const cx=Math.floor(x/TG_S),cz=Math.floor(z/TG_S),rc=Math.ceil((r+30)/TG_S);for(let a=-rc;a<=rc;a++)for(let b=-rc;b<=rc;b++){const l=TGRID.get((cx+a)+','+(cz+b));if(!l)continue;for(const i of l){const m=marg(i)+r;if((P[i].x-x)**2+(P[i].z-z)**2<m*m)return false}}for(const f of FREE)if(Math.hypot(x-f[0],z-f[1])<f[2]+r)return false;return true};
+const FREE=[...(MAPM.free||[])];const freeOk=(x,z,r)=>{const cx=Math.floor(x/TG_S),cz=Math.floor(z/TG_S),rc=Math.ceil((r+30)/TG_S);for(let a=-rc;a<=rc;a++)for(let b=-rc;b<=rc;b++){const l=TGRID.get((cx+a)+','+(cz+b));if(!l)continue;for(const i of l){const m=marg(i)+r;if((P[i].x-x)**2+(P[i].z-z)**2<m*m)return false}}for(const f of FREE)if(Math.hypot(x-f[0],z-f[1])<f[2]+r)return false;return true};
 
 // stadium: stepped stands with a copper roof, crowd, ad boards, pit wall and garages, floodlight masts
 const STANDS=[],KEEPFLAG=[];
@@ -828,6 +833,10 @@ const CX=-40,CZ=30;
 // far hills: dark, layered silhouettes
 {const hm=[mat('#3f4f6e',{roughness:1}),mat('#4d5c78',{roughness:1}),mat('#36435e',{roughness:1})];for(let i=0;i<26;i++){const a=i/26*Math.PI*2,r=760+rnd()*120,h=add(new T.SphereGeometry(110+rnd()*70,20,12),hm[i%3],S,CX+Math.cos(a)*r,-30,CZ+Math.sin(a)*r,false);h.scale.y=.45+rnd()*.35}}
 
+// v17: a paler second ring of hills far behind (no fog: it is the haze), so the landscape has three depths
+{const gs=[],cc=[new T.Color('#b99bc6'),new T.Color('#c9a6c4')];for(let i=0;i<20;i++){const a=i/20*Math.PI*2+.13,r=1080+rnd4()*90,q=new T.SphereGeometry(150+rnd4()*110,14,8,0,6.283,0,1.7);q.scale(1.5,.4+rnd4()*.45,1);q.translate(CX+Math.cos(a)*r,-40,CZ+Math.sin(a)*r);
+  const n=q.attributes.position.count,ca=new Float32Array(n*3);for(let k=0;k<n;k++){ca[k*3]=cc[i%2].r;ca[k*3+1]=cc[i%2].g;ca[k*3+2]=cc[i%2].b}q.setAttribute('color',new T.BufferAttribute(ca,3));gs.push(q)}
+ const hm=new T.Mesh(mergeGeometries(gs),new T.MeshBasicMaterial({vertexColors:true,fog:false}));hm.frustumCulled=false;S.add(hm);MAPM.hills=hm}
 // castle skyline (v17): groups of Meshy towers, curtain walls and a gatehouse around the course, so every view has the castle
 // behind it. Each group is its own instanced draw per model (culled when out of view); reduced models, no shadows.
 {const GR=[];
@@ -918,11 +927,14 @@ const clouds=[];{const cm=rim(mat('#f0cfe0',{roughness:1,emissive:'#f2a8b4',emis
  for(let i=0;i<38;i++){const gs=[],big=1+rnd()*1.3,nn=5+(rnd()*5|0);for(let j=0;j<nn;j++){const r=(7+rnd()*8)*big,q=new T.SphereGeometry(r,8,5);q.translate((j-nn/2)*7*big+(rnd()-.5)*4,r*.3+rnd()*3,(rnd()-.5)*10*big);gs.push(q)}
   const g=new T.Mesh(mergeGeometries(gs));const a=rnd()*6.283,r=430+rnd()*520;g.position.set(Math.cos(a)*r,(i%3===0?70:120)+rnd()*150,Math.sin(a)*r);g.scale.y=.55;g.lookAt(0,g.position.y,0);g.updateMatrix();const q=g.geometry;q.applyMatrix4(g.matrix);all.push(q)}
  const cl=new T.Mesh(mergeGeometries(all),cm);cl.position.set(CX,0,CZ);cl.frustumCulled=false;S.add(cl);clouds.push(cl)}
+// v17: long thin cloud streaks low in the sky, lit warm from below; most of them on the sun side
+{const gs=[],sa=Math.atan2(-.32,-.8);for(let i=0;i<16;i++){const a=sa+(i<11?(rnd4()-.5)*2.2:rnd4()*6.283),r=980+rnd4()*220,q=new T.SphereGeometry(1,12,6);q.scale(90+rnd4()*150,4+rnd4()*5,26+rnd4()*20);q.rotateY(-a+Math.PI/2);q.translate(Math.cos(a)*r,70+rnd4()*230,Math.sin(a)*r);gs.push(q)}
+ const st=new T.Mesh(mergeGeometries(gs),new T.MeshBasicMaterial({color:'#ffc9a4',transparent:true,opacity:.5,fog:false,depthWrite:false}));st.position.set(CX,0,CZ);st.frustumCulled=false;st.renderOrder=-1;S.add(st);clouds.push(st)}
 const RAINBOW=['#e8452e','#ff9a2f','#ffc21f','#3ccf4e','#2f9bf0','#8a5cff','#ff6fb0'];
 function setLamps(n,green){document.querySelectorAll('#lamps i').forEach((el,i)=>{el.className=green?'g':(i<n?'r':'')});$('lamps').classList.toggle('on',!green||n<3)}
 const SUND=v3(-.8,.5,-.32).normalize();
 const SHX=v3(0,1,0).cross(SUND).normalize(),SHY=SUND.clone().cross(SHX).normalize();   // the shadow camera's right and up axes
-const sunF=flare('#ffc890',160,S,0,0,0,.6);
+const sunF=flare('#ffc890',160,S,0,0,0,.6),sunH=flare('#ffa878',620,S,0,0,0,.3);
 let millSails=null;
 // collectibles: floating cyan crystals in short rows
 const gems=[];let gemI=null;{const gm=mat('#5ff2ff',{roughness:.15,metalness:.1,emissive:'#19b6e0',emissiveIntensity:.7});const gg=new T.OctahedronGeometry(.55,0);
@@ -955,7 +967,7 @@ function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CEL
 S.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m!==stoneM&&m!==stoneD&&m.map&&m.map.source===stoneT.source&&!m.emissiveMap)o.material=m.userData.dark?stoneD:stoneM});
 TXA.push(['stone_col',1,t=>{stoneM.map=t;stoneM.color.set('#fff6ea');stoneM.needsUpdate=true}],['stone_nor',0,t=>{stoneM.normalMap=t;stoneM.normalScale.set(1.1,1.1);stoneM.needsUpdate=true}],
  ['stoned_col',1,t=>{stoneD.map=t;stoneD.color.set('#f3e9da');stoneD.needsUpdate=true;MECH.wallTex&&MECH.wallTex(t)}],['stoned_nor',0,t=>{stoneD.normalMap=t;stoneD.normalScale.set(.8,.8);stoneD.needsUpdate=true;MECH.wallNor&&MECH.wallNor(t)}]);
-bakeStatic([BELLG.userData.g,MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw,...MECH.more.map(w=>w[0]),...KEEPFLAG,...clouds,sunF,CASTLE.keep]);
+bakeStatic([BELLG.userData.g,MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw,...MECH.more.map(w=>w[0]),...KEEPFLAG,...clouds,sunF,sunH,MAPM.hills,CASTLE.keep]);
 
 if(MECH.bake)MECH.bake();if(BELLG.userData.piv){BELLG.userData.piv.userData.keep=true;bake(BELLG.userData.g)}
 // raised arm that holds the current item beside the upper body (the other hand stays on the bar)
@@ -1571,9 +1583,9 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='17.0',BOOT={ready:false,left:0,tot:0};
+const BUILD='17.1',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
-mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1],[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
+mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
 {const i=SEC.bellI,y0=EL[i],ox=W+KB+3.2,a=at(i,ox),b=at(i,-ox),c=at(i,0),ry=yawAt(i);
  mapAdd('bell_tower_top',[[a.x,y0+BELL.piv+4.3,a.z,ry,3.0],[b.x,y0+BELL.piv+4.3,b.z,ry,3.0],[c.x,y0+BELL.piv+5.1,c.z,ry,4.6,4.2]],()=>{BELLG.userData.g.traverse(o=>{if(o.isMesh&&o.material===patM)o.visible=false})})}
@@ -2281,7 +2293,7 @@ function render(dt,t){FRAME++;R.info.reset();
   // the light follows the rider in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while driving
   {const tx=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x,a=st.x*SHX.x+st.ey*SHX.y+st.z*SHX.z,b=st.x*SHY.x+st.ey*SHY.y+st.z*SHY.z,da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b,
     px=st.x+SHX.x*da+SHY.x*db,py=st.ey+SHX.y*da+SHY.y*db,pz=st.z+SHX.z*da+SHY.z*db;sun.position.set(px+SUND.x*100,py+SUND.y*100,pz+SUND.z*100);sun.target.position.set(px,py,pz)}
-  sunF.position.set(st.x+SUND.x*900,SUND.y*900,st.z+SUND.z*900);
+  sunF.position.set(st.x+SUND.x*900,SUND.y*900,st.z+SUND.z*900);sunH.position.set(st.x+SUND.x*1000,SUND.y*1000-90,st.z+SUND.z*1000);
   // tunnel: warm fill light that travels with the rider, so riders and items stay readable
   {const it=TUN[st.idx]||TUN[idw(st.idx+12)];tunL.intensity+=((it?60:0)-tunL.intensity)*Math.min(1,dt*4);tunL.position.set(st.x+fx*4,st.ey+5.5,st.z+fz*4);hemi.intensity+=((it?.6:1.15)-hemi.intensity)*Math.min(1,dt*3)}
   clouds[0].rotation.y+=dt*.0022;
