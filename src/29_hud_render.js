@@ -47,21 +47,37 @@ function poseRider(r,dt,t){const m=r.model;
   if(r.airbag>0){if(!r.cushM){r.cushM=new T.Mesh(fxG.cush,fxM.pink);r.cushM.rotation.x=Math.PI/2;S.add(r.cushM)}r.cushM.visible=r.airbag>1||Math.sin(r.airbag*28)>0;r.cushM.position.set(r.x,r.ey+r.y+.55,r.z);r.cushM.scale.set(1,1.5,1)}else if(r.cushM)r.cushM.visible=false;
   if(r.decoy>0){if(!r.holo){r.holo=m.skinRoot?m.skinRoot.clone():new T.Group();r.holo.traverse(o=>{if(o.isMesh)o.material=fxM.holo});S.add(r.holo)}const n=NL[r.idx],sd=latOf(r)>0?-1:1;r.holo.visible=Math.random()>.08;r.holo.position.set(r.x+n.x*sd*2.6,r.ey+r.y,r.z+n.z*sd*2.6);r.holo.rotation.y=r.h;r.holo.scale.setScalar((m.skin&&m.skin.s||1)*(1+Math.sin(t*40)*.02))}else if(r.holo)r.holo.visible=false;
   if(r.cap>0&&r.comet){r.comet.position.set(r.x,r.ey+r.y,r.z);r.comet.rotation.y=r.vh;r.comet.userData.fl.scale.set(1,.8+Math.random()*.5,1)}}
-// v16 turbo flame: a nozzle flame with a white-hot core, an outer cone in the boost colour (drift level / pad / item), a heat
-// shimmer flare and a light pool on the road; stronger on the kick at the start of each boost. Shared geometry/materials, one
-// small group per rider, drawn only near the camera.
-const FLM={core:new T.ConeGeometry(.16,1,12,1,true).translate(0,-.5,0).rotateX(-Math.PI/2),out:new T.ConeGeometry(.3,1,14,1,true).translate(0,-.5,0).rotateX(-Math.PI/2),
-  mc:new T.MeshBasicMaterial({color:'#fff6d8',transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,fog:false}),
-  pool:new T.PlaneGeometry(2.4,3.2).rotateX(-Math.PI/2)};
+// v19.3 turbo flame: small exhaust flames (two pipes on cars, one on bikes) instead of one hard cone. One shared shader:
+// a tapered tube whose radius bulges just behind the nozzle and wobbles along its length; the colour runs white-hot core ->
+// boost colour -> soft transparent edge (facing ratio), flickers all the time. Kept small (FLAMME) so drift sparks stay the
+// eye-catcher. Burst on the kick at the start of each boost, a few sparks, a small smoke puff when the boost ends.
+const FLM={geo:new T.CylinderGeometry(.05,1,1,12,8,true).translate(0,.5,0).rotateX(-Math.PI/2),
+  vs:`uniform float uT,uLen,uSeed;varying float vT;varying vec3 vN,vV;
+void main(){vT=uv.y;vec3 p=position;float t=vT;float prof=sin(min(1.,t*2.4+.12)*1.5708)*pow(1.-t*.92,.8);
+  float w=sin(t*9.-uT*31.+uSeed)*.5+sin(t*15.-uT*47.+uSeed*1.7)*.5;p.xy*=prof*(1.+w*.18);p.x+=w*.06*t;p.y+=sin(t*7.-uT*23.+uSeed)*.05*t;p.z*=uLen*(1.+sin(uT*37.+uSeed)*.08);
+  vec4 mv=modelViewMatrix*vec4(p,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+  fs:`uniform vec3 uCol;uniform float uA,uT,uSeed;varying float vT;varying vec3 vN,vV;
+void main(){float f=abs(dot(normalize(vN),vV));float edge=mix(.45,1.,pow(f,1.3));float tail=pow(1.-vT,1.4);
+  float fl=.82+.18*sin(uT*53.+uSeed*3.+vT*11.);float core=smoothstep(.55,1.,f)*(1.-smoothstep(.05,.5,vT));
+  vec3 c=mix(uCol,vec3(1.,.97,.9),core*.9);float a=uA*edge*tail*fl;gl_FragColor=vec4(c*a,a);}`,
+  pool:new T.PlaneGeometry(1.6,2.2).rotateX(-Math.PI/2)};
+FLM.mat=(col)=>new T.ShaderMaterial({uniforms:{uCol:{value:new T.Color(col)},uA:{value:1},uT:{value:0},uLen:{value:1},uSeed:{value:Math.random()*6}},vertexShader:FLM.vs,fragmentShader:FLM.fs,
+  transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor});
+{const d=new T.Mesh(FLM.geo,FLM.mat('#ffb020'));d.visible=false;d.frustumCulled=false;S.add(d)}   // compiled in the boot warm-up, nothing stalls mid-race
 function flameTick(r,t){const show=(r.boost>0||(r.me&&RACE.charge))&&r.cap<=0&&!r.fall&&r.model.K.visible&&(r.me||dist2(r,st)<3600);
-  if(!show){if(r.flm)r.flm.visible=false;return}
-  if(!r.flm){const g=new T.Group(),mo=new T.MeshBasicMaterial({color:'#ffb020',transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,fog:false}),mp=new T.MeshBasicMaterial({map:softT,color:'#ffb020',transparent:true,opacity:.45,blending:T.AdditiveBlending,depthWrite:false});
-    const sk=SKINS[r.name]||{},car=!!sk.car,s=sk.s||1;const o=new T.Mesh(FLM.out,mo),c=new T.Mesh(FLM.core,FLM.mc),pl=new T.Mesh(FLM.pool,mp);pl.position.set(0,-.5,-.8);g.add(o,c,pl);
-    const fl=flare('#ffd27a',1.6,g,0,0,-.4,.55);g.userData={o,c,pl,fl,mo,mp,rear:(car?1.55:1.25)*s/1.2,hy:(car?.62:.75)*s/1.2};S.add(g);r.flm=g}
-  const g=r.flm,u=g.userData,kick=r.kick>0?1:0,on=r.me&&!RACE.go?.6:1,len=(1+kick*.9)*(.85+Math.random()*.3)*on,col=r.me&&!RACE.go?'#ffb020':r.bCol||'#ffb020';
+  if(!show){if(r.flm){if(r.flm.visible&&r.boost<=0&&(r.me||dist2(r,st)<900)){const p=r.flm.position;for(let k=0;k<(r.me?4:2);k++)emit(v3(p.x+(Math.random()-.5)*.5,p.y+.1,p.z+(Math.random()-.5)*.5),'#c9ccd2',v3((Math.random()-.5)*1.5,1+Math.random(),(Math.random()-.5)*1.5),.6,.5+Math.random()*.4,-1,false)}r.flm.visible=false}return}
+  if(!r.flm){const g=new T.Group(),sk=SKINS[r.name]||{},car=!!sk.car,s=sk.s||1,m=FLM.mat('#ffb020'),mp=new T.MeshBasicMaterial({map:softT,color:'#ffb020',transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false});
+    const ps=car?[-.3*s,.3*s]:[0],fs=ps.map(x=>{const f=new T.Mesh(FLM.geo,m);f.position.x=x;f.rotation.x=FLAMME.hoch;f.frustumCulled=false;g.add(f);return f}),gl=ps.map(x=>[flare('#ffb020',.5,g,x,0,-.12,.8),flare('#fff4dc',.22,g,x,0,-.08,.95)]);
+    const pl=new T.Mesh(FLM.pool,mp);pl.position.set(0,-.5,-.6);g.add(pl);const fl=flare('#ffd27a',.8,g,0,0,-.15,.45);
+    g.userData={fs,gl,m,mp,pl,fl,w:FLAMME.breite*s*(car?1:1.15),rear:(car?1.65:1.3)*s/1.2,hy:(car?.55:.7)*s/1.2};S.add(g);r.flm=g}
+  const g=r.flm,u=g.userData,kick=r.kick>0?1:0,on=r.me&&!RACE.go?.55:1,col=r.me&&!RACE.go?'#ffb020':r.bCol||'#ffb020';
   const hv=r.hv??r.h;g.position.set(r.x-Math.sin(hv)*u.rear,r.ey+r.y+u.hy,r.z-Math.cos(hv)*u.rear);g.rotation.y=hv;
-  u.o.scale.set(1+kick*.4,1+kick*.4,1.6*len);u.c.scale.set(1,1,1.1*len);u.mo.color.set(col);u.mp.color.set(col);u.mp.opacity=.32+kick*.25;u.pl.position.y=-u.hy+.06;
-  u.fl.scale.setScalar(1.4+kick*1.1+Math.random()*.3);u.fl.material.color.set(col);g.visible=true}
+  const U=u.m.uniforms;U.uT.value=t;U.uLen.value=FLAMME.laenge*(1+kick*FLAMME.kick)*on;U.uA.value=FLAMME.hell*(1+kick*.5);U.uCol.value.set(col);
+  for(const f of u.fs)f.scale.set(u.w*(1+kick*.35),u.w*(1+kick*.35),1);for(const [a,b] of u.gl){const k=FLAMME.glut*(.85+Math.random()*.3)*(1+kick*.6);a.scale.setScalar(.55*k);b.scale.setScalar(.26*k);a.material.color.set(col)}
+  u.mp.color.set(col);u.mp.opacity=.16+kick*.14;u.pl.position.y=-u.hy+.06;u.fl.scale.setScalar(.7+kick*.6+Math.random()*.15);u.fl.material.color.set(col);
+  if((r.me||dist2(r,st)<400)&&Math.random()<FLAMME.funken){const hx=Math.sin(hv),hz=Math.cos(hv),f=u.fs[(Math.random()*u.fs.length)|0],sx=Math.cos(hv)*f.position.x,sz=-Math.sin(hv)*f.position.x;
+    emit(v3(g.position.x+sx-hx*.3,g.position.y,g.position.z+sz-hz*.3),Math.random()<.5?col:'#fff1c0',v3(hx*(r.spd*.8-5)+(Math.random()-.5)*2,.6+Math.random()*1.4,hz*(r.spd*.8-5)+(Math.random()-.5)*2),.18,.22,4,true)}
+  g.visible=true}
 let FRAME=0;const HUDC={lap:'',time:'',sl:-1,lapE:$('lapN'),timeE:$('time')};
 function render(dt,t){FRAME++;R.info.reset();
   const fx=Math.sin(st.vh),fz=Math.cos(st.vh),hx=Math.sin(st.h),hz=Math.cos(st.h);
@@ -72,8 +88,7 @@ function render(dt,t){FRAME++;R.info.reset();
   scarf.forEach((g,i)=>{g.rotation.y=Math.sin(t*12-i*1.2)*.08*(1+st.spd/MAX);g.rotation.x=-.12-.3*(1-Math.min(1,st.spd/MAX))+Math.sin(t*9-i)*.08*Math.min(1,st.spd/MAX)});
   hairBits.forEach((h,i)=>h.rotation.y=Math.sin(t*10+i)*.05*st.spd/MAX);
   if(st.kick>0)st.kick-=dt;flameTick(st,t);
-  flame.visible=(st.boost>0||RACE.charge)&&st.cap<=0;flame.scale.set(1+(st.kick>0?.8:0),.6+Math.random()*.45+(st.kick>0?1.2:0),1+(st.kick>0?.8:0));flame.material.color.set(Math.random()<.7?st.bCol:'#ffd21f');
-  if(st.boost>0&&st.cap<=0){const ep=ex.getWorldPosition(tmpV);emit(v3(ep.x-hx*.9,ep.y,ep.z-hz*.9),Math.random()<.6?st.bCol:'#ffd21f',v3(-hx*6,1,-hz*6),.2,.5)}
+  
   for(const r of racers){if(r.me)continue;const m=r.model;const vis=dist2(r,st)<40000;m.K.visible=vis;if(!vis){if(r.flm)r.flm.visible=false;if(r.kick>0)r.kick-=dt;continue}poseRider(r,dt,t);if(r.kick>0)r.kick-=dt;flameTick(r,t);
     // a rival between the camera and your own vehicle turns see-through (dithered), so it never blocks the view of the road
     if(m.rd){const cx=r.x-cam.position.x,cz=r.z-cam.position.z,cd=Math.sqrt(cx*cx+cz*cz);m.rd.u.uFade.value=cd>6?1:Math.max(.2,(cd-2.6)/3.4);if(cd<4.4)r.arm.hold.g.visible=false}   // (and what it holds in its hand is not drawn that close: a hammer would fill the corner of the screen)
