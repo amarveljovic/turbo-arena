@@ -39,6 +39,9 @@ tests/                     Prüfskripte (Drift, Touch, Rennen, Items, Abnahmefah
 manifest.webmanifest       App-Infos für den Home-Bildschirm (Name, Icon, Querformat, Vollbild)
 sw.js                      Offline-Cache
 icons/                     App-Icons
+assets/models/map/          Kulissen als GLB: Burgen, Türme, Bäume (Meshy), die acht Fan-Figuren (fans.glb), Pflanzen des Schlossgartens (garden.glb)
+assets/tex/                Texturen der Strecke (Poly Haven, CC0), Fan-Atlas, Garten-Atlas
+tools/                     Blender-Skripte, die Modelle und Texturen fürs Spiel aufbereiten (z. B. garden.py)
 assets/fonts/              Schrift "Lilita One" (SIL Open Font License)
 vendor/three/              three.js 0.158.0 (MIT-Lizenz), nur die benötigten Dateien
 assets/sfx/                Sounds von ElevenLabs (Motor, Effekte, Ansage, Musik)
@@ -65,5 +68,6 @@ Dann http://localhost:8000 öffnen.
 
 - **three.js:** MIT, siehe `vendor/three/LICENSE`.
 - **Lilita One:** SIL Open Font License 1.1, siehe `assets/fonts/OFL.txt`.
+- **Pflanzen im Schlossgarten:** „Ultimate Stylized Nature“ von Quaternius (quaternius.com), CC0 1.0 (gemeinfrei); aufbereitet mit `tools/garden.py` zu `assets/models/map/garden.glb` und `assets/tex/garden_atlas.webp`.
 - **Sounds:** Motor, Effekte, Ansage und Musik erzeugt mit ElevenLabs (elevenlabs.io, kostenloser Plan, nicht kommerziell); Ersatz-Sounds CC0 (SFX Kit by Wyzowl) bzw. selbst synthetisiert, siehe `AUDIO_QUELLEN.md`.
 - **Spiel-Code und eigene Grafiken:** © Amar Veljovic, alle Rechte vorbehalten.
