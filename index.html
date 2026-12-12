@@ -522,6 +522,9 @@ const kitMerge=gs=>mergeGeometries(gs.map(q=>{const n=q.index?q.toNonIndexed():q
   if(!n.attributes.normal)n.computeVertexNormals();if(!n.attributes.uv)n.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(n.attributes.position.count*2),2));n.clearGroups();return n}));
 // second, warmer sandstone: every other wedge stone and corner block
 const stoneW=boxMap(mat('#d6a878',{map:stoneT,roughness:.88,envMapIntensity:.3}),1/3.6,false,'w');KIT.jointM=mat('#4f4034',{roughness:.95});KIT.dwoodM=mat('#3d2a1c',{roughness:.85});KIT.brassM=mat('#d9a441',{metalness:.85,roughness:.3});KIT.clapM=mat('#23252b',{metalness:.5,roughness:.5});
+// stone that glows warm by itself: walls whose road side the low sun cannot reach still stand in evening light
+const sunStone=(c,k,tag)=>{const m=boxMap(mat(c,{map:stoneT,roughness:.88,envMapIntensity:.3}),1/4.2,true,tag),f=m.onBeforeCompile;m.onBeforeCompile=sh=>{f(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3('+k.join(',')+');')};return m};
+KIT.sunM=sunStone('#fff6ea',[.34,.25,.17],'su');KIT.sunHiM=sunStone('#fff6ea',[.62,.47,.3],'sh');KIT.sunHi2M=sunStone('#f1d3ac',[.6,.45,.29],'sh');KIT.stoneLike=[KIT.sunM,KIT.sunHiM,KIT.sunHi2M];
 KIT.clothM=mat('#8a1830',{roughness:.8,side:T.DoubleSide,emissive:'#5a0f1f',emissiveIntensity:.2});KIT.trimM=mat('#d2a444',{metalness:.85,roughness:.28,side:T.DoubleSide});
 KIT.glassM=glow('#ffd9a0',2.6);KIT.vegM=selfLit(mat('#fff',{vertexColors:true,roughness:.85,side:T.DoubleSide,envMapIntensity:.25}),.16);
 // lit arched window: stone frame, warm panes (cut out by alpha so it sits on any wall)
@@ -987,6 +990,46 @@ const BELLG=new T.Group();
  // copper bands on the towers
  for(const s of[1,-1])for(const y of[4,10])add(new T.BoxGeometry(4.4,.35,4.4),copperM,g,s*ox,y,0,false)}
 
+// ---------- v18 mauer: left outer wall before the right-hand bend (reference 06)
+// A long castle wall on the left behind the trees: strong buttresses that get slimmer towards the top, a wall walk with merlons,
+// a recessed oak side gate with two lanterns and a crown banner, ivy at some pier feet, a round tower at each end. The real sun
+// stands behind this wall, so its evening light is painted: the road side glows warm by itself (sunM), the buttress fronts a
+// little more (sunHiM), and each buttress lays a dark slanted shadow on the wall behind it (flat patches, one mesh).
+{const TAG='mauer',I0=1003,I1=1165,OFF=31,H=10.2,TH2=2.6,pt=(i,o,y)=>{const k=idw(Math.round(i)),p=P[k],n=NL[k];return v3(p.x+n.x*o,y,p.z+n.z*o)},pos=[[],[],[]],ix=[[],[],[]];let rows=0;
+ // wall: road side, walk on top, back (heights are absolute: the road climbs here, the wall stands on the lawn)
+ for(let i=I0;i<=I1;i+=3){const a=pt(i,OFF,-.3),b=pt(i,OFF,H),c=pt(i,OFF+TH2,H),d=pt(i,OFF+TH2,-.3);pos[0].push(a.x,a.y,a.z,b.x,b.y,b.z);pos[1].push(b.x,b.y,b.z,c.x,c.y,c.z);pos[2].push(c.x,c.y,c.z,d.x,d.y,d.z);
+   if(rows){const q=rows*2-2;for(const L of ix)L.push(q,q+1,q+2,q+2,q+1,q+3)}rows++;FREE.push([a.x+(d.x-a.x)*.5,a.z+(d.z-a.z)*.5,3.4])}
+ [KIT.sunM,stoneD,stoneD].forEach((m,k)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos[k],3));g.setIndex(ix[k]);g.computeVertexNormals();const me=new T.Mesh(g,m);me.castShadow=false;me.receiveShadow=true;me.userData.keep=true;S.add(me)});
+ // merlons along the road side of the walk, a low back parapet
+ for(let i=I0+1;i<I1;i+=4){const p=pt(i,OFF+.42,H),yw=yawAt(i);kitBlock(p.x,p.y,p.z,.84,1.15,1.5,yw,KIT.sunM)}
+ // buttresses and their painted shadows; the side gate sits between two of them
+ const GATE=1088,shade=[],quad=(a,b,c,d)=>shade.push(a,b,c,a,c,d);
+ for(let ib=I0+8,n=0;ib<I1-4;ib+=14,n++){const w=1.5,f=(di,o,y)=>pt(ib+di,o,y),top=H-1.9;
+   add(kitHexa([f(-w,OFF+.1,-.3),f(w,OFF+.1,-.3),f(w,OFF-2.5,-.3),f(-w,OFF-2.5,-.3),f(-w,OFF+.1,top),f(w,OFF+.1,top),f(w,OFF-.85,top),f(-w,OFF-.85,top)]),n%2?KIT.sunHiM:KIT.sunHi2M,S,0,0,0,false);
+   add(kitHexa([f(-w-.12,OFF+.1,top),f(w+.12,OFF+.1,top),f(w+.12,OFF-1.0,top),f(-w-.12,OFF-1.0,top),f(-w-.12,OFF+.1,top+.75),f(w+.12,OFF+.1,top+.75),f(w+.12,OFF-.2,top+.75),f(-w-.12,OFF-.2,top+.75)]),stoneW,S,0,0,0,false);
+   {const p=f(0,OFF-1.3,-.3);kitBlock(p.x,p.y,p.z,2.3,.9,2.9,yawAt(ib),stoneD)}
+   // shadow: on the far side of the pier (driving direction), long at the foot where the pier is deep, short at the top
+   quad(f(w,OFF-.04,-.2),f(w+6.2,OFF-.04,-.2),f(w+2.4,OFF-.04,top+.4),f(w,OFF-.04,top+.4));quad(f(w+.02,OFF,-.2),f(w+.02,OFF-2.5,-.2),f(w+.02,OFF-.85,top),f(w+.02,OFF,top));
+   if(n%3===1&&Math.abs(ib-GATE)>10){const p=f(-w-.3,OFF-1.2,0),nn=NL[idw(ib)];kitIvyWall(TAG,p.x,p.z,-nn.x,-nn.z,-.2,3.4,5.2,120);kitIvyWall(TAG,f(-w-1.6,OFF-.1,0).x,f(-w-1.6,OFF-.1,0).z,-nn.x,-nn.z,-.2,3,3.6,70)}}
+ // the side gate: a porch with a round-topped niche, the oak door deep inside it
+ {const k=idw(GATE),nn=NL[k],tg=TG[k],c=pt(GATE,OFF-.75,0),yw=Math.atan2(-nn.x,-nn.z),g=new T.Group();g.position.set(c.x,-.3,c.z);g.rotation.y=yw;S.add(g);
+  add(archGeo(8.2,8.4,4.6,3.3,5.7,1.9,0),KIT.sunHiM,g,0,0,0,false);add(new T.BoxGeometry(9,.7,2.5),stoneW,g,0,8.6,-.05,false);for(const x of[-3.6,-1.8,0,1.8,3.6])add(new T.BoxGeometry(.95,.8,.9),KIT.sunHiM,g,x,9.35,.7,false);
+  const dT=canvasTex(256,320,(q,w,h)=>{q.fillStyle='#2c1c11';q.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){const gr=q.createLinearGradient(x,0,x+32,0);gr.addColorStop(0,'#1e120a');gr.addColorStop(.12,'#4a2f1b');gr.addColorStop(.5,'#573822');gr.addColorStop(.9,'#40281a');gr.addColorStop(1,'#1e120a');q.fillStyle=gr;q.fillRect(x,0,32,h)}
+     q.fillStyle='#17181c';for(const y of[h*.2,h*.55,h*.86]){q.fillRect(0,y-9,w,18);for(let x=14;x<w;x+=32){q.beginPath();q.arc(x,y,4.5,0,7);q.fillStyle='#5a5d66';q.fill();q.fillStyle='#17181c'}}
+     q.fillRect(w/2-3,0,6,h);q.strokeStyle='#8a8d96';q.lineWidth=5;for(const x of[w/2-26,w/2+26]){q.beginPath();q.arc(x,h*.6,13,0,7);q.stroke()}});dT.wrapS=dT.wrapT=T.ClampToEdgeWrapping;
+  add(new T.PlaneGeometry(4.8,6),mat('#fff',{map:dT,roughness:.8,emissive:'#ffffff',emissiveMap:dT,emissiveIntensity:.22}),g,0,3,-.62,false);
+  const out=v3(-nn.x,0,-nn.z);for(const sx of[-1,1]){const p=c.clone().addScaledVector(tg,sx*3.25).addScaledVector(out,.98);kitLamp(TAG,p.x,3.9,p.z,out.x,out.z,{s:1.35,pool:[-.18,8],wall:4.4})}
+  {const p=c.clone().addScaledVector(out,1.15);KIT.bans.push([p.x,6.9,p.z,yw,.72]);kitLit(TAG,p.x,3,p.z,out.x,0,out.z,7,'#ffb866',.35)}
+  for(const sx of[-1,1]){const p=c.clone().addScaledVector(tg,sx*5.6).addScaledVector(out,1.4);kitFlowers(TAG,p.x,-.2,p.z,1.1,10)}}
+ // trees in front of the wall (the Meshy oaks and firs of the park): two frame the side gate, so it shows between the trunks in passing
+ KIT.treesL=[[1018,25,.7,0],[1040,24.5,.78,0],[1058,25.5,.72,1],[1101,24,.74,0],[1117,24.5,.74,0],[1138,25,.78,0],[1154,24,.72,1]];
+ for(let i=I0-6;i<=I1+6;i+=8){const p=at(i,24);FREE.push([p.x,p.z,8])}   // the strip between road and wall belongs to these trees alone
+ // round towers close the wall at both ends
+ for(const i of[I0-2,I1+2]){const p=pt(i,OFF+1.3,0);kitTower(p.x,p.z,-.3,{r:3.7,h:13.2,roof:7.4,win:[Math.atan2(-NL[idw(i)].x,-NL[idw(i)].z)],winY:[.62],merl:9,sh:false});FREE.push([p.x,p.z,5.5])}
+ {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(shade.flatMap(p=>[p.x,p.y,p.z]),3));g.computeVertexNormals();
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:'#1c1528',transparent:true,opacity:.36,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.renderOrder=2;m.userData.keep=true;S.add(m)}}
+// ---------- end v18 mauer
+
 // final ramp: striped wedge with a lit lip (own design: yellow/blue chevrons)
 {const rT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#8e1f36';g.fillRect(0,0,w,h);g.fillStyle='#f6ecd6';for(let y=-h;y<h*2;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w/2,y-50);g.lineTo(w,y);g.lineTo(w,y+26);g.lineTo(w/2,y-24);g.lineTo(0,y+26);g.closePath();g.fill()}});
  const rm=mat('#fff',{map:rT,roughness:.55,envMapIntensity:.4}),sideM=mat('#5a1424',{roughness:.6}),edgeM=glow('#fff3b0',1.6);
@@ -1102,6 +1145,8 @@ for(let k=0;k<340;k++){const a=rnd()*Math.PI*2,r=120+rnd()*215;tree(CX+Math.cos(
  for(const sp of treeSpots){const [x,z,s,i]=sp;if(i===undefined){rest.push(sp);continue}const m=k++%5;if(m>2){rest.push(sp);continue}
   const g=Math.min(5,i/N*6|0),ry=(k*2.399)%6.283;if(m===1){HERO.pine[g].push([x,-.25,z,ry,s*1.12,s*1.2]);sh.push([x,z,s*2.7])}else{HERO.oak[g].push([x,-.2,z,ry,s*1.32,s*1.28]);sh.push([x,z,s*3.9])}}
  treeSpots.length=0;treeSpots.push(...rest);
+ // v18: the trees in front of the left outer wall (reference 06) come from a fixed list, see the wall
+ for(const [i,o,s,kind] of KIT.treesL||[]){const p=at(i,o),g=Math.min(5,i/N*6|0);(kind?HERO.pine:HERO.oak)[g].push([p.x,kind?-.25:-.2,p.z,(i*2.399)%6.283,s*(kind?1.12:1.32),s*(kind?1.2:1.28)]);sh.push([p.x,p.z,s*(kind?2.7:3.9)])}
  const bT=canvasTex(64,64,(q,w,h)=>{const gr=q.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2);gr.addColorStop(0,'rgba(255,255,255,.5)');gr.addColorStop(.55,'rgba(255,255,255,.3)');gr.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=gr;q.fillRect(0,0,w,h)});
  const BS=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:bT,color:'#241a3c',transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),sh.length);
  sh.forEach(([x,z,r],q)=>{dm.position.set(x+r*.3,.06,z+r*.12);dm.rotation.set(0,0,0);dm.scale.set(r*2.3,1,r*1.9);dm.updateMatrix();BS.setMatrixAt(q,dm.matrix)});BS.renderOrder=1;BS.frustumCulled=false;S.add(BS);dm.scale.set(1,1,1);
@@ -1189,7 +1234,7 @@ function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CEL
 // v17: every copy of the two stone materials becomes the one shared material again (they only differed by being a copy), then the
 // photo textures are queued for them
 S.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m!==stoneM&&m!==stoneD&&m.map&&m.map.source===stoneT.source&&!m.emissiveMap)o.material=m.userData.dark?stoneD:stoneM});
-TXA.push(['stone_col',1,t=>{stoneM.map=t;stoneM.color.set('#fff6ea');stoneM.needsUpdate=true;stoneW.map=t;stoneW.color.set('#dcae80');stoneW.needsUpdate=true}],['stone_nor',0,t=>{stoneM.normalMap=t;stoneM.normalScale.set(1.1,1.1);stoneM.needsUpdate=true}],
+TXA.push(['stone_col',1,t=>{stoneM.map=t;stoneM.color.set('#fff6ea');stoneM.needsUpdate=true;stoneW.map=t;stoneW.color.set('#dcae80');stoneW.needsUpdate=true;for(const m of KIT.stoneLike){m.map=t;m.needsUpdate=true}}],['stone_nor',0,t=>{stoneM.normalMap=t;stoneM.normalScale.set(1.1,1.1);stoneM.needsUpdate=true}],
  ['stoned_col',1,t=>{stoneD.map=t;stoneD.color.set('#f3e9da');stoneD.needsUpdate=true;MECH.wallTex&&MECH.wallTex(t)}],['stoned_nor',0,t=>{stoneD.normalMap=t;stoneD.normalScale.set(.8,.8);stoneD.needsUpdate=true;MECH.wallNor&&MECH.wallNor(t)}]);
 bakeStatic([BELLG.userData.g,MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw,...MECH.more.map(w=>w[0]),...KEEPFLAG,...clouds,sunF,sunH,MAPM.hills,CASTLE.keep]);
 
