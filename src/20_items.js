@@ -33,7 +33,7 @@ function drawItem(place,held=[],rnd=Math.random){const b=band(place),hf=held.fil
   if(!tot)return 'turbo';let x=rnd()*tot;for(const [k,v] of w){x-=v;if(x<=0)return k}return w[w.length-1][0]}
 // homing projectiles: a fixed, learnable final approach. HW = hammer window before impact
 const PRJ={drone:{fin:1.5,hw:.9,name:'Jäger-Drohne',col:'#3a8bff'},rball:{fin:1.15,hw:.7,name:'Spürkugel',col:'#ff4a3a'},beetle:{fin:1,hw:0,name:'Spiegelkäfer'},hook:{fin:.6,hw:0,name:'Greifhaken'},curse:{fin:1.2,hw:0,name:'Königsfluch'}};
-const HWIN=PRJ.drone.hw, DUR={slip:.85,mine:1.1,drone:1.25,tumble:.6,ball:.95};
+const HWIN=PRJ.drone.hw, DUR={slip:.8,mine:2,drone:1.2,tumble:1.2,ball:1.2};   // v21.2 hit levels: light .8 s, medium 1.2 s, heavy 2 s (ITEMS.md)
 
 // ---------- item boxes: three rows of seven across the road, own crystal-star symbol ----------
 const boxT=canvasTex(256,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#ff9dba');gr.addColorStop(.45,'#ffe2a6');gr.addColorStop(1,'#b79cff');g.fillStyle=gr;g.fillRect(0,0,w,h);

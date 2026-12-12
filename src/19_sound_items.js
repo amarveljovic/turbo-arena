@@ -15,7 +15,7 @@ function makeSfx(ctx,out){const g0=ctx.createGain();g0.gain.value=.9;g0.connect(
     crowd(t,v){crG.gain.setTargetAtTime(v*.028,t,.6);crF.frequency.setTargetAtTime(900+Math.sin(t*.7)*120,t,.3)},
     bell(t,v){[[1,1],[2.0,.5],[2.38,.42],[3.0,.25],[4.16,.18],[5.43,.1]].forEach(([m,a])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=196*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07*a*v,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+2.6/m+.4);o.connect(g);g.connect(g0);o.start(t);o.stop(t+3.2)})},
     wbeep(t,type,tti,hw){// own warning tone per incoming item: pitch, waveform and the interval of the second note
-      const close=tti<=hw,[f0,wv,iv]={rball:[1250,'square',1.5],beetle:[560,'sawtooth',1.26],hook:[700,'triangle',.75],curse:[330,'sine',1.19]}[type]||[820,'square',1.5],f=f0*(close?1.35:1);tone(t,f,.07,close?.11:.08,wv);tone(t+.035,f*iv,.05,close?.07:.05,wv)},
+      const close=tti<=hw,[f0,wv,iv]={drone:[980,'sawtooth',1.33],rball:[1250,'square',1.5],beetle:[560,'sawtooth',1.26],hook:[700,'triangle',.75],curse:[330,'sine',1.19]}[type]||[820,'square',1.5],f=f0*(close?1.35:1);tone(t,f,.07,close?.11:.08,wv);tone(t+.035,f*iv,.05,close?.07:.05,wv)},
     pad(t){if(!play('pad',t,.4))tone(t,400,.3,.1,'sawtooth',1400)},
     land(t){if(!play('land',t,.6))tone(t,120,.15,.15,'sine',60)},
     pop(t){if(!play('pop',t,.55))noise(t,.12,.2,'bandpass',1800)},
@@ -49,6 +49,24 @@ function makeSfx(ctx,out){const g0=ctx.createGain();g0.gain.value=.9;g0.connect(
     launch(t){if(play('launch',t,.55))return;tone(t,300,.6,.07,'sawtooth',1200);noise(t,.6,.12,'bandpass',800,2400)},
     hit(t){if(!play('hit',t,.7)){tone(t,160,.25,.2,'square',60);noise(t,.2,.2,'lowpass',700)}},
     swing(t){noise(t,.25,.18,'bandpass',500,2500,2)},
+    // v21.2: own sound per item use and per hit type (synth)
+    use_gball(t){tone(t,500,.14,.1,'triangle',900);noise(t,.1,.12,'bandpass',1200,2500,2)},
+    use_rball(t){tone(t,900,.3,.09,'sawtooth',300);tone(t+.05,1300,.2,.05,'square',600)},
+    use_oil(t){noise(t,.3,.2,'lowpass',700,200);tone(t,200,.25,.12,'sine',90)},
+    use_mine(t){tone(t,300,.08,.12,'square');tone(t+.12,300,.08,.12,'square');tone(t+.12,150,.1,.1,'triangle')},
+    use_fakebox(t){[784,988,1175].forEach((f,i)=>tone(t+i*.06,f,.18,.07,'triangle'))},
+    use_drone(t){tone(t,180,.7,.07,'sawtooth',520);tone(t,184,.7,.07,'sawtooth',530);noise(t,.5,.1,'bandpass',900,2200,3)},
+    use_beetle(t){for(let k=0;k<6;k++)tone(t+k*.035,1500+k*80,.03,.05,'square')},
+    use_hook(t){noise(t,.18,.2,'highpass',2500);tone(t,1200,.15,.08,'triangle',400)},
+    use_curse(t){tone(t,110,1,.12,'sawtooth',55);tone(t,116,1,.1,'square',58);noise(t,.8,.1,'lowpass',500,100)},
+    use_weather(t){noise(t,.9,.18,'bandpass',600,3000,.7);tone(t,80,.8,.1,'sine',50)},
+    use_comet(t){tone(t,150,.8,.14,'sawtooth',1100);noise(t,.8,.2,'lowpass',2000,300)},
+    bounce(t){tone(t,700,.07,.1,'triangle',1100)},
+    hit_ball(t){tone(t,500,.1,.2,'square',150);noise(t,.15,.2,'bandpass',900,300)},
+    hit_slip(t){tone(t,900,.5,.1,'sine',200);noise(t,.3,.15,'lowpass',800,200)},
+    hit_tumble(t){noise(t,.1,.2,'highpass',3000);[1047,1319,1568,2093].forEach((f,i)=>tone(t+i*.05,f,.2,.08))},
+    hit_mine(t){noise(t,.7,.5,'lowpass',1400,90);tone(t,90,.5,.25,'sine',40);noise(t,.15,.2,'highpass',3000)},
+    hit_drone(t){noise(t,.35,.35,'highpass',2500);tone(t,260,.4,.18,'sawtooth',60)},
     warnStart(t,d){this.warnStop(t);const o=ctx.createOscillator(),l=ctx.createOscillator(),lg=ctx.createGain(),g=ctx.createGain();o.type='square';o.frequency.setValueAtTime(500,t);o.frequency.exponentialRampToValueAtTime(1500,t+d);
       l.frequency.setValueAtTime(6,t);l.frequency.linearRampToValueAtTime(18,t+d);lg.gain.value=.035;l.connect(lg);lg.connect(g.gain);g.gain.setValueAtTime(.0,t);g.gain.linearRampToValueAtTime(.045,t+d);
       o.connect(g);g.connect(g0);o.start(t);l.start(t);o.stop(t+d+.1);l.stop(t+d+.1);warnG={o,l,g}},
