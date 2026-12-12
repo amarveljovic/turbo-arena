@@ -409,6 +409,23 @@ function boxMap(m,sc,macro=false,tag=''){m.onBeforeCompile=sh=>{
    sh.fragmentShader='varying vec3 vBp;varying vec3 vBn;\n'+sh.fragmentShader.replace('#include <map_fragment>','vec3 ban=abs(normalize(vBn));vec2 bUv=(ban.y>.7?vBp.xz:(ban.x>ban.z?vBp.zy:vBp.xy))*'+sc.toFixed(4)+';\n'+F('map_fragment')+(macro?MACRO:''))
      .replace('#include <normal_fragment_begin>',F('normal_fragment_begin')).replace('#include <normal_fragment_maps>',F('normal_fragment_maps')).replace('#include <roughnessmap_fragment>',F('roughnessmap_fragment'))};
   m.customProgramCacheKey=()=>'box'+sc+macro+tag;return m}
+// timber: instanced unit boxes get their texture along the longest side of each instance (grain follows the beam), in metres
+function grainMat(m,su,sv){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+#ifdef USE_INSTANCING
+{vec3 gs=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),gp=position*gs,ga=abs(normal);vec2 gw;
+ if(gs.x>=gs.y&&gs.x>=gs.z)gw=vec2(gp.x,ga.y>.5?gp.z:gp.y);else if(gs.y>=gs.z)gw=vec2(gp.y,ga.x>.5?gp.z:gp.x);else gw=vec2(gp.z,ga.x>.5?gp.y:gp.x);
+ gw=gw*vec2(${su.toFixed(4)},${sv.toFixed(4)})+vec2(instanceMatrix[3].x*.37,instanceMatrix[3].z*.23+instanceMatrix[3].y*.11);
+ #ifdef USE_MAP
+ vMapUv=gw;
+ #endif
+ #ifdef USE_EMISSIVEMAP
+ vEmissiveMapUv=gw;
+ #endif
+ #ifdef USE_NORMALMAP
+ vNormalMapUv=gw;
+ #endif
+}
+#endif`)};m.customProgramCacheKey=()=>'grain'+su+sv;return m}
 // asphalt: the photo texture gives the grain (3 m tile); this drawn layer lies over it once per 24 m of road with soft colour
 // patches, darker wheel lines and a few repaired cracks (canvas x = along, y = across), neutral grey so it only modulates
 const asphalt=canvasTex(512,1024,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);
@@ -468,7 +485,7 @@ TXA.push(['grass_col',1,t=>{grassM.map=t;grassM.needsUpdate=true}]);
 const stoneT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d9cdb5';g.fillRect(0,0,w,h);const bh=32;for(let y=0;y<h;y+=bh){const off=(y/bh)%2?32:0;for(let x=-64;x<w;x+=64){const v=200+rnd()*35|0;g.fillStyle=`rgb(${v},${v-10},${v-28})`;g.fillRect(x+off+2,y+2,60,bh-4)}}
   for(let i=0;i<3000;i++){g.fillStyle=rnd()<.5?'rgba(120,100,80,.18)':'rgba(255,245,225,.18)';g.fillRect(rnd()*w,rnd()*h,2,2)}});
 const stoneM=boxMap(mat('#fff',{map:stoneT,roughness:.86,envMapIntensity:.35}),1/4.2,false,'s'),stoneD=boxMap(mat('#fff',{map:stoneT.clone(),roughness:.9,color:'#b9ad98'}),1/3.6,false,'d');stoneD.userData.dark=true;
-const copperM=mat('#c9773d',{metalness:.65,roughness:.38}),patM=mat('#2c6470',{metalness:.25,roughness:.5}),woodM=mat('#7a5433',{roughness:.8}),ironM=mat('#3a3d44',{metalness:.6,roughness:.45});
+const copperM=mat('#c9773d',{metalness:.65,roughness:.38}),patM=mat('#2c6470',{metalness:.25,roughness:.5}),woodM=grainMat(mat('#7a5433',{roughness:.8}),1/1.1,1/1.1),ironM=mat('#3a3d44',{metalness:.6,roughness:.45});
 
 const lightPools=[];
 // v13 art pass: stone balustrades with pillars, gold lanterns and crown banners along the ground sections; crenellated parapets on raised parts
@@ -675,11 +692,15 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
 {const a=SEC.tun0,b=SEC.tun1;
  const wallT=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#b9a888';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=24){const off=(y/24)%2?24:0;for(let x=-48;x<w;x+=48){const v=150+rnd()*40|0;g.fillStyle=`rgb(${v+20},${v+8},${v-14})`;g.fillRect(x+off+2,y+2,44,20)}}
    g.fillStyle='#3a332c';g.fillRect(0,h*.86,w,h*.14);g.fillStyle='#e8a23e';g.fillRect(0,h*.82,w,h*.04)});
- const wm=mat('#fff',{map:wallT,roughness:.85,envMapIntensity:.15,emissive:'#ffb878',emissiveMap:wallT,emissiveIntensity:.3}),cm=mat('#6b5440',{roughness:.9,envMapIntensity:.1,emissive:'#5a3418',emissiveIntensity:.55}),g0=SEC.gate+2;
+ const wm=boxMap(mat('#fff',{map:wallT,roughness:.85,envMapIntensity:.15,emissive:'#ffb878',emissiveMap:wallT,emissiveIntensity:.3}),1/3.6,false,'tw'),cm=boxMap(mat('#6b5440',{roughness:.9,envMapIntensity:.1,emissive:'#5a3418',emissiveIntensity:.55}),1/4.5,false,'tc'),g0=SEC.gate+2;
+ const cobM=boxMap(mat('#a79a88',{roughness:.92,envMapIntensity:.15,emissive:'#3a2a1c',emissiveIntensity:.35}),1/2.4,false,'cb');
+ MECH.wallTex=t=>{wm.map=wm.emissiveMap=t;wm.emissive.set('#ffc890');wm.emissiveIntensity=.42;wm.needsUpdate=true};MECH.wallNor=t=>{wm.normalMap=t;wm.normalScale.set(.8,.8);wm.needsUpdate=true};
+ TXA.push(['cobble_col',1,t=>{cobM.map=cobM.emissiveMap=t;cobM.color.set('#ffffff');cobM.emissive.set('#ffd2a0');cobM.emissiveIntensity=.3;cobM.needsUpdate=true}],['cobble_nor',0,t=>{cobM.normalMap=t;cobM.needsUpdate=true}],
+  ['wood_col',1,t=>{for(const m of[beamM,cm,woodM]){m.map=m.emissiveMap=t;m.color.set(m===woodM?'#fff2e2':'#ffe6cc');m.emissive.set('#fff0e0');m.emissiveIntensity=m===cm?.4:m===woodM?.25:.62;m.needsUpdate=true}}]);
  const WIN0=a+64,WIN1=a+148,inWin=k=>k>=WIN0&&k<WIN1;
- ribbon([[TWo,TH],[TWo,0]],8,wm,1,g0,b);ribbon([[-TWo,0],[-TWo,TH]],8,wm.clone(),1,g0,b,k=>!inWin(k));
+ ribbon([[TWo,TH],[TWo,0]],8,wm,1,g0,b);ribbon([[-TWo,0],[-TWo,TH]],8,wm,1,g0,b,k=>!inWin(k));
  // v15.1: a raised stone walkway along both walls; its kerb is where a car touches (WF), the workshop props stand on it
- {const wk=k=>WF[k];ribbon([[wk,0],[wk,.2],[TWo,.2]],4,stoneD,1,a,b,null,true);ribbon([[-TWo,.2],[k=>-wk(k),.2],[k=>-wk(k),0]],4,stoneD.clone(),1,a,b,null,true)}
+ {const wk=k=>WF[k];ribbon([[wk,0],[wk,.2],[TWo,.2]],4,cobM,1,a,b,null,true);ribbon([[-TWo,.2],[k=>-wk(k),.2],[k=>-wk(k),0]],4,cobM,1,a,b,null,true)}
  // open bay: low parapet, stone piers and round arches; the stadium shows through
  ribbon([[-TWo-.9,0],[-TWo-.9,1.1],[-TWo,1.1],[-TWo,0]],6,stoneM.clone(),1,WIN0,WIN1,null,true);
  for(let i=WIN0;i<WIN1;i+=21){const g=new T.Group();g.position.copy(at(i+10.5,-TWo-.45));g.rotation.y=yawAt(i+10.5)+Math.PI/2;S.add(g);add(archGeo(12.8,TH+.4,10.4,4.6,TH-.9,1.2,1.0),stoneM,g,0,0,0)}
@@ -699,7 +720,7 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
   const ci=a+118,cp=at(ci,-(TWo-1.5),0);const cw=new T.Group();MECH.bake=()=>[MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw,...MECH.more.map(w=>w[0])].forEach(bake);cw.position.copy(cp);cw.rotation.y=yawAt(ci);S.add(cw);MECH.cw=cw;MECH.cwY=cp.y;
   add(RB(1.7,2.4,1.7,.18,2),mat('#8d6a3a',{metalness:.8,roughness:.35}),cw,0,0,0);add(new T.CylinderGeometry(.09,.09,8,6),mat('#c8b48a',{roughness:.9}),cw,0,5.2,0);add(new T.TorusGeometry(.3,.08,8,14),ironM,cw,0,1.4,0);for(const y of[-.7,.7])add(new T.BoxGeometry(1.76,.16,1.76),brassM,cw,0,y,0)}
  // timber frames every few metres, hanging lamps with warm light islands, workshop niches
- const beamM=mat('#8a5c36',{roughness:.8,emissive:'#6a3c1c',emissiveIntensity:.5});
+ const beamM=grainMat(mat('#8a5c36',{roughness:.8,emissive:'#6a3c1c',emissiveIntensity:.5}),1/3.2,1/5.5);
  const n=Math.floor((b-g0)/10)+2,beam=new T.InstancedMesh(new T.BoxGeometry(1,1,1),beamM,n*8),lamp=new T.InstancedMesh(new T.SphereGeometry(.5,12,8),glow('#ffc070',3),n),shade=new T.InstancedMesh(mergeGeometries([new T.ConeGeometry(.95,.55,10,1,true).translate(0,.42,0),new T.CylinderGeometry(.04,.04,1.8,5).translate(0,1.55,0)]),mat('#d9a441',{metalness:.85,roughness:.3,side:T.DoubleSide}),n);let k=0,l=0;
  for(let i=g0+4;i<b;i+=10){const yw=yawAt(i);for(const s of[1,-1]){const p=at(i,s*(TWo-.3),TH/2);dm.position.copy(p);dm.rotation.set(0,yw,0);dm.scale.set(.6,TH,.6);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix);
     // knee brace from the post up to the tie beam
@@ -718,6 +739,11 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
  const crate=new T.InstancedMesh(RB(1,1,1,.06,1),woodM,60),barrel=new T.InstancedMesh(new T.CylinderGeometry(.45,.45,1.1,12),copperM,40);let c=0,q=0;
  for(let i=a+8;i<b-6;i+=9){const s=rnd()<.5?1:-1,p=at(i,s*(TWo-.6));if(rnd()<.55&&c<60){dm.position.set(p.x,p.y+.2+.33,p.z);dm.rotation.set(0,rnd()*3,0);dm.scale.setScalar(.6+rnd()*.12);dm.updateMatrix();crate.setMatrixAt(c++,dm.matrix)}else if(q<40){dm.position.set(p.x,p.y+.2+.47,p.z);dm.rotation.set(0,0,0);dm.scale.setScalar(.85);dm.updateMatrix();barrel.setMatrixAt(q++,dm.matrix)}}
  crate.count=c;barrel.count=q;S.add(crate,barrel);dm.scale.set(1,1,1);
+ // v17: steam machines (Meshy, 2500 triangles) against the walls and little brass mechanics with their tool carts beside them
+ {const mc=[],bm=[];for(const [di,s,kind] of[[20,-1,0],[52,1,1],[74,1,0],[104,1,1],[134,1,0],[158,-1,0],[170,1,1],[192,-1,1]]){const i=a+di,yw=yawAt(i);
+   if(kind===0){const p=at(i,s*(TWo-.95),.2);mc.push([p.x,p.y,p.z,yw+Math.PI/2*s,1.55]);const q=at(i+7,s*(TWo-1.15),.2);bm.push([q.x,q.y,q.z,yw+(s>0?-Math.PI/2:Math.PI/2)+.5*s,1.45])}
+   else{const q=at(i,s*(TWo-1.1),.2);bm.push([q.x,q.y,q.z,yw+(s>0?-Math.PI/2:Math.PI/2)-.4*s,1.45])}}
+  mapAdd('clockwork_machine_m',mc,null,.5);mapAdd('brass_mechanic_m',bm,null,.55)}
  // gate: two round towers with copper roofs, a stone arch with a raised portcullis and banners
  const tower=(x,z,r,h,rm=patM)=>{add(new T.CylinderGeometry(r,r*1.06,h,16),stoneM,S,x,h/2-.25,z);add(new T.ConeGeometry(r*1.25,r*1.6,16),rm,S,x,h+r*.8-.25,z);const mr=new T.InstancedMesh(new T.BoxGeometry(r*.45,1,r*.3),stoneM,10);for(let k=0;k<10;k++){const an=k/10*Math.PI*2;dm.position.set(x+Math.cos(an)*r*.98,h+.2,z+Math.sin(an)*r*.98);dm.rotation.set(0,-an,0);dm.updateMatrix();mr.setMatrixAt(k,dm.matrix)}S.add(mr);FREE.push([x,z,r+2])};
  for(const [i,dir] of[[SEC.gate,1],[b+2,-1]]){const g=new T.Group();g.position.copy(at(i,0));g.rotation.y=yawAt(i);S.add(g);
@@ -928,7 +954,7 @@ function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CEL
 // photo textures are queued for them
 S.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m!==stoneM&&m!==stoneD&&m.map&&m.map.source===stoneT.source&&!m.emissiveMap)o.material=m.userData.dark?stoneD:stoneM});
 TXA.push(['stone_col',1,t=>{stoneM.map=t;stoneM.color.set('#fff6ea');stoneM.needsUpdate=true}],['stone_nor',0,t=>{stoneM.normalMap=t;stoneM.normalScale.set(1.1,1.1);stoneM.needsUpdate=true}],
- ['stoned_col',1,t=>{stoneD.map=t;stoneD.color.set('#f3e9da');stoneD.needsUpdate=true}],['stoned_nor',0,t=>{stoneD.normalMap=t;stoneD.normalScale.set(.8,.8);stoneD.needsUpdate=true}]);
+ ['stoned_col',1,t=>{stoneD.map=t;stoneD.color.set('#f3e9da');stoneD.needsUpdate=true;MECH.wallTex&&MECH.wallTex(t)}],['stoned_nor',0,t=>{stoneD.normalMap=t;stoneD.normalScale.set(.8,.8);stoneD.needsUpdate=true;MECH.wallNor&&MECH.wallNor(t)}]);
 bakeStatic([BELLG.userData.g,MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw,...MECH.more.map(w=>w[0]),...KEEPFLAG,...clouds,sunF,CASTLE.keep]);
 
 if(MECH.bake)MECH.bake();if(BELLG.userData.piv){BELLG.userData.piv.userData.keep=true;bake(BELLG.userData.g)}
