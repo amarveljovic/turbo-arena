@@ -208,8 +208,6 @@ Abhak-Liste vom 12.12.2026. Alle Fahrwerte stehen seit v19.0 in `src/00_fahrwert
 - [x] Drift weniger quer zur Kamera (Kamera dreht mehr mit), Funken bleiben an den Rädern statt langer Spur, Rauch nur kurz vor den ersten Funken – v19.2
 - [x] Ruhigere Straßenlage (halbe Vibration und halbes Wippen), kleinerer Hop, Kamera näher und steiler – v19.2
 - [x] Funken laden ca. 30 % schneller (1,4 / 2,8 / 4,2 s), Boost-Dauern wie MK8 (0,65 / 1,6 / 2,6 s) – v19.2
-*v19.3 – Turbo-Flamme*
-- [x] Turbo-Flamme neu: zwei kleine Auspuff-Flammen (Bike eine) mit heißem Kern, Glut, Flackern, Farbe nach Turbo-Stufe, Feuerstoß am Start, Funken, Rauchwölkchen am Ende; dezent, damit die Driftfunken auffälliger bleiben – v19.3
 - [ ] Spieler kann Bike fahren (Fahrerwahl), dann Bike-Fahrgefühl genauso mit MK8 vergleichen
 
 ## Phase 3 – Gefühl und Action auf der Strecke
@@ -383,7 +381,6 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 - (deine nächste Idee …)
 
 ## Änderungslog der Roadmap
-- 12.12.2026: v19.3: neue, dezente Turbo-Flamme (zwei Auspuff-Flammen statt orangem Kegel).
 - 12.12.2026: Ergänzt: Strecken größer/länger/breiter/kreativer (Phase 5), 2 Item-Slots, neue Item-3D-Modelle mit mehr Tiefe/Textur, Rückblick-Kamera (Phase 1); Links zu IDEEN_SPIELSPASS.md und AYVE_PLAN.md.
 - 12.12.2026: v19.1: mehr Leben in Fahrer und Fahrzeug (Federn, Drift-Optik, Kopf, Vibration, Mini-Turbo-Nicken).
 - 12.12.2026: v19.2: Gesamtpaket nach MK8-Video (Driftwinkel, Funken am Rad, ruhige Straßenlage, Kamera, Ladezeiten, Boost-Dauern).
