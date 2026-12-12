@@ -97,6 +97,7 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 | Gegenmittel | wie man sich wehrt oder ausweicht |
 
 - [ ] Deine Item-Liste übernehmen und Steckbriefe anlegen
+- [x] Item-Basis v20.0: 14 feste Items, 2 Item-Plätze, automatische Hänger mit Block, Rückblick-Knopf, 3D-Bilder in der Itemleiste (Details: ITEMS.md Abschnitt 5)
 - [x] Item-Katalog: Amar hat 17 neue Items ausgewählt (Kronen-Bumerang, Rollfass, Greifhaken, Seifenblase, Airbag-Kissen, Doppel-Ich, Spiegelkäfer, falsche Krone-Box, Party-Tröte, Quietsche-Ente, Königsfluch, Zeit-Sanduhr, Wetterumschwung 5 s, Dreifach-Turbo-Kapsel, Glücksrad, Magnet-Edelsteine). Steckbriefe, Wahrscheinlichkeiten und Warnungen: [ITEMS.md](ITEMS.md)
 - [x] (v16.0, geändert: pro **Rennrunde genau 12** aktive Items, 4 fest + 8 gezogen, Anzeige zu jeder Runde und im Pausenmenü; Menü Klassisch/Rotation/Chaos seit v16.6 auf dem Startbildschirm) Item-Rotation: ursprünglich pro Rennen 15 zufällige aus allen 26 Items, fester Kern aus 4 Items (Angriff auf den Ersten, die Abwehr des Ersten genau dagegen, ein Boost, eine allgemeine Verteidigung, auch als Wurf-Geschoss), Rest frei gewürfelt, höchstens 1 bis 2 superseltene, Anzeige der 15 Items vor dem Start, Menü Klassisch / Rotation / Chaos. Details in [ITEMS.md](ITEMS.md)
 - [ ] Die bestehenden Items prüfen: bleiben, umbauen oder ersetzen (Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Ringkugel, Spürkugel; Blitz ist seit v15.0 raus und kann umgebaut zurückkommen)

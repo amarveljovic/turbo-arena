@@ -3,7 +3,7 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
   const cA=CURV[idw(r.idx+40)];to-=Math.sign(cA)*Math.min(1,Math.abs(cA)*70)*a.inside;
   if(a.wide>0){a.wide-=dt;to=a.wideO}else if(Math.random()<dt*a.err){a.wide=.8+Math.random()*1.2;const sd=Math.sign(cA)||1;a.wideO=Math.max(-W+.5,Math.min(W-.5,lat+sd*(4+Math.random()*3)))}
   let fixed=false;
-  if(!r.item&&r.roll<=0)for(const row of ROWS){const d=idw(row-r.idx);if(d>6&&d<80){if(a.boxRow!==row){a.boxRow=row;a.boxGo=Math.random()<a.boxSkill;let best=1e9;for(const b of boxes)if(b.i===row&&b.t<=0){const e=Math.abs(b.o-lat)+Math.random()*2.5;if(e<best){best=e;a.boxO=b.o}}}if(a.boxGo){to=a.boxO;fixed=true}}}
+  if(!r.item2&&r.roll<=0)for(const row of ROWS){const d=idw(row-r.idx);if(d>6&&d<80){if(a.boxRow!==row){a.boxRow=row;a.boxGo=Math.random()<a.boxSkill;let best=1e9;for(const b of boxes)if(b.i===row&&b.t<=0){const e=Math.abs(b.o-lat)+Math.random()*2.5;if(e<best){best=e;a.boxO=b.o}}}if(a.boxGo){to=a.boxO;fixed=true}}}
   if(!fixed)for(const pd of SEC.pads){const d=idw(pd.i-r.idx);if(d>8&&d<90){if(a.padI!==pd.i){a.padI=pd.i;a.padGo=Math.random()<a.padSkill}if(a.padGo){to=pd.o;fixed=true}}}
   if(!fixed)for(const rm of SEC.ramps){const d=idw(rm.i0-r.idx);if(d>4&&d<110){if(a.rampI!==rm.i0){a.rampI=rm.i0;a.rampGo=Math.random()<a.rampSkill}if(a.rampGo){to=(rm.o0+rm.o1)/2;fixed=true}}}
   // overtaking: pick the free side of a rider just ahead
@@ -20,7 +20,7 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
   // bell: read its swing and keep to a free lane (sometimes misjudged)
   {const dd=idw(BELL.i-r.idx);if(dd>10&&dd<120){if(a.bellFor!==r.lap){a.bellFor=r.lap;a.bellLane=Math.random()<.45+.55*a.sight?(Math.random()<.75?-7.5:W-.9):null}if(a.bellLane!==null)to=a.bellLane}}
   // traps: drop them on the follower's line
-  if((r.item==='oil'||r.item==='mine'||r.item==='duck'||r.item==='fakebox')&&r.roll<=0){for(const q of racers){const dd=r.prog-q.prog;if(q!==r&&dd>3&&dd<26){to=latOf(q);break}}}
+  if((r.item==='oil'||r.item==='mine'||r.item==='fakebox')&&r.roll<=0){for(const q of racers){const dd=r.prog-q.prog;if(q!==r&&dd>3&&dd<26){to=latOf(q);break}}}
   to=Math.max(-W+.8,Math.min(W-.8,to));
   const j=r.idx+16+Math.round(r.spd*.3),tp=at(j,to),e=wrap(Math.atan2(tp.x-r.x,tp.z-r.z)-r.vh);
   let steer=Math.max(-1,Math.min(1,e*2.6+(Math.random()-.5)*.08)),drift=false;
@@ -38,11 +38,11 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
   if(r.air&&!r.trick&&r.airT>.06){if(a.trickWait===0)a.trickWait=Math.random()<a.trickSkill?.05+Math.random()*.15:-1;if(a.trickWait>0&&r.airT>a.trickWait){return {steer:0,drift:false,gas:true,trick:true}}}
   if(r.ground)a.trickWait=0;
   // items
-  if(r.item&&r.roll<=0&&r.stun<=0){const k=r.item;a.useT-=dt;let use=a.useT<=0;
-    if(k==='oil'||k==='mine'||k==='duck'||k==='fakebox'){for(const q of racers){const dd=r.prog-q.prog;if(q!==r&&dd>3&&dd<18&&Math.random()<dt*1.2){use=true;break}}}
+  if(r.item&&r.stun<=0){const k=r.item;a.useT-=dt;let use=a.useT<=0;
+    if(k==='oil'||k==='mine'||k==='fakebox'){for(const q of racers){const dd=r.prog-q.prog;if(q!==r&&dd>3&&dd<18&&Math.random()<dt*1.2){use=true;break}}}
     const inc=r.inc;
-    if((k==='shield'||k==='bubble'||k==='double')&&inc)use=true;if(k==='curse'&&r.place===1)use=false;
-    if(k==='hook'){const q=aheadOf(r);use=use&&!!q&&q.prog-r.prog<30&&(!!q.item||a.useT<-5)}if(k==='horn'){let n=0;for(const q of racers)if(q!==r&&dist2(q,r)<50)n++;use=use&&(n>0||a.useT<-6)}
+    if(k==='double'&&inc)use=true;if(k==='curse'&&r.place===1)use=false;
+    if(k==='hook'){const q=aheadOf(r);use=use&&!!q&&q.prog-r.prog<30&&(!!q.item||a.useT<-5)}
     // Turbo-Kapsel: on a straight, with a free line ahead; in the tunnel wait if the line is blocked
     if((k==='turbo'||k==='turbo3')&&use){const curvy=Math.abs(CURV[idw(r.idx+30)])>1/70;let blocked=false;for(const q of racers){if(q===r)continue;const dd=q.prog-r.prog;if(dd>0&&dd<14&&Math.abs(latOf(q)-lat)<2.2)blocked=true}if((curvy||blocked)&&a.useT>-4)use=false}
     if(k==='hammer'){use=false;if(inc&&PRJ[inc.type].hw>0){if(a.hamFor!==inc.p){a.hamFor=inc.p;const hw=PRJ[inc.type].hw,x=Math.random();a.hamAt=x<.8?.14+Math.random()*(hw+.12)+a.react*.2:x<.9?hw+.45+Math.random()*.3:Math.random()*.05}if(inc.t<=a.hamAt)use=true}}

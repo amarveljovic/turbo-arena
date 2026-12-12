@@ -1,5 +1,5 @@
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='19.6',BOOT={ready:false,left:0,tot:0};
+const BUILD='20.0',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -25,21 +25,21 @@ function loadSkins(){const L=new GLTFLoader();const one=()=>{BOOT.left--;const b
   BOOT.left++;BOOT.tot++;L.load('assets/models/map/garden.glb?v='+BUILD,g=>{try{gardenBuild(g.scene)}catch(e){console.warn('garden',e)}one()},undefined,()=>one());
   for(const [f,b] of[['garden_atlas.webp',0],['garden_bark.jpg',1]]){BOOT.left++;BOOT.tot++;new T.TextureLoader().load('assets/tex/'+f+'?v='+BUILD,t=>{try{gardenTex(t,b);R.initTexture(t)}catch(e){console.warn('garden',e)}one()},undefined,()=>one())}
   BOOT.left++;BOOT.tot++;mshOne('bell',one);   // v18: the big bell has its own patina shader: it has to exist before the warm-up, so nothing compiles on the bridge
-  MSH.queue=['hammer','turbo','drone','gball','rball','mine','oil','barrel','duck','comet','beetle','boomer','horn','hourglass','magnet','hook','shield','wheel','bubble','airbag','double','curse','weather'];
+  MSH.queue=['hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
   MSH.next=()=>{const k=MSH.queue.shift();if(k)mshOne(k,()=>setTimeout(MSH.next,30))};
   for(const f of VEG.files){BOOT.left++;BOOT.tot++;L.load('assets/models/veg/'+f+'.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}VEG.geo[f]=geo;vegBuild()}catch(e){console.warn('veg',e)}one()},undefined,()=>one())}
   if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,45000)}
 // one hidden frame with everything visible and nothing culled: every shader variant (colour + shadow pass), mesh and texture is
 // created now, so nothing has to be built when it first shows up mid-race (that was the freeze at the tunnel and at first sight of things)
 function warmUp(){const G=new T.Group(),mk=f=>{try{const o=f();if(o)G.add(o)}catch(e){}};
-  for(const k in HANDMK)mk(HANDMK[k]);[mkDrone,()=>mkBall('gball'),()=>mkBall('rball'),mkMine,mkOil,mkHammer,mkBarrel,mkDuck,mkBug,mkFake,()=>mkCrownM(1),()=>typeof mkComet==='function'?mkComet():null,()=>typeof mkCaps==='function'?mkCaps(1):null,()=>typeof mkBolt==='function'?mkBolt(1):null].forEach(mk);
+  for(const k in HANDMK)mk(HANDMK[k]);[mkDrone,()=>mkBall('gball'),()=>mkBall('rball'),mkMine,mkOil,mkHammer,mkBug,mkFake,()=>mkCrownM(1),()=>typeof mkComet==='function'?mkComet():null,()=>typeof mkCaps==='function'?mkCaps(1):null].forEach(mk);
   for(const k in fxM)for(const sh of [false,true]){const m=new T.Mesh(PG,fxM[k]);m.castShadow=m.receiveShadow=sh;G.add(m)}
   G.position.copy(cam.position);S.add(G);
   const hid=[],unc=[];(function walk(o){if(o.userData&&o.userData.dead)return;if(!o.visible){hid.push(o);o.visible=true}if(o.frustumCulled){unc.push(o);o.frustumCulled=false}for(const c of o.children)walk(c)})(S);
   try{comp.render()}catch(e){}
   hid.forEach(o=>o.visible=false);unc.forEach(o=>o.frustumCulled=true);S.remove(G);
   try{comp.render()}catch(e){}}   // the normal picture again at once: the warm-up picture (everything visible) must never reach the screen
-function bootDone(){if(BOOT.ready)return;BOOT.ready=true;try{bellZone()}catch(e){}try{guardInit()}catch(e){console.warn('guard',e)}try{warmUp()}catch(e){}try{mkHeads()}catch(e){console.warn('heads',e)}if(MSH.next)setTimeout(MSH.next,200);setTimeout(mapNext,60);const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40}
+function bootDone(){if(BOOT.ready)return;BOOT.ready=true;try{bellZone()}catch(e){}try{guardInit()}catch(e){console.warn('guard',e)}try{warmUp()}catch(e){}IKEYS.forEach(bakeIcon);try{mkHeads()}catch(e){console.warn('heads',e)}if(MSH.next)setTimeout(MSH.next,200);setTimeout(mapNext,60);const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40}
 loadSkins();
 // make sure the newest build is running: a home-screen app can hold on to the previous page for a few minutes after an update
 if(location.protocol==='https:')fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/turbo-arena-v([\d-]+)/.exec(t);if(!m)return;const v=m[1].replace(/-/g,'.');

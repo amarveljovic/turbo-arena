@@ -9,7 +9,7 @@ TAIL=8 run node tests/drift.js "$(cat tests/scenL.json)"
 run node tests/gems.js
 run node tests/respawn.js
 run node tests/save.js
-TAIL=12 run node tests/items.js
+TAIL=12 run node tests/items14.js
 TAIL=12 run node tests/touch.js
 TAIL=14 run node tests/accept.js /tmp/out/accept.json
 echo "fertig" | tee -a "$O"

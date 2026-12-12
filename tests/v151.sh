@@ -11,7 +11,7 @@ run node tests/gems.js
 TAIL=14 run node tests/rivals.js "" 120
 run node tests/respawn.js
 run node tests/save.js
-TAIL=12 run node tests/items.js
+TAIL=12 run node tests/items14.js
 run node tests/multihit.js
 TAIL=30 run node tests/touch.js
 TAIL=14 run node tests/accept.js /tmp/out/accept.json

@@ -19,7 +19,7 @@ const nearest=r=>nearestXZ(r.x,r.z,r.idx);
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 const latOf=r=>{const p=P[r.idx],n=NL[r.idx];return (r.x-p.x)*n.x+(r.z-p.z)*n.z};
 const progOf=r=>(r.lap-1)*LEN+L[r.idx]-(r.idx>N/2&&!r.cp?LEN:0);
-const prot=r=>r.shield>0||r.cap>0;
+const prot=r=>r.cap>0;
 let bestTot=null;try{bestTot=+localStorage.getItem('turboArenaBest2')||null}catch(e){}
 // ---------- local save (Phase 0): progress, permanent gems (separate from the 0-10 race counter), unlocks, graphics choice ----------
 // One JSON entry 'ta_save_v1'. Gems of a race are credited exactly once, at the regular finish, keyed by the race id:
@@ -34,7 +34,7 @@ const SAVE=(()=>{const K='ta_save_v1',D={v:1,gems:0,races:0,wins:0,podiums:0,bes
       d.gems+=Math.max(0,gems|0);d.races++;if(place===1)d.wins++;if(place<=3)d.podiums++;if(!d.best.kronenring||tot<d.best.kronenring)d.best.kronenring=tot;save();return true},
     has:id=>d.unlocked.includes(id),
     unlock(id,cost=0){if(d.unlocked.includes(id))return true;if(cost>d.gems)return false;d.gems-=cost;d.unlocked.push(id);save();return true},   // for later unlocks (no shop in Phase 0)
-    setGfx(v){d.gfx=v;save()},setMode(v){d.imode=v;save()},reset(){d=Object.assign({},D,{first:Date.now()});save()}}})();
+    setGfx(v){d.gfx=v;save()},reset(){d=Object.assign({},D,{first:Date.now()});save()}}})();
 function saveHud(){const e=$('bank');if(e)e.textContent=SAVE.d.gems}
 
 // track residents: mechanical castle guards (own design) who push a tool cart slowly across one half of the road

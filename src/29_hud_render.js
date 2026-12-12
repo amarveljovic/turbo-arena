@@ -1,9 +1,27 @@
 // ---------- HUD: item window roulette, item button, incoming warning ----------
 const rollUI={t:0,last:-1};
-function hudItem(k,keep){const c=k==='turbo3'&&st.icount>1?'<b class="icnt">'+st.icount+'</b>':'';$('itemIcon').innerHTML=icon(k)+c;$('ibIcon').innerHTML=icon(k)+c;if(keep)return;$('item').classList.toggle('has',!!k);ib.classList.toggle('has',!!k);$('item').setAttribute('aria-label',k?'Item: '+ITEMS[k].n:'Item-Slot leer');if(k)flashName(ITEMS[k].n)}
+// ---------- item slots: front (used) and back (moves up); every item shows its rendered 3D model ----------
+// v20: every model is rendered once into a small transparent picture (ICON3, cached) so the slots and the item button show the real
+// 3D item. Before a model has streamed in, the flat SVG symbol stands in. Group colour on the frame: T orange, V blue, N green, A red, S purple.
+const ICON3={},IC=160,icRT=new T.WebGLRenderTarget(IC,IC,{samples:4}),icSc=new T.Scene(),icCam=new T.PerspectiveCamera(28,1,.1,40),icCv=document.createElement('canvas'),icPix=new Uint8Array(IC*IC*4);
+icRT.texture.colorSpace=T.SRGBColorSpace;icCv.width=icCv.height=IC;icCam.position.set(0,0,4.4);
+icSc.add(new T.HemisphereLight('#ffffff','#7f8aa6',2.1));{const d=new T.DirectionalLight('#fff4e0',2.6);d.position.set(2,3,4);icSc.add(d)}
+function bakeIcon(k){if(!ITEMS[k])return;try{
+  const src=k==='hammer'?(MSH.hammer?mshFit('hammer',1,false):mkHammer()):HANDMK[k]();src.visible=true;
+  const P=new T.Group(),g=new T.Group();g.add(src);g.rotation.set(.35,-.7,k==='hammer'?.5:0);P.add(g);icSc.add(P);P.updateMatrixWorld(true);
+  const bb=new T.Box3().setFromObject(P),c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3());g.position.sub(c);P.scale.setScalar(1.9/Math.max(sz.x,sz.y,sz.z));
+  const oc=new T.Color(),oa=R.getClearAlpha(),ort=R.getRenderTarget(),oac=R.autoClear;R.getClearColor(oc);
+  R.setRenderTarget(icRT);R.setClearColor('#000000',0);R.autoClear=true;R.render(icSc,icCam);R.readRenderTargetPixels(icRT,0,0,IC,IC,icPix);
+  R.setRenderTarget(ort);R.setClearColor(oc,oa);R.autoClear=oac;icSc.remove(P);
+  const x=icCv.getContext('2d'),im=x.createImageData(IC,IC);for(let y=0;y<IC;y++)im.data.set(icPix.subarray((IC-1-y)*IC*4,(IC-y)*IC*4),y*IC*4);x.putImageData(im,0,0);
+  ICON3[k]=icCv.toDataURL();if(st&&(st.item===k||st.item2===k))hudItem()}catch(e){console.warn('icon',k,e)}}
+const slotImg=(k,n)=>k?(ICON3[k]?'<img src="'+ICON3[k]+'" alt="">':icon(k))+(k==='turbo3'&&n>1?'<b class="icnt">'+n+'</b>':''):'';
+function hudItem(){const a=st.item,b=st.item2,fa=slotImg(a,st.icount);$('itemIcon').innerHTML=fa;$('ibIcon').innerHTML=fa;$('item2Icon').innerHTML=slotImg(b,st.icount2);
+  for(const [e,k] of [['item',a],['item2',b],['ib',a]]){const el=$(e);el.classList.toggle('has',!!k);el.dataset.g=k?IG[k]:''}
+  $('item').setAttribute('aria-label',a?'Item: '+ITEMS[a].n:'Item-Slot leer');if(a&&a!==hudItem.f)flashName(ITEMS[a].n);hudItem.f=a}
 function flashName(n){const e=$('itemName');e.textContent=n;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
-function hudRoll(dt){$('item').classList.toggle('roll',st.roll>0);if(st.roll<=0)return;rollUI.t+=dt;const el=1.15-st.roll;
-  const step=el<.65?.055:el<.9?.11:.2,ix=Math.floor(el/step);if(ix!==rollUI.last){rollUI.last=ix;const set=(RACE.rot&&RACE.rot[st.lap-1])||IKEYS,k=set[(ix*5+st.id)%set.length];$('itemIcon').innerHTML=icon(k);sfx('tick')}}
+function hudRoll(dt){const back=!!st.item;$('item').classList.toggle('roll',st.roll>0&&!back);$('item2').classList.toggle('roll',st.roll>0&&back);if(st.roll<=0)return;rollUI.t+=dt;const el=1.15-st.roll;
+  const step=el<.65?.055:el<.9?.11:.2,ix=Math.floor(el/step);if(ix!==rollUI.last){rollUI.last=ix;const k=IKEYS[(ix*5+st.id)%IKEYS.length];$(back?'item2Icon':'itemIcon').innerHTML=slotImg(k,0);sfx('tick')}}
 const incEl=$('inc');let incType=null;
 function hudIncoming(){const inc=st.inc;if(!inc||PAUSED){incEl.classList.remove('on');incType=null;return}
   if(incType!==inc.type){incType=inc.type;$('incIcon').innerHTML=icon(inc.type)}
@@ -12,8 +30,17 @@ function hudIncoming(){const inc=st.inc;if(!inc||PAUSED){incEl.classList.remove(
   const hw=PRJ[inc.type].hw;incEl.classList.toggle('now',inc.t<=hw);incEl.style.setProperty('--pd',Math.max(.09,Math.min(.5,inc.t*.3)).toFixed(2)+'s');
   $('incBar').style.transform='scaleX('+Math.max(0,Math.min(1,inc.t/PRJ[inc.type].fin)).toFixed(3)+')'}
 
-const camPos=new T.Vector3(),look=new T.Vector3(),want=new T.Vector3();const camV={acc:0,pv:0,bk:0,dip:0,dv:0,pl:0};let camYaw=0,fovB=0,fovKick=0,shake=0,camEl=0,camAir=0,camDK=0;
+const camPos=new T.Vector3(),look=new T.Vector3(),want=new T.Vector3();const camV={acc:0,pv:0,bk:0,dip:0,dv:0,pl:0};let camBk=0,camYaw=0,fovB=0,fovKick=0,shake=0,camEl=0,camAir=0,camDK=0;
 const sl2=$('lines');
+// hanging item (Ringkugel, Spürkugel, Ölflasche, Mine, Falsche Box): a bigger copy of the hand model trails behind the kart on a red rope
+// and swings a little; hangBlock() (25) breaks it off when a hit comes from behind
+function hangTick(r,dt,t){const k=HANG.includes(r.item)&&!r.fall&&!r.fin?r.item:null,h=r.hangM;
+  if(!k){if(h){h.visible=false;h.userData.rope.visible=false}return}
+  if(!h||h.userData.k!==k){if(h){S.remove(h);S.remove(h.userData.rope)}const g=new T.Group(),m=HANDMK[k]();m.scale.setScalar(1.5);g.add(m);const rp=new T.Mesh(fxG.rope,fxM.rope);rp.frustumCulled=false;g.userData={k,rope:rp,item:g.children[0]};S.add(g);S.add(rp);r.hangM=g;g.userData.fresh=true;return}
+  const u=h.userData,sx=Math.sin(r.vh),cz=Math.cos(r.vh),car=!!(r.model.skin&&r.model.skin.car),d=car?2.3:2.0,sw=Math.sin(t*5+r.id)*.22,y=r.ey+r.y+.75+Math.abs(Math.sin(t*7+r.id))*.06;
+  const tx=r.x-sx*d+cz*sw,tz=r.z-cz*d-sx*sw;if(u.fresh){h.position.set(tx,y,tz);u.fresh=false}else{const f=1-Math.exp(-Math.min(dt,.05)*11);h.position.x+=(tx-h.position.x)*f;h.position.y+=(y-h.position.y)*f;h.position.z+=(tz-h.position.z)*f}
+  h.visible=true;h.rotation.y=r.vh+Math.sin(t*3+r.id)*.3;u.item.rotation.x+=dt*(k==='gball'||k==='rball'?3:0);
+  const a=v3(r.x-sx*1.2,r.ey+r.y+.6,r.z-cz*1.2),b=h.position,rp=u.rope;rp.visible=true;rp.position.copy(a);rp.lookAt(b);rp.scale.set(1,1,Math.max(.1,a.distanceTo(b)))}
 function poseRider(r,dt,t){const m=r.model;
   // a push from a rider contact moves the physics at once; the shown vehicle glides that way over ~0.1 s (no sideways pop)
   if(r.vox||r.voh){const k=Math.exp(-Math.min(dt,.05)*16);r.vox*=k;r.voz*=k;r.voh*=k;const om=Math.hypot(r.vox,r.voz);if(om>.25){r.vox*=.25/om;r.voz*=.25/om}if(om+Math.abs(r.voh)<1e-3)r.vox=r.voz=r.voh=0}
@@ -36,15 +63,12 @@ function poseRider(r,dt,t){const m=r.model;
   if(r.trick&&r.air)r.trickT=(r.trickT||0)+dt;const tk=r.trick&&r.air?Math.min(1,r.trickT/.42):0;m.B.rotation.y=tk*Math.PI*2*(r.id%2?1:-1);
   m.UB.rotation.z=r.ub+(r.trick&&r.air?Math.sin(tk*Math.PI)*.35*(r.id%2?1:-1):0);m.UB.rotation.x=(r.boost>0?.12:0)-(r.trick&&r.air?Math.sin(tk*Math.PI)*.4:0);
   // item in hand: visible once the roulette has locked, gone the moment it is used
-  const holding=(r.item&&r.roll<=0)||r.ham>=0;r.arm.hold.g.visible=holding;if(r.arm.bar)r.arm.bar.visible=!holding;
-  const hk=r.item&&r.roll<=0&&r.item!=='hammer'?r.item:null;if(hk&&!r.hands[hk]){r.hands[hk]=HANDMK[hk]();r.arm.hold.anchor.add(r.hands[hk])}
-  for(const k in r.hands)r.hands[k].visible=k===hk;if(r.arm.hold.gl)r.arm.hold.gl.visible=!!(r.item&&r.roll<=0);if(hk){const hm=r.hands[hk];hm.rotation.y=Math.sin(t*2+r.id)*.4;hm.position.y=Math.sin(t*4+r.id)*.02}
-  if(r.hamMesh){const on=r.ham>=0;r.hamMesh.visible=on||(r.item==='hammer'&&r.roll<=0);const k=on?Math.min(1,r.ham/.18):0;r.hamMesh.rotation.x=on?(-1.2+k*2.6):-.25;r.hamMesh.scale.setScalar(on?1:.62)}
-  if(r.shield>0){if(!r.shellM){r.shellM=new T.Mesh(fxG.shell,fxM.shell.clone());S.add(r.shellM)}r.shellM.visible=r.shield>1.2||Math.sin(r.shield*30)>0;r.shellM.position.set(r.x,r.ey+1.3+r.y,r.z);r.shellM.material.color.setHSL((t*.6+r.id*.1)%1,.9,.6);r.shellM.rotation.y=t*2}
-  else if(r.shellM)r.shellM.visible=false;
-  // v16: bubble, airbag ring, hologram twin (shares the rider's geometry, one additive material)
-  if(r.bubble>0){if(!r.bubM){r.bubM=new T.Mesh(fxG.bub,fxM.bub);S.add(r.bubM)}r.bubM.visible=r.bubble>1||Math.sin(r.bubble*28)>0;r.bubM.position.set(r.x,r.ey+r.y+1.3,r.z);const w=1+Math.sin(t*5+r.id)*.04;r.bubM.scale.set(w,2-w,w)}else if(r.bubM)r.bubM.visible=false;
-  if(r.airbag>0){if(!r.cushM){r.cushM=new T.Mesh(fxG.cush,fxM.pink);r.cushM.rotation.x=Math.PI/2;S.add(r.cushM)}r.cushM.visible=r.airbag>1||Math.sin(r.airbag*28)>0;r.cushM.position.set(r.x,r.ey+r.y+.55,r.z);r.cushM.scale.set(1,1.5,1)}else if(r.cushM)r.cushM.visible=false;
+  // item in hand: visible once the roulette has locked, gone the moment it is used. Hanging items sit behind the kart instead.
+  const hand=r.item&&!HANG.includes(r.item)?r.item:null,holding=!!hand||r.ham>=0;r.arm.hold.g.visible=holding;if(r.arm.bar)r.arm.bar.visible=!holding;
+  const hk=hand&&hand!=='hammer'?hand:null;if(hk&&!r.hands[hk]){r.hands[hk]=HANDMK[hk]();r.arm.hold.anchor.add(r.hands[hk])}
+  for(const k in r.hands)r.hands[k].visible=k===hk;if(r.arm.hold.gl)r.arm.hold.gl.visible=!!hand;if(hk){const hm=r.hands[hk];hm.rotation.y=Math.sin(t*2+r.id)*.4;hm.position.y=Math.sin(t*4+r.id)*.02}
+  if(r.hamMesh){const on=r.ham>=0;r.hamMesh.visible=on||r.item==='hammer';const k=on?Math.min(1,r.ham/.18):0;r.hamMesh.rotation.x=on?(-1.2+k*2.6):-.25;r.hamMesh.scale.setScalar(on?1:.62)}
+  hangTick(r,dt,t);
   if(r.decoy>0){if(!r.holo){r.holo=m.skinRoot?m.skinRoot.clone():new T.Group();r.holo.traverse(o=>{if(o.isMesh)o.material=fxM.holo});S.add(r.holo)}const n=NL[r.idx],sd=latOf(r)>0?-1:1;r.holo.visible=Math.random()>.08;r.holo.position.set(r.x+n.x*sd*2.6,r.ey+r.y,r.z+n.z*sd*2.6);r.holo.rotation.y=r.h;r.holo.scale.setScalar((m.skin&&m.skin.s||1)*(1+Math.sin(t*40)*.02))}else if(r.holo)r.holo.visible=false;
   if(r.cap>0&&r.comet){r.comet.position.set(r.x,r.ey+r.y,r.z);r.comet.rotation.y=r.vh;r.comet.userData.fl.scale.set(1,.8+Math.random()*.5,1)}}
 // v19.3 turbo flame: small exhaust flames (two pipes on cars, one on bikes) instead of one hard cone. One shared shader:
@@ -107,7 +131,6 @@ function render(dt,t){FRAME++;R.info.reset();
   for(const d of drones)d.mesh.children.forEach(c=>{if(c.geometry===fxG.rotor)c.rotation.y+=dt*40});
   for(const b of balls)if(b.m.userData.spin)b.m.userData.spin.rotation.z+=dt*12;
   hudRoll(dt);
-  if(RACE.shownLap!==st.lap&&!RACE.wait&&!st.fin){RACE.shownLap=st.lap;showSet(st.lap)}
   {const tc=RACE.rain>0?'rain on':st.slow>0?'blue on':'';if(HUDC.tint!==tc){HUDC.tint=tc;$('tint').className=tc}}
   const place=st.place;if(place!==st.lastPlace){const pe=$('place');pe.innerHTML=place+'<sup>.</sup>';pe.classList.toggle('p1',place===1);pe.classList.add('pop');setTimeout(()=>pe.classList.remove('pop'),200);st.lastPlace=place}
   gems.forEach((g,gk)=>{g.m.rotation.y=t*2+g.i;g.m.position.y=g.y+Math.sin(t*3+g.i)*.15;if(g.m.visible){g.m.updateMatrix();gemI.setMatrixAt(gk,g.m.matrix)}else gemI.setMatrixAt(gk,ZEROM)});gemI.instanceMatrix.needsUpdate=true;
@@ -123,13 +146,15 @@ function render(dt,t){FRAME++;R.info.reset();
    const tb=Math.max(-CAM.zugMax*.6,Math.min(CAM.zugMax,camV.acc*CAM.zug))+(st.boost>0?CAM.turboZurueck:0);camV.bk+=(tb-camV.bk)*Math.min(1,dt*CAM.federn);
    if(st.land>camV.pl+.01)camV.dv-=CAM.landeDip*13.5*Math.min(1,(st.landK||.05)/.14);camV.pl=st.land>0?st.land:0;camV.dv+=(-camV.dip*90-camV.dv*12)*ds;camV.dip+=camV.dv*ds}
   camEl+=(st.ey-camEl)*Math.min(1,dt*5);{const sy=st.fall?Math.max(st.y,-3):st.y;camAir+=(sy-camAir)*Math.min(1,dt*(sy>camAir?3.2:6.5))}
-  want.set(sx-Math.sin(camYaw)*dist,camEl+hgt+camAir*.55,sz-Math.cos(camYaw)*dist);
+  // look back (button held): the camera swings round to the front of the kart and looks back at it; throws then go backwards
+  camBk+=((lookBack()&&RACE.go&&!st.fin?1:0)-camBk)*Math.min(1,dt*9);const cy=camYaw+camBk*Math.PI;
+  want.set(sx-Math.sin(cy)*dist,camEl+hgt+camAir*.55,sz-Math.cos(cy)*dist);
   if(!camInit){camPos.copy(want);camInit=true}
   camPos.lerp(want,1-Math.exp(-dt*25));{const dx=camPos.x-sx,dz=camPos.z-sz,dd=Math.hypot(dx,dz),mx=dist*1.22;if(dd>mx){camPos.x=sx+dx/dd*mx;camPos.z=sz+dz/dd*mx}}
   {const ci=nearestXZ(camPos.x,camPos.z,st.idx),n=NL[ci],cl=(camPos.x-P[ci].x)*n.x+(camPos.z-P[ci].z)*n.z,lm=WF[ci]-.2;if(TUN[ci]&&Math.abs(cl)>lm){const cc=Math.sign(cl)*lm-cl;camPos.x+=n.x*cc;camPos.z+=n.z*cc}}
   cam.position.copy(camPos);
   if(st.boostEdge)shake=Math.max(shake,CAM.turboRuck);if(st.stun>0&&(st.stunType==='mine'||st.stunType==='drone'||st.stunType==='ball'))shake=.25;shake=Math.max(0,shake-dt);if(shake>0)cam.position.y+=(Math.random()-.5)*shake;
-  look.set(sx+Math.sin(camYaw)*CAM.la,camEl+CAM.ly+camAir*.3+camV.dip*.5,sz+Math.cos(camYaw)*CAM.la);cam.lookAt(look);if(window.__camHook)window.__camHook(cam,st);
+  look.set(sx+Math.sin(cy)*CAM.la,camEl+CAM.ly+camAir*.3+camV.dip*.5,sz+Math.cos(cy)*CAM.la);cam.lookAt(look);if(window.__camHook)window.__camHook(cam,st);
   if(st.boostEdge)fovKick=1;fovKick*=Math.exp(-dt*2.4);fovB+=((st.boost>0?CAM.fovTurbo:0)+(st.cap>0?CAM.fovKapsel:0)+CAM.fovKick*fovKick-fovB)*Math.min(1,dt*7);
   const asp=cam.aspect,baseF=asp>=16/9?CAM.fov:2*Math.atan(Math.tan(CAM.fov*Math.PI/360)*(16/9)/asp)*180/Math.PI;const tf=baseF+(st.spd/MAX)*CAM.fovTempo+fovB;if(!RACE.go&&!fovB)cam.fov=tf;cam.fov+=(tf-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();
   // the light follows the rider in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while driving
@@ -161,7 +186,7 @@ function goFull(){try{const el=FS.el,f=el.requestFullscreen||el.webkitRequestFul
 if(FS.can)$('fsBtn').style.display='';$('fsBtn').addEventListener('click',()=>{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else goFull()});resize();setupMap();reset();RACE.wait=true;
 // start screen (exactly one button) and pause menu
 $('startBtn').addEventListener('click',()=>{if(!BOOT.ready)return;audio();askMotion();goFull();$('start').classList.remove('on');RACE.wait=false;hideTip();setTimeout(resize,300)});
-const setPause=on=>{PAUSED=on;$('pause').classList.toggle('on',on);if(on){clearTouch();fillSetList();if(PERF.on)$('perfRep').textContent=perfReport()}};
+const setPause=on=>{PAUSED=on;$('pause').classList.toggle('on',on);if(on){clearTouch();if(PERF.on)$('perfRep').textContent=perfReport()}};
 $('pauseBtn').addEventListener('click',()=>{if(!RACE.wait)setPause(true)});$('pResume').addEventListener('click',()=>setPause(false));$('pRestart').addEventListener('click',()=>{restart();audio()});
 $('pSound').addEventListener('click',()=>{muted=!muted;$('pSound').textContent=muted?'Ton: aus':'Ton: an';$('mute').textContent=muted?'AUS':'TON';audio()});
 addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&!RACE.wait)setPause(!PAUSED)});
