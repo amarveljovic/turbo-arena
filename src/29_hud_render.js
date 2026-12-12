@@ -34,15 +34,13 @@ function hudIncoming(){const inc=st.inc;if(!inc||PAUSED){incEl.classList.remove(
 
 const camPos=new T.Vector3(),look=new T.Vector3(),want=new T.Vector3();const camV={acc:0,pv:0,bk:0,dip:0,dv:0,pl:0};let camBk=0,camYaw=0,fovB=0,fovKick=0,shake=0,camEl=0,camAir=0,camDK=0;
 const sl2=$('lines');
-// hanging item (Ringkugel, Spürkugel, Ölflasche, Mine, Falsche Box): a bigger copy of the hand model trails behind the kart on a red rope
-// and swings a little; hangBlock() (25) breaks it off when a hit comes from behind
+// hanging item (Ringkugel, Spürkugel, Ölflasche, Mine, Falsche Box): a bigger copy of the hand model sits directly on the kart rear (no rope)
+// hangBlock() (25) breaks it off when a hit comes from behind
 function hangTick(r,dt,t){const k=HANG.includes(r.item)&&!r.fall&&!r.fin?r.item:null,h=r.hangM;
   if(!k){if(h){h.visible=false;h.userData.rope.visible=false}return}
   if(!h||h.userData.k!==k){if(h){S.remove(h);S.remove(h.userData.rope)}const g=new T.Group(),m=HANDMK[k]();m.scale.setScalar(1.8);g.add(m);const rp=new T.Mesh(fxG.rope,fxM.rope);rp.frustumCulled=false;g.userData={k,rope:rp,item:g.children[0]};S.add(g);S.add(rp);r.hangM=g;g.userData.fresh=true;return}
-  const u=h.userData,sx=Math.sin(r.vh),cz=Math.cos(r.vh),car=!!(r.model.skin&&r.model.skin.car),d=car?2.3:2.0,sw=Math.sin(t*5+r.id)*.22,y=r.ey+r.y+.75+Math.abs(Math.sin(t*7+r.id))*.06;
-  const tx=r.x-sx*d+cz*sw,tz=r.z-cz*d-sx*sw;if(u.fresh){h.position.set(tx,y,tz);u.fresh=false}else{const f=1-Math.exp(-Math.min(dt,.05)*11);h.position.x+=(tx-h.position.x)*f;h.position.y+=(y-h.position.y)*f;h.position.z+=(tz-h.position.z)*f}
-  h.visible=true;h.rotation.y=r.vh+Math.sin(t*3+r.id)*.3;u.item.rotation.x+=dt*(k==='gball'||k==='rball'?3:0);
-  const a=v3(r.x-sx*1.2,r.ey+r.y+.6,r.z-cz*1.2),b=h.position,rp=u.rope;rp.visible=true;rp.position.copy(a);rp.lookAt(b);rp.scale.set(1,1,Math.max(.1,a.distanceTo(b)))}
+  const u=h.userData,sx=Math.sin(r.vh),cz=Math.cos(r.vh),car=!!(r.model.skin&&r.model.skin.car),d=car?1.9:1.65,y=r.ey+r.y+.7+Math.sin(t*9+r.id)*.03;
+  u.rope.visible=false;h.position.set(r.x-sx*d,y,r.z-cz*d);h.visible=true;h.rotation.y=r.vh;u.item.rotation.x+=dt*(k==='gball'||k==='rball'?3:0)}
 // v20.4 Dreifach-Turbo: the capsules circle the car (one per charge left, evenly spaced); each use makes one disappear
 function orbTick(r,dt,t){const n=(r.item==='turbo3'||r.item==='turbo')&&!r.fall&&!r.fin&&(r.me||dist2(r,st)<3600)?r.item==='turbo'?1:r.icount||3:0;let o=r.orb;
   if(!n){if(o)o.visible=false;return}
@@ -77,7 +75,7 @@ function poseRider(r,dt,t){const m=r.model;
   for(const k in r.hands)r.hands[k].visible=k===hk;if(r.arm.hold.gl)r.arm.hold.gl.visible=!!hand;if(hk){const hm=r.hands[hk];hm.rotation.y=Math.sin(t*2+r.id)*.4;hm.position.y=Math.sin(t*4+r.id)*.02}
   if(r.hamMesh){const on=r.ham>=0;r.hamMesh.visible=on||r.item==='hammer';const k=on?Math.min(1,r.ham/.18):0;r.hamMesh.rotation.x=on?(-1.2+k*2.6):-.25;r.hamMesh.scale.setScalar(on?1:.62)}
   hangTick(r,dt,t);orbTick(r,dt,t);
-  if(r.decoy>0){if(!r.holo){r.holo=m.skinRoot?m.skinRoot.clone():new T.Group();r.holo.traverse(o=>{if(o.isMesh)o.material=fxM.holo});S.add(r.holo)}const n=NL[r.idx],sd=latOf(r)>0?-1:1;r.holo.visible=Math.random()>.08;r.holo.position.set(r.x+n.x*sd*2.6,r.ey+r.y,r.z+n.z*sd*2.6);r.holo.rotation.y=r.h;r.holo.scale.setScalar((m.skin&&m.skin.s||1)*(1+Math.sin(t*40)*.02))}else if(r.holo)r.holo.visible=false;
+  if(r.decoy>0){if(!r.holo){r.holo=m.skinRoot?m.skinRoot.clone():new T.Group();r.holo.traverse(o=>{if(o.isMesh)o.material=fxM.holo});S.add(r.holo)}const n=NL[r.idx],f=1-Math.exp(-Math.min(dt,.05)*10),H=r.holo;r.hs=(r.hs||0)+((latOf(r)>0?-1:1)-(r.hs||0))*(1-Math.exp(-Math.min(dt,.05)*3));const tx=r.x+n.x*r.hs*2.6,tz=r.z+n.z*r.hs*2.6,ty=r.ey+r.y;if(!H.userData.in||H.userData.in<t-.5){H.position.set(tx,ty,tz);H.rotation.y=r.h}H.userData.in=t;H.visible=Math.sin(t*37)>-.93;H.position.x+=(tx-H.position.x)*f;H.position.y+=(ty-H.position.y)*f;H.position.z+=(tz-H.position.z)*f;H.rotation.y+=wrap(r.h-H.rotation.y)*f;H.scale.setScalar((m.skin&&m.skin.s||1)*(1+Math.sin(t*40)*.02))}else if(r.holo)r.holo.visible=false;
   if(r.cap>0&&r.comet){r.comet.position.set(r.x,r.ey+r.y,r.z);r.comet.rotation.y=r.vh;r.comet.userData.fl.scale.set(1,.8+Math.random()*.5,1)}}
 // v19.3 turbo flame: small exhaust flames (two pipes on cars, one on bikes) instead of one hard cone. One shared shader:
 // a tapered tube whose radius bulges just behind the nozzle and wobbles along its length; the colour runs white-hot core ->

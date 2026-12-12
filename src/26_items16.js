@@ -9,11 +9,11 @@ Object.assign(fxG,{crown:crownGeo(),rope:new T.CylinderGeometry(.04,.04,1,6,1,tr
 fxG.rope.translate(0,.5,0).rotateX(Math.PI/2);
 function mkCrownM(s=1,m=fxM.gold){const g=new T.Group();const c=add(fxG.crown,m,g,0,0,0);c.scale.set(s,s,s*.9);[[fxM.gemR,-.25],[fxM.gemB,0],[fxM.gemG,.25]].forEach(([gm,x])=>add(fxG.drop,gm,g,x*s,-.05*s,.12*s,false).scale.setScalar(.25*s));return g}
 function mkBug(s=1){const g=new T.Group();if(MSH.beetle){g.add(mshFit('beetle',1.4*s,false));g.userData.w=[];return g}add(fxG.bug,fxM.beetle,g).scale.set(s,s*.7,s*1.25);const w=[-1,1].map(k=>{const m=add(fxG.wing,fxM.wing,g,k*.3*s,.18*s,0,false);m.scale.setScalar(s);return m});g.userData.w=w;return g}
-function mkFake(){const g=new T.Group();add(boxG,boxM,g,0,1.1,0,false);const c=mkCrownM(1.1);c.position.set(0,1.15,0);c.rotation.z=.42;g.add(c);return g}
+function mkFake(){const g=new T.Group();if(MSH.fakebox){g.add(mshFit('fakebox',2.4));return g}add(boxG,boxM,g,0,1.1,0,false);const c=mkCrownM(1.1);c.position.set(0,1.15,0);c.rotation.z=.42;g.add(c);return g}
 function mkJar(s=1){const g=new T.Group();add(new T.CylinderGeometry(.2*s,.2*s,.46*s,14),fxM.glass,g);add(fxG.drop,fxM.cloud,g,0,.06*s,0,false).scale.set(.6*s,.4*s,.6*s);add(new T.CylinderGeometry(.21*s,.21*s,.06*s,14),fxM.wood,g,0,.26*s,0);return g}
 Object.assign(HANDMK,{turbo:()=>new T.Group(),turbo3:()=>new T.Group(),   // the three capsules circle the car instead (orbTick)
  
- double:()=>{const g=new T.Group();add(new T.OctahedronGeometry(.2,0),fxM.holo,g).scale.y=1.4;add(new T.OctahedronGeometry(.12,0),fxM.prism,g);return g},fakebox:()=>{const g=new T.Group();add(boxG,boxM,g).scale.setScalar(.3);const c=mkCrownM(.3);c.rotation.z=.42;g.add(c);return g},
+ double:()=>{const g=new T.Group();add(new T.OctahedronGeometry(.2,0),fxM.holo,g).scale.y=1.4;add(new T.OctahedronGeometry(.12,0),fxM.prism,g);return g},fakebox:()=>{if(MSH.fakebox)return mshFit('fakebox',.6,false);const g=new T.Group();add(boxG,boxM,g).scale.setScalar(.3);const c=mkCrownM(.3);c.rotation.z=.42;g.add(c);return g},
  beetle:()=>mkBug(.7),hook:()=>{const g=new T.Group();add(new T.TorusGeometry(.14,.045,6,14,Math.PI*1.3),fxM.iron,g);add(new T.CylinderGeometry(.03,.03,.3,6),fxM.iron,g,0,.2,0);return g},
  curse:()=>mkCrownM(.55,fxM.curse),weather:()=>mkJar(.8)});
 const X16=[];  // flying v16 items: boomerang, barrel, beetle, hook, curse
