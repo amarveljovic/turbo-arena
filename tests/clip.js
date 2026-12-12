@@ -6,6 +6,7 @@
 // the browser's own), the grid is drawn again with that seed, and '{"dry":true}' runs the very same drive without drawing or
 // sound and only prints the event list (wall contacts, hits, drifts, boosts, landings) - used to pick a seed before recording.
 // options: w,h, secs, fps(30), seed, cd, warm{lap,idx}: the AI drives the player without drawing until lap/idx is reached,
+//          (the lap banner of that lap counts as already shown),
 //          skip(secs driven by "each" before recording), pre(js, G), each(js: G,f,t - sets G.inp or window.__auto) or eachFile,
 //          post(js), audio(bool, default true), music(gain), q(jpeg quality), dry(bool)
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');const out=process.argv[2];
@@ -22,7 +23,7 @@ const info=await p.evaluate(async o=>{const G=window.__G,nat=Math.random,natST=w
   const sim=window.__sim=fn=>{Math.random=rs;try{return fn()}finally{Math.random=nat}},own=fn=>{const m=Math.random;Math.random=nat;try{return fn()}finally{Math.random=m}};
   sim(()=>{if(o.seed)G.reset();document.getElementById('start').classList.remove('on');G.RACE.wait=false;if(o.cd!=null)G.RACE.cd=o.cd;
     const rv=G.racers.find(r=>!r.me);G.st.ai=Object.assign({},rv.ai);
-    if(o.warm){window.__auto=true;let k=0;while(!(G.st.lap===o.warm.lap&&G.st.idx>=o.warm.idx&&G.st.idx<o.warm.idx+200)&&k<60*200){G.step(1/60);k++}window.__auto=false}});
+    if(o.warm){window.__auto=true;let k=0;while(!(G.st.lap===o.warm.lap&&G.st.idx>=o.warm.idx&&G.st.idx<o.warm.idx+200)&&k<60*200){G.step(1/60);k++}window.__auto=false;G.RACE.shownLap=G.st.lap}});
   const AF=Object.getPrototypeOf(async function(){}).constructor;window.__each=o.each?new Function('G','f','t',o.each):null;if(o.pre)await (new AF('G',o.pre))(G);
   window.__f=0;window.__f0=0;window.__sa=0;window.__ev=[];let pv={hit:0,air:false,boost:0,dDir:0,stun:0,lvl:0},airT=0;
   window.__lg=()=>{const st=G.st,f=window.__f-window.__f0,L=(k,x)=>window.__ev.push((f/60).toFixed(2)+'s i'+st.idx+' '+k+(x?' '+x:''));
