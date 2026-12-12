@@ -64,7 +64,7 @@ const FAHR={
   neigungFolgt:10,           // wie schnell sich das Fahrzeug sichtbar an Steigung und Gefälle ausrichtet
   neigungMax:.3,             // größte sichtbare Neigung nach vorn/hinten (rad)
 // --- Drift (Werte seit v13.1, von dir als „top“ bewertet) ---
-  hop:4.6,                   // Hüpfer beim Driftstart (m/s nach oben, ≈ 40 cm)
+  hop:3.2,                   // Hüpfer beim Driftstart (m/s nach oben, ≈ 19 cm, 0,24 s wie MK8)
   driftFolgt:10,             // wie schnell der Drift dem Stick folgt
   driftWinkel:.56,           // Schräglage des Fahrzeugs im Drift (rad, ≈ 32°)
   driftWinkelLenk:.16,       // so viel mehr/weniger Schräglage, wenn du enger/weiter lenkst
@@ -84,9 +84,9 @@ const FAHR={
 // Drift-Kurven: der Stick stellt den Radius ein (eng = in die Kurve gedrückt, mittel = Stick neutral, weit = dagegen), in Metern;
 // kick = wie stark eine Stickbewegung die Richtung sofort mitnimmt
 const DR={tight:36,mid:80,wide:220,kick:.16};
-const LV=[2,4,5.5];                                   // Ladezeit bis Stufe 1/2/3 (blau, orange, lila), Sekunden Drift
+const LV=[1.4,2.8,4.2];                                   // Ladezeit bis Stufe 1/2/3 (blau, orange, lila), Sekunden Drift
 const LVC=['#3fa9ff','#ff8a1f','#c04dff'], LVN=['Blauer','Oranger','Lila'];   // Funkenfarben und Namen der Stufen
-const BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];        // Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor]
+const BOOST=[[.65,1.2],[1.6,1.28],[2.6,1.36]];        // Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor]
 // --- Wände ---
 const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
   verlust:.04, verlustWinkel:.8,                      // Tempoverlust: Grundwert + je steiler du reinfährst
@@ -96,11 +96,11 @@ const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
 const CONT={r:.95,o:.8,turn:.05,loss:.05};            // turn = wie stark ein Rempler die Richtung dreht, loss = Tempoverlust
 const GEWICHT={auto:1.2,bike:.9,Basalt:1.45};         // schwer schiebt leicht: Auto 1,2 / Bike 0,9 / einzelne Fahrer extra
 // --- Kamera ---
-const CAM={d:7.1,h:3.7,la:10,ly:1.9,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
+const CAM={d:6.6,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
   fovTempo:3, fovTurbo:1.5, fovKick:6, fovKapsel:6,   // Blickfeld weiter: mit Tempo, im Turbo, kurzer Stoß am Turbo-Start, Turbo-Kapsel
   zug:.022, zugMax:.8, turboZurueck:.45, federn:3.5,  // Kamera bleibt beim Beschleunigen etwas zurück, kommt beim Bremsen näher, im Turbo weiter weg
   landeDip:.32,                                       // Kamera federt bei der Landung nach unten (m bei harter Landung)
-  driftDreh:.22,                                      // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
+  driftDreh:.5,                                       // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
   vorausschau:.36,                                    // Kamera schwenkt schon vor der Kurve mit (Anteil; 0,3 = vorher)
   turboRuck:.12};                                     // kleines Wackeln beim Turbo-Start (s)
 // --- Gewicht durch Optik (nur Zeichnung, die Steuerung wird nie verzögert) ---
@@ -112,12 +112,14 @@ const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Kaross
   radLenk:.42, radLenkBike:.2,              // so weit schlagen die Vorderräder sichtbar ein (rad)
   fahrerFeder:70, fahrerDaempf:9,           // Fahrer lehnt sich leicht verzögert rein und schwingt kurz nach (Feder / Dämpfung)
   rollDaempf:12,                            // Karosserie-Roll federt nach (kleiner = schwingt mehr)
-  driftExtra:.13, driftExtraLenk:.07,       // im Drift zeigt das Modell stärker in die Kurve als die echte Fahrtrichtung (rad)
+  driftExtra:.06, driftExtraLenk:.07,       // im Drift zeigt das Modell stärker in die Kurve als die echte Fahrtrichtung (rad)
   driftFeder:90, driftDaempf:9,             // Heck schwingt beim Driftstart erst mit Ruck raus, dann ruhiges Gleiten
-  wippen:.012, wippenLenk:.02, wippenHz:7,  // Wippen im Drift, mehr je stärker gelenkt
+  wippen:.006, wippenLenk:.02, wippenHz:7,  // Wippen im Drift, mehr je stärker gelenkt
   nickAcc:.0035,                            // Nase hebt beim Antritt, taucht beim Bremsen
   turboNicken:.9, turboSitz:.12,            // Mini-Turbo: Nase hebt sich, Fahrer wird in den Sitz gedrückt
-  vibAsphalt:.004, vibStein:.01, vibGras:.016, // Fahrbahn-Vibration bei Tempo je Untergrund
+  vibAsphalt:.002, vibStein:.01, vibGras:.016, // Fahrbahn-Vibration bei Tempo je Untergrund
+  funkenMit:.85,                           // Driftfunken fliegen so stark mit dem Fahrzeug mit (1 = kleben am Rad, wie MK8; 0 = lange Spur)
+  rauch:.55,                               // Größe der Driftrauch-Puffs (nur bis die ersten Funken kommen, wie MK8)
   kopfKurve:.9, kopfGegner:.5, kopfMax:.05}; // Kopf schaut in die nächste Kurve und zu Gegnern direkt neben dir
 // ---------- sky + light: dusk over the castle; low warm sun from the west, cool floodlights, warm workshop lamps ----------
 const SKY=(()=>{const g=new T.SphereGeometry(1400,48,32),c=[],p=g.attributes.position,A=new T.Color(),B=new T.Color();
@@ -2074,7 +2076,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='19.1',BOOT={ready:false,left:0,tot:0};
+const BUILD='19.2',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2565,9 +2567,9 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   // v16 drift charge: sparks come off the rear wheel contact (both rear wheels on cars, one on bikes), more and bigger as the
   // charge rises inside each level; Zapp's are electric (cyan-white). The release burst sits on the same frame as the push.
   if(r.dDir&&r.ground&&near&&(r.me||Math.random()<.35)){const hv=r.hv??r.h,hx=Math.sin(hv),hz=Math.cos(hv),sk=SKINS[r.name]||{},car=!!sk.car,el=r.name==='Zapp',rr=car?1.25:1.05,ch=Math.min(1,r.dT/LV[2]),nx=hz,nz=-hx,ws=car?[-.78,.78]:[0];
-    for(const o of ws){const wx=r.x-hx*rr+nx*o*(r.hw||.95),wz=r.z-hz*rr+nz*o*(r.hw||.95);for(let k=0;k<(r.me?1+Math.round(ch*2):1);k++){tmpV.set(-fx*3+(Math.random()-.5)*5,2+Math.random()*3*(.6+ch),-fz*3+(Math.random()-.5)*5);emit(v3(wx+(Math.random()-.5)*.3,r.ey+r.y+.12,wz),el&&Math.random()<.5?'#e8fbff':lvl?LVC[lvl-1]:'#fff7d0',tmpV,.28+ch*.12,(lvl?1+lvl*.22:.55)*(.8+ch*.4))}
+    for(const o of ws){const wx=r.x-hx*rr+nx*o*(r.hw||.95),wz=r.z-hz*rr+nz*o*(r.hw||.95);for(let k=0;k<(r.me?1+Math.round(ch*2):1);k++){const fm=r.spd*OPT.funkenMit-3;tmpV.set(fx*fm+(Math.random()-.5)*5,2+Math.random()*3*(.6+ch),fz*fm+(Math.random()-.5)*5);emit(v3(wx+(Math.random()-.5)*.3,r.ey+r.y+.12,wz),el&&Math.random()<.5?'#e8fbff':lvl?LVC[lvl-1]:'#fff7d0',tmpV,.28+ch*.12,(lvl?1+lvl*.22:.55)*(.8+ch*.4))}
       if(r.me&&lvl&&Math.random()<.35)emit(v3(wx,r.ey+r.y+.2,wz),el?'#bff6ff':LVC[lvl-1],v3(0,.4,0),.12,1.4+ch*1.2,0,true)}
-    if(r.me&&Math.random()<.5)emit(v3(r.x-Math.sin(r.h)*1.1,r.ey+.4,r.z-Math.cos(r.h)*1.1),lvl?LVC[lvl-1]:'#eef2f6',v3(-fx*2+(Math.random()-.5)*2,1.5+Math.random(),-fz*2+(Math.random()-.5)*2),.7,1.6+Math.random(),-1,false)}
+    if(r.me&&!lvl&&Math.random()<.5)emit(v3(r.x-Math.sin(r.h)*1.1,r.ey+.3,r.z-Math.cos(r.h)*1.1),'#eef2f6',v3(fx*(r.spd*OPT.funkenMit-2)+(Math.random()-.5)*2,1+Math.random(),fz*(r.spd*OPT.funkenMit-2)+(Math.random()-.5)*2),.45,OPT.rauch*(1+Math.random()*.6),-1,false)}
   if(gk>.3&&r.ground&&r.spd>8&&(r.me?Math.random()<.2:near&&Math.random()<.03))emit(v3(r.x-fx*1.4+(Math.random()-.5),r.ey+.3,r.z-fz*1.4+(Math.random()-.5)),'#c8b48a',v3(-fx*2+(Math.random()-.5)*2,1+Math.random(),-fz*2+(Math.random()-.5)*2),.8,1.2+Math.random()*.6,-1,false); // v19 dust off the road
   if(onGrass&&r.me&&r.spd>12&&Math.random()<.5)emit(v3(r.x-fx*1.2,r.ey+.2,r.z-fz*1.2),Math.random()<.5?'#8fd14a':'#5f9e2e',v3((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3),.5,.5,9,false);
   if(!hadBoost&&r.boost>0)r.boostEdge=true}
