@@ -155,7 +155,7 @@ function render(dt,t){FRAME++;if(ICQ.length&&(!RACE.go||PAUSED))bakeIcon(ICQ[0])
    if(st.land>camV.pl+.01)camV.dv-=CAM.landeDip*13.5*Math.min(1,(st.landK||.05)/.14);camV.pl=st.land>0?st.land:0;camV.dv+=(-camV.dip*90-camV.dv*12)*ds;camV.dip+=camV.dv*ds}
   camEl+=(st.ey-camEl)*Math.min(1,dt*5);{const sy=st.fall?Math.max(st.y,-3):st.y;camAir+=(sy-camAir)*Math.min(1,dt*(sy>camAir?3.2:6.5))}
   // look back (button held): the camera jumps (no swing) round to the front of the kart and looks back at it; throws then go backwards
-  {const b=lookBack()&&RACE.go&&!st.fin?1:0;if(b!==camBk)camInit=false;camBk=b}const cy=camYaw+camBk*Math.PI;
+  {const b=lookBack()&&RACE.go&&!st.fin?1:0;if(st.fin)camBk+=(1-camBk)*Math.min(1,dt*2.5);else{if(b!==camBk)camInit=false;camBk=b}} /* v20.6: after the finish the camera swings round to AyVe's face (cheer or frown) */const cy=camYaw+camBk*Math.PI;
   want.set(sx-Math.sin(cy)*dist,camEl+hgt+camAir*.55,sz-Math.cos(cy)*dist);
   if(!camInit){camPos.copy(want);camInit=true}
   camPos.lerp(want,1-Math.exp(-dt*25));{const dx=camPos.x-sx,dz=camPos.z-sz,dd=Math.hypot(dx,dz),mx=dist*1.22;if(dd>mx){camPos.x=sx+dx/dd*mx;camPos.z=sz+dz/dd*mx}}
