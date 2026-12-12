@@ -57,6 +57,7 @@ const FAHR={
   lenkFolgt:15,              // wie schnell das Fahrzeug der Lenkung folgt
   rutschen:.08,              // seitliches Rutschen ohne Drift (Nase dreht minimal mehr als die Fahrtrichtung); 0 = gar keins
   rutschFolgt:6,
+  kurvenBremse:7,            // Grip-Kurven (ohne Drift) kosten etwas Tempo: so lohnt sich Driften mit Mini-Turbo mehr (m/s² bei voll eingeschlagen)
 // --- Bodenhaftung und Sprünge ---
   schwerkraft:27,            // m/s² (echte Erde 9,8): hoch = kurze, satte Sprünge. Rampen über Lücken sind darauf abgestimmt
   kleben:.45,                // Kuppen und Kanten bis zu dieser Höhe (m): bleibt am Boden statt abzuheben (Rampen ausgenommen)
@@ -100,12 +101,24 @@ const CAM={d:7.1,h:3.7,la:10,ly:1.9,fov:60,          // Abstand, Höhe, Blickpun
   zug:.022, zugMax:.8, turboZurueck:.45, federn:3.5,  // Kamera bleibt beim Beschleunigen etwas zurück, kommt beim Bremsen näher, im Turbo weiter weg
   landeDip:.32,                                       // Kamera federt bei der Landung nach unten (m bei harter Landung)
   driftDreh:.22,                                      // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
+  vorausschau:.36,                                    // Kamera schwenkt schon vor der Kurve mit (Anteil; 0,3 = vorher)
   turboRuck:.12};                                     // kleines Wackeln beim Turbo-Start (s)
 // --- Gewicht durch Optik (nur Zeichnung, die Steuerung wird nie verzögert) ---
 const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Karosserie neigt sich mit der Fliehkraft, im Drift etwas mehr
-  fahrerKurve:.09, fahrerLenk:.05, fahrerDrift:.07, fahrerMax:.24, // Fahrer im Auto lehnt sich in die Kurve
+  fahrerKurve:.09, fahrerLenk:.05, fahrerDrift:.1, fahrerMax:.26, // Fahrer im Auto lehnt sich in die Kurve
   bikeKurve:.32, bikeDrift:.14, bikeMax:.6,                       // Bikes legen sich in die Kurve
-  spuren:900};                                                    // Anzahl Reifenspur-Stücke auf der Strecke
+  spuren:900,                                                     // Anzahl Reifenspur-Stücke auf der Strecke
+// v19.1 mehr Leben (alles nur Zeichnung):
+  radLenk:.42, radLenkBike:.2,              // so weit schlagen die Vorderräder sichtbar ein (rad)
+  fahrerFeder:70, fahrerDaempf:9,           // Fahrer lehnt sich leicht verzögert rein und schwingt kurz nach (Feder / Dämpfung)
+  rollDaempf:12,                            // Karosserie-Roll federt nach (kleiner = schwingt mehr)
+  driftExtra:.13, driftExtraLenk:.07,       // im Drift zeigt das Modell stärker in die Kurve als die echte Fahrtrichtung (rad)
+  driftFeder:90, driftDaempf:9,             // Heck schwingt beim Driftstart erst mit Ruck raus, dann ruhiges Gleiten
+  wippen:.012, wippenLenk:.02, wippenHz:7,  // Wippen im Drift, mehr je stärker gelenkt
+  nickAcc:.0035,                            // Nase hebt beim Antritt, taucht beim Bremsen
+  turboNicken:.9, turboSitz:.12,            // Mini-Turbo: Nase hebt sich, Fahrer wird in den Sitz gedrückt
+  vibAsphalt:.004, vibStein:.01, vibGras:.016, // Fahrbahn-Vibration bei Tempo je Untergrund
+  kopfKurve:.9, kopfGegner:.5, kopfMax:.05}; // Kopf schaut in die nächste Kurve und zu Gegnern direkt neben dir
 // ---------- sky + light: dusk over the castle; low warm sun from the west, cool floodlights, warm workshop lamps ----------
 const SKY=(()=>{const g=new T.SphereGeometry(1400,48,32),c=[],p=g.attributes.position,A=new T.Color(),B=new T.Color();
   const stops=[[-1,'#54447a'],[0,'#f6b892'],[.04,'#f9c7a0'],[.1,'#f3a3b0'],[.2,'#cf8fc6'],[.34,'#9879cc'],[.52,'#6462b8'],[.75,'#3f4899'],[1,'#27337a']],GL=new T.Color('#ffe2a6'),CO=new T.Color('#8c7ccc'),sa=Math.atan2(-.32,-.8);
@@ -1978,7 +1991,7 @@ const balls=[];
 const racers=[];const START_O=2.8;const GEM={max:10,bonus:1.07,loss:3,prot:3.5};
 function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.z,y:0,vy:0,vh:h0,h:h0,slip:0,yr:0,spd:0,idx,steer:0,dDir:0,dT:0,pick:false,pickT:0,lvlPrev:0,boost:0,bMul:1,bCol:'#ffb020',lap:1,cp:false,lapT:0,tot:0,laps:[],go:false,fin:false,finT:0,gems:0,gemLost:0,vox:0,voz:0,voh:0,hitProt:0,
   ground:true,prevDrift:false,prevPr:idx/N,lean:0,ub:0,hit:0,land:0,gas:false,boostEdge:false,
-  item:null,roll:0,rollItem:null,stun:0,stunType:'',recover:0,ws:0,wsCd:0,gp:0,shield:0,cap:0,capBlend:0,spinA:0,slideDir:0,hitBy:new Set(),ham:-1,hamWave:false,kick:0,lastPlace:0,hamUsed:false,warn:null,place:12,prog:0,cd:3.6,ey:EL[idx],air:false,airT:0,trick:false,rampV:0,padT:0,bump:0,grass:false,inc:null,
+  item:null,roll:0,rollItem:null,stun:0,stunType:'',recover:0,ws:0,wsCd:0,gp:0,vyw:0,vyv:0,lv:0,shield:0,cap:0,capBlend:0,spinA:0,slideDir:0,hitBy:new Set(),ham:-1,hamWave:false,kick:0,lastPlace:0,hamUsed:false,warn:null,place:12,prog:0,cd:3.6,ey:EL[idx],air:false,airT:0,trick:false,rampV:0,padT:0,bump:0,grass:false,inc:null,
   icount:0,magnet:0,bubble:0,airbag:0,decoy:0,invert:0,invN:0,invS:0,curse:0,cCd:0,slow:0,push:0,pushD:0,react:null,mmWob:0,sparkCd:0,resc:null}}
 const GRID=[];for(let k=0;k<12;k++){const row=Math.floor(k/2),idx=N-12-row*9;GRID.push([idx,k%2?-3.2:START_O])}
 // grid order: Kaito starts last on the left, rivals fill the rows ahead
@@ -1997,12 +2010,13 @@ const SKIN_LOG=[];
 // ---------- rider models: wheels, suspension and small body motions are done in the vertex shader ----------
 // tools/wheels.py marks every vertex (attribute _wheel: 0 body, k rim of wheel k, k+.5 rebuilt tyre) and stores the wheel centres.
 // So a rider stays ONE mesh and one draw call, yet all wheels roll by distance / radius, the front wheels steer and the body springs.
-const RDV0='attribute float _wheel;uniform vec4 uWc[4];uniform vec2 uWr[4];uniform vec4 uBody;uniform vec4 uRid;uniform vec4 uFx;varying float vTy;varying vec3 vWq;\n',
+const RDV0='attribute float _wheel;uniform vec4 uWc[4];uniform vec2 uWr[4];uniform vec4 uBody;uniform vec4 uRid;uniform vec4 uFx;uniform vec4 uHd;varying float vTy;varying vec3 vWq;\n',
  RDV1=`float wI=floor(_wheel+.01);vTy=step(.25,fract(_wheel+.01));vWq=vec3(0.,0.,1.);mat3 wR=mat3(1.);vec4 wC=vec4(0.,0.,0.,1.);
  if(wI>.5){int wk=int(wI)-1;wC=uWc[wk];vec2 wa=uWr[wk];float c1=cos(wa.x),s1=sin(wa.x),c2=cos(wa.y),s2=sin(wa.y);
   wR=mat3(c2,0.,-s2,0.,1.,0.,s2,0.,c2)*mat3(1.,0.,0.,0.,c1,s1,0.,-s1,c1);objectNormal=wR*objectNormal;vWq=vec3(position.z-wC.z,position.y-wC.y,wC.w);}
 `,RDV2=`if(wI>.5){transformed=wR*(transformed-wC.xyz)+wC.xyz;}
  else{float hh=transformed.y,wr=smoothstep(uRid.x,uRid.y,hh);transformed.x+=(hh-uRid.x)*uRid.z*wr;transformed.z+=(hh-uRid.x)*uRid.w*wr;
+  float hdk=smoothstep(uHd.x,uHd.y,hh);transformed.x+=uHd.z*hdk;transformed.z+=uHd.w*hdk;
   float ws=max(0.,hh-uFx.x);transformed.x+=uFx.y*ws*ws;float wf=max(0.,abs(transformed.x)-uFx.z);transformed.y+=uFx.w*wf;
   transformed.y+=transformed.x*uBody.y+transformed.z*uBody.z-uBody.x;transformed.x-=(hh-uBody.w)*uBody.y;}
 `,RDF0='uniform vec4 uTyre;uniform float uFade;uniform vec4 uProt;varying float vTy;varying vec3 vWq;\n',RDF2='gl_FragColor.rgb+=uProt.rgb*uProt.a*pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.);\n',
@@ -2010,17 +2024,17 @@ const RDV0='attribute float _wheel;uniform vec4 uWc[4];uniform vec2 uWr[4];unifo
 function riderRig(mesh,cfg){const ws=mesh.userData.wheels||[],M=mesh.material,bb=mesh.geometry.boundingBox||(mesh.geometry.computeBoundingBox(),mesh.geometry.boundingBox),H=bb.max.y;
   const tc=new T.Color().setRGB(...(ws[0]?ws[0].tyre:[.09,.09,.09]),T.SRGBColorSpace).multiplyScalar(1.5);
   const u={uWc:{value:[0,1,2,3].map(k=>ws[k]?new T.Vector4(ws[k].c[0],ws[k].c[1],ws[k].c[2],ws[k].r):new T.Vector4(0,0,0,1))},uWr:{value:[0,1,2,3].map(()=>new T.Vector2())},
-    uBody:{value:new T.Vector4(0,0,0,ws[0]?ws[0].c[1]:.35)},uRid:{value:new T.Vector4((cfg.rid?cfg.rid[0]:.5)*H,(cfg.rid?cfg.rid[1]:.78)*H,0,0)},uFx:{value:new T.Vector4((cfg.sway?cfg.sway[0]:9)*H,0,cfg.flap?cfg.flap[0]:9,0)},uTyre:{value:new T.Vector4(tc.r,tc.g,tc.b,.8)},uFade:{value:1},uProt:{value:new T.Vector4(.62,.95,1,0)}};
+    uBody:{value:new T.Vector4(0,0,0,ws[0]?ws[0].c[1]:.35)},uRid:{value:new T.Vector4((cfg.rid?cfg.rid[0]:.5)*H,(cfg.rid?cfg.rid[1]:.78)*H,0,0)},uFx:{value:new T.Vector4((cfg.sway?cfg.sway[0]:9)*H,0,cfg.flap?cfg.flap[0]:9,0)},uHd:{value:new T.Vector4((cfg.rid?cfg.rid[1]:.78)*H,Math.min(H,((cfg.rid?cfg.rid[1]:.78)+.14)*H),0,0)},uTyre:{value:new T.Vector4(tc.r,tc.g,tc.b,.8)},uFade:{value:1},uProt:{value:new T.Vector4(.62,.95,1,0)}};
   M.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+RDV0).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+RDV1).replace('#include <begin_vertex>','#include <begin_vertex>\n'+RDV2);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+RDF0).replace('#include <map_fragment>','#include <map_fragment>\n'+RDF1).replace('#include <dithering_fragment>',RDF2+'#include <dithering_fragment>')};
-  M.customProgramCacheKey=()=>'rider3';M.needsUpdate=true;
+  M.customProgramCacheKey=()=>'rider4';M.needsUpdate=true;
   const fr=ws.find(w=>w.front)||ws[0],re=ws.find(w=>!w.front)||ws[0];
   return {u,ws,H,rf:fr?fr.r:.33,rr:re?re.r:.33,sf:0,sr:0,st:0,sus:0,sv:0,pl:0,pv:0,pit:0,rol:0,pv2:0,rv:0,mx:cfg.car?.6:.2}}
 // per frame: wheel angles, steering lock (in a drift the front wheels point where the car is going = visible counter-steer), suspension, rider
 function riderAnim(r,m,dt,t){const d=m.rd,u=d.u,cfg=m.skin,sc=cfg.s||1,TAU=6.283185307;
   const roll=r.stun>0?r.spd*.4:r.spd;d.sf=(d.sf+roll*dt/(d.rf*sc))%TAU;d.sr=(d.sr+roll*dt/(d.rr*sc))%TAU;
-  const slip=wrap(r.vh-r.h),tg=Math.max(-d.mx,Math.min(d.mx,slip*.95+r.steer*(cfg.car?.3:.14)));d.st+=(tg-d.st)*Math.min(1,dt*14);
+  const slip=wrap(r.vh-r.h)-(r.vyw||0),tg=Math.max(-d.mx,Math.min(d.mx,slip*.95+r.steer*(cfg.car?OPT.radLenk:OPT.radLenkBike)));d.st+=(tg-d.st)*Math.min(1,dt*14);
   for(let k=0;k<d.ws.length;k++){const f=d.ws[k].front;u.uWr.value[k].set(f?d.sf:d.sr,f?d.st:0)}
   // suspension: a spring; landing pushes the body down onto the wheels, in the air the wheels hang a little
   if(dt>0){if(r.land>d.pl+.01)d.sv+=1.1+Math.min(1.6,((r.landK||.05)-.05)*16);d.pl=r.land>0?r.land:0;
@@ -2028,14 +2042,23 @@ function riderAnim(r,m,dt,t){const d=m.rd,u=d.u,cfg=m.skin,sc=cfg.s||1,TAU=6.283
     // v15.1 weight: pitch and roll are springs (slightly under-damped), so the body settles onto the wheels like a real car:
     // it squats on the throttle, dips its nose when the speed drops, rolls outwards with the sideways force (speed x turn rate)
     // and swings back through the middle once in a quick slalom. Drawing only: the input reaches the wheels without delay.
-    const ds=Math.min(dt,.05),acc=(r.spd-d.pv)/dt;d.pv=r.spd;const chg=r.me&&!RACE.go&&RACE.charge?Math.min(1,(RACE.gasAt-RACE.cd)/1.2):0;const pt=Math.max(-.055,Math.min(.06,acc*.003+(r.boost>0?.02:0)))+chg*(.05+Math.sin(t*60)*.008)+(r.air?Math.max(-.12,Math.min(.1,-r.vy*.012)):0);
+    const ds=Math.min(dt,.05),acc=(r.spd-d.pv)/dt;d.pv=r.spd;const chg=r.me&&!RACE.go&&RACE.charge?Math.min(1,(RACE.gasAt-RACE.cd)/1.2):0;if(r.boostEdge&&!d.be)d.pv2+=OPT.turboNicken;d.be=r.boostEdge;   // v19.1 mini-turbo: the nose lifts
+    const pt=Math.max(-.07,Math.min(.07,acc*OPT.nickAcc+(r.boost>0?.02:0)))+chg*(.05+Math.sin(t*60)*.008)+(r.air?Math.max(-.12,Math.min(.1,-r.vy*.012)):0);
     d.pv2+=((pt-d.pit)*110-d.pv2*15)*ds;d.pit+=d.pv2*ds;
-    const rt=cfg.car&&r.ground?Math.max(-OPT.rollMax,Math.min(OPT.rollMax,r.spd*r.yr*OPT.rollKurve+r.dDir*OPT.rollDrift)):0;d.rv+=((rt-d.rol)*150-d.rv*17)*ds;d.rol+=d.rv*ds}
-  u.uBody.value.set(d.sus/sc,d.rol,d.pit,u.uBody.value.w);
+    const rt=cfg.car&&r.ground?Math.max(-OPT.rollMax,Math.min(OPT.rollMax,r.spd*r.yr*OPT.rollKurve+r.dDir*OPT.rollDrift)):0;d.rv+=((rt-d.rol)*150-d.rv*OPT.rollDaempf)*ds;d.rol+=d.rv*ds}
+  // v19.1 life: road vibration by surface (grass > stone > asphalt) and a rhythmic rocking in a drift, more the harder you steer
+  const vib=r.ground&&!r.air?(r.gk>.3?OPT.vibGras:(r.y>.4||TUN[r.idx])?OPT.vibStein:OPT.vibAsphalt)*Math.min(1,r.spd/MAX)*(Math.sin(t*41+r.id)*.6+Math.sin(t*67.3+r.id*3)*.4):0,
+    wob=r.dDir&&r.ground?Math.sin(t*OPT.wippenHz*6.283+r.id)*(OPT.wippen+OPT.wippenLenk*Math.abs(r.steer)):0;
+  u.uBody.value.set((d.sus+vib+Math.abs(wob)*.5)/sc,d.rol+(cfg.car?wob:0),d.pit,u.uBody.value.w);
   // rider: leans into the bend, tucks in on a boost, dips on landing; ears / hair / wings follow (each model has its own settings)
-  const sp=Math.min(1,r.spd/MAX),lean=cfg.car?Math.max(-OPT.fahrerMax,Math.min(OPT.fahrerMax,r.yr*OPT.fahrerKurve+r.steer*OPT.fahrerLenk+r.dDir*OPT.fahrerDrift)):-r.lean*.12;
+  const sp=Math.min(1,r.spd/MAX),leanT=cfg.car?Math.max(-OPT.fahrerMax,Math.min(OPT.fahrerMax,r.yr*OPT.fahrerKurve+r.steer*OPT.fahrerLenk+r.dDir*OPT.fahrerDrift)):-r.lean*.12;
+  // v19.1: the rider's lean is a spring (a touch late, swings back once); the head looks into the next bend and at a rival right beside you
+  {const ds=Math.min(dt,.05);d.lv=(d.lv||0)+((leanT-(d.ln||0))*OPT.fahrerFeder-(d.lv||0)*OPT.fahrerDaempf)*ds;d.ln=(d.ln||0)+d.lv*ds;
+   let lk=wrap(yawAt(r.idx+18)-r.vh)*OPT.kopfKurve;const fx=Math.sin(r.vh),fz=Math.cos(r.vh);for(const o of racers){if(o===r||o.fall)continue;const dx=o.x-r.x,dz=o.z-r.z;if(dx*dx+dz*dz>20||Math.abs(dx*fx+dz*fz)>3)continue;lk+=Math.sign(dx*fz-dz*fx)*OPT.kopfGegner;break}
+   d.hd=(d.hd||0)+(Math.max(-1,Math.min(1,lk))-(d.hd||0))*Math.min(1,dt*5);u.uHd.value.z=d.hd*OPT.kopfMax*d.H;d.kb=(d.kb||0)+((r.kick>0?1:0)-(d.kb||0))*Math.min(1,dt*14)}
+  const lean=d.ln;
   const chg2=r.me&&!RACE.go&&RACE.charge?Math.min(1,(RACE.gasAt-RACE.cd)/1.2):0;// start trick: rider crouches into the seat and trembles with the revving engine
-  u.uRid.value.z=lean+(r.trick&&r.air?Math.sin(t*14)*.1:0)+chg2*Math.sin(t*31)*.025;u.uRid.value.w=(r.boost>0?.07:0)+chg2*.1+d.sus*.5+Math.sin(t*2.1+r.id)*.006+(r.stun>0?Math.sin(t*20)*.05:0);
+  u.uRid.value.z=lean+(r.trick&&r.air?Math.sin(t*14)*.1:0)+chg2*Math.sin(t*31)*.025;u.uRid.value.w=(r.boost>0?.07:0)-OPT.turboSitz*d.kb+chg2*.1+d.sus*.5+Math.sin(t*2.1+r.id)*.006+(r.stun>0?Math.sin(t*20)*.05:0);
   if(cfg.sway)u.uFx.value.y=(-lean*.9+Math.sin(t*(5+sp*6)+r.id)*.05*(.3+sp))*cfg.sway[1]-d.sv*.02*cfg.sway[1];
   if(cfg.flap)u.uFx.value.w=(Math.sin(t*cfg.flap[2]+r.id)*.5+.5)*cfg.flap[1]*(.25+sp*.75)+d.sus*.6;
   u.uTyre.value.w=.9*(1-Math.min(1,Math.abs(r.spd)/14));
@@ -2051,7 +2074,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='19.0',BOOT={ready:false,left:0,tot:0};
+const BUILD='19.1',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2478,6 +2501,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   if(c.brake&&!r.dDir&&!r.fin)r.spd=Math.max(0,r.spd-FAHR.bremse*dt);
   else if(gas||r.dDir){if(r.spd<top){const x=1-r.spd/top;r.spd=Math.min(top,r.spd+(FAHR.antritt*x+FAHR.antrittRest*Math.sqrt(x))*dt)}else r.spd=Math.max(top,r.spd-(gk>0?FAHR.grasBremse:FAHR.ueberTempo)*dt)}
   else r.spd=Math.max(0,r.spd-FAHR.ausrollen*dt);
+  if(!r.dDir&&r.ground&&r.cap<=0)r.spd=Math.max(0,r.spd-FAHR.kurvenBremse*r.steer*r.steer*Math.min(1,r.spd/MAX)*dt); // v19.1 grip turns cost a little
   const sf=Math.min(1,r.spd/8);let tr,slipT;
   if(r.dDir){const same=r.steer*r.dDir;
     // the stick sets the radius continuously: into the bend = tighter, neutral = medium arc, against = long wide arc; the base direction stays
@@ -2540,7 +2564,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   const near=r.me||dist2(r,st)<1600;
   // v16 drift charge: sparks come off the rear wheel contact (both rear wheels on cars, one on bikes), more and bigger as the
   // charge rises inside each level; Zapp's are electric (cyan-white). The release burst sits on the same frame as the push.
-  if(r.dDir&&r.ground&&near&&(r.me||Math.random()<.35)){const hx=Math.sin(r.h),hz=Math.cos(r.h),sk=SKINS[r.name]||{},car=!!sk.car,el=r.name==='Zapp',rr=car?1.25:1.05,ch=Math.min(1,r.dT/LV[2]),nx=Math.cos(r.h),nz=-Math.sin(r.h),ws=car?[-.78,.78]:[0];
+  if(r.dDir&&r.ground&&near&&(r.me||Math.random()<.35)){const hv=r.hv??r.h,hx=Math.sin(hv),hz=Math.cos(hv),sk=SKINS[r.name]||{},car=!!sk.car,el=r.name==='Zapp',rr=car?1.25:1.05,ch=Math.min(1,r.dT/LV[2]),nx=hz,nz=-hx,ws=car?[-.78,.78]:[0];
     for(const o of ws){const wx=r.x-hx*rr+nx*o*(r.hw||.95),wz=r.z-hz*rr+nz*o*(r.hw||.95);for(let k=0;k<(r.me?1+Math.round(ch*2):1);k++){tmpV.set(-fx*3+(Math.random()-.5)*5,2+Math.random()*3*(.6+ch),-fz*3+(Math.random()-.5)*5);emit(v3(wx+(Math.random()-.5)*.3,r.ey+r.y+.12,wz),el&&Math.random()<.5?'#e8fbff':lvl?LVC[lvl-1]:'#fff7d0',tmpV,.28+ch*.12,(lvl?1+lvl*.22:.55)*(.8+ch*.4))}
       if(r.me&&lvl&&Math.random()<.35)emit(v3(wx,r.ey+r.y+.2,wz),el?'#bff6ff':LVC[lvl-1],v3(0,.4,0),.12,1.4+ch*1.2,0,true)}
     if(r.me&&Math.random()<.5)emit(v3(r.x-Math.sin(r.h)*1.1,r.ey+.4,r.z-Math.cos(r.h)*1.1),lvl?LVC[lvl-1]:'#eef2f6',v3(-fx*2+(Math.random()-.5)*2,1.5+Math.random(),-fz*2+(Math.random()-.5)*2),.7,1.6+Math.random(),-1,false)}
@@ -2688,14 +2712,18 @@ const meter=$('meter'),fill=$('fill'),sl2=$('lines');
 function poseRider(r,dt,t){const m=r.model;
   // a push from a rider contact moves the physics at once; the shown vehicle glides that way over ~0.1 s (no sideways pop)
   if(r.vox||r.voh){const k=Math.exp(-Math.min(dt,.05)*16);r.vox*=k;r.voz*=k;r.voh*=k;const om=Math.hypot(r.vox,r.voz);if(om>.25){r.vox*=.25/om;r.voz*=.25/om}if(om+Math.abs(r.voh)<1e-3)r.vox=r.voz=r.voh=0}
-  m.K.position.set(r.x+(r.vox||0),r.ey,r.z+(r.voz||0));m.K.rotation.y=r.h+r.spinA+(r.voh||0);
+  m.K.position.set(r.x+(r.vox||0),r.ey,r.z+(r.voz||0));const ds=Math.min(dt,.05);
+  // v19.1 drift look: the model turns further into the bend than the real travel direction; an under-damped spring = a quick snap out, then calm gliding
+  {const tg=r.dDir&&!r.fall?r.dDir*(OPT.driftExtra+OPT.driftExtraLenk*Math.max(-1,Math.min(1,r.steer*r.dDir))):0;r.vyv=(r.vyv||0)+((tg-(r.vyw||0))*OPT.driftFeder-(r.vyv||0)*OPT.driftDaempf)*ds;r.vyw=(r.vyw||0)+r.vyv*ds;r.hv=r.h+r.vyw}
+  m.K.rotation.y=r.hv+r.spinA+(r.voh||0);
   const wantLean=-Math.max(-OPT.bikeMax,Math.min(OPT.bikeMax,r.yr*OPT.bikeKurve+r.dDir*OPT.bikeDrift));
   // v19: the whole vehicle tilts with uphill/downhill (ground height of the track 2 points ahead and behind, along the nose); level in the air
   {let tg=0;if(r.ground&&!r.fall){const lat=latOf(r),i0=idw(r.idx-2),i1=idw(r.idx+2),ds=((L[i1]-L[i0])%LEN+LEN)%LEN||1;tg=-Math.atan((EL[i1]+rampH(i1,lat)-EL[i0]-rampH(i0,lat))/ds)*Math.cos(r.h-yawAt(r.idx))}
    r.gp=(r.gp||0)+(Math.max(-FAHR.neigungMax,Math.min(FAHR.neigungMax,tg))-(r.gp||0))*Math.min(1,dt*FAHR.neigungFolgt);if(m.K.rotation.order!=='YXZ')m.K.rotation.order='YXZ';m.K.rotation.x=r.gp}
   // v19 tyre marks while drifting: rear wheel(s), near the camera only
-  if(r.dDir&&r.ground&&!r.fall&&(r.me||dist2(r,st)<900)){const car=!!(m.skin&&m.skin.car),hx=Math.sin(r.h),hz=Math.cos(r.h),rr=car?1.25:1.05,y=r.ey+r.y+.03,ws=car?[-.74,.74]:[0];r.skP=r.skP||[];
-    ws.forEach((o,k)=>{const p={x:r.x-hx*rr+hz*o,y,z:r.z-hz*rr-hx*o},q=r.skP[k],d2=q?(p.x-q.x)**2+(p.z-q.z)**2:99;if(d2<9){if(d2>.25){SKID.add(q,p,hz,-hx,car?.13:.11);r.skP[k]=p}}else r.skP[k]=p})}else r.skP=null;r.lean+=(wantLean-r.lean)*Math.min(1,dt*7);r.ub+=(wantLean*.35-r.ub)*Math.min(1,dt*6);
+  if(r.dDir&&r.ground&&!r.fall&&(r.me||dist2(r,st)<900)){const car=!!(m.skin&&m.skin.car),hx=Math.sin(r.hv),hz=Math.cos(r.hv),rr=car?1.25:1.05,y=r.ey+r.y+.03,ws=car?[-.74,.74]:[0];r.skP=r.skP||[];
+    ws.forEach((o,k)=>{const p={x:r.x-hx*rr+hz*o,y,z:r.z-hz*rr-hx*o},q=r.skP[k],d2=q?(p.x-q.x)**2+(p.z-q.z)**2:99;if(d2<9){if(d2>.25){SKID.add(q,p,hz,-hx,car?.13:.11);r.skP[k]=p}}else r.skP[k]=p})}else r.skP=null;r.lv=(r.lv||0)+((wantLean-r.lean)*OPT.fahrerFeder*.7-(r.lv||0)*OPT.fahrerDaempf)*ds;r.lean+=r.lv*ds;   // v19.1: a spring, leans in a touch late and swings back once
+ r.ub+=(wantLean*.35-r.ub)*Math.min(1,dt*6);
   if(r.land>0)r.land-=dt;const sq=r.land>0?Math.sin(Math.max(0,r.land)/(.16+.12*((r.landK||.05)-.05)/.09)*Math.PI)*(r.landK||.06):0;if(r.bump>0)r.bump-=dt;
   // item-hit protection: a calm, soft light along the outline of vehicle and rider; fades out in the last half second
   if(m.rd){m.rd.u.uProt.value.w=r.hitProt>0?Math.min(1,r.hitProt/.5)*(.85+.12*Math.sin(t*3.1)):0;m.B.position.y=r.y;m.B.rotation.z=(m.skin.car?0:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.08:0);m.B.rotation.x=r.air?Math.max(-.2,Math.min(.16,-r.vy*.022)):0;riderAnim(r,m,dt,t)}
@@ -2726,7 +2754,7 @@ function flameTick(r,t){const show=(r.boost>0||(r.me&&RACE.charge))&&r.cap<=0&&!
     const sk=SKINS[r.name]||{},car=!!sk.car,s=sk.s||1;const o=new T.Mesh(FLM.out,mo),c=new T.Mesh(FLM.core,FLM.mc),pl=new T.Mesh(FLM.pool,mp);pl.position.set(0,-.5,-.8);g.add(o,c,pl);
     const fl=flare('#ffd27a',1.6,g,0,0,-.4,.55);g.userData={o,c,pl,fl,mo,mp,rear:(car?1.55:1.25)*s/1.2,hy:(car?.62:.75)*s/1.2};S.add(g);r.flm=g}
   const g=r.flm,u=g.userData,kick=r.kick>0?1:0,on=r.me&&!RACE.go?.6:1,len=(1+kick*.9)*(.85+Math.random()*.3)*on,col=r.me&&!RACE.go?'#ffb020':r.bCol||'#ffb020';
-  g.position.set(r.x-Math.sin(r.h)*u.rear,r.ey+r.y+u.hy,r.z-Math.cos(r.h)*u.rear);g.rotation.y=r.h;
+  const hv=r.hv??r.h;g.position.set(r.x-Math.sin(hv)*u.rear,r.ey+r.y+u.hy,r.z-Math.cos(hv)*u.rear);g.rotation.y=hv;
   u.o.scale.set(1+kick*.4,1+kick*.4,1.6*len);u.c.scale.set(1,1,1.1*len);u.mo.color.set(col);u.mp.color.set(col);u.mp.opacity=.32+kick*.25;u.pl.position.y=-u.hy+.06;
   u.fl.scale.setScalar(1.4+kick*1.1+Math.random()*.3);u.fl.material.color.set(col);g.visible=true}
 let FRAME=0;const HUDC={lap:'',time:'',sl:-1,lapE:$('lapN'),timeE:$('time')};
@@ -2768,7 +2796,7 @@ function render(dt,t){FRAME++;R.info.reset();
   const dist=CAM.d+camV.bk, hgt=CAM.h+camV.dip, sx=st.x+(st.vox||0), sz=st.z+(st.voz||0); // follows the shown car (a contact push glides, the camera too)
   const ahead=yawAt(st.idx+Math.round(14+st.spd*.45));
   camDK+=((st.dDir?1:0)-camDK)*Math.min(1,dt*5);   // drift on/off blends in: no kink in the camera's turn rate when a drift starts or ends
-  const target=st.vh+wrap(ahead-st.vh)*(.3-.04*camDK)+st.slip*(.1+(CAM.driftDreh-.1)*camDK);   // v19: turns a little more with the drift
+  const target=st.vh+wrap(ahead-st.vh)*(CAM.vorausschau-.04*camDK)+st.slip*(.1+(CAM.driftDreh-.1)*camDK);   // v19: turns a little more with the drift
   camYaw+=wrap(target-camYaw)*Math.min(1,dt*(4.2-1.6*camDK));if(!camInit){camYaw=target;camEl=st.ey;camAir=st.y;camDK=st.dDir?1:0;Object.assign(camV,{acc:0,pv:st.spd,bk:0,dip:0,dv:0,pl:0})}
   // v19 camera springs (drawing only): stays back a little while accelerating, comes closer when braking or hit, further back in a turbo; dips on landing
   {const ds=Math.min(dt,.05),acc=ds>0?Math.max(-60,Math.min(60,(st.spd-camV.pv)/ds)):0;camV.pv=st.spd;camV.acc+=(acc-camV.acc)*Math.min(1,dt*6);

@@ -20,6 +20,7 @@ const FAHR={
   lenkFolgt:15,              // wie schnell das Fahrzeug der Lenkung folgt
   rutschen:.08,              // seitliches Rutschen ohne Drift (Nase dreht minimal mehr als die Fahrtrichtung); 0 = gar keins
   rutschFolgt:6,
+  kurvenBremse:7,            // Grip-Kurven (ohne Drift) kosten etwas Tempo: so lohnt sich Driften mit Mini-Turbo mehr (m/s² bei voll eingeschlagen)
 // --- Bodenhaftung und Sprünge ---
   schwerkraft:27,            // m/s² (echte Erde 9,8): hoch = kurze, satte Sprünge. Rampen über Lücken sind darauf abgestimmt
   kleben:.45,                // Kuppen und Kanten bis zu dieser Höhe (m): bleibt am Boden statt abzuheben (Rampen ausgenommen)
@@ -63,9 +64,21 @@ const CAM={d:7.1,h:3.7,la:10,ly:1.9,fov:60,          // Abstand, Höhe, Blickpun
   zug:.022, zugMax:.8, turboZurueck:.45, federn:3.5,  // Kamera bleibt beim Beschleunigen etwas zurück, kommt beim Bremsen näher, im Turbo weiter weg
   landeDip:.32,                                       // Kamera federt bei der Landung nach unten (m bei harter Landung)
   driftDreh:.22,                                      // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
+  vorausschau:.36,                                    // Kamera schwenkt schon vor der Kurve mit (Anteil; 0,3 = vorher)
   turboRuck:.12};                                     // kleines Wackeln beim Turbo-Start (s)
 // --- Gewicht durch Optik (nur Zeichnung, die Steuerung wird nie verzögert) ---
 const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Karosserie neigt sich mit der Fliehkraft, im Drift etwas mehr
-  fahrerKurve:.09, fahrerLenk:.05, fahrerDrift:.07, fahrerMax:.24, // Fahrer im Auto lehnt sich in die Kurve
+  fahrerKurve:.09, fahrerLenk:.05, fahrerDrift:.1, fahrerMax:.26, // Fahrer im Auto lehnt sich in die Kurve
   bikeKurve:.32, bikeDrift:.14, bikeMax:.6,                       // Bikes legen sich in die Kurve
-  spuren:900};                                                    // Anzahl Reifenspur-Stücke auf der Strecke
+  spuren:900,                                                     // Anzahl Reifenspur-Stücke auf der Strecke
+// v19.1 mehr Leben (alles nur Zeichnung):
+  radLenk:.42, radLenkBike:.2,              // so weit schlagen die Vorderräder sichtbar ein (rad)
+  fahrerFeder:70, fahrerDaempf:9,           // Fahrer lehnt sich leicht verzögert rein und schwingt kurz nach (Feder / Dämpfung)
+  rollDaempf:12,                            // Karosserie-Roll federt nach (kleiner = schwingt mehr)
+  driftExtra:.13, driftExtraLenk:.07,       // im Drift zeigt das Modell stärker in die Kurve als die echte Fahrtrichtung (rad)
+  driftFeder:90, driftDaempf:9,             // Heck schwingt beim Driftstart erst mit Ruck raus, dann ruhiges Gleiten
+  wippen:.012, wippenLenk:.02, wippenHz:7,  // Wippen im Drift, mehr je stärker gelenkt
+  nickAcc:.0035,                            // Nase hebt beim Antritt, taucht beim Bremsen
+  turboNicken:.9, turboSitz:.12,            // Mini-Turbo: Nase hebt sich, Fahrer wird in den Sitz gedrückt
+  vibAsphalt:.004, vibStein:.01, vibGras:.016, // Fahrbahn-Vibration bei Tempo je Untergrund
+  kopfKurve:.9, kopfGegner:.5, kopfMax:.05}; // Kopf schaut in die nächste Kurve und zu Gegnern direkt neben dir
