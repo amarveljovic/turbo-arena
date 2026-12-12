@@ -38,7 +38,7 @@ function respawn(r){if(!r.fall)return;const tg=r.resc||rsTarget(r),i=tg.i,lat=tg
   r.vh=r.h=yawAt(i);r.respawns=(r.respawns||0)+1;if(r.me||dist2(r,st)<900)sfx('land');if(r.me){flash('Kronenwächter: zurück auf der Strecke!','#9ff3ff');if(window.__fallLog)window.__fallLog.push(['respawn',RACE.t,i,+lat.toFixed(2)])}}
 function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;const hadBoost=r.boost>0;
   if(r.fall){r.fallT+=dt;
-    if(r.fallT<GUARD.catchT){r.vy-=27*dt;r.y+=r.vy*dt;r.x+=r.fvx*dt;r.z+=r.fvz*dt;r.fvx*=1-dt*.6;r.fvz*=1-dt*.6;r.spinA+=dt*4}
+    if(r.fallT<GUARD.catchT){r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;r.x+=r.fvx*dt;r.z+=r.fvz*dt;r.fvx*=1-dt*.6;r.fvz*=1-dt*.6;r.spinA+=dt*4}
     else{if(!r.resc){const tg=rsTarget(r);r.resc=Object.assign(tg,{x0:r.x,z0:r.z,y0:r.ey+r.y,h0:r.h+r.spinA,h1:yawAt(tg.i)});r.spinA=0}
       const q=r.resc,k=Math.min(1,(r.fallT-GUARD.catchT)/(RESPAWN_T-GUARD.catchT)),e=k*k*(3-2*k),gy=EL[q.i]+q.y,lift=Math.sin(Math.min(1,k*1.25)*Math.PI*.5)*(Math.max(q.y0,gy)+3.2-q.y0);
       r.x=q.x0+(q.p.x-q.x0)*e;r.z=q.z0+(q.p.z-q.z0)*e;r.y=(k<.8?q.y0+lift:(q.y0+lift)+((gy+.05)-(q.y0+lift))*((k-.8)/.2))-r.ey;r.h=r.vh=q.h0+wrap(q.h1-q.h0)*e;r.vy=0}if(!r.fin){r.lapT+=dt;r.tot+=dt}if(r.fallT>=RESPAWN_T)respawn(r);return}
@@ -65,10 +65,10 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   if(r.fin){const j=(r.idx+16)%N,e=wrap(Math.atan2(P[j].x-r.x,P[j].z-r.z)-r.vh);sIn=Math.max(-1,Math.min(1,e*3));drift=false;gas=true}
   else{r.lapT+=dt;r.tot+=dt}
   r.gas=gas;
-  r.steer+=(sIn-r.steer)*Math.min(1,dt*26); // Phase 0: input reaches the wheels in ~40 ms (was ~70 ms)
+  r.steer+=(sIn-r.steer)*Math.min(1,dt*FAHR.lenkGlaett); // Phase 0: input reaches the wheels in ~40 ms (was ~70 ms)
   r.idx=nearest(r);const p=P[r.idx],n=NL[r.idx];r.ey=EL[r.idx];
   let lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z;
-  if(drift&&!r.prevDrift&&r.ground&&r.spd>8&&!nearLip(r)){r.vy=4.6;r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=true;r.pickT=0;r.pickA=0}
+  if(drift&&!r.prevDrift&&r.ground&&r.spd>8&&!nearLip(r)){r.vy=FAHR.hop;r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=true;r.pickT=0;r.pickA=0}
   // trick: a fresh drift tap or a small phone flick in the take-off window; one per jump
   if(c.trick||(drift&&!r.prevDrift))r.trickBuf=.22;else if(r.trickBuf>0)r.trickBuf-=dt;
   if(r.trickBuf>0&&r.air&&!r.trick&&r.airT<.6){r.trick=true;r.trickT=0;r.trickBuf=0;if(r.me)sfx('swing')}
@@ -82,25 +82,27 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   if(r.padT>0)r.padT-=dt;else if(r.ground)for(const pd of SEC.pads){const d=idw(r.idx-pd.i+5);if(d<10&&Math.abs(lat-pd.o)<(pd.w||3.2)/2+.3&&Math.abs(r.y-rampH(pd.i,pd.o))<.5){if(r.boost<=.42){r.boost=.42;r.bMul=1.2;r.bSoft=true}r.bCol='#ff9a2f';r.padT=.6;r.kick=.15;if(r.me)sfx('pad');break}}
   // v15.1 grass: only where grass really lies (beside the road on the ground, not on the rampart, the bridges or in the tunnel);
   // the outer wheels touch it first, so the slowdown blends in over 1.6 m instead of starting at a hard line
-  const gk=GRASS[r.idx]&&r.ground&&r.y<.05?Math.max(0,Math.min(1,(Math.abs(lat)-(W+KB-1))/1.6)):0,onGrass=gk>.5;r.grass=onGrass;r.gk=gk;
-  const top=r.fin?20:Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*mulTop*(r.boost<=0&&r.cap<=0?1-.4*gk:1);
+  const gk=GRASS[r.idx]&&r.ground&&r.y<.05?Math.max(0,Math.min(1,(Math.abs(lat)-(W+KB-1))/FAHR.grasRand)):0,onGrass=gk>.5;r.grass=onGrass;r.gk=gk;
+  const top=r.fin?20:Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*mulTop*(r.boost<=0&&r.cap<=0?1-FAHR.gras*gk:1);
   if(r.boost>0){r.boost-=dt;if(r.spd<top*.97)r.spd+=(top*.97-r.spd)*Math.min(1,dt*(r.bSoft?6:16));if(r.boost<=0)r.bSoft=false}
-  if(gas||r.dDir){if(r.spd<top)r.spd=Math.min(top,r.spd+(48*(1-r.spd/top)+10)*dt);else r.spd=Math.max(top,r.spd-(gk>0?10:26)*dt)}
-  else r.spd=Math.max(0,r.spd-15*dt);
+  // v19 arcade speed: a strong push from standstill that fades softly into the top speed (no hard edge), gentle coasting, a real brake
+  if(c.brake&&!r.dDir&&!r.fin)r.spd=Math.max(0,r.spd-FAHR.bremse*dt);
+  else if(gas||r.dDir){if(r.spd<top){const x=1-r.spd/top;r.spd=Math.min(top,r.spd+(FAHR.antritt*x+FAHR.antrittRest*Math.sqrt(x))*dt)}else r.spd=Math.max(top,r.spd-(gk>0?FAHR.grasBremse:FAHR.ueberTempo)*dt)}
+  else r.spd=Math.max(0,r.spd-FAHR.ausrollen*dt);
   const sf=Math.min(1,r.spd/8);let tr,slipT;
   if(r.dDir){const same=r.steer*r.dDir;
     // the stick sets the radius continuously: into the bend = tighter, neutral = medium arc, against = long wide arc; the base direction stays
     // v13: the radius follows the stick linearly in curvature (1/R), so a small thumb movement always does a little: tight 36 m, neutral 80 m, wide 220 m
     const kc=same>=0?1/DR.mid+(1/DR.tight-1/DR.mid)*same:1/DR.mid+(1/DR.mid-1/DR.wide)*same;
-    tr=r.dDir*Math.min(2.6,Math.max(r.spd,7)*kc)*sf;slipT=r.dDir*(.56+.16*same);
+    tr=r.dDir*Math.min(2.6,Math.max(r.spd,7)*kc)*sf;slipT=r.dDir*(FAHR.driftWinkel+FAHR.driftWinkelLenk*same);
     // counter-steer is felt at once: while the stick moves, the travel direction shifts a little with it (out when opening, in when closing); the radius then does the rest
     {const dkP=r.dk??same;r.dk=dkP+(same-dkP)*Math.min(1,dt*13);r.vh+=r.dDir*(r.dk-dkP)*DR.kick*sf}
     // charge follows the curve actually driven (yaw rate per speed = 1/radius), on the ground, at usable speed; walls and standing still give nothing
     if(r.ground){const k=Math.abs(r.yr)/Math.max(r.spd,1),kn=Math.max(0,Math.min(1,(k-1/250)/(1/DR.tight-1/250))),vf=Math.max(0,Math.min(1,(r.spd-10)/14));r.kn=kn;r.dT+=dt*vf*Math.min(1.9,.45+1.8*kn)*(r.hit>0?0:1)}}
-  else{tr=r.steer*1.65*sf*(1-.2*Math.min(1,r.spd/MAX))*(r.cap>0?1.9:1);slipT=r.steer*.08*sf} // Turbo-Kapsel: its autopilot may turn harder (at 60 m/s it could not follow the rampart S and touched the wall)
-  r.yr+=(tr-r.yr)*Math.min(1,dt*(r.dDir?10:15)*gripK);
+  else{tr=r.steer*FAHR.lenkKraft*sf*(1-FAHR.lenkTempo*Math.min(1,r.spd/MAX))*(r.cap>0?1.9:1);slipT=r.steer*FAHR.rutschen*sf} // Turbo-Kapsel: its autopilot may turn harder (at 60 m/s it could not follow the rampart S and touched the wall)
+  r.yr+=(tr-r.yr)*Math.min(1,dt*(r.dDir?FAHR.driftFolgt:FAHR.lenkFolgt)*gripK);
   r.vh+=r.yr*dt;
-  const before=r.slip;r.slip+=(slipT*(gripK<1?1.6:1)-r.slip)*Math.min(1,dt*(r.dDir?5:6)*gripK);
+  const before=r.slip;r.slip+=(slipT*(gripK<1?1.6:1)-r.slip)*Math.min(1,dt*(r.dDir?FAHR.driftRutschFolgt:FAHR.rutschFolgt)*gripK);
   if(!r.dDir)r.vh+=(before-r.slip)*.2;
   r.h=r.vh+r.slip;
   // v15.1: the player is never steered by the track. The heading pull near the edge and the drift glide limit below were an
@@ -121,10 +123,10 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
     // v15.1 wall contact: the travel direction turns along the wall with a small bounce away (the shown body follows within
     // ~0.1 s, so nothing snaps); speed loss grows with the angle of the hit; the player can steer away at once
     const lv=Math.sin(r.vh-th); // sideways part of the travel direction (+ = left); into the wall when it points to the wall's side
-    if(lv*sd>0){const a=Math.asin(Math.min(1,Math.abs(lv))),dfl=Math.min(.05,a*.2),nv=Math.cos(r.vh-th)>=0?th-sd*dfl:th+Math.PI+sd*dfl,dv=wrap(nv-r.vh);r.vh+=dv;r.h+=dv;r.voh=(r.voh||0)-dv*.85;if(r.yr*Math.cos(r.vh-th)*sd>0)r.yr*=.5;
-      if(r.hit<=0){const sa=Math.sin(Math.min(a,1.2)),loss=r.dDir?Math.min(.3,.03+.5*sa):Math.min(.45,.04+.8*sa);r.spd*=1-(r.airbag>0?0:loss);r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
+    if(lv*sd>0){const a=Math.asin(Math.min(1,Math.abs(lv))),dfl=Math.min(WAND.abprall,a*.2),nv=Math.cos(r.vh-th)>=0?th-sd*dfl:th+Math.PI+sd*dfl,dv=wrap(nv-r.vh);r.vh+=dv;r.h+=dv;r.voh=(r.voh||0)-dv*.85;if(r.yr*Math.cos(r.vh-th)*sd>0)r.yr*=.5;
+      if(r.hit<=0){const sa=Math.sin(Math.min(a,1.2)),loss=r.dDir?Math.min(.3,WAND.driftVerlust+WAND.driftWinkel*sa):Math.min(.45,WAND.verlust+WAND.verlustWinkel*sa);r.spd*=1-(r.airbag>0?0:loss);r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
         if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){r.sparkCd=RACE.t+.45;if(r.me)sfx(r.airbag>0?'pop':'bump');for(let k=0;k<6;k++)emit(v3(r.x+n.x*sd*(r.hw||.95),r.ey+.7,r.z+n.z*sd*(r.hw||.95)),'#ffe9a0',v3((Math.random()-.5)*8,3+Math.random()*3,(Math.random()-.5)*8),.4,1)}}
-      else r.spd=Math.max(0,r.spd-6*dt)}}  // scraping along it costs a little more
+      else r.spd=Math.max(0,r.spd-WAND.schleifen*dt)}}  // scraping along it costs a little more
   // a step up you can't drive onto is a wall (side of the upper line, far face of the gap)
   let fl=rampH(r.idx,lat);if(r.pLat===undefined){r.pLat=lat;r.px=r.x;r.pz=r.z;r.pIdx=r.idx}
   if(fl-r.y>.6){const flL=rampH(r.idx,r.pLat);
@@ -136,11 +138,11 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   r.px=r.x;r.pz=r.z;r.pIdx=r.idx;r.pLat=lat;
   if(r.ground&&r.stun<=0&&Math.abs(lat)<W+KB-.5&&!inGap(r.idx,lat)&&r.y>-.5){r.safeI=r.idx;r.safeLat=lat}
   // vertical: ramps launch, hops and tricks land; heights are above the local road surface
-  if(!r.ground){r.vy-=27*dt;r.y+=r.vy*dt;r.airT+=dt;
-    if(r.y<=fl&&r.vy<=0){const hard=Math.min(1,-r.vy/9);r.y=fl;r.vy=0;r.ground=true;r.land=.16+.12*hard;r.landK=.05+.09*hard;if(r.air){if(r.me&&r.airT>.2)sfx('land');if(r.trick){if(r.boost<=.6){r.boost=.6;r.bMul=1.24;r.bSoft=true}r.bCol='#7ff6ff';r.kick=.25;if(r.me)sfx('turbo','land');if(r.me)flash('Landeboost!','#7ff6ff')}}r.air=false;r.trick=false}}
+  if(!r.ground){r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;r.airT+=dt;
+    if(r.y<=fl&&r.vy<=0){const hard=Math.min(1,-r.vy/9);r.y=fl;r.vy=0;r.ground=true;r.land=.16+.12*hard;r.landK=.05+.09*hard;if(r.air){if(r.me&&r.airT>.2)sfx('land');if(r.airT>.3&&(r.me||dist2(r,st)<900))landDust(r,hard);if(r.trick){if(r.boost<=.6){r.boost=.6;r.bMul=1.24;r.bSoft=true}r.bCol='#7ff6ff';r.kick=.25;if(r.me)sfx('turbo','land');if(r.me)flash('Landeboost!','#7ff6ff')}}r.air=false;r.trick=false}}
   else{// climb rate over the last rise of the floor: the floor rises in small steps per track point, so the rate of a single
     // physics step is either double or zero depending on where the step falls; measured this way every jump launches the same
-    if(fl>=r.y-.02){const dy=fl-r.y;r.rampA=(r.rampA||0)+dt;if(dy>.002){r.rampV=dy/Math.max(r.rampA,1e-4);r.rampA=0}else if(r.rampA>.09)r.rampV=0;r.y=fl}else if(r.y-fl>.12){r.ground=false;r.air=true;r.airT=0;r.trick=false;r.vy=r.rampV>1?Math.min(9,r.rampV*.95+1.4):0;r.rampV=0}else r.y=fl}
+    if(fl>=r.y-.02){const dy=fl-r.y;r.rampA=(r.rampA||0)+dt;if(dy>.002){r.rampV=dy/Math.max(r.rampA,1e-4);r.rampA=0}else if(r.rampA>.09)r.rampV=0;r.y=fl}else if(r.y-fl>.12&&(r.rampV>1||r.y-fl>FAHR.kleben||nearLip(r))){r.ground=false;r.air=true;r.airT=0;r.trick=false;r.vy=r.rampV>1?Math.min(9,r.rampV*.95+1.4):0;r.rampV=0}else r.y=fl}
   const pr=r.idx/N;if(pr>.4&&pr<.6)r.cp=true;
   if(!r.fin&&r.prevPr>.85&&pr<.15&&r.cp){r.laps.push(r.lapT);r.cp=false;r.lapT=0;if(r.lap>=LAPS)finish(r);else{r.lap++;if(r.me){flash(r.lap===LAPS?'Letzte Runde!':'Runde '+r.lap+'/'+LAPS);beep(990,.2)}}}
   if(r.prevPr<.15&&pr>.85)r.cp=false;
@@ -153,11 +155,13 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
     for(const o of ws){const wx=r.x-hx*rr+nx*o*(r.hw||.95),wz=r.z-hz*rr+nz*o*(r.hw||.95);for(let k=0;k<(r.me?1+Math.round(ch*2):1);k++){tmpV.set(-fx*3+(Math.random()-.5)*5,2+Math.random()*3*(.6+ch),-fz*3+(Math.random()-.5)*5);emit(v3(wx+(Math.random()-.5)*.3,r.ey+r.y+.12,wz),el&&Math.random()<.5?'#e8fbff':lvl?LVC[lvl-1]:'#fff7d0',tmpV,.28+ch*.12,(lvl?1+lvl*.22:.55)*(.8+ch*.4))}
       if(r.me&&lvl&&Math.random()<.35)emit(v3(wx,r.ey+r.y+.2,wz),el?'#bff6ff':LVC[lvl-1],v3(0,.4,0),.12,1.4+ch*1.2,0,true)}
     if(r.me&&Math.random()<.5)emit(v3(r.x-Math.sin(r.h)*1.1,r.ey+.4,r.z-Math.cos(r.h)*1.1),lvl?LVC[lvl-1]:'#eef2f6',v3(-fx*2+(Math.random()-.5)*2,1.5+Math.random(),-fz*2+(Math.random()-.5)*2),.7,1.6+Math.random(),-1,false)}
+  if(gk>.3&&r.ground&&r.spd>8&&(r.me?Math.random()<.2:near&&Math.random()<.03))emit(v3(r.x-fx*1.4+(Math.random()-.5),r.ey+.3,r.z-fz*1.4+(Math.random()-.5)),'#c8b48a',v3(-fx*2+(Math.random()-.5)*2,1+Math.random(),-fz*2+(Math.random()-.5)*2),.8,1.2+Math.random()*.6,-1,false); // v19 dust off the road
   if(onGrass&&r.me&&r.spd>12&&Math.random()<.5)emit(v3(r.x-fx*1.2,r.ey+.2,r.z-fz*1.2),Math.random()<.5?'#8fd14a':'#5f9e2e',v3((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3),.5,.5,9,false);
   if(!hadBoost&&r.boost>0)r.boostEdge=true}
 
+const massOf=r=>r.mass??=(GEWICHT[r.name]??((SKINS[r.name]||{}).car?GEWICHT.auto:GEWICHT.bike));
 function nearLip(r){for(const rm of SEC.ramps){const d=idw(rm.i0+rm.len-r.idx);if(d<12)return true}const d=idw(DK.i0+DK.c-r.idx);return d<12&&latOf(r)>DK.o0}
-function playerCtl(){const sIn=inp.steer||((keys.ArrowLeft||keys.KeyA)?1:0)-((keys.ArrowRight||keys.KeyD)?1:0), drift=!!(inp.drift||keys.Space||keys.ShiftLeft||keys.KeyX), gas=!!(inp.gas||drift||keys.ArrowUp||keys.KeyW||(AUTOGAS&&RACE.go));const trick=inp.trick;inp.trick=false;return{steer:sIn,drift,gas,trick}}
+function playerCtl(){const sIn=inp.steer||((keys.ArrowLeft||keys.KeyA)?1:0)-((keys.ArrowRight||keys.KeyD)?1:0), drift=!!(inp.drift||keys.Space||keys.ShiftLeft||keys.KeyX), brake=!!(keys.ArrowDown||keys.KeyS),gas=!brake&&!!(inp.gas||drift||keys.ArrowUp||keys.KeyW||(AUTOGAS&&RACE.go));const trick=inp.trick;inp.trick=false;return{steer:sIn,drift,gas,brake,trick}}
 const order=racers.map((_,i)=>i);
 // incoming homing projectiles per rider: the one that arrives first, with exact time to impact
 function incoming(){for(const r of racers)r.inc=null;
@@ -173,8 +177,8 @@ function step(dt){const pc=playerCtl();
     RACE.charge=pc.gas&&RACE.gasAt!==null&&RACE.gasAt<=2.02&&RACE.gasAt>=1.35;
     if(RACE.charge){const hx=Math.sin(st.h),hz=Math.cos(st.h),k=Math.min(1,(RACE.gasAt-RACE.cd)/1.4);if(Math.random()<.5+k)emit(v3(st.x-hx*1.5+(Math.random()-.5)*.3,st.ey+.55,st.z-hz*1.5),Math.random()<.5?'#ffb020':'#ff5a1f',v3(-hx*(2+k*4)+(Math.random()-.5),1+Math.random()*1.5,-hz*(2+k*4)+(Math.random()-.5)),.3,.35+k*.5)}
     if(RACE.cd<=0){RACE.go=true;racers.forEach(r=>r.go=true);setLamps(3,true);shout('LOS!');if(!elPlay('cdgo',.9))beep(880,.3);setTimeout(()=>{if(RACE.go&&!st.fin)big.classList.remove('on')},700);
-      if(RACE.charge){st.spd=ROCKET_V;st.boost=ROCKET_B;st.bMul=1;st.bSoft=true;st.bCol='#ffb020';st.kick=.35;st.boostEdge=true;sfx('turbo','start');flash('Raketenstart!')}
-      racers.forEach(r=>{if(!r.me&&Math.random()<.4){r.spd=ROCKET_V;r.boost=ROCKET_B;r.bMul=1;r.bSoft=true;r.bCol='#ffb020'}})}
+      if(RACE.charge){st.spd=FAHR.startTempo;st.boost=FAHR.startDauer;st.bMul=FAHR.startMul;st.bSoft=true;st.bCol='#ffb020';st.kick=.35;st.boostEdge=true;sfx('turbo','start');flash('Raketenstart!')}
+      racers.forEach(r=>{if(!r.me&&Math.random()<.4){r.spd=FAHR.startTempo;r.boost=FAHR.startDauer;r.bMul=FAHR.startMul;r.bSoft=true;r.bCol='#ffb020'}})}
     return}
   RACE.t+=dt;
   for(const r of racers){if(r.roll>0){r.roll-=dt;if(r.roll<=0){r.item=r.rollItem;r.rollItem=null;r.icount=r.item==='turbo3'?3:0;if(IG[r.item]==='S')RACE.srBusy=999;if(r.me){sfx('lock');hudItem(r.item)}}}}
@@ -186,15 +190,21 @@ function step(dt){const pc=playerCtl();
   for(let i=0;i<racers.length;i++)for(let j=i+1;j<racers.length;j++){const a=racers[i],b=racers[j],dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz;
     if(d2<16&&!a.fall&&!b.fall&&Math.abs(a.y-b.y)<1.2){let best=0,ux=0,uz=0;const ah=[Math.sin(a.h)*CONT.o,Math.cos(a.h)*CONT.o],bh=[Math.sin(b.h)*CONT.o,Math.cos(b.h)*CONT.o];
       for(const sa of [-1,1])for(const sb of [-1,1]){const ex=dx+bh[0]*sb-ah[0]*sa,ez=dz+bh[1]*sb-ah[1]*sa,e=Math.hypot(ex,ez),pen=CONT.r*2-e;if(pen>best&&e>1e-4){best=pen;ux=ex/e;uz=ez/e}}
-      if(best>0){const push=best/2;a.x-=ux*push;a.z-=uz*push;b.x+=ux*push;b.z+=uz*push;a.vox=(a.vox||0)+ux*push;a.voz=(a.voz||0)+uz*push;b.vox=(b.vox||0)-ux*push;b.voz=(b.voz||0)-uz*push;
+      if(best>0){const ma=massOf(a),mb=massOf(b),pa=best*mb/(ma+mb),pb=best*ma/(ma+mb);a.x-=ux*pa;a.z-=uz*pa;b.x+=ux*pb;b.z+=uz*pb;a.vox=(a.vox||0)+ux*pa;a.voz=(a.voz||0)+uz*pa;b.vox=(b.vox||0)-ux*pb;b.voz=(b.voz||0)-uz*pb; // v19: the heavier one is pushed less
         if(a.stun<=0&&b.stun<=0){const fa=Math.sin(a.vh)*ux+Math.cos(a.vh)*uz,fb=-(Math.sin(b.vh)*ux+Math.cos(b.vh)*uz); // >0: driving into the other
           const k=Math.min(1,best*3);
-          for(const [s,f,sg] of [[a,fa,-1],[b,fb,1]]){const cr=(Math.cos(s.vh)*ux-Math.sin(s.vh)*uz)*sg; // side of the push
-            {const dv=cr*CONT.turn*k*(s.dDir?.4:1);s.vh+=dv;s.h+=dv;s.voh=(s.voh||0)-dv}if(f>.5)s.spd*=1-CONT.loss*k*(f-.5)*2;else if(f<-.5)s.spd=Math.min(Math.max(s.spd,MAX*.5),s.spd*(1+CONT.loss*.6*k))}
+          for(const [s,f,sg,wf] of [[a,fa,-1,2*mb/(ma+mb)],[b,fb,1,2*ma/(ma+mb)]]){const cr=(Math.cos(s.vh)*ux-Math.sin(s.vh)*uz)*sg; // side of the push; wf>1: the other one is heavier
+            {const dv=cr*CONT.turn*k*wf*(s.dDir?.4:1);s.vh+=dv;s.h+=dv;s.voh=(s.voh||0)-dv}if(f>.5)s.spd*=1-Math.min(.2,CONT.loss*k*(f-.5)*2*wf);else if(f<-.5)s.spd=Math.min(Math.max(s.spd,MAX*.5),s.spd*(1+CONT.loss*.6*k))}
           if(!(a.ct>0)&&!(b.ct>0)&&best>.04){a.bump=b.bump=.3;if(a.me||b.me)sfx('bump')}a.ct=b.ct=.35}
         for(const [s,o] of [[a,b],[b,a]]){if(prot(s)&&!prot(o)&&!s.hitBy.has(o.id)){s.hitBy.add(o.id);hitRacer(o,'tumble','item',s)}passCurse(s,o);if(s.bubble>0&&!(o.push>0)&&best>.05){o.push=.25;const n0=NL[o.idx];o.pushD=Math.sign((o.x-s.x)*n0.x+(o.z-s.z)*n0.z)||1}}}}
     else if(d2>25){a.hitBy.delete(b.id);b.hitBy.delete(a.id)}}
   for(const r of racers)if(r.ct>0)r.ct-=dt;
+  // v19 slipstream: staying close behind a rival (straight ahead, at speed) charges a small push; everyone gets it, AI too
+  for(const r of racers){if(r.wsCd>0){r.wsCd-=dt;continue}const ok=r.ground&&r.stun<=0&&!r.fall&&!r.fin&&r.boost<=0&&r.cap<=0&&!r.dDir&&r.spd>MAX*FAHR.windMinTempo;let hit=false;
+    if(ok){const fx=Math.sin(r.vh),fz=Math.cos(r.vh);for(const o of racers){if(o===r||o.fall||o.spd<MAX*.5)continue;const dx=o.x-r.x,dz=o.z-r.z,al=dx*fx+dz*fz;if(al<2.5||al>FAHR.windAbstand||Math.abs(dx*fz-dz*fx)>FAHR.windBreite||Math.abs(o.y-r.y)>1)continue;hit=true;break}}
+    r.ws=hit?(r.ws||0)+dt:Math.max(0,(r.ws||0)-dt*2);
+    if(r.ws>=FAHR.windZeit){r.ws=0;r.wsCd=1.5;r.boost=FAHR.windDauer;r.bMul=FAHR.windMul;r.bSoft=true;r.bCol='#dff6ff';r.kick=.15;r.boostEdge=true;if(r.me){sfx('pad');flash('Windschatten!','#dff6ff')}}
+    if(r.me&&r.ws>.25&&Math.random()<.6){const hx=Math.sin(r.h),hz=Math.cos(r.h),sd=Math.random()<.5?-1:1;emit(v3(r.x+hz*sd*1.3+hx*2,r.ey+r.y+.6+Math.random()*.8,r.z-hx*sd*1.3+hz*2),'#e8f6ff',v3(-hx*30,0,-hz*30),.16,.22,0,true)}}
   gemTick(dt);gemHud();
   standings();
   // the bell swings across part of the bridge; a soft chime when it passes the middle

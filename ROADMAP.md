@@ -76,7 +76,7 @@ Reihenfolge laut Amar (11.12.2026): erst Bande, Gras und Rempeln, dann Countdown
 
 - [x] Item-Wahrscheinlichkeit nach Platz: hinten stärkere Items, vorne vor allem Verteidigung (Tabelle aus ITEMS.md im Spiel) – v16.0
 - [ ] Ein Item, das gezielt den Ersten jagt, mit eigenem Look und Vorwarnung (eigenes Design)
-- [ ] Leichter Windschatten hinter Gegnern
+- [x] Leichter Windschatten hinter Gegnern – v19.0
 - [ ] Ziel: Der Beste gewinnt meistens, aber nie sicher. Testrennen mit KI-Statistik prüfen das
 
 **Danach: Phase 1 (Items) mit Humor, siehe unten**
@@ -151,11 +151,54 @@ Idee: Der Ausschlag des Joysticks bestimmt, wie eng du driftest, genauer abgestu
 - [ ] Neue Fahrzeugklassen: z. B. Buggy, Hover-Kart, Trike, Mini-Truck
 - [ ] Fahrzeug-Baukasten (optional): Karosserie + Räder + Flügel ändern die Werte
 
+## Phase 3a – Fahrgefühl auf Mario-Kart-8-Niveau (v19)
+
+Abhak-Liste vom 12.12.2026. Alle Fahrwerte stehen seit v19.0 in `src/00_fahrwerte.js` (deutsche Kommentare, zum Feintunen).
+
+*Grundgefühl*
+- [x] Antritt schnell, dann weich ins Höchsttempo (90 % nach 1,1 s, voll nach 2 s) – v19.0
+- [x] Gas weg rollt lange aus, Bremse greift deutlich (Pfeil runter / S) – v19.0 (Touch-Bremse noch offen)
+- [x] Fast kein seitliches Rutschen, Nase bestimmt die Richtung – seit v15.1, Wert jetzt in den Fahrwerten
+- [x] Lenkung bei Tempo etwas ruhiger – seit v15, Wert jetzt in den Fahrwerten
+- [x] Gras bremst weich, mit Staubwolken – v19.0
+
+*Drift*
+- [x] Hop beim Driftstart, Richtung fest – seit v13
+- [x] Drift nur enger oder weiter, kein Rauskippen – seit v13.1
+- [x] Funken blau, orange, lila mit Mini-Turbo – v19.0 (vorher blau/gelb/rot)
+- [x] Turbo-Start am Countdown gibt echten Schub (Gas, wenn die „2“ erscheint) – v19.0
+
+*Gewicht durch Optik*
+- [x] Fahrer lehnt sich in Kurven und im Drift stärker rein – v19.0
+- [x] Fahrzeug kippt an Steigung und Gefälle mit – v19.0
+- [x] Einfedern bei Landung, Nicken bei Gas und Bremse – seit v15.1
+- [x] Kamera federt bei Gas, Bremse, Turbo und Landung nach, dreht im Drift mit – v19.0
+- [x] Turbo: weiteres Blickfeld, kurzer Ruck, Speed-Linien – v19.0
+- [x] Reifenspuren im Drift, Funken, Gras-Staub, Landungswolke – v19.0
+
+*Luft und Spielspaß*
+- [x] Sprungtrick per Wisch/Drift-Tipp an Rampen mit Landeboost – seit v13
+- [x] Windschatten hinter Gegnern (Luftlinien, dann Schub; KI auch) – v19.0
+- [x] Kurze, satte Sprünge; kleine Kuppen kleben am Boden statt hüpfen – v19.0
+
+*Kontakt*
+- [x] Wände lenken weich entlang – seit v15.1
+- [x] Schwere schieben leichte (Auto 1,2 / Bike 0,9 / Basalt 1,45) – v19.0
+- [x] Nach Treffer schnell wieder fahrbereit – seit v16
+
+*Sound und Gefühl*
+- [x] Motor zieht mit Gas hoch, Reifenquietschen im Drift, dumpfe Landung – seit v12-v14
+- [ ] Vibration bei Turbo und Treffer (iPhone-Browser erlaubt keine Vibration)
+
+*Fahrer-Unterschiede*
+- [ ] Leicht, mittel, schwer mit eigenem Tempo, Antritt und Grip (nächster Schritt, braucht Balance-Tests)
+- [ ] Touch-Bremse (z. B. Stick nach unten) nur, wenn sie nicht aus Versehen auslöst
+
 ## Phase 3 – Gefühl und Action auf der Strecke
 
-- [ ] Starttrick verfeinern (perfekter Start = Boost, zu früh = kurzer Abwürger)
+- [~] Starttrick verfeinern (perfekter Start = Boost seit v19.0; zu früh = kurzer Abwürger fehlt noch)
 - [ ] Stunts bei Sprüngen (Trick-Taste in der Luft = Mini-Turbo bei Landung)
-- [ ] Windschatten hinter Gegnern (Luftlinien-Effekt, dann Schub)
+- [x] Windschatten hinter Gegnern (Luftlinien-Effekt, dann Schub) – v19.0
 - [ ] Rempel-Funken, Kollisionssounds, kurze Kamera-Stöße
 - [ ] Perfekter-Drift-Bonus, Combo-Anzeige
 - [ ] Zieleinlauf-Kamera, Fotofinish, Zeitlupe
@@ -320,7 +363,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 - (deine nächste Idee …)
 
 ## Änderungslog der Roadmap
-
+- 12.12.2026: v19.0: Fahrgefühl nach Mario-Kart-8-Abhakliste (Phase 3a), alle Fahrwerte in src/00_fahrwerte.js.
 - 12.12.2026: v18.0 bis 18.3 (Kronenring nach neun Vorlagen): Stadiontor, Werkstatt-Eingang, Außenmauer, Glockenbogen und Diamanten (v18.0, dazu Fehler behoben: Glocke hing spiegelverkehrt zu ihrem Trefferbereich); Fantribüne mit acht Fan-Figuren und Schlossgarten (v18.1); Werkstatttunnel mit Glockenmechanik, Roboter und Fuchs sowie Feuerwerk in Runde 3 (v18.2); Garten wirft seine Schatten über einfache Formen statt über jedes Blatt, dadurch wird die Stadionkurve deutlich leichter (v18.3). Ladegröße vor dem Start 11,4 MB (v17.2: 9,0 MB). iPhone-Messung v18.3 offen.
 - 12.12.2026: v17.0 bis 17.2 (Phase 4b, nur Optik): Abendlicht und Dunst, echte Texturen, Tribünen mit 8 Zuschauer-Figuren in 3 Detailstufen, Zielbogen, Märchenschloss und Burggruppen (Meshy), Eichen, Tannen, Blütenbüsche, Uhrwerk-Tunnel mit Dampfmaschinen und Mechanikern, Himmel mit Abendglühen, Blumenkästen, große Laternen, Schieferdächer, Vogelschwärme, Item-Box als Goldkäfig mit Krone und 1 s Respawn. 12 Meshy-Modelle und 8 Textur-Sätze vom Mac. iPhone-Messung der Bildrate offen.
 - 11.12.2026: Phase 8b Minispiele aufgenommen (Kronen-Ball, Edelstein-Jagd, Ballon-Battle, Rempel-Arena).

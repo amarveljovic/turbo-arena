@@ -1,13 +1,12 @@
 // ---------- input: item button + key ----------
 const TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);document.body.classList.toggle('touch',TOUCH);
-$('tip').innerHTML=TOUCH?'Links: Daumen-Stick (nur seitlich) · Rechts: Gas und Drift · darüber: Item · AUTO über GAS: Gas von allein<br>Drift loslassen = Drift-Turbo · in der Luft Drift tippen = Landeboost':'Pfeiltasten oder A/D: Lenken · W: Gas · Leertaste: Drift (in der Luft: Trick) · E: Item · G: Auto-Gas · P: Pause';
+$('tip').innerHTML=TOUCH?'Links: Daumen-Stick (nur seitlich) · Rechts: Gas und Drift · darüber: Item · AUTO über GAS: Gas von allein<br>Drift loslassen = Drift-Turbo · in der Luft Drift tippen = Landeboost':'Pfeiltasten oder A/D: Lenken · W: Gas · S: Bremse · Leertaste: Drift (in der Luft: Trick) · E: Item · G: Auto-Gas · P: Pause';
 const ib=$('ib');
 addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Enter')&&!e.repeat)useItem(st)});
-const CAM={d:7.1,h:3.7,la:10,ly:1.9,fov:60};
 
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS=3, MAX=37.7, LV=[2,4,5.5], DR={tight:36,mid:80,wide:220,kick:.16}, LVC=['#3fa9ff','#ffc21f','#ff2e3e'], LVN=['Blauer','Gelber','Roter'], BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];
-const ROCKET_V=3,ROCKET_B=0;const big=$('big');let camInit=false,resT=0,PAUSED=false;
+const LAPS=3;   // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in 00_fahrwerte.js
+const big=$('big');let camInit=false,resT=0,PAUSED=false;
 const fmt=t=>{const m=t/60|0,s=t%60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function shout(t){big.textContent=t;big.classList.remove('on');void big.offsetWidth;big.classList.add('on')}
 function flash(t,c){const m=$('msg');m.textContent=t;m.style.color=c||'#fff';m.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),1500)}
@@ -16,7 +15,7 @@ const nearest=r=>nearestXZ(r.x,r.z,r.idx);
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 const latOf=r=>{const p=P[r.idx],n=NL[r.idx];return (r.x-p.x)*n.x+(r.z-p.z)*n.z};
 const progOf=r=>(r.lap-1)*LEN+L[r.idx]-(r.idx>N/2&&!r.cp?LEN:0);
-const prot=r=>r.shield>0||r.cap>0;const CONT={r:.95,o:.8,turn:.05,loss:.05};
+const prot=r=>r.shield>0||r.cap>0;
 let bestTot=null;try{bestTot=+localStorage.getItem('turboArenaBest2')||null}catch(e){}
 // ---------- local save (Phase 0): progress, permanent gems (separate from the 0-10 race counter), unlocks, graphics choice ----------
 // One JSON entry 'ta_save_v1'. Gems of a race are credited exactly once, at the regular finish, keyed by the race id:

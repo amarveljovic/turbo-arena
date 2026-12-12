@@ -1,6 +1,6 @@
 # CODEMAP – wo steht was (seit v18.4)
 
-**Arbeitsweise:** Der Spielcode liegt in `src/NN_name.js` (32 kleine Dateien, alle im selben Bereich, in dieser Reihenfolge).
+**Arbeitsweise:** Der Spielcode liegt in `src/NN_name.js` (33 kleine Dateien, alle im selben Bereich, in dieser Reihenfolge).
 `python3 tools/build.py` hängt sie einfach hintereinander zu `game.js` (nichts wird umgeschrieben, kein Bundler) und trägt
 die Version (`const BUILD` in `src/22_loading.js`) in `index.html` und `sw.js` nach. **Immer in `src/` ändern, dann bauen, dann
 `game.js` mit committen.** `index.html` = nur Seite/HUD-Markup, `style.css` = Gestaltung.
@@ -10,6 +10,7 @@ zusätzlichen `rnd()`-Aufruf machen, sondern nimmt `rnd4` (Datei 06).
 
 | Datei | Inhalt |
 |---|---|
+| 00_fahrwerte | **alle Fahrwerte zum Feintunen** (v19): `MAX`, `FAHR` (Antritt, Bremse, Lenkung, Haftung, Drift, Windschatten, Start), `DR/LV/LVC/BOOST`, `WAND`, `CONT/GEWICHT`, Kamera `CAM`, Optik `OPT` |
 | 00_core | imports, Renderer, Szene `S`, Helfer `mat/add/canvasTex/glow`, Hilfsfunktionen |
 | 01_sky_light | Himmel `SKY`, Sonne, Hemisphärenlicht, Flutlicht |
 | 02_track | Strecke: Stützpunkte `PTS`, `at(i,d)`, Abschnitte `SEC`, Tunnel/Brücke/Rampen-Daten, Höhen `EL` |
@@ -26,14 +27,14 @@ zusätzlichen `rnd()`-Aufruf machen, sondern nimmt `rnd4` (Datei 06).
 | 13_static_batching | `bakeStatic`/`plainBake` (Statik zusammenfassen), `holdArm` |
 | 14_rider_player | Kaitos Motorrad und Figur |
 | 15_rivals | die elf Gegner und ihre Fahrzeuge `RIVALS` |
-| 16_particles_fireworks | Partikel `FX`, Feuerwerk `FW` |
+| 16_particles_fireworks | Partikel `FX`, Landestaub, Reifenspuren `SKID`, Feuerwerk `FW` |
 | 17_input | Tasten, Touch, Daumen-Stick, Auto-Gas |
 | 18_sound_engine | Motor, Audio-Kontext, geladene Klänge (`elPlay`) |
 | 19_sound_items | synthetisierte Item-Klänge `SFX` (groß, reine Daten) |
 | 20_items | Item-Liste `ITEMS`, Gewichte `WT`, Rotation, Item-Boxen |
 | 21_racers | `racers`, Startaufstellung, Skins, Fahrer-Rig/Animation |
 | 22_loading | `BUILD`, Ladetor `loadSkins/warmUp/bootDone`, `RACE` |
-| 23_rules_save | Runden, Kamera `CAM`, Fortschritt `progOf`, Spielstand `SAVE` |
+| 23_rules_save | Runden, Fortschritt `progOf`, Spielstand `SAVE` |
 | 24_minimap_raceflow | Minikarte `MM`, `reset/standings/finish/restart` |
 | 25_hits_gems | Treffer `hitRacer`, `useItem`, Edelstein-Verlust |
 | 26_items16 | die 16 neueren Items (Meshes, Wirkung, Flug) |
