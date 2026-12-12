@@ -2079,7 +2079,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='19.5',BOOT={ready:false,left:0,tot:0};
+const BUILD='19.6',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2130,6 +2130,7 @@ const RACE={t:0,go:false,cd:3.6,lastC:4,gasAt:null,fin:false,wait:true,charge:fa
 // ---------- input: item button + key ----------
 const TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);document.body.classList.toggle('touch',TOUCH);
 $('tip').innerHTML=TOUCH?'Links: Daumen-Stick (nur seitlich) · Rechts: Gas und Drift · darüber: Item · AUTO über GAS: Gas von allein<br>Drift loslassen = Drift-Turbo · in der Luft Drift tippen = Landeboost':'Pfeiltasten oder A/D: Lenken · W: Gas · S: Bremse · Leertaste: Drift (in der Luft: Trick) · E: Item · G: Auto-Gas · P: Pause';
+$('pHelp').innerHTML=$('tip').innerHTML;
 const ib=$('ib');
 addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Enter')&&!e.repeat)useItem(st)});
 
@@ -2232,14 +2233,22 @@ function finish(r){r.fin=true;r.finT=RACE.t;r.dDir=0;r.pick=false;
   if(!r.me)return;const tot=r.laps.reduce((a,b)=>a+b,0);let rec=false;if(bestTot===null||tot<bestTot){bestTot=tot;rec=true;try{localStorage.setItem('turboArenaBest2',tot)}catch(e){}}
   if(SAVE.credit(RACE.id,r.gems,r.place,tot))RACE.credit=r.gems;saveHud();
   RACE.fin=true;RACE.rec=rec;shout(r.place+'. Platz!');elPlay('finish',.6);for(let k=0;k<5;k++)setTimeout(()=>firework(r.x+(Math.random()-.5)*60,30+Math.random()*25,r.z+(Math.random()-.5)*60,40),k*260);
-  setTimeout(()=>{if(!RACE.fin)return;big.classList.remove('on');fillResults();$('res').classList.add('on')},1600)}  // (a restart inside these 1.6 s must not bring the old result card up)
-function fillResults(){const r=st,tot=r.laps.reduce((a,b)=>a+b,0),top=standings().slice(0,3);
-  $('podium').innerHTML=[1,0,2].map(k=>{const q=top[k];if(!q)return '';const u=MM.url[racers.indexOf(q)];return '<div class="p'+(k+1)+(q.me?' me':'')+'">'+(u?'<img src="'+u+'" alt="">':'')+'<span>'+q.name+'</span><i style="height:'+[46,32,22][k]+'px">'+(k+1)+'</i></div>'}).join('');$('rTot').textContent=r.place+'. Platz · '+fmt(tot);const ol=$('rLaps');ol.innerHTML='';
-  standings().forEach(q=>{const li=document.createElement('li');if(q.me)li.className='me';const a=document.createElement('span'),b=document.createElement('span');a.textContent=q.place+'. '+q.name;b.textContent=q.fin?fmt(q.finT):'unterwegs';li.append(a,b);ol.append(li)});
-  $('rBest').textContent='Runden: '+r.laps.map(fmt).join(' · ')+(RACE.rec?' · Neuer Rekord!':bestTot?' · Rekord '+fmt(bestTot):'');
-  $('rGems').textContent=(RACE.credit!==null&&RACE.credit!==undefined?'+'+RACE.credit+' Edelsteine gutgeschrieben · ':'')+'Guthaben: '+SAVE.d.gems}
+  setTimeout(()=>{if(!RACE.fin)return;big.classList.remove('on');fillResults();$('res').classList.add('on');confetti()},1600)}  // (a restart inside these 1.6 s must not bring the old result card up)
+function fillResults(){const r=st,tot=r.laps.reduce((a,b)=>a+b,0),S=standings(),top=S.slice(0,3),pod=$('podium'),ol=$('rLaps'),head=q=>MM.url[racers.indexOf(q)],k=RACE.id+top.map(q=>q.id).join();
+  if(pod.dataset.k!==k){pod.dataset.k=k;pod.innerHTML=[1,0,2].map(i=>{const q=top[i];if(!q)return '';const u=head(q);return '<div class="p'+(i+1)+(q.me?' me':'')+'">'+(u?'<img src="'+u+'" alt="">':'')+'<span>'+q.name+'</span><i style="height:'+[58,42,30][i]+'px">'+(i+1)+'</i></div>'}).join('')}
+  $('rTot').textContent=r.place+'. Platz · '+fmt(tot);
+  const eta=q=>q.fin?q.finT:RACE.t+Math.max(0,LEN*LAPS-progOf(q))/Math.max(18,q.spd||0),t1=eta(S[0]);   // gap to the leader; not finished = estimate from distance left and speed
+  if(ol.dataset.k!==RACE.id){ol.dataset.k=RACE.id;ol.innerHTML='';S.forEach((q,i)=>{const li=document.createElement('li');li.dataset.id=q.id;li.style.setProperty('--i',i);if(q.me)li.className='me';li.innerHTML='<b></b><img alt=""><span>'+q.name+'</span><em></em>';ol.append(li)})}
+  S.forEach(q=>{const li=ol.querySelector('[data-id="'+q.id+'"]'),im=li.children[1],u=head(q);li.style.order=q.place;li.children[0].textContent=q.place;if(u&&im.getAttribute('src')!==u)im.src=u;
+    li.children[3].textContent=q.place===1?(q.fin?fmt(q.finT):'vorn'):(q.fin?'':'~')+'+'+Math.max(0,eta(q)-t1).toFixed(1).replace('.',',')+' s'});
+  $('rBest').innerHTML='<span>⏱</span> Beste Runde <b>'+fmt(Math.min(...r.laps))+'</b>'+(RACE.rec?'':bestTot?' · Rekord <b>'+fmt(bestTot)+'</b>':'')+'<small>'+r.laps.map(fmt).join(' · ')+'</small>';
+  $('rRec').classList.toggle('on',!!RACE.rec);
+  if(RACE.cu!==RACE.id){RACE.cu=RACE.id;const c=RACE.credit,g=SAVE.d.gems;$('rGems').innerHTML=(c!==null&&c!==undefined?'💎 +<b id="rGa">0</b> · ':'')+'Guthaben <b id="rGb">'+(c?g-c:g)+'</b>';
+    setTimeout(()=>{countUp($('rGa'),0,c);countUp($('rGb'),g-(c||0),g)},900)}}
+function countUp(el,a,b){if(!el||a===b){if(el)el.textContent=b;return}let t=0;const iv=setInterval(()=>{t+=.04;const k=Math.min(1,t/1.2);el.textContent=Math.round(a+(b-a)*(1-(1-k)*(1-k)));if(k>=1)clearInterval(iv)},40)}
+function confetti(){const c=$('rConf'),col=['#ffd23a','#2b4fd8','#ff2fa0','#fff3b0','#5ff2ff'];c.innerHTML='';for(let i=0;i<44;i++){const e=document.createElement('i');e.style.cssText='left:'+Math.random()*100+'%;background:'+col[i%5]+';animation-delay:'+(Math.random()*.9).toFixed(2)+'s;animation-duration:'+(2.4+Math.random()*1.4).toFixed(2)+'s;--dx:'+((Math.random()-.5)*18).toFixed(1)+'vw';c.append(e)}setTimeout(()=>{c.innerHTML=''},5000)}
 function restart(){clearTouch();reset();PERF.n=0;PERF.hit.length=0;RACE.wait=false;PAUSED=false;$('pause').classList.remove('on');$('start').classList.remove('on')}
-$('again').addEventListener('click',restart);
+$('again').addEventListener('click',restart);$('rMenu').addEventListener('click',()=>{clearTouch();reset();PERF.n=0;PERF.hit.length=0;RACE.wait=true;$('start').classList.add('on')});
 // ---------- hits, recovery, items ----------
 // v15.1: an effective item hit costs 3 gems (never below 0) and gives 3.5 s of protection against further ITEM hits (no new
 // stun, speed loss or gem loss; items landing in the same moment count once). Obstacles (the bell) keep their own rule.
