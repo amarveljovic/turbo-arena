@@ -1,0 +1,1 @@
+{"w": 854, "h": 394, "seed": 18, "touch": true, "each": "if(!G.st.ai)G.st.ai=Object.assign({},G.racers.find(r=>!r.me).ai);window.__auto=true;", "secs": 7, "warm": {"lap": 1, "idx": 770}}
