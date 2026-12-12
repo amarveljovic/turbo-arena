@@ -1677,14 +1677,17 @@ function padSet(e){const F=PADK.full,R=F/.84;let dx=e.clientX-PADK.ox,dy=e.clien
   dx=e.clientX-PADK.ox;dy=e.clientY-PADK.oy;const raw=Math.max(-1,Math.min(1,-dx/F));PADK.raw=raw;const s=padCurve(raw);inp.steer=s;
   PADK.bx=PADK.ox-PADK.hx;PADK.by=PADK.oy-PADK.hy;stickShow(dx,dy);if(window.__tlog)window.__tlog.push(['steer',performance.now(),e.pointerId,e.clientX,s])}
 function padReset(){padId=null;inp.steer=0;PADK.raw=0;PADK.bx=PADK.by=0;pad.classList.remove('act');stickShow(0,0,0,0)}
-lz.addEventListener('pointerdown',e=>{e.preventDefault();if(padId!==null)return;padId=e.pointerId;try{lz.setPointerCapture(e.pointerId)}catch(_){}pad.classList.add('act');padStart(e);hideTip();audio()});
+// v20.1 look-back button sits on the left (above the stick): a finger that lands on it holds it and never steers
+let bbId=null;const bbEl=$('bb'),onBb=e=>{const r=bbEl.getBoundingClientRect();return Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<r.width*.8};
+function bbSet(on){inp.back=on;bbEl.classList.toggle('on',on)}
+lz.addEventListener('pointerdown',e=>{e.preventDefault();if(bbId===null&&onBb(e)){bbId=e.pointerId;try{lz.setPointerCapture(e.pointerId)}catch(_){}bbSet(true);audio();return}if(padId!==null)return;padId=e.pointerId;try{lz.setPointerCapture(e.pointerId)}catch(_){}pad.classList.add('act');padStart(e);hideTip();audio()});
 lz.addEventListener('pointermove',e=>{if(e.pointerId===padId){const ce=e.getCoalescedEvents?e.getCoalescedEvents():null;padSet(ce&&ce.length?ce[ce.length-1]:e)}});
-const padUp=e=>{if(e.pointerId!==padId)return;padReset()};
+const padUp=e=>{if(e.pointerId===bbId){bbId=null;bbSet(false);return}if(e.pointerId!==padId)return;padReset()};
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>lz.addEventListener(t,padUp));
 // right hand: every finger keeps the button it landed on until it lifts; rolling the thumb onto the neighbouring button adds that one too.
-const rzEl=$('rz'),rz=new Map(),BTN=[['gas',$('gas')],['drift',$('drift')],['item',$('ib')],['back',$('bb')]];
+const rzEl=$('rz'),rz=new Map(),BTN=[['gas',$('gas')],['drift',$('drift')],['item',$('ib')]];
 function hitBtn(x,y){let best=null,bd=1e9;for(const [k,el] of BTN){const r=el.getBoundingClientRect(),d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2))/(r.width/2);if(d<bd){bd=d;best=k}}return bd<1.75?best:null}
-function rUpd(){let g=false,d=false,b=false;for(const v of rz.values()){if(v.base==='gas'||v.over==='gas')g=true;if(v.base==='drift'||v.over==='drift')d=true;if(v.base==='back')b=true}inp.gas=g;inp.drift=d;inp.back=b;$('gas').classList.toggle('on',g);$('drift').classList.toggle('on',d);$('bb').classList.toggle('on',b);if(window.__tlog)window.__tlog.push(['btn',performance.now(),g,d])}
+function rUpd(){let g=false,d=false;for(const v of rz.values()){if(v.base==='gas'||v.over==='gas')g=true;if(v.base==='drift'||v.over==='drift')d=true}inp.gas=g;inp.drift=d;$('gas').classList.toggle('on',g);$('drift').classList.toggle('on',d);if(window.__tlog)window.__tlog.push(['btn',performance.now(),g,d])}
 // v16 AUTO: a tap switches automatic gas on/off (default off). It only gives gas once the race runs (the start trick at "2"
 // stays manual); off means the real button state again at once. Stun, fall/rescue and the finish override it in drive().
 let AUTOGAS=false;function setAuto(on){AUTOGAS=!!on;$('auto').classList.toggle('on',AUTOGAS);$('auto').setAttribute('aria-pressed',AUTOGAS);if(AC)beep(AUTOGAS?990:660,.06,.04);if(window.__tlog)window.__tlog.push(['auto',performance.now(),AUTOGAS])}
@@ -1692,9 +1695,9 @@ function onAuto(x,y){const r=$('auto').getBoundingClientRect();return x>=r.left-
 addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)setAuto(!AUTOGAS)});
 rzEl.addEventListener('pointerdown',e=>{e.preventDefault();if(onAuto(e.clientX,e.clientY)){setAuto(!AUTOGAS);audio();return}const k=hitBtn(e.clientX,e.clientY);if(!k)return;try{rzEl.setPointerCapture(e.pointerId)}catch(_){}rz.set(e.pointerId,{base:k,over:k});
   if(k==='item'){$('ib').classList.add('on');audio();useItem(st);if(window.__tlog)window.__tlog.push(['item',performance.now()])}rUpd();hideTip();audio()});
-rzEl.addEventListener('pointermove',e=>{const v=rz.get(e.pointerId);if(!v||v.base==='item'||v.base==='back')return;const k=hitBtn(e.clientX,e.clientY);const o=k&&k!=='item'?k:v.base;if(o!==v.over){v.over=o;rUpd()}});
+rzEl.addEventListener('pointermove',e=>{const v=rz.get(e.pointerId);if(!v||v.base==='item')return;const k=hitBtn(e.clientX,e.clientY);const o=k&&k!=='item'?k:v.base;if(o!==v.over){v.over=o;rUpd()}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>rzEl.addEventListener(t,e=>{const v=rz.get(e.pointerId);if(!v)return;if(v.base==='item')$('ib').classList.remove('on');rz.delete(e.pointerId);rUpd()}));
-function clearTouch(){rz.clear();rUpd();padReset();inp.trick=false;$('ib').classList.remove('on')}
+function clearTouch(){rz.clear();rUpd();padReset();bbId=null;bbSet(false);inp.trick=false;$('ib').classList.remove('on')}
 addEventListener('blur',clearTouch);
 // motion trick: a short, sharp flick (rotation-rate spike) counts; slow tilts and normal hand movement are ignored
 const MOT={ok:false,last:0,base:0};
@@ -2056,7 +2059,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='20.0',BOOT={ready:false,left:0,tot:0};
+const BUILD='20.1',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
