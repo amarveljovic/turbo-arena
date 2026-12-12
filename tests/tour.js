@@ -24,6 +24,6 @@ for(const s of shots){const info=await p.evaluate(async s=>{const G=window.__G,d
   if(s.js)await (new Function('G','st',s.js))(G,st);
   for(let k=0;k<(s.steps||0);k++){G.step(dt);t+=dt;G.render(dt,t)}
   G.render(dt,t);if(s.hud===false)document.querySelectorAll('#hud,.o,#bl2,#map,#tl,#tr').forEach(e=>e.style.visibility='hidden');
-  return {idx:st.idx,lat:+G.latOf(st).toFixed(1),y:+st.y.toFixed(2),calls:G.R.info.render.calls,tris:G.R.info.render.triangles}},s);
+  return {idx:st.idx,lat:+G.latOf(st).toFixed(1),y:+st.y.toFixed(2),calls:G.R.info.render.calls,tris:G.R.info.render.triangles,out:window.__out}},s);
   await p.screenshot({path:out+'/'+s.name+'.png',timeout:90000,animations:'disabled'});console.log(s.name,JSON.stringify(info))}
 await b.close()})();
