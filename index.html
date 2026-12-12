@@ -764,9 +764,9 @@ const FAN={H:2.3,names:['fox','frog','robot','moth','human','plant','raccoon','a
   arm:{fox:[.105,.5,.335,.335],frog:[.135,.46,.32,.26],robot:[.16,.39,.275,.19],human:[.105,.655,.245,.36],plant:[.21,.285,.418,.185],raccoon:[.15,.445,.36,.325],alien:[.115,.42,.28,.195]}};
 function fanAnim(m,card){m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.uniforms.uG={value:CROWD.grp};
   sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-uniform float uT;uniform vec3 uG[12];attribute vec4 aF;attribute vec4 aB;attribute vec3 aP;
+uniform float uT;uniform vec3 uG[12];attribute vec4 aF;attribute vec4 aB;attribute vec3 aP;varying float vRole;
 vec3 fRot(vec3 v,vec3 ax,float a){float c=cos(a),s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.-c);}`).replace('#include <begin_vertex>',`#include <begin_vertex>
-{float fx=max(1e-4,length(instanceMatrix[0].xyz)),ih=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453),fh=fract(aF.x*13.7+ih*5.3),f2=fract(fh*7.31),f3=fract(fh*3.17+.4);
+{vRole=aF.w;float fx=max(1e-4,length(instanceMatrix[0].xyz)),ih=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453),fh=fract(aF.x*13.7+ih*5.3),f2=fract(fh*7.31),f3=fract(fh*3.17+.4);
  vec3 wb=(instanceMatrix*vec4(aB.xyz,1.)).xyz;float ex=0.;
  for(int k=0;k<12;k++){ex+=uG[k].z*(1.-smoothstep(30.,66.,distance(wb.xz,uG[k].xy)+(fh-.5)*18.));}
  ex=min(1.,ex)*(.72+.28*f3);
@@ -774,22 +774,27 @@ vec3 fRot(vec3 v,vec3 ax,float a){float c=cos(a),s=sin(a);return v*c+cross(ax,v)
 `+(card?` if(ty==0)hop=.8;else if(ty==3||f2>=.5)hop=.3;
  vec3 cd=cameraPosition-instanceMatrix[3].xyz;vec2 cl=normalize(vec2(dot(instanceMatrix[0].xyz,cd)/fx-aB.x*fx,dot(instanceMatrix[2].xyz,cd)-aB.z));
  transformed=aB.xyz+vec3(cl.y/fx,0.,-cl.x)*aP.x+vec3(0.,aP.y+ex*hop*max(0.,sw)+.02*idle,0.);
-`:` float side=sign(aF.y),wgt=abs(aF.y),up=0.,osc=0.,lean=0.,rest=.06;
+`:` float side=sign(aF.y),wgt=abs(aF.y),up=0.,osc=0.,lean=0.,rest=.06,work=0.,look=0.;
  if(ty==0){up=2.05;osc=.16;hop=.8;}                                             // fox: jumps up, both arms high
  else if(ty==1){up=2.25;osc=.08;hop=.1;}                                        // frog: lifts the fan scarf over its head
  else if(ty==6){if(side>0.){up=2.1;osc=.4;rest=.8;}else{up=.5;osc=.1;}hop=.14;} // raccoon: waves the chequered flag
  else if(ty==3){lean=.2;hop=.32;}                                               // moth: flutters and leans forward
+ else if(ty==8){if(side>0.){up=2.3;osc=.3;}else{up=.3;osc=.03;}hop=0.;lean=.05;}  // fox on the workshop gallery: lifts one hand and waves while riders pass
+ else if(ty==9){up=.15;hop=0.;rest=.15;float wk=sin(uT*.9);if(side>0.)work=1.85+.2*sin(uT*7.3)*step(0.,wk);look=.14*(1.-smoothstep(-.7,-.15,wk));} // robot at the workbench: turns a screw, then bends over the gear
  else if(f2<.5){up=1.2;osc=.5;lean=.2;hop=.1;}else{up=1.95;osc=.2;lean=.05;hop=.3;} // robot, human, plant, alien: clap and lean, or arms up
  if(f3<.25&&ty!=1&&ty!=6&&side<0.)up*=.3;                                       // some cheer with one arm only
  float ang=(rest+.05*idle)*(1.-ex)+ex*(up+osc*sw);
  vec3 fw=vec3(sin(aB.w),0.,cos(aB.w)),rt=vec3(fw.z,0.,-fw.x);
  if(aF.z>1.5){float r=clamp(ang/2.25,0.,1.);transformed.y-=(1.-r)*aP.y;transformed+=fw*(1.-r)*aP.z;}   // the scarf travels with the hands
  else{if(wgt>0.)transformed=aP+fRot(transformed-aP,fw,side*ang*min(1.,wgt*1.5));
+  if(work>0.&&wgt>0.)transformed=aP+fRot(transformed-aP,rt,-work*min(1.,wgt*1.5));
   if(aF.z>0.){transformed+=rt*sin(uT*(2.3+f2*2.)+fh*17.+position.y*2.)*(.03+.07*ex)*aF.z;if(ty==3)transformed+=fw*aF.z*sin(uT*10.+fh*10.)*.16*(.25+ex)*sign(dot(transformed-aB.xyz,rt));}}
- transformed=aB.xyz+fRot(transformed-aB.xyz,rt,ex*lean*(.7+.3*sw)+.025*idle);
+ transformed=aB.xyz+fRot(transformed-aB.xyz,rt,ex*lean*(.7+.3*sw)+.025*idle+look);
  transformed.y+=ex*hop*max(0.,sw)+.02*idle;transformed.x=aB.x+(transformed.x-aB.x)/fx;
-`)+` if(fh<.07)transformed=aB.xyz;}`);
-  if(!card)sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.2;')};
+`)+` if(fh<.07&&ty<8)transformed=aB.xyz;}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vRole;');
+  // the workshop robot is copper: its pale shell takes the colour, eyes and dark parts stay
+  if(!card)sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vRole>8.5){float mx=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),mn=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.4,.16)*(.22+mx*.9),(1.-smoothstep(.18,.4,mx-mn))*smoothstep(.12,.3,mx));}').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.2;')};
   m.customProgramCacheKey=()=>'fan18'+(card?'c':'m');return m}
 const FANM=fanAnim(new T.MeshStandardMaterial({color:'#ffffff',roughness:.82,metalness:0,envMapIntensity:.3}),false),FANC=fanAnim(new T.MeshBasicMaterial({color:'#efe4d8',alphaTest:.5,side:T.DoubleSide}),true);
 function fanTex(t){t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.needsUpdate=true;FANM.map=FANC.map=t;FANM.needsUpdate=FANC.needsUpdate=true}
@@ -811,11 +816,11 @@ function fanBuild(scene){const src={};scene.traverse(o=>{if(o.isMesh){o.updateWo
       if(k){const q=k*2;idx.push(q-2,q-1,q,q,q-1,q+1,q-2,q,q-1,q,q+1,q-1)}}
     return raw(pos,uv,aw,idx)})();
   // one figure (or prop) in block space: scaled, turned, moved; per vertex aF (id, arm weight, second weight, type), aB (foot point, yaw), aP (shoulder of its arm)
-  const put=(g0,ty,x,y,z,yaw,sc,id)=>{const A=FAN.arm[FAN.names[ty]],k=H*sc,c=Math.cos(yaw),s=Math.sin(yaw),P=g0.attributes.position,Nn=g0.attributes.normal,U=g0.attributes.uv,AW=g0.attributes._aw,n=P.count,
+  const put=(g0,ty,x,y,z,yaw,sc,id,role)=>{const A=FAN.arm[FAN.names[ty]],k=H*sc,c=Math.cos(yaw),s=Math.sin(yaw),P=g0.attributes.position,Nn=g0.attributes.normal,U=g0.attributes.uv,AW=g0.attributes._aw,n=P.count,
       pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),aF=new Float32Array(n*4),aB=new Float32Array(n*4),aP=new Float32Array(n*3);
     for(let i=0;i<n;i++){const px=P.getX(i)*k,py=P.getY(i)*k,pz=P.getZ(i)*k,aw=A&&AW?AW.getX(i):0,sec=AW?AW.getY(i):0,nx=Nn.getX(i),nz=Nn.getZ(i);
       pos[i*3]=x+px*c+pz*s;pos[i*3+1]=y+py;pos[i*3+2]=z-px*s+pz*c;nor[i*3]=nx*c+nz*s;nor[i*3+1]=Nn.getY(i);nor[i*3+2]=-nx*s+nz*c;uv[i*2]=U.getX(i);uv[i*2+1]=U.getY(i);
-      aF[i*4]=id;aF[i*4+1]=aw;aF[i*4+2]=sec;aF[i*4+3]=ty;aB[i*4]=x;aB[i*4+1]=y;aB[i*4+2]=z;aB[i*4+3]=yaw;
+      aF[i*4]=id;aF[i*4+1]=aw;aF[i*4+2]=sec;aF[i*4+3]=role===undefined?ty:role;aB[i*4]=x;aB[i*4+1]=y;aB[i*4+2]=z;aB[i*4+3]=yaw;
       if(sec>1.5){aP[i*3]=0;aP[i*3+1]=.55*k;aP[i*3+2]=.24*k}else if(aw){const sx=Math.sign(aw)*A[0]*k;aP[i*3]=x+sx*c;aP[i*3+1]=y+A[1]*k;aP[i*3+2]=z-sx*s}else{aP[i*3]=x;aP[i*3+1]=y;aP[i*3+2]=z}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));
     g.setAttribute('aF',new T.BufferAttribute(aF,4));g.setAttribute('aB',new T.BufferAttribute(aB,4));g.setAttribute('aP',new T.BufferAttribute(aP,3));g.setIndex(Array.from(g0.index.array));return g};
@@ -834,7 +839,8 @@ function fanBuild(scene){const src={};scene.traverse(o=>{if(o.isMesh){o.updateWo
   const cnt=[0,1,2].map(a=>CROWD.pieces.filter(p=>p.a===a).length),cards=g=>g.map((q,a)=>{const o=new T.InstancedMesh(q,FANC,Math.max(1,cnt[a]));for(let k=0;k<o.count;k++)o.setMatrixAt(k,CROWD.ZERO);o.castShadow=o.receiveShadow=false;o.frustumCulled=false;S.add(o);return o});
   CROWD.back=cards(G.back);CROWD.far=cards(G.all);const slot=[0,0,0];
   for(const p of CROWD.pieces){const mk=g=>{const o=new T.InstancedMesh(g,FANM,1);o.setMatrixAt(0,p.M);o.instanceMatrix.needsUpdate=true;o.castShadow=o.receiveShadow=false;o.computeBoundingSphere();o.visible=false;S.add(o);return o};
-    CROWD.chunks.push({x:p.x,z:p.z,l:-1,a:p.a,k:slot[p.a]++,M:p.M,near:mk(G.near[p.a]),mid:mk(G.mid[p.a])})}}
+    CROWD.chunks.push({x:p.x,z:p.z,l:-1,a:p.a,k:slot[p.a]++,M:p.M,near:mk(G.near[p.a]),mid:mk(G.mid[p.a])})}
+  if(CROWD.shop)CROWD.shop({src,put,raw,UW,UH})} // v18: the robot and the fox of the workshop tunnel are two more figures of the same kind
 CROWD.Y0=.6;CROWD.RH=1.15;CROWD.RD=2.4;
 {const STEP=8,SEG=LEN/N*STEP,RD=CROWD.RD,RH=CROWD.RH,Y0=CROWD.Y0,Y3=Y0+3*RH,HW=9.8;
  const steps=[],stairs=[],roofs=[],posts=[],benches=[],pass={p:[],c:[],i:[]};
@@ -935,7 +941,9 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
  TXA.push(['cobble_col',1,t=>{cobM.map=cobM.emissiveMap=t;cobM.color.set('#ffffff');cobM.emissive.set('#ffd2a0');cobM.emissiveIntensity=.3;cobM.needsUpdate=true}],['cobble_nor',0,t=>{cobM.normalMap=t;cobM.needsUpdate=true}],
   ['wood_col',1,t=>{for(const m of[beamM,cm,woodM]){m.map=m.emissiveMap=t;m.color.set(m===woodM?'#fff2e2':'#ffe6cc');m.emissive.set('#fff0e0');m.emissiveIntensity=m===cm?.4:m===woodM?.25:.62;m.needsUpdate=true}}]);
  const WIN0=a+64,WIN1=a+148,inWin=k=>k>=WIN0&&k<WIN1;
- ribbon([[TWo,TH],[TWo,0]],8,wm,1,g0,b);ribbon([[-TWo,0],[-TWo,TH]],8,wm,1,g0,b,k=>!inWin(k));
+ // v18: bays in the left wall (machine, robot niche, two workbench niches), see "v18 tunnel"
+ const BAYS=[[a+32,a+53],[a+57,a+65],[a+97,a+105],[a+157,a+165]],bayL=k=>BAYS.some(([p,q])=>k>=p&&k<q);
+ ribbon([[TWo,TH],[TWo,0]],8,wm,1,g0,b,k=>!bayL(k));ribbon([[-TWo,0],[-TWo,TH]],8,wm,1,g0,b,k=>!inWin(k));
  // v15.1: a raised stone walkway along both walls; its kerb is where a car touches (WF), the workshop props stand on it
  {const wk=k=>WF[k];ribbon([[wk,0],[wk,.2],[TWo,.2]],4,cobM,1,a,b,null,true);ribbon([[-TWo,.2],[k=>-wk(k),.2],[k=>-wk(k),0]],4,cobM,1,a,b,null,true)}
  // open bay: low parapet, stone piers and round arches; the stadium shows through
@@ -945,17 +953,15 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
  // the hall above: stone walls and a copper roof, so the tunnel reads as a long workshop building
  {const hallM=patM;ribbon([[TWo+3.4,TH+3.7],[0,TH+9],[-TWo-3.4,TH+3.7]],14,hallM,2,g0,b+6,null,true);ribbon([[-TWo-3,TH+4],[-TWo-3,-.3]],14,stoneD.clone(),2,g0,b+6,k=>!(k>=WIN0-2&&k<WIN1));ribbon([[TWo+3,-.3],[TWo+3,TH+4]],14,stoneD.clone(),2,g0,b+6,null,true)}
  // the bell's machinery beside the road: a big copper flywheel with brass gears on the left wall, the counterweight on its rope on the right
- {const brassM=mat('#d9a441',{metalness:.85,roughness:.3}),g=new T.Group(),fi=a+40;g.position.copy(at(fi,TWo-.62,0));g.rotation.y=yawAt(fi)+Math.PI/2;S.add(g);
+ {const brassM=KIT.brassM,g=new T.Group(),fi=a+40;g.position.copy(at(fi,TWo-.62,0));g.rotation.y=yawAt(fi)+Math.PI/2;S.add(g);
   const wheel=(r,x,y,m,teeth)=>{const w=new T.Group();w.position.set(x,y,0);g.add(w);add(new T.TorusGeometry(r,r*.11,10,36),m,w);add(new T.CylinderGeometry(r*.17,r*.17,.7,14),m,w).rotation.x=Math.PI/2;for(let k=0;k<(teeth?4:6);k++){const s=add(new T.BoxGeometry(r*1.9,r*.1,.16),m,w);s.rotation.z=k/(teeth?4:6)*Math.PI}
     if(teeth)for(let k=0;k<teeth;k++){const an=k/teeth*Math.PI*2,t=add(new T.BoxGeometry(r*.2,r*.2,.3),m,w,Math.cos(an)*r*1.1,Math.sin(an)*r*1.1,0);t.rotation.z=an}return w};
-  MECH.fly=wheel(3.7,0,4.1,copperM);MECH.g1=wheel(1.5,5.6,2.3,brassM,14);MECH.g2=wheel(1.0,7.9,3.7,brassM,10);MECH.g3=wheel(1.25,-5.4,2.0,brassM,12);
   // further in: a brass gear train on the right wall behind the window bay and a second copper wheel on the left
   MECH.more=[];{const main=g;for(const [fi2,side,list] of[[a+178,-1,[[2.7,0,3.4,brassM,18,1.1],[1.3,3.9,2.0,copperM,12,-2.3],[1.0,-3.6,5.2,brassM,10,2.97]]],[a+116,1,[[2.9,0,3.5,copperM,0,-.8],[1.2,4.2,5.4,brassM,12,2.1]]]]){
     const g2=new T.Group();g2.position.copy(at(fi2,side*(TWo-.7),0));g2.rotation.y=yawAt(fi2)+side*Math.PI/2;S.add(g2);add(RB(1.4,1.5,1.0,.1,1),ironM,g2,0,.55,0);
     for(const [r,x,y,m,teeth,sp] of list){const w=wheel(r,x,y,m,teeth);g.remove(w);g2.add(w);MECH.more.push([w,sp])}}}
-  add(new T.CylinderGeometry(.22,.22,9,10),ironM,g,2.8,4.1,-.1).rotation.z=Math.PI/2;add(RB(1.2,1.6,1.1,.1,1),ironM,g,-1.2,.6,0);add(RB(1.2,1.6,1.1,.1,1),ironM,g,1.2,.6,0);
-  const ci=a+118,cp=at(ci,-(TWo-1.5),0);const cw=new T.Group();MECH.bake=()=>[MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw,...MECH.more.map(w=>w[0])].forEach(bake);cw.position.copy(cp);cw.rotation.y=yawAt(ci);S.add(cw);MECH.cw=cw;MECH.cwY=cp.y;
-  add(RB(1.7,2.4,1.7,.18,2),mat('#8d6a3a',{metalness:.8,roughness:.35}),cw,0,0,0);add(new T.CylinderGeometry(.09,.09,8,6),mat('#c8b48a',{roughness:.9}),cw,0,5.2,0);add(new T.TorusGeometry(.3,.08,8,14),ironM,cw,0,1.4,0);for(const y of[-.7,.7])add(new T.BoxGeometry(1.76,.16,1.76),brassM,cw,0,y,0)}
+  // v18: the big wheel, its gears, the rope winch and the counterweight are built further down ("v18 tunnel"); they are baked into one mesh each
+  MECH.bake=()=>{[MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw].forEach(plainBake);MECH.more.map(w=>w[0]).forEach(bake)}}
  // timber frames every few metres, hanging lamps with warm light islands, workshop niches
  const beamM=grainMat(mat('#8a5c36',{roughness:.8,emissive:'#6a3c1c',emissiveIntensity:.5}),1/3.2,1/5.5);
  const n=Math.floor((b-g0)/10)+2,beam=new T.InstancedMesh(new T.BoxGeometry(1,1,1),beamM,n*8),lamp=new T.InstancedMesh(new T.SphereGeometry(.5,12,8),glow('#ffc070',3),n),shade=new T.InstancedMesh(mergeGeometries([new T.ConeGeometry(.95,.55,10,1,true).translate(0,.42,0),new T.CylinderGeometry(.04,.04,1.8,5).translate(0,1.55,0)]),mat('#d9a441',{metalness:.85,roughness:.3,side:T.DoubleSide}),n);let k=0,l=0;
@@ -973,16 +979,109 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
   if(((i-g0)/10|0)%2===0||i<g0+50){const pl=at(i,0,TH-2.1);dm.position.copy(pl);dm.scale.set(1,1,1);dm.updateMatrix();lamp.setMatrixAt(l,dm.matrix);shade.setMatrixAt(l++,dm.matrix);GLOWP.push(pl.x,pl.y,pl.z);lightPools.push([pl.x,EL[idw(i)]+.07,pl.z,12,'#ffb45a'])}}
  // Phase 0 (grid 05-06): staggered stone pilasters with brass wall lamps, alternating sides, each throwing a warm light island
  {const pil=new T.InstancedMesh(RB(.9,TH-.4,1.5,.12,1),stoneM,40),sc=new T.InstancedMesh(new T.CylinderGeometry(.3,.22,.75,8),glow('#ffd28a',3.2),40),cap=new T.InstancedMesh(new T.ConeGeometry(.45,.4,8),aGoldM,40);let pk=0,sk=0;
-  for(let i=g0+9,n2=0;i<b-4;i+=10,n2++){if(i>=WIN0-4&&i<WIN1+4)continue;const s=n2%2?1:-1,yw=yawAt(i),pp=at(i,s*(TWo-.42),(TH-.4)/2);dm.position.copy(pp);dm.rotation.set(0,yw,0);dm.scale.set(1,1,1);dm.updateMatrix();pil.setMatrixAt(pk++,dm.matrix);
+  for(let i=g0+9,n2=0;i<b-4;i+=10,n2++){if(i>=WIN0-4&&i<WIN1+4)continue;const s=n2%2?1:-1,yw=yawAt(i),pp=at(i,s*(TWo-.42),(TH-.4)/2);if(s>0&&(bayL(i)||bayL(i-1)))continue;dm.position.copy(pp);dm.rotation.set(0,yw,0);dm.scale.set(1,1,1);dm.updateMatrix();pil.setMatrixAt(pk++,dm.matrix);
    if(n2%2===0||true){const lp=at(i,s*(TWo-1.15),3.6);dm.position.copy(lp);dm.updateMatrix();sc.setMatrixAt(sk,dm.matrix);dm.position.y+=.55;dm.updateMatrix();cap.setMatrixAt(sk++,dm.matrix);GLOWP.push(lp.x,lp.y,lp.z);const fp=at(i,s*(TWo-3.6));lightPools.push([fp.x,EL[idw(i)]+.065,fp.z,8,'#ffb45a'])}}
   pil.count=pk;sc.count=cap.count=sk;pil.castShadow=true;S.add(pil,sc,cap)}
  beam.count=k;lamp.count=shade.count=l;beam.castShadow=true;dm.scale.set(1,1,1);dm.rotation.set(0,0,0,'XYZ');S.add(beam,lamp,shade);
  {const im=new T.InstancedMesh(new T.BoxGeometry(1,1,1),ironM,IRON.length);IRON.forEach(([x,y,z,yw,sx,sy,sz],q)=>{dm.position.set(x,y,z);dm.rotation.set(0,yw,0);dm.scale.set(sx,sy,sz);dm.updateMatrix();im.setMatrixAt(q,dm.matrix)});dm.scale.set(1,1,1);dm.rotation.set(0,0,0);im.castShadow=false;S.add(im)}
  const crate=new T.InstancedMesh(RB(1,1,1,.06,1),woodM,60),barrel=new T.InstancedMesh(new T.CylinderGeometry(.45,.45,1.1,12),copperM,40);let c=0,q=0;
- for(let i=a+8;i<b-6;i+=9){const s=rnd()<.5?1:-1,p=at(i,s*(TWo-.6));if(rnd()<.55&&c<60){dm.position.set(p.x,p.y+.2+.33,p.z);dm.rotation.set(0,rnd()*3,0);dm.scale.setScalar(.6+rnd()*.12);dm.updateMatrix();crate.setMatrixAt(c++,dm.matrix)}else if(q<40){dm.position.set(p.x,p.y+.2+.47,p.z);dm.rotation.set(0,0,0);dm.scale.setScalar(.85);dm.updateMatrix();barrel.setMatrixAt(q++,dm.matrix)}}
+ for(let i=a+8;i<b-6;i+=9){const s=rnd()<.5?1:-1,p=at(i,s*(TWo-.6)),hid=s>0&&(bayL(i)||bayL(i-1)||bayL(i+1));if(rnd()<.55&&c<60){dm.position.set(p.x,p.y+.2+.33,p.z);dm.rotation.set(0,rnd()*3,0);dm.scale.setScalar((.6+rnd()*.12)*(hid?0:1));dm.updateMatrix();crate.setMatrixAt(c++,dm.matrix)}else if(q<40){dm.position.set(p.x,p.y+.2+.47,p.z);dm.rotation.set(0,0,0);dm.scale.setScalar(hid?0:.85);dm.updateMatrix();barrel.setMatrixAt(q++,dm.matrix)}}
  crate.count=c;barrel.count=q;S.add(crate,barrel);dm.scale.set(1,1,1);
+ // ---------- v18 tunnel: life in the workshop tunnel (reference 05)
+ // The big copper wheel is a working part of the bell's machinery: it sits on an axle carried by a timber trestle in front and a wall
+ // bearing behind, its brass gear drives a second gear and that one the pinion of the rope winch; the rope runs over a sheave under
+ // the beam and carries the counterweight in its guide rails. Everything follows the ONE swing of the bell (MECH.swing, called where
+ // the counterweight was moved before): weight up, drum and gears one way; weight down, the other way. The machine stands in a bay
+ // of the left wall, behind the kerb and a brass railing. Further in: a niche with the copper robot at its workbench and the fox on
+ // a small gallery above (two of the fan characters, drawn by the fan material, their movement is in its shader), and two more
+ // niches with workbenches under brass lamps. One beam of light falls in through the second arch of the open bay, with dust in it.
+ {const TAG='tun',brassM=KIT.brassM,ropeM=mat('#c8b48a',{roughness:.9}),L=new T.Object3D(),TIM=[],
+   frame=i=>{const g=new T.Group();g.position.copy(at(i,TWo,0));g.rotation.y=yawAt(i)+Math.PI/2;S.add(g);g.updateMatrixWorld(true);return g}, // x: back along the road, y: up, z: into the wall (0 = wall face)
+   tim=(g,x,y,z,sx,sy,sz,rz=0,rx=0)=>{L.position.set(x,y,z);L.rotation.set(rx,0,rz);L.scale.set(sx,sy,sz);L.updateMatrix();TIM.push(new T.Matrix4().multiplyMatrices(g.matrixWorld,L.matrix))},
+   W3=(g,x,y,z)=>v3(x,y,z).applyMatrix4(g.matrixWorld),
+   // a bay in the left wall: back wall, floor, ceiling, the wall above the opening and the two cheeks
+   bay=(i0,i1,h,D)=>{ribbon([[TWo+D,h],[TWo+D,.2]],8,wm,1,i0,i1);ribbon([[TWo,.2],[TWo+D,.2]],4,cobM,1,i0,i1);ribbon([[TWo+D,h],[TWo,h]],8,cm,1,i0,i1);if(h<TH-.05)ribbon([[TWo,TH],[TWo,h]],8,wm,1,i0,i1);
+    for(const [i,s] of[[i0,-1],[i1,1]]){const t=TG[idw(i)],p=(o,y,k)=>at(i,o,y).addScaledVector(t,k*s*.4);add(kitHexa([p(TWo,.2,0),p(TWo+D,.2,0),p(TWo+D,h,0),p(TWo,h,0),p(TWo,.2,1),p(TWo+D,.2,1),p(TWo+D,h,1),p(TWo,h,1)]),stoneM,S,0,0,0,false)}},
+   // a gear in the plane of the wall: rim, spokes, hub and teeth; r = pitch radius
+   gear=(r,n,th,m,sp=5)=>{const md=2*r/n,ro=r-md*.55,sh=new T.Shape();sh.absarc(0,0,ro,0,Math.PI*2,false);const ho=new T.Path();ho.absarc(0,0,ro-Math.max(.12,r*.16),0,Math.PI*2,true);sh.holes.push(ho);
+     const gs=[new T.ExtrudeGeometry(sh,{depth:th,bevelEnabled:false,curveSegments:Math.max(10,n)}).translate(0,0,-th/2),new T.CylinderGeometry(r*.2,r*.2,th*1.5,12).rotateX(Math.PI/2)];
+     for(let k=0;k<sp;k++)gs.push(new T.BoxGeometry(ro*2-.1,Math.max(.07,r*.1),th*.6).rotateZ(k/sp*Math.PI));
+     for(let k=0;k<n;k++){const an=k/n*Math.PI*2;gs.push(new T.BoxGeometry(md*1.15,md*.72,th).rotateZ(an).translate(Math.cos(an)*(r+md*.02),Math.sin(an)*(r+md*.02),0))}
+     return new T.Mesh(kitMerge(gs),m)},
+   keepG=(g,x,y,z)=>{const k=new T.Group();k.position.set(x,y,z);g.add(k);return k};
+  // ---- the machine bay
+  const fi=a+40,B0=fi-8,B1=fi+13,BD=3.0,g=frame(fi);bay(B0,B1,TH,BD);
+  const GZ=.34,WZ=1.3,AY=4.1,G={x:0,y:AY,r:1.5,n:24},M={x:-2.9,y:2.93,r:1.625,n:26},P={x:-4.98,y:3.37,r:.5,n:8},RD=.5,SH={x:-5.88,y:7.0,r:.4},CWX=SH.x-SH.r,CWZ=1.6,CWY=2.55,CWA=1.15;
+  // wheel, its gear and the hub turn together on the axle
+  const fly=keepG(g,0,AY,0);{const r=3.7,gs=[new T.TorusGeometry(r,r*.11,10,40),new T.TorusGeometry(r*.8,r*.035,6,36),new T.CylinderGeometry(r*.17,r*.17,.9,16).rotateX(Math.PI/2)];
+    for(let k=0;k<6;k++)gs.push(new T.BoxGeometry(r*1.9,r*.1,.2).rotateZ(k/6*Math.PI));for(let k=0;k<12;k++){const an=(k+.5)/12*Math.PI*2;gs.push(new T.CylinderGeometry(.11,.11,.34,8).rotateX(Math.PI/2).translate(Math.cos(an)*r,Math.sin(an)*r,.38))}
+    add(kitMerge(gs),copperM,fly,0,0,WZ);const q=gear(G.r,G.n,.26,brassM,6);q.position.z=GZ;q.castShadow=true;fly.add(q);add(new T.CylinderGeometry(.3,.3,.3,12).rotateX(Math.PI/2),brassM,fly,0,0,-.62,false)}
+  const g1=keepG(g,M.x,M.y,GZ);g1.add(gear(M.r,M.n,.26,brassM,5));
+  const g2=keepG(g,P.x,P.y,0);{const q=gear(P.r,P.n,.3,brassM,2);q.position.z=GZ;g2.add(q);for(const z of[.72,2.5]){const c=add(kitMerge([new T.BoxGeometry(1.5,.16,.08),new T.BoxGeometry(.16,1.5,.08)]),brassM,g2,0,0,z,false);c.rotation.z=.4}}
+  const g3=keepG(g,SH.x,SH.y,CWZ);g3.add(gear(SH.r,6,.14,brassM,3));
+  // static parts: axle and bearings, the winch drum with its rope, trestles, the sheave bracket, guide rails, railing
+  add(new T.CylinderGeometry(.2,.2,BD+.95,12).rotateX(Math.PI/2),ironM,g,0,AY,(BD-.95)/2,false);add(RB(.9,.7,.5,.08,1),ironM,g,0,AY-.12,-.62,false);add(RB(1.1,1.1,.5,.08,1),ironM,g,0,AY,BD-.25,false);add(RB(.7,.22,.56,.05,1),brassM,g,0,AY+.32,-.62,false);
+  tim(g,-1.05,AY/2-.1,-.62,.36,AY+.5,.36,.27);tim(g,1.05,AY/2-.1,-.62,.36,AY+.5,.36,-.27);tim(g,0,1.5,-.62,1.9,.28,.3);tim(g,0,.34,-.62,3.4,.28,.5);
+  add(new T.CylinderGeometry(.12,.12,2.7,10).rotateX(Math.PI/2),ironM,g,P.x,P.y,1.45,false);add(new T.CylinderGeometry(RD,RD,1.6,18).rotateX(Math.PI/2),KIT.dwoodM,g,P.x,P.y,1.62,false);
+  for(let k=0;k<9;k++)add(new T.TorusGeometry(RD+.035,.055,6,18).rotateY(.06),ropeM,g,P.x,P.y,1.0+k*.13,false);for(const z of[.78,2.46])add(new T.CylinderGeometry(RD+.22,RD+.22,.08,18).rotateX(Math.PI/2),KIT.dwoodM,g,P.x,P.y,z,false);
+  for(const z of[.58,2.68]){tim(g,P.x-.55,P.y/2,z,.24,P.y+.3,.2,-.16);tim(g,P.x+.55,P.y/2,z,.24,P.y+.3,.2,.16);add(RB(.5,.36,.26,.05,1),ironM,g,P.x,P.y,z,false)}
+  add(new T.CylinderGeometry(.045,.045,SH.y-P.y,6),ropeM,g,P.x-RD-.04,(SH.y+P.y)/2,CWZ,false);
+  tim(g,SH.x,TH-.35,BD/2,.4,.5,BD);add(RB(.16,1.1,.5,.03,1),ironM,g,SH.x,SH.y+.42,CWZ-.2,false);add(RB(.16,1.1,.5,.03,1),ironM,g,SH.x,SH.y+.42,CWZ+.2,false);
+  for(const z of[CWZ-.72,CWZ+.72])add(new T.BoxGeometry(.1,TH-.6,.1),ironM,g,CWX,(TH-.6)/2+.2,z,false);
+  // the counterweight on its rope (the rope is long enough for the lowest point and ends hidden in the sheave bracket and the beam)
+  const cw=keepG(g,CWX,CWY,CWZ);add(RB(1.0,1.4,1.0,.12,2),mat('#8d6a3a',{metalness:.8,roughness:.35}),cw,0,0,0);add(new T.CylinderGeometry(.045,.045,5.4,6),ropeM,cw,0,3.4,0,false);add(new T.TorusGeometry(.2,.06,8,14),ironM,cw,0,.86,0,false);
+  for(const y of[-.42,.42])add(new T.BoxGeometry(1.06,.12,1.06),brassM,cw,0,y,0,false);for(const z of[-.62,.62])add(new T.BoxGeometry(.3,.5,.16),ironM,cw,0,0,z,false);
+  // brass railing behind the kerb
+  {const gs=[],x0=(B0-fi)*-.6-.3,x1=(B1-fi)*-.6+.3,n=Math.round((x0-x1)/2.1);for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n;gs.push(new T.CylinderGeometry(.06,.07,1.0,8).translate(x,.7,-.98),new T.SphereGeometry(.11,8,6).translate(x,1.26,-.98))}
+   for(const y of[.72,1.12])gs.push(new T.CylinderGeometry(.04,.04,x0-x1,6).rotateZ(Math.PI/2).translate((x0+x1)/2,y,-.98));add(kitMerge(gs),brassM,g,0,0,0,false)}
+  // two brass lamps on the back wall and their light on stone and wheel
+  for(const x of[3.4,-3.6]){const p=W3(g,x,5.9,BD-.02),n=NL[idw(fi)];kitLamp(TAG,p.x,p.y,p.z,-n.x,-n.z,{s:1.25,wall:5.5})}
+  {const p=W3(g,-1,.24,1.4);lightPools.push([p.x,p.y,p.z,9,'#ffb45a'])}
+  // one swing: s = -1..1 (the same value that moved the counterweight before)
+  const mesh=(A,B,th)=>{const ph=Math.atan2(B.y-A.y,B.x-A.x);return ph+Math.PI+Math.PI/B.n-(th-ph)*A.n/B.n};
+  MECH.fly=fly;MECH.g1=g1;MECH.g2=g2;MECH.g3=g3;MECH.cw=cw;MECH.cwY=CWY;
+  MECH.swing=s=>{const dy=CWA*s,tp=dy/RD;cw.position.y=CWY+dy;g2.rotation.z=tp;g3.rotation.z=-dy/SH.r;const tm=mesh(P,M,tp);g1.rotation.z=tm;fly.rotation.z=mesh(M,G,tm)};MECH.swing(0);
+  // ---- the niche of the robot and the fox: workbench below, a small timber gallery above
+  const ri=a+61,R0=ri-4,R1=ri+4,RDp=3.0,rg=frame(ri),GY=3.55;bay(R0,R1,TH-.9,RDp);
+  tim(rg,0,TH-.65,-.02,5.5,.5,.5);tim(rg,0,GY-.09,1.3,4.84,.18,RDp+.6);tim(rg,0,GY-.36,-.26,5.0,.36,.3);for(const x of[-2.15,0,2.15])tim(rg,x,GY-.3,1.45,.2,.24,RDp-.2);
+  for(const x of[-2.3,2.3]){tim(rg,x,(GY-.5)/2+.2,-.26,.3,GY-.74,.3);tim(rg,x-Math.sign(x)*.55,GY-1.0,-.26,1.5,.2,.2,Math.sign(x)*.785)}
+  tim(rg,0,GY+1.02,-.3,4.84,.12,.14);tim(rg,0,GY+.3,-.3,4.84,.08,.1);for(let k=0;k<9;k++)tim(rg,-2.34+k*.585,GY+.52,-.3,.09,1.0,.09);
+  // workbench with a gear on its stand (it ticks on with the clockwork), tools, a drawing board on the back wall, a lamp under the gallery
+  tim(rg,.25,.8,.75,2.6,.12,.95);for(const [x,z] of[[-.9,.38],[1.4,.38],[-.9,1.12],[1.4,1.12]])tim(rg,x,.47,z,.14,.56,.14);tim(rg,.25,.42,.75,2.3,.1,.1);
+  {const st=keepG(rg,-.78,1.31,.78),w=gear(.42,12,.1,brassM,4);st.rotation.y=Math.PI/2;st.add(w);MECH.more.push([st,-1.57/.9]);add(new T.BoxGeometry(.12,.5,.5),ironM,rg,-.62,1.1,.78,false);add(RB(.34,.07,.6,.02,1),ironM,rg,-.62,.89,.78,false);
+   add(new T.CylinderGeometry(.045,.045,.34,6).rotateZ(Math.PI/2),ironM,rg,-.72,1.31,.78,false);add(RB(.5,.12,.2,.03,1),ironM,rg,.6,.92,.5,false);add(new T.TorusGeometry(.16,.05,6,12).rotateX(Math.PI/2),brassM,rg,1.1,.89,.95,false);add(RB(.4,.3,.34,.04,1),copperM,rg,.35,1.01,1.0,false)}
+  add(new T.BoxGeometry(2.4,1.4,.08),aNavyM,rg,.2,2.25,RDp-.06,false);for(const [x,y,w,h] of[[.2,2.9,2.2,.04],[.2,1.6,2.2,.04],[-.5,2.25,.9,.03],[.9,2.4,.6,.03],[.9,2.1,.6,.03]])add(new T.BoxGeometry(w,h,.03),brassM,rg,x,y,RDp-.11,false);
+  add(new T.TorusGeometry(.32,.03,5,18),brassM,rg,-.5,2.25,RDp-.11,false);
+  {const p=W3(rg,.2,GY-.95,1.2);add(new T.CylinderGeometry(.03,.03,.6,5),ironM,rg,.2,GY-.5,1.2,false);add(KIT.cageG,aGoldM,rg,.2,GY-.95,1.2,false);add(KIT.glassG,KIT.glassM,rg,.2,GY-.95,1.2,false);GLOWP.push(p.x,p.y,p.z);
+   const n=NL[idw(ri)],q=W3(rg,.2,2.3,RDp-.04);kitLit(TAG,q.x,q.y,q.z,-n.x,0,-n.z,4.6,'#ffb866',.55);const f=W3(rg,0,.24,1.3);lightPools.push([f.x,f.y,f.z,5,'#ffb45a']);const u=W3(rg,0,GY+2.6,RDp-.04);kitLit(TAG,u.x,u.y,u.z,-n.x,0,-n.z,4.2,'#ffb866',.4)}
+  // the two fan characters: where they stand and which way they look (built when the fan models have arrived)
+  {const n=NL[idw(ri)],t=TG[idw(ri)],face=Math.atan2(-n.x-t.x*.45,-n.z-t.z*.45),rface=Math.atan2(-t.x-n.x*.3,-t.z-n.z*.3),rp=W3(rg,-1.62,.2,1.28),fp=W3(rg,1.1,GY,.42);
+   CROWD.shop=({src,put,raw,UW,UH})=>{const A=FAN.arm.robot,l=Math.hypot(A[2]-A[0],A[3]-A[1]),dx=(A[2]-A[0])/l,dy=(A[3]-A[1])/l,px=-dy,py=dx,z=.03,pos=[],uv=[],aw=[],idx=[],wu=[(768+32)/UW,(1280+32)/UH];
+     const quad=(p,q,r,s)=>{const k=pos.length/3;for(const c of[p,q,r,s]){pos.push(c[0],c[1],c[2]);uv.push(wu[0],wu[1]);aw.push(1,0,0)}idx.push(k,k+1,k+2,k,k+2,k+3,k,k+2,k+1,k,k+3,k+2)},pt=(tt,w,zz)=>[A[2]+dx*tt+px*w,A[3]+dy*tt+py*w,z+zz];
+     quad(pt(-.03,-.02,0),pt(.15,-.02,0),pt(.15,.02,0),pt(-.03,.02,0));quad(pt(-.03,0,-.02),pt(.15,0,-.02),pt(.15,0,.02),pt(-.03,0,.02));for(const zz of[-.02,.02]){quad(pt(.14,-.05,zz),pt(.21,-.05,zz),pt(.21,-.018,zz),pt(.14,-.018,zz));quad(pt(.14,.018,zz),pt(.21,.018,zz),pt(.21,.05,zz),pt(.14,.05,zz))}
+     const gs=[];if(src.fan_robot_0)gs.push(put(src.fan_robot_0,2,rp.x,rp.y,rp.z,rface,.95,.31,9),put(raw(pos,uv,aw,idx),2,rp.x,rp.y,rp.z,rface,.95,.31,9));if(src.fan_fox_0)gs.push(put(src.fan_fox_0,0,fp.x,fp.y,fp.z,face,.9,.57,8));if(!gs.length)return;
+     const q=mergeGeometries(gs);q.computeBoundingSphere();q.boundingSphere.radius+=2;const o=new T.InstancedMesh(q,FANM,1);o.setMatrixAt(0,new T.Matrix4());o.castShadow=false;o.receiveShadow=true;S.add(o);CROWD.shopMesh=o}}
+  // ---- two more niches with workbenches under brass lamps
+  for(const [ni,v] of[[a+101,0],[a+161,1]]){const ng=frame(ni),D=2.3,h=3.9,n=NL[idw(ni)];bay(ni-4,ni+4,h,D);tim(ng,0,h+.22,-.04,5.6,.5,.46);for(const x of[-2.62,2.62])tim(ng,x,h/2+.1,-.04,.36,h-.2,.42);
+   tim(ng,v?.3:-.3,1.0,1.25,3.0,.12,.9);for(const [x,z] of[[-1.5,.9],[1.1,.9],[-1.5,1.6],[1.1,1.6]])tim(ng,x+(v?.6:0),.57,z,.14,.76,.14);tim(ng,v?-1.75:1.7,.62,1.5,.8,.84,.8);
+   add(new T.BoxGeometry(3.2,1.3,.08),KIT.dwoodM,ng,0,2.35,D-.06,false);for(const [x,w,hh,m] of[[-1.1,.1,.8,ironM],[-.6,.34,.12,brassM],[-.1,.08,.9,ironM],[.5,.4,.4,brassM],[1.1,.12,.7,ironM]])add(new T.BoxGeometry(w,hh,.05),m,ng,x,2.35,D-.12,false);
+   add(new T.CylinderGeometry(.42,.42,1.0,12),copperM,ng,v?1.9:-1.9,.7,.8,false);add(RB(.5,.26,.3,.04,1),ironM,ng,v?-.3:.4,1.19,1.2,false);add(new T.TorusGeometry(.22,.06,6,14).rotateX(Math.PI/2),brassM,ng,v?.8:-.8,1.1,1.3,false);
+   const p=W3(ng,0,3.25,D-.02);kitLamp(TAG,p.x,p.y,p.z,-n.x,-n.z,{s:1.1,wall:3.6,reach:.7});const f=W3(ng,0,.24,.9);lightPools.push([f.x,f.y,f.z,4.5,'#ffb45a'])}
+  // all the new timbers are one instanced mesh of boxes (grain along the longest side)
+  {const tm=new T.InstancedMesh(new T.BoxGeometry(1,1,1),beamM,TIM.length);TIM.forEach((m,k)=>tm.setMatrixAt(k,m));tm.castShadow=true;tm.receiveShadow=true;S.add(tm)}
+  // ---- one beam of light falls in through the second arch of the open bay, slanting down across the road towards the oncoming riders, with dust in it
+  {const bi=WIN0+31,C=at(bi,-TWo,0),t=TG[idw(bi)],nb=NL[idw(bi)],d=v3(nb.x*.8-t.x*.32,-.5,nb.z*.8-t.z*.32).normalize(),pos=[],uv=[],idx=[],Y0=1.4,Y1=7.0,run=y=>(y-.06)/-d.y;
+   for(let k=0;k<5;k++){const o=(k-2)*2.1,A=v3(C.x+t.x*o,Y1,C.z+t.z*o),B=v3(C.x+t.x*o,Y0,C.z+t.z*o),q=pos.length/3;for(const [p,u,w] of[[A,1,0],[B,0,0],[B.clone().addScaledVector(d,run(Y0)),0,1],[A.clone().addScaledVector(d,run(Y1)),1,1]]){pos.push(p.x,p.y,p.z);uv.push(.2+u*.6,.16+w*.68)}idx.push(q,q+1,q+2,q,q+2,q+3)}
+   const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(pos,3));bg.setAttribute('uv',new T.Float32BufferAttribute(uv,2));bg.setIndex(idx);
+   const bm=new T.Mesh(bg,new T.MeshBasicMaterial({map:softT,color:'#ffd49a',transparent:true,opacity:.17,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}));bm.renderOrder=3;bm.userData.keep=true;S.add(bm);
+   {const f=at(bi-4,-TWo+6.6,.07);lightPools.push([f.x,f.y,f.z,10,'#ffb45a'])}
+   const dr=(()=>{let s=4177;return()=>(s=(s*16807)%2147483647)/2147483647})(),dp=[];for(let k=0;k<90;k++){const y=Y0+dr()*(Y1-Y0),p=v3(C.x+t.x*(dr()-.5)*9,y,C.z+t.z*(dr()-.5)*9).addScaledVector(d,dr()*run(y)*.92);dp.push(p.x,p.y,p.z)}
+   const dg=new T.BufferGeometry();dg.setAttribute('position',new T.Float32BufferAttribute(dp,3));const dmat=new T.PointsMaterial({map:softT,color:'#ffe6bc',size:.2,sizeAttenuation:true,transparent:true,opacity:.6,blending:T.AdditiveBlending,depthWrite:false,fog:false});
+   dmat.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=vec3(sin(uT*.31+position.z*3.1),.6*sin(uT*.23+position.x*2.3),cos(uT*.27+position.y*2.9))*.4;')};dmat.customProgramCacheKey=()=>'dust18';
+   const dust=new T.Points(dg,dmat);dust.renderOrder=4;dust.userData.keep=true;S.add(dust);MECH.dust=dust}}
+ // ---------- end v18 tunnel
  // v17: steam machines (Meshy, 2500 triangles) against the walls and little brass mechanics with their tool carts beside them
- {const mc=[],bm=[];for(const [di,s,kind] of[[20,-1,0],[52,1,1],[74,1,0],[104,1,1],[134,1,0],[158,-1,0],[170,1,1],[192,-1,1]]){const i=a+di,yw=yawAt(i);
+ {const mc=[],bm=[];for(const [di,s,kind] of[[20,-1,0],[69,1,1],[74,1,0],[104,1,1],[134,1,0],[158,-1,0],[170,1,1],[192,-1,1]]){const i=a+di,yw=yawAt(i);
    if(kind===0){const p=at(i,s*(TWo-.95),.2);mc.push([p.x,p.y,p.z,yw+Math.PI/2*s,1.55]);const q=at(i+7,s*(TWo-1.15),.2);bm.push([q.x,q.y,q.z,yw+(s>0?-Math.PI/2:Math.PI/2)+.5*s,1.45])}
    else{const q=at(i,s*(TWo-1.1),.2);bm.push([q.x,q.y,q.z,yw+(s>0?-Math.PI/2:Math.PI/2)-.4*s,1.45])}}
   mapAdd('clockwork_machine_m',mc,null,.5);mapAdd('brass_mechanic_m',bm,null,.55)}
@@ -1397,6 +1496,15 @@ function plainM(env){let m=PLAIN.get(env);if(!m){m=new T.MeshStandardMaterial({c
   m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aMR;attribute vec3 aE;varying vec2 vMR;varying vec3 vE;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMR=aMR;vE=aE;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vMR;varying vec3 vE;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vMR.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vMR.y;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vE;')};
   m.customProgramCacheKey=()=>'plain18';PLAIN.set(env,m)}return m}
+// a moving group whose parts are plain materials becomes ONE mesh (colour, roughness, metal and glow per corner), so a machine part costs one draw call
+function plainBake(root){if(!root)return;root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),gs=[],rm=[];let env=1,cs=false;
+  root.traverse(o=>{if(o===root||!o.isMesh||o.userData.merged||!isPlain(o.material))return;const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),n=g.attributes.position.count,m=o.material;
+    for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);if(!g.attributes.normal)g.computeVertexNormals();
+    const cl=new Float32Array(n*3),mr=new Float32Array(n*2),em=new Float32Array(n*3),e=m.emissive,ei=plainE(m)?m.emissiveIntensity:0;
+    for(let i=0;i<n;i++){cl[i*3]=m.color.r;cl[i*3+1]=m.color.g;cl[i*3+2]=m.color.b;mr[i*2]=m.roughness;mr[i*2+1]=m.metalness;em[i*3]=e.r*ei;em[i*3+1]=e.g*ei;em[i*3+2]=e.b*ei}
+    g.setAttribute('color',new T.BufferAttribute(cl,3));g.setAttribute('aMR',new T.BufferAttribute(mr,2));g.setAttribute('aE',new T.BufferAttribute(em,3));
+    g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));gs.push(g);rm.push(o);env=m.envMapIntensity;cs=cs||o.castShadow});
+  if(!gs.length)return;rm.forEach(o=>o.parent.remove(o));const me=new T.Mesh(mergeGeometries(gs,false),plainM(env));me.castShadow=cs;me.receiveShadow=true;me.userData.merged=true;root.add(me)}
 const FARCULL=[];function farTick(){const p=cam.position;for(const e of FARCULL){const dx=p.x-e.x,dy=p.y-e.y,dz=p.z-e.z;e.o.visible=dx*dx+dy*dy+dz*dz<e.d2}}
 function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CELL=150,groups=new Map();let before=0,after=0;S.updateMatrixWorld(true);const c=new T.Vector3(),bx=new T.Box3();
   (function walk(o){if(skip.has(o)||!o.visible)return;
@@ -1649,6 +1757,58 @@ let pi=0;const tmpV=new T.Vector3();
 let FX=1,fxAcc=0; // share of particles drawn (graphics step); deterministic, no random numbers used
 function emit(p,c,v,life,sz,grav=9,additive=true){if(FX<1){fxAcc+=FX;if(fxAcc<1)return;fxAcc-=1}const q=parts[pi++%parts.length];q.m.position.copy(p);q.v.copy(v);q.life=q.max=life;q.g=grav;q.m.material.color.set(c);q.m.material.blending=additive?T.AdditiveBlending:T.NormalBlending;q.sz=sz;q.m.scale.setScalar(sz);q.m.visible=true}
 function firework(x,y,z,n=36){const c=RAINBOW[(Math.random()*7)|0],c2=RAINBOW[(Math.random()*7)|0];for(let k=0;k<n;k++){const a=Math.random()*6.28,b=Math.acos(2*Math.random()-1),s=12+Math.random()*4;emit(v3(x,y,z),k%3?c:c2,v3(Math.sin(b)*Math.cos(a)*s,Math.cos(b)*s,Math.sin(b)*Math.sin(a)*s),1.3,2.2,4)}}
+// ---------- v18 feuerwerk: fireworks behind the two castles, last lap only (reference 08)
+// One mesh of spark streaks, built once at load and moved in its vertex shader: one draw call, nothing is made at race time.
+// FW.fire() starts the show. Its only caller is the lap code of the human player (last lap, own progress), once per race;
+// reset() stops it and frees it for the next race. The clock is the render time step, so a pause holds it.
+const FW={t:-1,end:0,cue:0,cues:[],at:[1925,2060]};
+{const Q=[],V=[],K=[],C=[],A=[],F=[],I=[];let sd=18,nq=0;const r=()=>(sd=(sd*1664525+1013904223)>>>0)/4294967296;
+ const GOLD=[1.75,.92,.1,.9],PALE=[2.,1.45,.5,.8],RUBY=[1.9,.1,.3,.92],PINK=[2.1,.55,.75,.85];
+ // one spark = one streak (a quad between where the spark is and where it was `trail` seconds ago); kind 1 = round glow
+ const spark=(c,v,t0,life,drag,grav,width,col,trail,tw,kind=0)=>{for(const [al,sdn] of [[0,-1],[0,1],[1,-1],[1,1]]){Q.push(c[0],c[1],c[2]);V.push(v[0],v[1],v[2],t0);K.push(life,drag,grav,width);C.push(col[0],col[1],col[2],col[3]);A.push(al,sdn,trail);F.push(tw,kind)}
+  I.push(nq,nq+1,nq+2,nq+2,nq+1,nq+3);nq+=4;FW.end=Math.max(FW.end,t0+life+.05)};
+ // a shell: n sparks spread evenly over a sphere (golden-angle spiral) and a short glow at the burst
+ const shell=(c,t0,n,speed,life,drag,grav,width,col,trail,tw,col2,snd)=>{for(let k=0;k<n;k++){const y=1-2*(k+.5)/n,rad=Math.sqrt(1-y*y),a=k*2.39996+r()*.3,s=speed*(.84+.16*r());
+   spark(c,[Math.cos(a)*rad*s,y*s,Math.sin(a)*rad*s],t0,life*(.8+.2*r()),drag,grav,width,col2&&k%4===0?col2:col,trail,tw?.05+r()*6:0)}
+  spark(c,[0,0,0],t0,.36,1,0,speed/drag*.8,[col[0]*.3,col[1]*.3,col[2]*.3,.12],0,0,1);if(snd)FW.cues.push([t0,snd])};
+ // the rocket climbs from behind the castle (walls and roofs hide its lower way) and ends where its shell opens
+ const rocket=(c,h,t0,dur)=>{const k=2.6,e=(1-Math.exp(-k*dur))/k;spark([c[0],c[1]-h,c[2]],[(r()-.5)*3,h/e,(r()-.5)*3],t0-dur,dur,k,0,.9,[1.6,1.2,.7,.6],.16,0)};
+ // a point behind a castle as the driver sees it from track index i: back metres behind the castle centre, lat metres to the driver's left
+ const behind=(cx,cz,i,back,lat,y)=>{const p=P[i],dx=cx-p.x,dz=cz-p.z,l=Math.hypot(dx,dz);return [cx+dx/l*back+dz/l*lat,y,cz+dz/l*back-dx/l*lat]};
+ // left castle: golden spark rain (a wide shell, a bigger slow one whose sparks hang and glitter, a small third one)
+ {const a=behind(-16,-252,2000,55,-8,93),b=behind(-16,-252,2000,66,10,101),c=behind(-16,-252,2000,50,-26,82);
+  rocket(a,76,.6,.6);shell(a,.6,110,91,2.4,1.9,4.4,1.0,GOLD,.26,0,PALE,.8);
+  rocket(b,84,1.0,.66);shell(b,1.0,180,76,3.3,1.36,5.4,1.0,GOLD,.44,1,PALE,1);
+  rocket(c,64,1.7,.55);shell(c,1.7,60,46,2.0,2.,4.4,.9,GOLD,.26,1,0,.5)}
+ // right castle: a smaller ruby bloom with a light core, then a few golden after-sparks
+ {const a=behind(150,-175,2030,42,22,57);rocket(a,44,1.5,.5);shell(a,1.5,84,42,1.8,2.1,2.2,.8,RUBY,.16,0,PINK,.6);shell(a,1.5,28,17,1.4,2.1,1.6,.7,PINK,.12,0);
+  [[1.95,-17,60],[2.15,-25,50],[2.35,-11,68]].forEach(([t0,lat,y])=>shell(behind(150,-175,2030,36,lat,y),t0,12,17,.9,2.6,5,.75,GOLD,.12,1))}
+ FW.cues.sort((a,b)=>a[0]-b[0]);
+ const g=new T.BufferGeometry(),at=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));at('position',Q,3);at('aV',V,4);at('aK',K,4);at('aC',C,4);at('aQ',A,3);at('aF',F,2);g.setIndex(I);
+ FW.u={uT:{value:-1}};
+ const m=new T.ShaderMaterial({uniforms:FW.u,transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+  vertexShader:`uniform float uT;attribute vec4 aV,aK,aC;attribute vec3 aQ;attribute vec2 aF;varying vec4 vC;varying vec3 vQ;
+vec3 path(float t){return position+aV.xyz*((1.-exp(-aK.y*t))/aK.y)-vec3(0.,aK.z*t*t,0.);}
+void main(){float tau=uT-aV.w,u=tau/aK.x;vQ=vec3(aQ.x,aQ.y,aF.y);vC=vec4(0.);
+ if(uT<0.||tau<0.||u>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+ vec4 h=viewMatrix*vec4(path(tau),1.),tl=viewMatrix*vec4(path(max(0.,tau-aQ.z)),1.);
+ vec2 dv=h.xy-tl.xy;float dl=length(dv);vec2 dir=dl>1e-4?dv/dl:vec2(0.,1.),nr=vec2(-dir.y,dir.x);
+ float w=aF.y>.5?aK.w*(.35+.65*u):max(aK.w,-h.z*.0062);          // streaks stay at least about half a percent of the picture height wide
+ vec4 p=mix(h,tl,aQ.x);p.xy+=nr*aQ.y*w*.5+dir*(.5-aQ.x)*w;gl_Position=projectionMatrix*p;
+ float fade=aF.y>.5?(1.-u)*(1.-u):min(1.,(1.-u)*2.6);
+ if(aF.x>0.)fade*=mix(1.,.2+.8*step(.45,fract(tau*6.+aF.x)),smoothstep(.4,.7,u));   // hanging sparks glitter
+ vC=vec4(aC.rgb,aC.a)*fade;}`,
+  fragmentShader:`varying vec4 vC;varying vec3 vQ;
+void main(){float a;if(vQ.z>.5){float d=length(vec2(vQ.x*2.-1.,vQ.y));a=1.-smoothstep(0.,1.,d);a*=a;}
+ else{a=(1.-smoothstep(.25,1.,abs(vQ.y)))*(1.-vQ.x)*(1.-vQ.x)*(1.+.8*(1.-smoothstep(0.,.25,vQ.x)));}
+ gl_FragColor=vec4(vC.rgb*a,min(1.,vC.a*a));}`});
+ FW.mesh=new T.Mesh(g,m);FW.mesh.frustumCulled=false;FW.mesh.visible=false;FW.mesh.renderOrder=4;FW.mesh.userData.keep=true;S.add(FW.mesh);FW.n=nq/4}
+FW.fire=()=>{FW.t=0;FW.cue=0;FW.u.uT.value=0;FW.mesh.visible=true;FW.count=(FW.count||0)+1};
+FW.stop=()=>{FW.t=-1;FW.u.uT.value=-1;FW.mesh.visible=false};
+FW.tick=dt=>{if(FW.t<0)return;FW.t+=dt;if(FW.t>=FW.end){FW.stop();return}FW.u.uT.value=FW.t;
+ while(FW.cue<FW.cues.length&&FW.t>=FW.cues[FW.cue][0])sfx('fw',FW.cues[FW.cue++][1])};
+window.__fw=FW;
+// ---------- end v18 feuerwerk
 
 // ---------- input ----------
 const inp={steer:0,gas:false,drift:false};
@@ -1820,6 +1980,7 @@ function makeSfx(ctx,out){const g0=ctx.createGain();g0.gain.value=.9;g0.connect(
     throwIt(t){if(!play('throw',t,.55))tone(t,700,.18,.06,'triangle',300)},
     splat(t){if(!play('splat',t,.6))noise(t,.25,.25,'lowpass',900,200)},
     boom(t){if(!play('boom',t,.75)){noise(t,.7,.6,'lowpass',1400,90);tone(t,90,.5,.25,'sine',40)}},
+    fw(t,v=1){noise(t,.5,.16*v,'lowpass',380,70);tone(t,64,.4,.09*v,'sine',36);for(let k=0;k<6;k++)noise(t+.14+k*.075+(k%3)*.02,.07,.022*v,'bandpass',3200+k*260,5200,2)},   // far firework: soft thud, then a little crackle
     clang(t){if(!play('clang',t,.7)){[523,1347,2213,3191,4410].forEach((f,i)=>tone(t,f,.9-i*.12,.09/(1+i*.3),'sine'));noise(t,.12,.25,'highpass',3000)}},
     zap(t){if(play('zap',t,.6))return;noise(t,.35,.35,'highpass',2500);[0,.06,.13].forEach(d=>tone(t+d,1800,.08,.07,'sawtooth',400))},
     launch(t){if(play('launch',t,.55))return;tone(t,300,.6,.07,'sawtooth',1200);noise(t,.6,.12,'bandpass',800,2400)},
@@ -2070,7 +2231,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='18.1',BOOT={ready:false,left:0,tot:0};
+const BUILD='18.2',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2214,7 +2375,7 @@ function reset(){const ord=[...Array(11).keys()];for(let i=10;i>0;i--){const j=M
   traps.splice(0).forEach(t=>S.remove(t.mesh));X16.splice(0).forEach(o=>S.remove(o.m));GUARD.list.forEach(q=>{q.r=null;q.g.visible=false});drones.splice(0).forEach(d=>S.remove(d.mesh));waves.splice(0).forEach(w=>S.remove(w.m));balls.splice(0).forEach(b=>S.remove(b.m));
   boxes.forEach(b=>{b.t=0;b.m.scale.setScalar(.01)});critters.forEach(c=>c.hit.clear());
   RACE.seed=window.__seed??(Math.random()*4294967296>>>0);RACE.rot=IMODE.v==='rot'?rollRotation(RACE.seed):Array.from({length:LAPS},()=>[...IKEYS]);$('tint').className=HUDC.tint='';
-  Object.assign(RACE,{t:0,go:false,cd:3.6,lastC:4,gasAt:null,fin:false,charge:false,srBusy:0,rain:0,rainBy:null,shownLap:0,id:Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),credit:null});st=racers[0];
+  FW.stop();Object.assign(RACE,{t:0,go:false,cd:3.6,lastC:4,gasAt:null,fin:false,fw:false,charge:false,srBusy:0,rain:0,rainBy:null,shownLap:0,id:Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),credit:null});st=racers[0];
   setLamps(0,false);$('res').classList.remove('on');gemHud(true);gems.forEach(g=>{g.m.visible=true;g.t=0});camInit=false;big.classList.remove('on');
   hudItem(null);$('inc').classList.remove('on');resT=0;standings()}
 function standings(){for(const r of racers)r.prog=r.fin?1e7-r.finT*100:progOf(r);const s=[...racers].sort((a,b)=>b.prog-a.prog);s.forEach((r,i)=>r.place=i+1);return s}
@@ -2557,6 +2718,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   const pr=r.idx/N;if(pr>.4&&pr<.6)r.cp=true;
   if(!r.fin&&r.prevPr>.85&&pr<.15&&r.cp){r.laps.push(r.lapT);r.cp=false;r.lapT=0;if(r.lap>=LAPS)finish(r);else{r.lap++;if(r.me){flash(r.lap===LAPS?'Letzte Runde!':'Runde '+r.lap+'/'+LAPS);beep(990,.2)}}}
   if(r.prevPr<.15&&pr>.85)r.cp=false;
+  if(r.me&&!RACE.fw&&r.lap===LAPS&&r.cp&&!r.fin&&r.idx>=FW.at[0]&&r.idx<FW.at[1]){RACE.fw=true;FW.fire()}   // v18: castle fireworks, once per race
   r.prevPr=pr;
   const near=r.me||dist2(r,st)<1600;
   // v16 drift charge: sparks come off the rear wheel contact (both rear wheels on cars, one on bikes), more and bigger as the
@@ -2755,10 +2917,10 @@ function render(dt,t){FRAME++;R.info.reset();
     m.wheels.forEach(w=>w.sp.rotation.x+=r.spd*dt/w.r);m.anim.forEach(f=>f(r,t));m.head.rotation.z=-r.lean*.5}
   for(const q of parts){if(q.life<=0)continue;q.life-=dt;q.v.y-=q.g*dt;q.m.position.addScaledVector(q.v,dt);const k=Math.max(0,q.life/q.max);q.m.scale.setScalar(q.sz*(q.g<0?1.6-k*.6:k));q.m.material.opacity=k;if(q.life<=0)q.m.visible=false}
   meter.classList.toggle('on',!!st.dDir);if(st.dDir){const lv=st.dT>=LV[2]?3:st.dT>=LV[1]?2:st.dT>=LV[0]?1:0;const fw=Math.round(Math.min(1,st.dT/LV[2])*200)/200;if(fw!==HUDC.fw){HUDC.fw=fw;fill.style.transform='scaleX('+fw+')'}if(lv!==HUDC.flv){HUDC.flv=lv;fill.style.background=lv?LVC[lv-1]:'#ffffff'}}
-  WAVE.value=t;CROWD.tick();GARD.tick();farTick();if(MECH.fly){// v16: the clockwork follows the bell: the escapement lets every gear advance one notch per half swing (on the same race clock)
+  WAVE.value=t;CROWD.tick();GARD.tick();FW.tick(dt);farTick();if(MECH.fly){// v16: the clockwork follows the bell: the escapement lets every gear advance one notch per half swing (on the same race clock)
     const q=(RACE.go?RACE.t:0)*2/BELL.per+.5,fq=q-Math.floor(q),u=Math.min(1,Math.max(0,(fq-.72)/.28)),e=Math.floor(q)+u*u*(3-2*u);
-    MECH.fly.rotation.z=e*.785;MECH.g1.rotation.z=-e*1.57;MECH.g2.rotation.z=e*2.36;MECH.g3.rotation.z=-e*1.9;for(const w of MECH.more)w[0].rotation.z=e*w[1]*.9;
-    if(BELL.zone){const k=1-Math.min(1,Math.abs(BELL.ang)/BELL.amp);BELL.zone.material.opacity=.04+.2*k*k;BELL.zone.position.copy(at(BELL.i,BELL.lat,.06));if(BELL.shad){BELL.shad.position.copy(at(BELL.i,BELL.lat,.05));BELL.shad.material.opacity=.62-.3*Math.min(1,Math.max(0,(BELL.h-2.8)/2.3))}}MECH.cw.position.y=MECH.cwY+4.2+Math.sin(BELL.ang/BELL.amp*1.5708)*1.3}waterT.offset.y+=dt*1.6;padT.offset.y-=dt*1.4;if(millSails)millSails.rotation.z+=dt*.6;{const pv=BELLG.userData.piv;pv.position.x=BELL.c;pv.rotation.z=BELL.ang;if(BELL.clap)BELL.clap.rotation.z=Math.max(-.4,Math.min(.4,BELL.amp*Math.sin(((RACE.go?RACE.t:0)-.3)*2*Math.PI/BELL.per)-BELL.ang))}KEEPFLAG.forEach(f=>f.rotation.y=Math.sin(t*2)*.3);
+    for(const w of MECH.more)w[0].rotation.z=e*w[1]*.9;
+    if(BELL.zone){const k=1-Math.min(1,Math.abs(BELL.ang)/BELL.amp);BELL.zone.material.opacity=.04+.2*k*k;BELL.zone.position.copy(at(BELL.i,BELL.lat,.06));if(BELL.shad){BELL.shad.position.copy(at(BELL.i,BELL.lat,.05));BELL.shad.material.opacity=.62-.3*Math.min(1,Math.max(0,(BELL.h-2.8)/2.3))}}MECH.swing(Math.sin(BELL.ang/BELL.amp*1.5708))}waterT.offset.y+=dt*1.6;padT.offset.y-=dt*1.4;if(millSails)millSails.rotation.z+=dt*.6;{const pv=BELLG.userData.piv;pv.position.x=BELL.c;pv.rotation.z=BELL.ang;if(BELL.clap)BELL.clap.rotation.z=Math.max(-.4,Math.min(.4,BELL.amp*Math.sin(((RACE.go?RACE.t:0)-.3)*2*Math.PI/BELL.per)-BELL.ang))}KEEPFLAG.forEach(f=>f.rotation.y=Math.sin(t*2)*.3);
   for(const c of critters){c.m.position.set(c.x,c.y+(c.hop>0?Math.sin(c.hop/.3*Math.PI)*.25:Math.abs(Math.sin(t*5+c.ph))*.04),c.z);c.m.rotation.y=yawAt(c.i)+(c.dir>0?-Math.PI/2:Math.PI/2)}
   for(const b of boxes){const on=(RACE.go&&RACE.t>=BOX_APPEAR||RACE.wait||!RACE.go)&&b.t<=.3,s=b.m.scale.x,tg=on?1:.01;b.m.scale.setScalar(s+(tg-s)*Math.min(1,dt*(on?9:24)));b.m.rotation.set(Math.sin(t*.7+b.ph)*.12,t*.55+b.ph,Math.cos(t*.6+b.ph)*.1);b.m.position.y=b.p.y+Math.sin(t*1.6+b.ph)*.14;{const cy=Math.atan2(cam.position.x-b.p.x,cam.position.z-b.p.z)-b.m.rotation.y;b.m.userData.core.rotation.y=cy;b.m.userData.coreO.rotation.y=cy;}
     if(on&&Math.random()<dt*.9&&dist2(b.p,st)<3600)emit(v3(b.p.x+(Math.random()-.5)*1.2,b.p.y+(Math.random()-.5)*1.2,b.p.z+(Math.random()-.5)*1.2),'#ffffff',v3(0,.6,0),.5,.25,0,true)}

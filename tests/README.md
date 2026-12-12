@@ -63,3 +63,23 @@ node tests/items26.js              # 3000 Ziehungen (12 pro Runde, Kern, max. 1 
 node tests/auto.js                 # echte Touches: AUTO über GAS, Countdown ohne Auto-Gas, lenken/driften/Item, AUTO aus, Sturz
 node tests/clip.js /tmp/res/clip16 tests/clips/v16.json && sh tests/mkclip.sh /tmp/res/clip16 v16.mp4   # Countdown, Drift, Treffer, Bergung
 ```
+
+
+## v18: Kronenring nach den Vorlagen (Glocke, Tribüne, Garten, Werkstatttunnel, Feuerwerk)
+
+```
+python3 tests/mk.py "$PWD/index.html" "" /tmp/harness/site/dev.html   # Arbeitsfassung als zweite Testseite (dev.html)
+node tests/bell.js [seite]         # Glockenbogen: Driftlinie an der pendelnden Glocke vorbei (8 Phasen), bewusster Kontakt, Trefferband
+node tests/fw.js [seite] [ordner]  # Feuerwerk hinter den Schlössern: kein Start in Runde 1/2 (auch wenn alle Gegner schon in Runde 3
+                                   # sind) und in einer ungültigen Runde 3, genau ein Start in der gültigen Runde 3, kein zweiter Start
+                                   # nach Fahrzeug-Reset, Neustart räumt auf, neues Rennen zeigt es wieder, Pause hält die Schau an.
+                                   # Mit Ordner: Rennkamera-Bilder der Schau. FW_PART=2: nur der Pausentest in der echten Spielschleife.
+node tests/perf18.js <name> [seite] [rennen] [jedesNteBild]   # Messrennen mit 12 Fahrern: Zeichenzeit (p50/p95/max), Aufrufe und
+                                   # Dreiecke je Vorlagen-Stelle, langsamste Bilder, alles nach dem Start neu Gebaute, Objektzahlen
+node tests/view.js bild.png '[i,lat,h]' '[i,lat,h]' [w h] [seite] [zeit] [1]   # freie Kamera von Streckenpunkt zu Streckenpunkt
+node tests/top.js bild.png cx cz hoehe [w h] [seite] [neigung]                 # Draufsicht für die Platzierung
+node tests/q.js '<js, bekommt G>' [seite]                                      # Zahlen aus dem laufenden Spiel (Streckenpunkte, Zähler)
+```
+
+Die Zeiten aus `perf18.js` stammen vom Software-Renderer (SwiftShader) und gelten nur als Vergleich zweier Stände, die direkt
+nacheinander auf derselben Maschine gemessen wurden. Sie sind keine iPhone-Werte.
