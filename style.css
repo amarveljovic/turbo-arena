@@ -254,3 +254,6 @@ body:has(#res.on) :is(#pad,#right,#ib,#bb,#lz,#rz){visibility:hidden}
 #bb svg{width:62%;height:62%}
 body.touch #bb{display:grid}
 #bb.on{transform:translateY(3px) scale(.95);border-color:#fff;box-shadow:0 0 14px rgba(127,246,255,.7);opacity:1}
+
+/* v20.4 three capsules = three pictures */
+.c3{display:flex;align-items:center;justify-content:center;width:100%;height:100%}.c3 img{width:60%!important;height:auto!important;margin:0 -14%}

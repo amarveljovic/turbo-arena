@@ -16,9 +16,9 @@ function bakeIcon(k){if(!ITEMS[k])return;const q=ICQ.indexOf(k);if(q>=0)ICQ.spli
   R.setRenderTarget(icRT);R.setClearColor('#000000',0);R.autoClear=true;R.render(icSc,icCam);R.readRenderTargetPixels(icRT,0,0,IC,IC,icPix);
   R.setRenderTarget(ort);R.setClearColor(oc,oa);R.autoClear=oac;icSc.remove(P);
   const x=icCv.getContext('2d'),im=x.createImageData(IC,IC);for(let y=0;y<IC;y++)im.data.set(icPix.subarray((IC-1-y)*IC*4,(IC-y)*IC*4),y*IC*4);x.putImageData(im,0,0);
-  ICON3[k]=icCv.toDataURL();if(st&&(st.item===k||st.item2===k))hudItem()}catch(e){console.warn('icon',k,e)}}
-const slotImg=(k,n)=>k?(ICON3[k]?'<img src="'+ICON3[k]+'" alt="">':icon(k))+(k==='turbo3'&&n>1?'<b class="icnt">'+n+'</b>':''):'';
-function hudItem(){const a=st.item,b=st.item2;for(const k of [a,b])if(k&&ICQ.includes(k)){bakeIcon(k);return}const fa=slotImg(a,st.icount);$('itemIcon').innerHTML=fa;$('ibIcon').innerHTML=fa;$('item2Icon').innerHTML=slotImg(b,st.icount2);
+  ICON3[k]=icCv.toDataURL();if(st&&(fam(st.item)===k||fam(st.item2)===k))hudItem()}catch(e){console.warn('icon',k,e)}}
+const slotImg=(k,n)=>{const i=ICON3[k==='turbo3'?'turbo':k],m=i?'<img src="'+i+'" alt="">':icon(k);return k?k==='turbo3'?'<span class="c3">'+m.repeat(n||3)+'</span>':m:''};   // 3 capsules = 3 pictures, one less after each use
+function hudItem(){const a=st.item,b=st.item2;for(const k of [fam(a),fam(b)])if(k&&ICQ.includes(k)){bakeIcon(k);return}const fa=slotImg(a,st.icount);$('itemIcon').innerHTML=fa;$('ibIcon').innerHTML=fa;$('item2Icon').innerHTML=slotImg(b,st.icount2);
   for(const [e,k] of [['item',a],['item2',b],['ib',a]]){const el=$(e);el.classList.toggle('has',!!k);el.dataset.g=k?IG[k]:''}
   $('item').setAttribute('aria-label',a?'Item: '+ITEMS[a].n:'Item-Slot leer');if(a&&a!==hudItem.f)flashName(ITEMS[a].n);hudItem.f=a}
 function flashName(n){const e=$('itemName');e.textContent=n;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
@@ -43,6 +43,12 @@ function hangTick(r,dt,t){const k=HANG.includes(r.item)&&!r.fall&&!r.fin?r.item:
   const tx=r.x-sx*d+cz*sw,tz=r.z-cz*d-sx*sw;if(u.fresh){h.position.set(tx,y,tz);u.fresh=false}else{const f=1-Math.exp(-Math.min(dt,.05)*11);h.position.x+=(tx-h.position.x)*f;h.position.y+=(y-h.position.y)*f;h.position.z+=(tz-h.position.z)*f}
   h.visible=true;h.rotation.y=r.vh+Math.sin(t*3+r.id)*.3;u.item.rotation.x+=dt*(k==='gball'||k==='rball'?3:0);
   const a=v3(r.x-sx*1.2,r.ey+r.y+.6,r.z-cz*1.2),b=h.position,rp=u.rope;rp.visible=true;rp.position.copy(a);rp.lookAt(b);rp.scale.set(1,1,Math.max(.1,a.distanceTo(b)))}
+// v20.4 Dreifach-Turbo: the capsules circle the car (one per charge left, evenly spaced); each use makes one disappear
+function orbTick(r,dt,t){const n=r.item==='turbo3'&&!r.fall&&!r.fin&&(r.me||dist2(r,st)<3600)?r.icount||3:0;let o=r.orb;
+  if(!n){if(o)o.visible=false;return}
+  if(!o){o=r.orb=new T.Group();for(let k=0;k<3;k++){const w=new T.Group(),c=MSH.turbo?mshFit('turbo',.8,false):mkCaps(.55);c.rotation.z=Math.PI/2;w.add(c);o.add(w)}S.add(o)}
+  o.visible=true;o.position.set(r.x,r.ey+r.y+.8,r.z);const R=r.model.skin&&r.model.skin.car?1.9:1.6;
+  o.children.forEach((w,k)=>{w.visible=k<n;const a=t*3.4+k*6.2832/n;w.position.set(Math.cos(a)*R,Math.sin(t*5+k*2)*.12,Math.sin(a)*R);w.rotation.y=-a-Math.PI/2})}
 function poseRider(r,dt,t){const m=r.model;
   // a push from a rider contact moves the physics at once; the shown vehicle glides that way over ~0.1 s (no sideways pop)
   if(r.vox||r.voh){const k=Math.exp(-Math.min(dt,.05)*16);r.vox*=k;r.voz*=k;r.voh*=k;const om=Math.hypot(r.vox,r.voz);if(om>.25){r.vox*=.25/om;r.voz*=.25/om}if(om+Math.abs(r.voh)<1e-3)r.vox=r.voz=r.voh=0}
@@ -70,7 +76,7 @@ function poseRider(r,dt,t){const m=r.model;
   const hk=hand&&hand!=='hammer'?hand:null;if(hk&&!r.hands[hk]){r.hands[hk]=HANDMK[hk]();r.arm.hold.anchor.add(r.hands[hk])}
   for(const k in r.hands)r.hands[k].visible=k===hk;if(r.arm.hold.gl)r.arm.hold.gl.visible=!!hand;if(hk){const hm=r.hands[hk];hm.rotation.y=Math.sin(t*2+r.id)*.4;hm.position.y=Math.sin(t*4+r.id)*.02}
   if(r.hamMesh){const on=r.ham>=0;r.hamMesh.visible=on||r.item==='hammer';const k=on?Math.min(1,r.ham/.18):0;r.hamMesh.rotation.x=on?(-1.2+k*2.6):-.25;r.hamMesh.scale.setScalar(on?1:.62)}
-  hangTick(r,dt,t);
+  hangTick(r,dt,t);orbTick(r,dt,t);
   if(r.decoy>0){if(!r.holo){r.holo=m.skinRoot?m.skinRoot.clone():new T.Group();r.holo.traverse(o=>{if(o.isMesh)o.material=fxM.holo});S.add(r.holo)}const n=NL[r.idx],sd=latOf(r)>0?-1:1;r.holo.visible=Math.random()>.08;r.holo.position.set(r.x+n.x*sd*2.6,r.ey+r.y,r.z+n.z*sd*2.6);r.holo.rotation.y=r.h;r.holo.scale.setScalar((m.skin&&m.skin.s||1)*(1+Math.sin(t*40)*.02))}else if(r.holo)r.holo.visible=false;
   if(r.cap>0&&r.comet){r.comet.position.set(r.x,r.ey+r.y,r.z);r.comet.rotation.y=r.vh;r.comet.userData.fl.scale.set(1,.8+Math.random()*.5,1)}}
 // v19.3 turbo flame: small exhaust flames (two pipes on cars, one on bikes) instead of one hard cone. One shared shader:

@@ -22,7 +22,7 @@ import glbio
 
 # z of the front / rear axle and a radius guess, measured in Blender (see thread reports).  x is found automatically.
 CFG = {
-    'ayve':   dict(car=1, f=(.58, .33), r=(-.65, .33)),
+    'ayve':   dict(car=1, f=(.58, .33), r=(-.65, .33), split=dict(hip=(0, .86, -.46), neck=(0, 1.3, -.46), y=.9, z=(-1., .52), x=.66, w=(0., .25))),
     'fenn':   dict(car=1, f=(.61, .37), r=(-.73, .34)),
     'orbi':   dict(car=1, f=(.70, .36), r=(-.69, .36)),
     'basalt': dict(car=1, f=(.58, .33), r=(-.68, .33)),
@@ -221,6 +221,23 @@ def lathe(pts, c, segs):
     return pos, nrm, tris
 
 
+def split_driver(part, sp):
+    """Body / driver (torso) / head as three nodes of one GLB so the game can move them on their own: the driver pivots at the hip,
+    the head (a child of the driver) at the neck.  Triangles are assigned by position; the driver parts carry _WHEEL = -1 - w (no body deformation; w = how far the vertex follows the steering wheel, so arms and wheel turn smoothly)."""
+    P, T = part['pos'], part['idx']
+    c = P[T].mean(1)
+    drv = (c[:, 1] > sp['y']) & (c[:, 2] > sp['z'][0]) & (c[:, 2] < sp['z'][1]) & (np.abs(c[:, 0]) < sp['x'])
+    head = drv & (c[:, 1] > sp['neck'][1])
+    out = []
+    for nm, m, par, t in (('body', ~drv, None, (0, 0, 0)), ('driver', drv & ~head, None, sp['hip']), ('head', head, 'driver', sp['neck'])):
+        pos, nrm, uv, idx = glbio.compact(P, part['nrm'], part['uv'], T[m])
+        p = dict(name=nm, pos=pos, nrm=nrm, uv=uv, idx=idx, t=t, parent=par, attrs={'_WHEEL': -1. - np.minimum(.999, np.clip((pos[:, 2] - sp['w'][0]) / (sp['w'][1] - sp['w'][0]), 0, 1) ** 2 * (3 - 2 * np.clip((pos[:, 2] - sp['w'][0]) / (sp['w'][1] - sp['w'][0]), 0, 1))) if nm == 'driver' else (np.full(len(pos), -1., dtype=np.float32) if nm == 'head' else part['attrs']['_WHEEL'][np.unique(T[m])])})
+        if nm == 'body':
+            p['extras'] = part['extras']
+        out.append(p)
+    return out
+
+
 def build(srcdir, dstdir, model, diag=None, ov=None):
     cfg = CFG[model]
     ov = ov or {}
@@ -273,7 +290,10 @@ def build(srcdir, dstdir, model, diag=None, ov=None):
         extras = dict(car=cfg['car'], wheels=[dict(n=w['name'], c=[round(float(x), 4) for x in w['c']], r=round(float(w['R']), 4), front=w['front'],
                                                 tyre=[round(float(x) / 255, 3) for x in w['tyre']], w=[round(w['prof'][0][0], 4), round(w['prof'][-1][0], 4)], rim=round(w['rrim'], 4)) for w in wheels])
         part = dict(name=model, pos=np.vstack(pos), nrm=np.vstack(nrm), uv=np.vstack(uv), idx=np.vstack(idx), attrs={'_WHEEL': np.concatenate(wh).astype(np.float32)}, extras=extras)
-        glbio.save('%s/%s_lod%d.glb' % (dstdir, model, lod), [part], g['img'])
+        parts = [part]
+        if lod == 0 and cfg.get('split'):
+            parts = split_driver(part, cfg['split'])
+        glbio.save('%s/%s_lod%d.glb' % (dstdir, model, lod), parts, g['img'])
         out[lod] = dict(tris=len(part['idx']), verts=len(part['pos']), body=len(bt))
     if diag:
         import matplotlib
