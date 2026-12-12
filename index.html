@@ -382,9 +382,15 @@ SEC.pads.push({i:110,o:6,w:3.2},{i:1395,o:-6.5,w:3.2},{i:DK.i0+DK.d+20,o:(DK.o0+
 SEC.critters.push({i:850,n:1,type:'guard',lo:-W+1.2,hi:-1.2},{i:948,n:1,type:'guard',lo:1.2,hi:W-1.2});
 function rampH(i,lat){i=idw(i);for(const r of SEC.ramps){const d=idw(i-r.i0);if(d<r.len&&lat>r.o0&&lat<r.o1)return r.h*(d+1)/r.len}return deckH(i,lat)}
 // bell: pendulum across the bridge; time-driven so every rider sees the same bell
-const BELL={i:SEC.bellI,c:-2.2,len:12.4,piv:15.2,amp:.62,per:5.6,r:2.45,vs:1.22,ang:0,lat:0,h:0,prev:0};
+// v18: c is the lateral rest position of the bell (driver's left = +). Up to v17.2 the visible bell hung mirrored to its hit area; now pivot,
+// swing, shadow, zone, sound and hit circle all come from the same BELL.lat
+const BELL={i:SEC.bellI,c:2.2,len:12.4,piv:15.2,amp:.62,per:5.6,r:2.45,vs:1.22,ang:0,lat:0,h:0,prev:0,pfq:0};
 // v16 danger zone of the bell: a soft red patch on the road that follows the bell and glows strongest at the bottom of its swing
-function bellZone(){const m=new T.Mesh(new T.CircleGeometry(BELL.r*1.25,28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:softT,color:'#ff3b30',transparent:true,opacity:.1,blending:T.AdditiveBlending,depthWrite:false}));m.renderOrder=3;S.add(m);BELL.zone=m}
+function bellZone(){const m=new T.Mesh(new T.CircleGeometry(BELL.r*1.25,28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:softT,color:'#ff3b30',transparent:true,opacity:.1,blending:T.AdditiveBlending,depthWrite:false}));m.renderOrder=3;S.add(m);BELL.zone=m
+  // v18: a dark, soft shadow straight under the bell. Its dark core is exactly the hit circle of step() (BELL.r + .55 m), so what the
+  // eye reads as "under the bell" is what counts; it gets lighter while the bell rises towards the turning points
+  const R=(BELL.r+.55)/.8,st=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.62,'rgba(0,0,0,.95)');gr.addColorStop(.8,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+  const sh=new T.Mesh(new T.CircleGeometry(R,28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:st,color:'#1a1420',transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));sh.renderOrder=2;S.add(sh);BELL.shad=sh}
 function bellTick(t){BELL.prev=BELL.ang;BELL.ang=BELL.amp*Math.sin(t*2*Math.PI/BELL.per);BELL.lat=BELL.c+BELL.len*Math.sin(BELL.ang);BELL.h=BELL.piv-BELL.len*Math.cos(BELL.ang);return BELL}
 
 // generic ribbon along the track: profile [[offset,height,abs?],...]; heights follow the track's elevation unless abs
@@ -507,6 +513,116 @@ const BOf=k=>WL[idw(k)]+.45,PWr=W+KB+.7,elvR=j=>ELV[idw(j)]&&!TUN[idw(j)],UBR=i=
 // where the edge wall stands at index i on side s: [offset of its centre line, extra height]
 const edgeAt=(i,s)=>elvR(i)?[s*(PWr+.35),.25]:okR(i)?[s*(BOf(i)+.27),0]:null;
 const bigBanM=wavy(mat('#fff',{map:banNavyT,side:T.DoubleSide,emissive:'#ffffff',emissiveMap:banNavyT,emissiveIntensity:.15}),.1);
+// ---------- v18 kit: shared castle parts for the nine reference places
+// Shared parts for the reference places (stadium gate, workshop entrance, outer wall, bell arch): round towers with slate cones,
+// wedge-stone arches, wall lanterns whose light shows on the stone, pennants, ivy and flowers. Static parts use the shared
+// stone, roof and gold materials, so bakeStatic folds them into the existing draw calls; plants and light patches are collected
+// per place (tag) and become one mesh each, pennants are one instanced mesh for the whole track.
+const KIT={seed:9241,veg:{},lit:{},pens:[],bans:[]};
+const kr=()=>(KIT.seed=(KIT.seed*16807)%2147483647)/2147483647;   // own random numbers: the shared rnd() stays untouched
+const kitMerge=gs=>mergeGeometries(gs.map(q=>{const n=q.index?q.toNonIndexed():q;for(const k of Object.keys(n.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')n.deleteAttribute(k);
+  if(!n.attributes.normal)n.computeVertexNormals();if(!n.attributes.uv)n.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(n.attributes.position.count*2),2));n.clearGroups();return n}));
+// second, warmer sandstone: every other wedge stone and corner block
+const stoneW=boxMap(mat('#d6a878',{map:stoneT,roughness:.88,envMapIntensity:.3}),1/3.6,false,'w');KIT.jointM=mat('#4f4034',{roughness:.95});KIT.dwoodM=mat('#3d2a1c',{roughness:.85});KIT.brassM=mat('#d9a441',{metalness:.85,roughness:.3});KIT.clapM=mat('#23252b',{metalness:.5,roughness:.5});
+// stone that glows warm by itself: walls whose road side the low sun cannot reach still stand in evening light
+const sunStone=(c,k,tag)=>{const m=boxMap(mat(c,{map:stoneT,roughness:.88,envMapIntensity:.3}),1/4.2,true,tag),f=m.onBeforeCompile;m.onBeforeCompile=sh=>{f(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3('+k.join(',')+');')};return m};
+KIT.sunM=sunStone('#fff6ea',[.34,.25,.17],'su');KIT.sunHiM=sunStone('#fff6ea',[.62,.47,.3],'sh');KIT.sunHi2M=sunStone('#f1d3ac',[.6,.45,.29],'sh');KIT.stoneLike=[KIT.sunM,KIT.sunHiM,KIT.sunHi2M];
+KIT.clothM=mat('#8a1830',{roughness:.8,side:T.DoubleSide,emissive:'#5a0f1f',emissiveIntensity:.2});KIT.trimM=mat('#d2a444',{metalness:.85,roughness:.28,side:T.DoubleSide});
+KIT.glassM=glow('#ffd9a0',2.6);KIT.vegM=selfLit(mat('#fff',{vertexColors:true,roughness:.85,side:T.DoubleSide,envMapIntensity:.25}),.16);
+// lit arched window: stone frame, warm panes (cut out by alpha so it sits on any wall)
+{const draw=em=>(g,w,h)=>{g.clearRect(0,0,w,h);const arch=(x0,y0,x1,y1)=>{const r=(x1-x0)/2;g.beginPath();g.moveTo(x0,y1);g.lineTo(x0,y0+r);g.arc(x0+r,y0+r,r,Math.PI,0);g.lineTo(x1,y1);g.closePath()};
+   arch(2,2,w-2,h-2);g.fillStyle=em?'#000':'#b8a688';g.fill();arch(10,12,w-10,h-10);g.fillStyle=em?'#000':'#4a3524';g.fill();arch(15,18,w-15,h-14);
+   const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff0b8');gr.addColorStop(.6,'#ffc45e');gr.addColorStop(1,'#e98a2e');g.fillStyle=gr;g.fill();
+   g.fillStyle=em?'#000':'#4a3524';g.fillRect(w/2-2,14,4,h-26);g.fillRect(13,h*.52,w-26,4)};
+ const a=canvasTex(64,128,draw(false)),e=canvasTex(64,128,draw(true));KIT.winM=mat('#fff',{map:a,alphaTest:.5,emissive:'#ffffff',emissiveMap:e,emissiveIntensity:1.5,roughness:.7});KIT.winG=new T.PlaneGeometry(1.25,2.5)}
+// a stone with eight free corners (0..3 one face, 4..7 the opposite face, 4 lies behind 0 and so on); faces always point outwards
+function kitHexa(p){const f=[[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]],pos=[],c=v3(0,0,0),a=v3(),b=v3();for(const q of p)c.addScaledVector(q,1/8);
+  for(const q of f)for(const t of[[0,1,2],[0,2,3]]){const A=p[q[t[0]]];let B=p[q[t[1]]],C=p[q[t[2]]];a.subVectors(B,A).cross(b.subVectors(C,A));if(a.dot(b.subVectors(A,c))<0){const x=B;B=C;C=x}pos.push(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g}
+// a ring of wedge stones along a curve: c(u), u in 0..1, gives the point on the inner edge (p), the outward direction in the plane of
+// the arch (n) and the direction out of the wall (w). Stones alternate between two materials. th = radial size, r0 = start of the
+// stone relative to the curve, d0/d1 = how far it stands out of / reaches into the wall; key = other sizes for the middle stone
+function kitRing(c,n,o={}){const {th=1.5,r0=0,d0=.35,d1=.9,gap=.03,mats=[stoneM,stoneW],key=null,sh=false}=o,G=[[],[]],mid=(n-1)/2;
+  for(let k=0;k<n;k++){const K=key&&k===mid?key:null,A=c((k+gap)/n),B=c((k+1-gap)/n),t=K&&K.th||th,a=K&&K.d0||d0,b=K&&K.d1||d1,
+     pt=(q,r,d)=>q.p.clone().addScaledVector(q.n,r).addScaledVector(q.w,d);
+    G[K?0:k%2].push(kitHexa([pt(A,r0,a),pt(B,r0,a),pt(B,r0+t,a),pt(A,r0+t,a),pt(A,r0,-b),pt(B,r0,-b),pt(B,r0+t,-b),pt(A,r0+t,-b)]))}
+  G.forEach((L,m)=>{if(L.length)add(kitMerge(L),mats[m],S,0,0,0,sh)})}
+// an upright block (corner stones, pilasters, corbels): centre of its foot, size, yaw
+function kitBlock(x,y,z,sx,sy,sz,yaw,m=stoneM,sh=false){const o=add(new T.BoxGeometry(sx,sy,sz),m,S,x,y+sy/2,z,sh);o.rotation.y=yaw;return o}
+// light patch on a surface (wall behind a lantern, underside of an arch): additive, collected per place
+function kitLit(tag,x,y,z,nx,ny,nz,size,c='#ffb866',a=.5){(KIT.lit[tag]||(KIT.lit[tag]=[])).push([x,y,z,nx,ny,nz,size,c,a])}
+// wall lantern: iron bracket, gold cage with hood, glowing glass. (nx,nz) = direction away from the wall
+KIT.cageG=kitMerge([new T.ConeGeometry(.31,.26,6).translate(0,.2,0),new T.CylinderGeometry(.05,.05,.14,5).translate(0,.4,0),new T.CylinderGeometry(.24,.2,.07,6).translate(0,-.36,0),
+  ...[0,1,2,3,4,5].map(k=>new T.CylinderGeometry(.018,.018,.44,3,1,true).translate(Math.cos(k*1.047)*.225,-.12,Math.sin(k*1.047)*.225))]);
+KIT.glassG=new T.CylinderGeometry(.2,.17,.4,6,1,true).translate(0,-.13,0);
+function kitLamp(tag,x,y,z,nx,nz,o={}){const {s=1,pool=null,wall=3.4,reach=.85}=o,g=new T.Group();g.position.set(x,y,z);g.rotation.y=Math.atan2(nx,nz);g.scale.setScalar(s);S.add(g);
+  add(new T.BoxGeometry(.09,.09,reach+.1).translate(0,.5,reach/2),ironM,g,0,0,0,false);add(new T.BoxGeometry(.07,.55,.07).translate(0,.24,.06),ironM,g,0,0,0,false);
+  add(KIT.cageG,aGoldM,g,0,0,reach,false);add(KIT.glassG,KIT.glassM,g,0,0,reach,false);
+  const lx=x+nx*reach*s,lz=z+nz*reach*s;GLOWP.push(lx,y-.1*s,lz);if(wall)kitLit(tag,x+nx*.07,y,z+nz*.07,nx,0,nz,wall*s,'#ffb866',.5);
+  if(pool)lightPools.push([lx+nx*pool[1]*.25,pool[0],lz+nz*pool[1]*.25,pool[1],'#ffb45a'])}
+// plants: solid, vertex-coloured shapes. kitLeaves scatters n leaves, f(k) gives [point, normal, size] of each
+const KCOL=new T.Color(),KC2=new T.Color();
+function kitTint(g,c,jit=.06,top=null,y0=0,y1=1){const q=g.index?g.toNonIndexed():g;for(const k of Object.keys(q.attributes))if(k!=='position'&&k!=='normal')q.deleteAttribute(k);if(!q.attributes.normal)q.computeVertexNormals();
+  const n=q.attributes.position.count,ca=new Float32Array(n*3),j=1+(kr()-.5)*2*jit;KCOL.set(c);if(top)KC2.set(top);
+  for(let i=0;i<n;i++){const u=top?Math.max(0,Math.min(1,(q.attributes.position.getY(i)-y0)/(y1-y0||1))):0;ca[i*3]=(KCOL.r+(top?(KC2.r-KCOL.r)*u:0))*j;ca[i*3+1]=(KCOL.g+(top?(KC2.g-KCOL.g)*u:0))*j;ca[i*3+2]=(KCOL.b+(top?(KC2.b-KCOL.b)*u:0))*j}
+  q.setAttribute('color',new T.BufferAttribute(ca,3));return q}
+function kitVeg(tag,g){(KIT.veg[tag]||(KIT.veg[tag]=[])).push(g)}
+const LEAFC=['#2f6a2a','#3b7d2e','#24541f','#4b8f33','#2a6030','#5c9a3a'];
+function kitLeaves(tag,n,f,cols=LEAFC){const pos=[],nor=[],colr=[],t=v3(),b=v3(),up=v3(0,1,0),q=v3();
+  for(let k=0;k<n;k++){const [p,nm,s]=f(k);nm.x+=(kr()-.5)*.7;nm.y+=(kr()-.5)*.7;nm.z+=(kr()-.5)*.7;nm.normalize();t.crossVectors(up,nm);if(t.lengthSq()<1e-4)t.set(1,0,0);t.normalize();b.crossVectors(nm,t);
+    const an=kr()*6.283,c=Math.cos(an),sn=Math.sin(an),ax=t.clone().multiplyScalar(c).addScaledVector(b,sn),ay=t.clone().multiplyScalar(-sn).addScaledVector(b,c);KCOL.set(cols[(kr()*cols.length)|0]);const j=.85+kr()*.3;
+    // a leaf: stalk end, two sides, tip (two triangles, slightly folded along the middle)
+    const P4=[[0,-.5,0],[.42,0,.1],[0,.6,0],[-.42,0,.1]].map(([x,y,z])=>q.clone().copy(p).addScaledVector(ax,x*s).addScaledVector(ay,y*s).addScaledVector(nm,z*s));
+    for(const i of[0,1,2,0,2,3]){pos.push(P4[i].x,P4[i].y,P4[i].z);nor.push(nm.x,nm.y+.35,nm.z);const l=(i===2?1.25:i===0?.8:1)*j;colr.push(KCOL.r*l,KCOL.g*l,KCOL.b*l)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(colr,3));kitVeg(tag,g)}
+// a small bed or box of flowers: a green mound with blossoms on it
+const BLOOM=['#f6c531','#8f1c3a','#f6c531','#b3244a','#ffe08a','#e8508f'];
+function kitFlowers(tag,x,y,z,r,n,cols=BLOOM,h=.55){kitVeg(tag,kitTint(new T.SphereGeometry(r,7,4,0,6.283,0,1.6).scale(1,h/r,1).translate(x,y,z),'#2f6e2c',.08,'#4f9636',y,y+h));
+  for(let k=0;k<n;k++){const a=kr()*6.283,d=Math.sqrt(kr())*r*.9,u=1-(d/r)**2,s=.1+kr()*.08;kitVeg(tag,kitTint(new T.OctahedronGeometry(s,0).scale(1,.8,1).translate(x+Math.cos(a)*d,y+h*(.55+.45*u)+.03,z+Math.sin(a)*d),cols[(kr()*cols.length)|0],.1))}}
+// ivy climbing a round tower between two angles, densest at the foot
+function kitIvyTower(tag,cx,cz,r,a0,a1,y0,h,n){kitLeaves(tag,n,()=>{const v=kr()**1.7,a=a0+(a1-a0)*(.5+(kr()-.5)*(1-.55*v)),y=y0+v*h,rr=r+.06+kr()*.16;return [v3(cx+Math.sin(a)*rr,y,cz+Math.cos(a)*rr),v3(Math.sin(a),.2,Math.cos(a)),.34+kr()*.3]})}
+// ivy on a flat wall: around the foot point (x,z), w wide and h high, the wall faces (nx,nz)
+function kitIvyWall(tag,x,z,nx,nz,y0,w,h,n){kitLeaves(tag,n,()=>{const v=kr()**1.6,u=(kr()-.5)*w*(1-.6*v),d=.05+kr()*.15;return [v3(x-nz*u+nx*d,y0+v*h,z+nx*u+nz*d),v3(nx,.2,nz),.34+kr()*.3]})}
+// round tower: sandstone shaft on a plinth, a band, a corbelled ring with merlons, slate cone, gold tip with a pennant.
+// win = angles (radians, 0 = +z) of lit windows; y0 = ground, h = height of the shaft
+function kitTower(cx,cz,y0,o={}){const {r=4.4,h=19,roof=8.6,win=[],winY=[.42,.74],merl=11,pen=true,sh=true,seg=22}=o,g=new T.Group();g.position.set(cx,y0,cz);S.add(g);
+  add(new T.CylinderGeometry(r,r*1.05,h,seg,1,true).translate(0,h/2,0),stoneM,g,0,0,0,sh);
+  add(new T.CylinderGeometry(r*1.09,r*1.16,1.5,seg).translate(0,.75,0),stoneD,g,0,0,0,false);
+  add(new T.CylinderGeometry(r*1.045,r*1.045,.42,seg,1,true).translate(0,h*.58,0),stoneW,g,0,0,0,false);
+  const R=r*1.2,y1=h+1.25,y2=y1+1.3;
+  add(new T.CylinderGeometry(R,r,1.25,seg,1,true).translate(0,h+.62,0),stoneD,g,0,0,0,false);
+  add(kitMerge([new T.CylinderGeometry(R,R,1.3,seg,1,true).translate(0,y1+.65,0),new T.RingGeometry(r*.8,R,seg).rotateX(-Math.PI/2).translate(0,y2,0),
+    ...Array.from({length:merl},(_,k)=>new T.BoxGeometry(R*6.283/merl*.56,.95,.62).translate(0,y2+.47,R-.31).rotateY(k/merl*6.283))]),stoneM,g,0,0,0,sh);
+  add(new T.CylinderGeometry(r*.86,r*.86,1.9,seg,1,true).translate(0,y2+.9,0),stoneD,g,0,0,0,false);
+  add(new T.ConeGeometry(R*1.04,roof,seg,1).translate(0,y2+1.7+roof/2,0),patM,g,0,0,0,sh);
+  const yt=y2+1.7+roof;add(kitMerge([new T.SphereGeometry(.42,10,7).translate(0,yt+.1,0),new T.ConeGeometry(.2,1.5,6).translate(0,yt+1.1,0),new T.CylinderGeometry(.045,.045,2.6,5).translate(0,yt+2.4,0),new T.SphereGeometry(.13,6,4).translate(0,yt+3.75,0)]),aGoldM,g,0,0,0,false);
+  if(pen)KIT.pens.push([cx,y0+yt+3.1,cz,1]);
+  for(const a of win)for(const v of winY){const w=add(KIT.winG,KIT.winM,g,Math.sin(a)*(r+.07),h*v,Math.cos(a)*(r+.07),false);w.rotation.y=a}
+  return {r,h,top:y0+yt}}
+// a gear wheel (rim, hub, spokes, teeth) as one mesh in a group; it lies in the group's xy plane and turns around z
+function kitGear(r,teeth,m){const gs=[new T.TorusGeometry(r,r*.12,8,30),new T.CylinderGeometry(r*.2,r*.2,.5,12).rotateX(Math.PI/2)];for(let k=0;k<3;k++)gs.push(new T.BoxGeometry(r*1.9,r*.12,.16).rotateZ(k/3*Math.PI));
+  for(let k=0;k<teeth;k++){const an=k/teeth*6.283;gs.push(new T.BoxGeometry(r*.24,r*.22,.3).translate(r*1.13,0,0).rotateZ(an))}const g=new T.Group();add(kitMerge(gs),m,g,0,0,0,false);return g}
+// an iron chain between two points: links alternately turned by a quarter, one mesh
+function kitChain(a,b,L=.3){const d=b.clone().sub(a),n=Math.max(1,Math.round(d.length()/L)),gs=[],q=new T.Quaternion().setFromUnitVectors(UP,d.clone().normalize()),m4=new T.Matrix4();
+  for(let k=0;k<n;k++){const g=new T.BoxGeometry(k%2?.07:.2,L*1.12,k%2?.2:.07);m4.compose(a.clone().addScaledVector(d,(k+.5)/n),q,v3(1,1,1));g.applyMatrix4(m4);gs.push(g)}return add(kitMerge(gs),ironM,S,0,0,0,false)}
+// everything collected so far becomes meshes (called once, after the last place has been built)
+function kitFlush(){for(const tag in KIT.veg){const m=new T.Mesh(mergeGeometries(KIT.veg[tag]),KIT.vegM);m.castShadow=false;m.receiveShadow=true;m.userData.keep=true;S.add(m)}KIT.veg={};
+  const lm=new T.MeshBasicMaterial({map:softT,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:T.DoubleSide}),t=v3(),b=v3(),n=v3(),up=v3(0,1,0);
+  for(const tag in KIT.lit){const pos=[],uv=[],colr=[],ix=[];KIT.lit[tag].forEach(([x,y,z,nx,ny,nz,s,c,a],k)=>{n.set(nx,ny,nz).normalize();t.crossVectors(up,n);if(t.lengthSq()<1e-4)t.set(1,0,0);t.normalize();b.crossVectors(n,t);KCOL.set(c);
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([u,v])=>{pos.push(x+(t.x*u+b.x*v)*s/2,y+(t.y*u+b.y*v)*s/2,z+(t.z*u+b.z*v)*s/2);uv.push((u+1)/2,(v+1)/2);colr.push(KCOL.r*a,KCOL.g*a,KCOL.b*a)});ix.push(k*4,k*4+1,k*4+2,k*4+2,k*4+1,k*4+3)});
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(colr,3));g.setIndex(ix);
+    const m=new T.Mesh(g,lm);m.renderOrder=3;m.userData.keep=true;S.add(m)}KIT.lit={};
+  if(KIT.pens.length){const pg=new T.PlaneGeometry(2.6,1.05,10,1).translate(1.3,0,0),pa=pg.attributes.position;for(let i=0;i<pa.count;i++)pa.setY(i,pa.getY(i)*(1-pa.getX(i)/2.6*.9));
+    const pm=mat('#8a1830',{side:T.DoubleSide,roughness:.8,emissive:'#5a0f1f',emissiveIntensity:.3});pm.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nfloat ph=instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.21;transformed.z+=sin(uT*4.2+ph-position.x*2.4)*.22*uv.x;transformed.y+=sin(uT*3.1+ph-position.x*1.7)*.07*uv.x;')};pm.customProgramCacheKey=()=>'pen18';
+    const im=new T.InstancedMesh(pg,pm,KIT.pens.length);KIT.pens.forEach(([x,y,z,s],k)=>{dm.position.set(x,y,z);dm.rotation.set(0,-.55+((k*7)%5-2)*.06,0);dm.scale.setScalar(s);dm.updateMatrix();im.setMatrixAt(k,dm.matrix)});dm.scale.set(1,1,1);dm.rotation.set(0,0,0);
+    im.castShadow=false;im.frustumCulled=false;S.add(im);KIT.pens=[]}
+  // hanging crown banners (burgundy, gold bar on top): one instanced mesh, they sway like the other flags
+  if(KIT.bans.length){const bm=wavy(mat('#fff',{map:banBurgT,side:T.DoubleSide,roughness:.8,emissive:'#ffffff',emissiveMap:banBurgT,emissiveIntensity:.16}),.12),im=new T.InstancedMesh(new T.PlaneGeometry(1.9,3.9,1,6),bm,KIT.bans.length),
+     rod=new T.InstancedMesh(new T.CylinderGeometry(.07,.07,2.3,6).rotateZ(Math.PI/2).translate(0,2,0),aGoldM,KIT.bans.length);
+    KIT.bans.forEach(([x,y,z,yaw,s],k)=>{dm.position.set(x,y,z);dm.rotation.set(0,yaw,0);dm.scale.setScalar(s);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);rod.setMatrixAt(k,dm.matrix)});dm.scale.set(1,1,1);dm.rotation.set(0,0,0);
+    im.castShadow=rod.castShadow=false;im.frustumCulled=rod.frustumCulled=false;S.add(im,rod);KIT.bans=[]}}
+// ---------- end v18 kit
 {for(const s of[1,-1]){const A=k=>s*BOf(k),B=k=>s*(BOf(k)+.55),sh=(f,d)=>k=>f(k)+s*d;
   const pr=[[A,0],[A,.72],[sh(A,-.06),.8],[sh(A,-.06),.98],[sh(B,.06),.98],[sh(B,.06),.8],[B,.72],[B,0]];
   ribbon(s>0?pr:pr.slice().reverse(),5,stoneM.clone(),2,0,N,okR,true)}
@@ -554,11 +670,46 @@ const bigBanM=wavy(mat('#fff',{map:banNavyT,side:T.DoubleSide,emissive:'#ffffff'
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const me=new T.Mesh(g,m);me.castShadow=sh;me.receiveShadow=true;S.add(me)};
   for(const s of[1,-1])strip(k=>{const x=P[k].x+NL[k].x*s*o,z=P[k].z+NL[k].z*s*o,y=aY(x);return [[x,EL[k],z],[x,y,z],L[k]/6,EL[k]/6,y/6]},stoneM,true);
   strip(k=>{const x1=P[k].x+NL[k].x*o,x2=P[k].x-NL[k].x*o;return [[x1,aY(x1),P[k].z+NL[k].z*o],[x2,aY(x2),P[k].z-NL[k].z*o],L[k]/6,0,5.2]},stoneD,false);
-  // crown banners on the piers and a crown shield over the keystone, facing the start grid
-  let kc=SEC.bridge0;for(let i=SEC.bridge0;i<=SEC.bridge1;i++)if(Math.abs(P[i].x)<Math.abs(P[kc].x))kc=i;
-  const shT=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#7d1730';g.fillRect(0,0,w,h);g.strokeStyle='#d9b25a';g.lineWidth=9;g.strokeRect(6,6,w-12,h-12);g.fillStyle='#d9b25a';crownPath(g,w/2,h*.5,34)});
-  const sp=at(kc,o+.14,-1.05),sd=add(new T.PlaneGeometry(3.4,1.7),mat('#fff',{map:shT,emissive:'#ffffff',emissiveMap:shT,emissiveIntensity:.3,roughness:.6}),S,sp.x,sp.y,sp.z,false);sd.rotation.y=yawAt(kc)+Math.PI/2;
-  for(const xs of[-26,26]){let kb=SEC.bridge0;for(let i=SEC.bridge0;i<=SEC.bridge1;i++)if(Math.abs(P[i].x-xs)<Math.abs(P[kb].x-xs))kb=i;const bpn=at(kb,o+.18,-5.3),fl=add(new T.PlaneGeometry(3.4,7.2,1,6),bigBanM,S,bpn.x,bpn.y,bpn.z,false);fl.rotation.y=yawAt(kb)+Math.PI/2}}
+  // ---------- v18 gate: stadium gate (reference 01 and 09)
+  // The viaduct becomes a castle gate between the stands: a ring of wedge stones around the arch on both faces, a keystone with the
+  // crown crest, ribs that carry the stone courses through the vault, a round tower on each side (outside the parapet, the deck
+  // stays as wide as it was), lanterns that light piers and vault, garlands, flower boxes and ivy where tower, wall and stand meet.
+  {const TAG='gate',b=hT-hS,face=oo=>{const pts=[];for(let i=SEC.bridge0-10;i<=SEC.bridge1+10;i++){const k=idw(i);pts.push([P[k].x+NL[k].x*oo,P[k].z+NL[k].z*oo,NL[k].x,NL[k].z])}pts.sort((p,q)=>p[0]-q[0]);
+     return x=>{let j=1;while(j<pts.length-1&&pts[j][0]<x)j++;const p=pts[j-1],q=pts[j],u=Math.max(0,Math.min(1,(x-p[0])/(q[0]-p[0]||1)));return {z:p[1]+(q[1]-p[1])*u,nx:p[2]+(q[2]-p[2])*u,nz:p[3]+(q[3]-p[3])*u}}},
+    fS=face(o),fN=face(-o),arc=(f,sg)=>u=>{const th=Math.PI*u,x=-A*Math.cos(th),q=f(x),l=Math.hypot(b*Math.cos(th),A*Math.sin(th))||1;return {p:v3(x,hS+b*Math.sin(th),q.z),n:v3(-b*Math.cos(th)/l,A*Math.sin(th)/l,0),w:v3(q.nx*sg,0,q.nz*sg)}};
+   // wedge stones on both faces; the keystone of the south face is bigger and carries the crest
+   kitRing(arc(fS,1),27,{th:1.6,gap:.05,key:{th:2.6,d0:.8},sh:true});kitRing(arc(fN,-1),27,{th:1.6,gap:.05});
+   for(const [f,sg] of[[fS,1],[fN,-1]])kitRing(arc(f,sg),27,{th:1.56,r0:.02,d0:.2,d1:.3,gap:0,mats:[KIT.jointM,KIT.jointM]});   // dark joints between the stones
+   // corner blocks down the legs of the arch, alternately long and short
+   for(const [f,sg] of[[fS,1],[fN,-1]])for(const sx of[-1,1])for(let q=0;q<5;q++){const wd=q%2?1.25:1.9,x=sx*(A+wd/2-.04),p=f(x);kitBlock(x+p.nx*sg*.02,-.3+q*1.26,p.z+p.nz*sg*.02,wd,1.2,.74,Math.atan2(p.nx,p.nz),q%2?stoneM:stoneW)}
+   // ribs through the vault, each on two flat pilasters: the stone courses and the depth of the gate stay readable while driving through
+   for(const oo of[10.4,5.2,0,-5.2,-10.4]){const f=face(oo);kitRing(arc(f,1),17,{r0:-.52,th:.62,d0:.42,d1:.42,gap:.02});
+    for(const sx of[-1,1]){const p=f(sx*(A-.26));kitBlock(sx*(A-.26),-.3,p.z,.52,hS+.34,.84,Math.atan2(p.nx,p.nz),stoneM);kitBlock(sx*(A-.3),-.3,p.z,.62,.7,1.0,Math.atan2(p.nx,p.nz),stoneD)}}
+   // the crest on the keystone: burgundy shield with a gold rim and the crown as a solid
+   {const q=fS(0),sh=new T.Shape();sh.moveTo(-1.15,1.2);sh.lineTo(1.15,1.2);sh.lineTo(1.15,-.1);sh.quadraticCurveTo(1.1,-.95,0,-1.45);sh.quadraticCurveTo(-1.1,-.95,-1.15,-.1);sh.closePath();
+    const g=new T.Group();g.position.set(q.nx*.9,hT+2.0,q.z+q.nz*.9);g.rotation.y=Math.atan2(q.nx,q.nz);g.scale.setScalar(1.6);S.add(g);
+    add(new T.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false}).scale(1.16,1.14,1),aGoldM,g,0,0,0,false);add(new T.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false}),KIT.clothM,g,0,0,.06,false);
+    add(crownGeo().scale(1.75,1.75,1.4),aGoldM,g,0,.05,.42,false);kitLit(TAG,q.nx*1.5,hT+2.0,q.z+q.nz*1.5,q.nx,0,q.nz,9,'#ffcf8a',.3)}
+   // towers; the two facing the start grid carry lit windows, lanterns and ivy
+   for(const [f,sg] of[[fS,1],[fN,-1]])for(const sx of[-1,1]){const r=4.4,xf=sx*28.7,q=f(xf),nx=q.nx*sg,nz=q.nz*sg,cx=xf+nx*(r-.25),cz=q.z+nz*(r-.25),ya=Math.atan2(nx,nz);
+     kitTower(cx,cz,-.3,{r,h:18.9,win:sg>0?[ya-sx*.5,ya+sx*.75]:[ya]});(MAPM.free||(MAPM.free=[])).push([cx,cz,r+1]);
+     if(sg>0){const la=ya-sx*.95,lx=Math.sin(la),lz=Math.cos(la);kitLamp(TAG,cx+lx*r,5.6,cz+lz*r,lx,lz,{s:1.5,pool:[.07,9],wall:5});
+       kitIvyTower(TAG,cx,cz,r*1.02,ya+sx*.5,ya+sx*2.1,-.2,11,230);kitIvyWall(TAG,xf+sx*5.4+nx*.1,q.z+nz*.1,nx,nz,-.2,6.5,7.5,150);
+       for(const [dx,dz,rr,n] of[[sx*5.6,-1.2,1.5,16],[sx*7.6,-2.6,1.1,10],[sx*2.2,-5.6,1.2,12],[-sx*2.6,-4.6,.95,9]])kitFlowers(TAG,cx+dx,-.1,cz+dz*sg,rr,n)}}
+   // lanterns: beside the arch on both faces and in pairs along the vault (their light lies on the legs and on the underside of the arch)
+   for(const [f,sg] of[[fS,1],[fN,-1]])for(const sx of[-1,1]){const p=f(sx*(A+3.2));kitLamp(TAG,sx*(A+3.2)+p.nx*sg*.4,5.4,p.z+p.nz*sg*.4,p.nx*sg,p.nz*sg,{s:1.4,pool:[.07,8],wall:4.6})}
+   for(const oo of[7.8,2.6,-2.6,-7.8])for(const sx of[-1,1]){const p=face(oo)(sx*A);kitLamp(TAG,sx*(A-.02),4.7,p.z,-sx,0,{s:1.35,pool:[.07,10],wall:5.2});
+     kitLit(TAG,sx*(A-3.4),aY(sx*(A-3.4))-.56,p.z,sx*.75,-1,0,9.5,'#ffb866',.5)}
+   // garlands under the parapet, flower boxes on corbels
+   {const drape=(x0,x1,sag)=>{const pos=[],pg=[],ix=[],n=14;for(let k=0;k<=n;k++){const u=k/n,x=x0+(x1-x0)*u,q=fS(x),y=EL[SEC.bellI]+.72-sag*4*u*(1-u),h=.5+.5*Math.sin(Math.PI*u),X=x+q.nx*.3,Z=q.z+q.nz*.3;
+        pos.push(X,y,Z,X,y-h,Z);pg.push(X+q.nx*.02,y-h+.1,Z+q.nz*.02,X+q.nx*.02,y-h-.07,Z+q.nz*.02);if(k<n){const a=k*2;ix.push(a,a+1,a+2,a+2,a+1,a+3)}}
+      for(const [pp,m] of[[pos,KIT.clothM],[pg,KIT.trimM]]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pp,3));g.setIndex(ix);g.computeVertexNormals();add(g,m,S,0,0,0,false)}
+      for(const x of[x0,x1]){const q=fS(x);add(new T.SphereGeometry(.3,8,6),aGoldM,S,x+q.nx*.34,EL[SEC.bellI]+.72,q.z+q.nz*.34,false)}};
+    for(const sx of[-1,1]){drape(sx*2.3,sx*12.6,1.5);drape(sx*12.6,sx*23.4,1.5)}
+    for(const x of[-17.6,-7.4,7.4,17.6]){const q=fS(x),X=x+q.nx*.55,Z=q.z+q.nz*.55,yb=EL[SEC.bellI]-1.55;kitBlock(X,yb,Z,2.7,.5,.9,Math.atan2(q.nx,q.nz),stoneD);kitBlock(x+q.nx*.3,yb-.5,q.z+q.nz*.3,.5,.5,.6,Math.atan2(q.nx,q.nz),stoneW);
+      for(const d of[-.8,0,.8])kitFlowers(TAG,X-q.nz*d,yb+.42,Z+q.nx*d,.5,6,['#e8508f','#f48ab4','#fff0e4','#f6c531'],.42)}}}
+  // ---------- end v18 gate
+ }
  const mer=new T.InstancedMesh(new T.BoxGeometry(.8,.75,1.3),stoneM,1400);mer.castShadow=true;let k=0;
  for(let i=0;i<N&&k<1398;i+=4)if(el(i)&&i%24>=16)for(const s of[1,-1]){const p=at(i,s*(PW+.35),1.42);dm.position.copy(p);dm.rotation.set(0,yawAt(i),0);dm.updateMatrix();mer.setMatrixAt(k++,dm.matrix)}
  mer.count=k;S.add(mer);
@@ -662,7 +813,7 @@ function crowdBlock(len,lod,side){const gs=[],R4=(()=>{let s=977;return()=>(s=(s
      for(const m of ms){m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();S.add(m)}ms[1].visible=ms[2].visible=false;CROWD.chunks.push({near:ms[0],far:ms[1],far2:ms[2],x:cx,z:cz})}
    STANDS.push({i0,i1})};
  // straight (west side, left) and the outside of the long right bend
- stand(N-300,N-8,1,WALL+3.5);stand(8,144,1,WALL+3.5);stand(262,670,1,WALL+3.5);stand(N-300,N-8,-1,WALL+3.5);stand(8,144,-1,WALL+3.5);
+ stand(N-300,N-8,1,WALL+3.5);stand(8,128,1,WALL+3.5);stand(262,670,1,WALL+3.5);stand(N-300,N-8,-1,WALL+3.5);stand(8,128,-1,WALL+3.5);
  const stepI=new T.InstancedMesh(new T.BoxGeometry(1,1,1),stoneM,steps.length);steps.forEach(([x,y,z,yw,sx,sy,sz],k)=>{dm.position.set(x,y,z);dm.rotation.set(0,yw,0);dm.scale.set(sx,sy,sz);dm.updateMatrix();stepI.setMatrixAt(k,dm.matrix)});stepI.castShadow=true;stepI.receiveShadow=true;stepI.frustumCulled=false;S.add(stepI);
  const frame=(list,geo,m,sh)=>{const o=new T.InstancedMesh(geo,m,list.length);list.forEach(([x,z,yw,s],k)=>{const i=0;dm.position.set(x,0,z);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.updateMatrix();const c=Math.cos(yw),sn=Math.sin(yw);
      // x along the track (tangent), z outwards
@@ -728,20 +879,25 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
  // timber frames every few metres, hanging lamps with warm light islands, workshop niches
  const beamM=grainMat(mat('#8a5c36',{roughness:.8,emissive:'#6a3c1c',emissiveIntensity:.5}),1/3.2,1/5.5);
  const n=Math.floor((b-g0)/10)+2,beam=new T.InstancedMesh(new T.BoxGeometry(1,1,1),beamM,n*8),lamp=new T.InstancedMesh(new T.SphereGeometry(.5,12,8),glow('#ffc070',3),n),shade=new T.InstancedMesh(mergeGeometries([new T.ConeGeometry(.95,.55,10,1,true).translate(0,.42,0),new T.CylinderGeometry(.04,.04,1.8,5).translate(0,1.55,0)]),mat('#d9a441',{metalness:.85,roughness:.3,side:T.DoubleSide}),n);let k=0,l=0;
- for(let i=g0+4;i<b;i+=10){const yw=yawAt(i);for(const s of[1,-1]){const p=at(i,s*(TWo-.3),TH/2);dm.position.copy(p);dm.rotation.set(0,yw,0);dm.scale.set(.6,TH,.6);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix);
+ // v18: the first frame right behind the stone arch is half again as strong; every frame carries dark iron fittings (shoes at the
+ // feet, straps at the joints), and the lamps hang in a row over the middle of the road, so the direction of the tunnel shows from outside
+ const IRON=[];
+ for(let i=g0+4;i<b;i+=10){const yw=yawAt(i),f=i===g0+4?1.5:1;for(const s of[1,-1]){const p=at(i,s*(TWo-.3),TH/2);dm.position.copy(p);dm.rotation.set(0,yw,0);dm.scale.set(.6*f,TH,.6*f);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix);
+    for(const [o,y,sx,sy,sz] of[[TWo-.3,.45,.78*f,.5,.78*f],[TWo-.3,TH-2.75,.74*f,.2,.74*f],[TWo-.3,TH-.25,.74*f,.2,.74*f],[TWo-3.55,TH+.42,.34,.95*f,.72*f]]){const q=at(i,s*o,y);IRON.push([q.x,q.y,q.z,yw,sx,sy,sz])}
     // knee brace from the post up to the tie beam
-    dm.position.copy(at(i,s*(TWo-1.9),TH-1.1));dm.rotation.set(0,yw,-s*.785,'YXZ');dm.scale.set(4.3,.42,.42);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix);
+    dm.position.copy(at(i,s*(TWo-1.9),TH-1.1));dm.rotation.set(0,yw,-s*.785,'YXZ');dm.scale.set(4.3,.42*f,.42*f);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix);
     // purlins along the hall
     dm.position.copy(at(i+5,s*TWo*.52,TH+1.15));dm.rotation.set(0,yawAt(i+5),0);dm.scale.set(.4,.4,6.3);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix)}
-  const pc=at(i,0,TH+.6);dm.position.copy(pc);dm.rotation.set(0,yw,0);dm.scale.set(2*TWo,.55,.6);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix);
+  const pc=at(i,0,TH+.6);dm.position.copy(pc);dm.rotation.set(0,yw,0);dm.scale.set(2*TWo,.55*f,.6*f);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix);{const q=at(i,0,TH+1.0);IRON.push([q.x,q.y,q.z,yw,.64,.2,.64])}
   dm.position.copy(at(i,0,TH+1.25));dm.scale.set(.5,.8,.5);dm.updateMatrix();beam.setMatrixAt(k++,dm.matrix);
-  if(((i-g0)/10|0)%2===0){const pl=at(i,(((i/20)|0)%2?1:-1)*3.5,TH-2.1);dm.position.copy(pl);dm.scale.set(1,1,1);dm.updateMatrix();lamp.setMatrixAt(l,dm.matrix);shade.setMatrixAt(l++,dm.matrix);GLOWP.push(pl.x,pl.y,pl.z);lightPools.push([pl.x,EL[idw(i)]+.07,pl.z,12,'#ffb45a'])}}
+  if(((i-g0)/10|0)%2===0||i<g0+50){const pl=at(i,0,TH-2.1);dm.position.copy(pl);dm.scale.set(1,1,1);dm.updateMatrix();lamp.setMatrixAt(l,dm.matrix);shade.setMatrixAt(l++,dm.matrix);GLOWP.push(pl.x,pl.y,pl.z);lightPools.push([pl.x,EL[idw(i)]+.07,pl.z,12,'#ffb45a'])}}
  // Phase 0 (grid 05-06): staggered stone pilasters with brass wall lamps, alternating sides, each throwing a warm light island
  {const pil=new T.InstancedMesh(RB(.9,TH-.4,1.5,.12,1),stoneM,40),sc=new T.InstancedMesh(new T.CylinderGeometry(.3,.22,.75,8),glow('#ffd28a',3.2),40),cap=new T.InstancedMesh(new T.ConeGeometry(.45,.4,8),aGoldM,40);let pk=0,sk=0;
   for(let i=g0+9,n2=0;i<b-4;i+=10,n2++){if(i>=WIN0-4&&i<WIN1+4)continue;const s=n2%2?1:-1,yw=yawAt(i),pp=at(i,s*(TWo-.42),(TH-.4)/2);dm.position.copy(pp);dm.rotation.set(0,yw,0);dm.scale.set(1,1,1);dm.updateMatrix();pil.setMatrixAt(pk++,dm.matrix);
    if(n2%2===0||true){const lp=at(i,s*(TWo-1.15),3.6);dm.position.copy(lp);dm.updateMatrix();sc.setMatrixAt(sk,dm.matrix);dm.position.y+=.55;dm.updateMatrix();cap.setMatrixAt(sk++,dm.matrix);GLOWP.push(lp.x,lp.y,lp.z);const fp=at(i,s*(TWo-3.6));lightPools.push([fp.x,EL[idw(i)]+.065,fp.z,8,'#ffb45a'])}}
   pil.count=pk;sc.count=cap.count=sk;pil.castShadow=true;S.add(pil,sc,cap)}
  beam.count=k;lamp.count=shade.count=l;beam.castShadow=true;dm.scale.set(1,1,1);dm.rotation.set(0,0,0,'XYZ');S.add(beam,lamp,shade);
+ {const im=new T.InstancedMesh(new T.BoxGeometry(1,1,1),ironM,IRON.length);IRON.forEach(([x,y,z,yw,sx,sy,sz],q)=>{dm.position.set(x,y,z);dm.rotation.set(0,yw,0);dm.scale.set(sx,sy,sz);dm.updateMatrix();im.setMatrixAt(q,dm.matrix)});dm.scale.set(1,1,1);dm.rotation.set(0,0,0);im.castShadow=false;S.add(im)}
  const crate=new T.InstancedMesh(RB(1,1,1,.06,1),woodM,60),barrel=new T.InstancedMesh(new T.CylinderGeometry(.45,.45,1.1,12),copperM,40);let c=0,q=0;
  for(let i=a+8;i<b-6;i+=9){const s=rnd()<.5?1:-1,p=at(i,s*(TWo-.6));if(rnd()<.55&&c<60){dm.position.set(p.x,p.y+.2+.33,p.z);dm.rotation.set(0,rnd()*3,0);dm.scale.setScalar(.6+rnd()*.12);dm.updateMatrix();crate.setMatrixAt(c++,dm.matrix)}else if(q<40){dm.position.set(p.x,p.y+.2+.47,p.z);dm.rotation.set(0,0,0);dm.scale.setScalar(.85);dm.updateMatrix();barrel.setMatrixAt(q++,dm.matrix)}}
  crate.count=c;barrel.count=q;S.add(crate,barrel);dm.scale.set(1,1,1);
@@ -753,16 +909,38 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
  // gate: two round towers with copper roofs, a stone arch with a raised portcullis and banners
  const tower=(x,z,r,h,rm=patM)=>{add(new T.CylinderGeometry(r,r*1.06,h,16),stoneM,S,x,h/2-.25,z);add(new T.ConeGeometry(r*1.25,r*1.6,16),rm,S,x,h+r*.8-.25,z);const mr=new T.InstancedMesh(new T.BoxGeometry(r*.45,1,r*.3),stoneM,10);for(let k=0;k<10;k++){const an=k/10*Math.PI*2;dm.position.set(x+Math.cos(an)*r*.98,h+.2,z+Math.sin(an)*r*.98);dm.rotation.set(0,-an,0);dm.updateMatrix();mr.setMatrixAt(k,dm.matrix)}S.add(mr);FREE.push([x,z,r+2])};
  for(const [i,dir] of[[SEC.gate,1],[b+2,-1]]){const g=new T.Group();g.position.copy(at(i,0));g.rotation.y=yawAt(i);S.add(g);
-  add(archGeo(2*TWo+9,TH+9.5,2*TWo-.2,6.2,TH+4.4,7.2),stoneM,g,0,0,0);for(const z of[-3.75,3.75])add(archGeo(2*TWo+.9,TH+5.2,2*TWo-.2,6.2,TH+4.4,.7),stoneD,g,0,0,z);// v16: deeper gate with a darker voussoir ring at the facefor(const s of[1,-1]){add(RB(3.4,TH+9.5,5.2,.3,2),stoneM,g,s*(TWo+3.2),(TH+9.5)/2-.3,0);add(new T.ConeGeometry(2.9,3.4,4),patM,g,s*(TWo+3.2),TH+10.8,0).rotation.y=Math.PI/4}
+  add(archGeo(2*TWo+9,TH+9.5,2*TWo-.2,6.2,TH+4.4,7.2),stoneM,g,0,0,0);for(const z of dir>0?[3.75]:[-3.75,3.75])add(archGeo(2*TWo+.9,TH+5.2,2*TWo-.2,6.2,TH+4.4,.7),stoneD,g,0,0,z);// v16: deeper gate with a darker voussoir ring at the facefor(const s of[1,-1]){add(RB(3.4,TH+9.5,5.2,.3,2),stoneM,g,s*(TWo+3.2),(TH+9.5)/2-.3,0);add(new T.ConeGeometry(2.9,3.4,4),patM,g,s*(TWo+3.2),TH+10.8,0).rotation.y=Math.PI/4}
   const port=new T.InstancedMesh(new T.BoxGeometry(.22,1.6,.22),ironM,Math.floor(2*TWo/1.2));let k2=0;for(let x=-TWo+.6;x<TWo;x+=1.2){dm.position.set(x,TH+.9,1.4*dir);dm.rotation.set(0,0,0);dm.updateMatrix();port.setMatrixAt(k2++,dm.matrix)}port.count=k2;g.add(port);
-  const bulbs=glow('#ffcf6b',3);for(let x=-TWo+1;x<=TWo;x+=3.4)add(new T.SphereGeometry(.28,10,8),bulbs,g,x,TH+1.9,dir*2.1,false);
-  if(dir>0){const sT=canvasTex(512,128,(q,w,h)=>{q.fillStyle='#2a2019';q.fillRect(0,0,w,h);q.fillStyle='#ffcf6b';q.font='bold 70px '+FONT;q.textAlign='center';q.fillText('BURGWERKSTATT',w/2,90)});
-   const sg=add(new T.PlaneGeometry(13,3.2),mat('#fff',{map:sT,emissive:'#ffffff',emissiveMap:sT,emissiveIntensity:.6}),g,0,TH+3.8,-2.05,false);sg.rotation.y=Math.PI;
-   for(const s of[1,-1]){const p=at(i,s*(TWo+8.6));NEART.push([p.x,-.4,p.z,s,1.62]);FREE.push([p.x,p.z,6])}
-   for(const s of[1,-1]){const fl=add(new T.PlaneGeometry(3.3,6.9,1,6),bigBanM,g,s*(TWo+3.2),TH+2.6,-2.75,false);fl.rotation.y=Math.PI;
-    // wall lanterns beside the arch
-    add(new T.CylinderGeometry(.42,.3,1.0,8),glow('#ffd9a0',2.8),g,s*(TWo+3.2),3.3,-2.95,false);add(new T.ConeGeometry(.7,.55,8),aGoldM,g,s*(TWo+3.2),4.1,-2.95);add(new T.CylinderGeometry(.5,.5,.14,8),aGoldM,g,s*(TWo+3.2),2.74,-2.95);add(new T.BoxGeometry(.16,.16,.5),aGoldM,g,s*(TWo+3.2),3.9,-2.7);
-    const lp=at(i-8,s*(W+KB-1));lightPools.push([lp.x,EL[idw(i)]+.06,lp.z,11,'#ffb45a']);const gp=at(i-5,s*(TWo+3.2),3.3);GLOWP.push(gp.x,gp.y,gp.z)}}}}
+  const bulbs=glow('#ffcf6b',3);if(dir<0)for(let x=-TWo+1;x<=TWo;x+=3.4)add(new T.SphereGeometry(.28,10,8),bulbs,g,x,TH+1.9,dir*2.1,false);
+  if(dir>0){
+   // ---------- v18 werk: entrance of the castle workshop (reference 04)
+   // The entrance takes over the architecture of the stadium gate: wedge stones with a crowned keystone, two round towers with
+   // slate cones, burgundy crown banners and lanterns. Its own mark is the dark wooden sign with the copper gear (it turns with the
+   // clockwork inside). The strong first timber frame stands right behind the stone arch, see the frames below.
+   {const TAG='werk',O=at(i,0),tg=TG[idw(i)],nl=NL[idw(i)],Wp=(x,y,z)=>v3(O.x+nl.x*x+tg.x*z,O.y+y,O.z+nl.z*x+tg.z*z),yw=yawAt(i),fx=-tg.x,fz=-tg.z,ya=Math.atan2(fx,fz),A2=TWo-.1,b2=TH+4.4-6.2,ZF=-3.6;
+    const arc=u=>{const th=Math.PI*u,x=-A2*Math.cos(th),l=Math.hypot(b2*Math.cos(th),A2*Math.sin(th))||1,nx=-b2*Math.cos(th)/l;return {p:Wp(x,6.2+b2*Math.sin(th),ZF),n:v3(nl.x*nx,A2*Math.sin(th)/l,nl.z*nx),w:v3(fx,0,fz)}};
+    kitRing(arc,25,{th:1.5,gap:.05,d0:.6,d1:.5,key:{th:2.5,d0:.95},sh:true});kitRing(arc,25,{th:1.46,r0:.02,d0:.45,d1:.3,gap:0,mats:[KIT.jointM,KIT.jointM]});
+    for(const sx of[-1,1])for(let q=0;q<5;q++){const wd=q%2?1.2:1.8,p=Wp(sx*(A2+wd/2-.04),-.3+q*1.3,ZF-.28);kitBlock(p.x,p.y,p.z,wd,1.24,.7,yw,q%2?stoneM:stoneW)}
+    for(let q=-6;q<=6;q++){const p=Wp(q*2.45,TH+9.5,ZF+.55);kitBlock(p.x,p.y,p.z,1.3,.95,.9,yw,stoneM)}                 // merlons on the gate wall
+    {const p=Wp(0,13.45,ZF-1.25),c=add(crownGeo().scale(2.1,2.1,1.6),aGoldM,S,p.x,p.y,p.z,false);c.rotation.y=ya;kitLit(TAG,p.x+fx*.4,p.y,p.z+fz*.4,fx,0,fz,6,'#ffcf8a',.3)}
+    for(const sx of[-1,1]){const r=4.3,c=Wp(sx*(TWo+6.4),0,-1.7),dir=a=>[Math.sin(a),Math.cos(a)];kitTower(c.x,c.z,-.3,{r,h:17.4,win:[ya+sx*.32,ya-sx*.85]});FREE.push([c.x,c.z,r+1.5]);
+      const [bx,bz]=dir(ya-sx*.2);KIT.bans.push([c.x+bx*(r+.32),10.6,c.z+bz*(r+.32),ya-sx*.2,1]);
+      const [lx,lz]=dir(ya+sx*.98);kitLamp(TAG,c.x+lx*r,5.7,c.z+lz*r,lx,lz,{s:1.5,pool:[.07,10],wall:5});
+      kitIvyTower(TAG,c.x,c.z,r*1.02,ya-sx*.75,ya-sx*2.2,-.2,10,190);
+      for(const [dx,dz,rr,n] of[[sx*(TWo+12.4),-3.6,1.4,14],[sx*(TWo+3.4),-7.2,1.1,10],[sx*(TWo+10.2),-6.4,1.0,9]]){const p=Wp(dx,0,dz);kitFlowers(TAG,p.x,-.1,p.z,rr,n)}
+      const lp=at(i-8,sx*(W+KB-1));lightPools.push([lp.x,EL[idw(i)]+.06,lp.z,11,'#ffb45a'])}
+    // the sign: dark boards in iron straps, gold letters; above it the copper gear
+    {const sT=canvasTex(1024,176,(q,w,h)=>{q.fillStyle='#3b291c';q.fillRect(0,0,w,h);for(let y=0;y<h;y+=44){q.fillStyle='rgba(20,12,6,.55)';q.fillRect(0,y,w,3);for(let k=0;k<26;k++){q.strokeStyle=`rgba(${k%2?92:24},${k%2?62:14},${k%2?38:8},.22)`;q.lineWidth=1.5;q.beginPath();const yy=y+6+((k*37)%34);q.moveTo(0,yy);q.bezierCurveTo(w*.3,yy+4,w*.6,yy-4,w,yy+2);q.stroke()}}
+       q.strokeStyle='#a8742e';q.lineWidth=7;q.strokeRect(9,9,w-18,h-18);let fs=128;q.textAlign='center';q.textBaseline='middle';do{q.font='bold '+fs+'px '+FONT;fs-=4}while(q.measureText('BURGWERKSTATT').width>w-110&&fs>40);
+       q.fillStyle='rgba(12,7,3,.85)';q.fillText('BURGWERKSTATT',w/2+4,h/2+10);const gr=q.createLinearGradient(0,h*.2,0,h*.85);gr.addColorStop(0,'#fff2bd');gr.addColorStop(.5,'#f4c24f');gr.addColorStop(1,'#c98a24');q.fillStyle=gr;q.fillText('BURGWERKSTATT',w/2,h/2+5);
+       q.strokeStyle='rgba(90,52,10,.9)';q.lineWidth=2.5;q.strokeText('BURGWERKSTATT',w/2,h/2+5)});sT.wrapS=sT.wrapT=T.ClampToEdgeWrapping;
+     const p=Wp(0,16.3,ZF-.55),g2=new T.Group();g2.position.copy(p);g2.rotation.y=ya;S.add(g2);
+     add(new T.BoxGeometry(22.2,3.9,.5),KIT.dwoodM,g2,0,0,0);add(new T.PlaneGeometry(21.5,3.7),mat('#fff',{map:sT,emissive:'#ffffff',emissiveMap:sT,emissiveIntensity:.45,roughness:.7}),g2,0,0,.265,false);
+     for(const x of[-11.25,-3.75,3.75,11.25])add(new T.BoxGeometry(.34,4.2,.64),ironM,g2,x,0,0,false);
+     const gw=kitGear(2.2,12,copperM);gw.position.copy(Wp(0,19.3,ZF-.25));gw.rotation.y=ya;S.add(gw);MECH.more.push([gw,.35]);
+     kitLit(TAG,p.x+fx*.5,16.3,p.z+fz*.5,fx,0,fz,16,'#ffcf8a',.2)}}
+   // ---------- end v18 werk
+  }}}
 // rider-sized track residents get their models in the game section (mechanical castle guards with a tool cart)
 
 // bell tower over the bridge: two stone towers, an oak yoke, a big copper bell in an open pendulum frame
@@ -774,15 +952,85 @@ const BELLG=new T.Group();
   for(const s of[1,-1]){const top=BELL.piv+10.6;add(new T.CylinderGeometry(.09,.09,3.6,6),ironM,g,s*ox,top+1.6,0);add(new T.SphereGeometry(.2,10,8),glow('#ffd23a',1.2),g,s*ox,top+3.45,0,false);const f=add(new T.PlaneGeometry(4.2,2.4,10,2).translate(2.1,0,0),fM,g,s*ox+.08,top+2.4,0,false);f.rotation.y=s>0?0:Math.PI}}
  add(archGeo(2*ox-4,BELL.piv+5.2,2*ox-5.2,BELL.piv-6,BELL.piv+1.6,3.4,BELL.piv-7),stoneM,g,0,0,0);add(new T.ConeGeometry(4.2,4.4,4),patM,g,0,BELL.piv+7.2,0).rotation.y=Math.PI/4;
  add(new T.BoxGeometry(2*ox,1.1,1.3),woodM,g,0,BELL.piv+.6,0);
- const piv=new T.Group();piv.position.set(-BELL.c,BELL.piv,0);g.add(piv);BELLG.userData.piv=piv;
+ const piv=new T.Group();piv.position.set(BELL.c,BELL.piv,0);g.add(piv);BELLG.userData.piv=piv;
  const bellM=mat('#c98745',{metalness:.85,roughness:.3});
  const prof=[[0,0],[2.15,0],[2.25,.25],[2.05,.6],[1.6,1.4],[1.35,2.4],[1.2,3.2],[.9,3.6],[.0,3.7]].map(([x,y])=>new T.Vector2(x,y));
  const bellBody=add(new T.LatheGeometry(prof,28),bellM,piv,0,-BELL.len-.2,0);bellBody.scale.setScalar(BELL.vs);bellBody.material.side=T.DoubleSide;bellBody.userData.nomerge=true;
- add(new T.SphereGeometry(.55,12,10),ironM,piv,0,-BELL.len+.2,0);
- add(new T.CylinderGeometry(.11,.11,BELL.len-3.4,6),ironM,piv,0,-(BELL.len-3.4)/2,0);
+ // v18: the dark clapper hangs in the bell on its own joint and follows the swing a little late (render)
+ {const cl=new T.Group();cl.position.set(0,-BELL.len+3.3,0);cl.userData.keep=true;piv.add(cl);add(new T.CylinderGeometry(.1,.13,2.9,6),KIT.clapM,cl,0,-1.45,0,false);add(new T.SphereGeometry(.56,12,10),KIT.clapM,cl,0,-3.1,0,false);BELL.clap=cl}
+ add(new T.CylinderGeometry(.15,.15,BELL.len-3.4,8),ironM,piv,0,-(BELL.len-3.4)/2,0);add(new T.BoxGeometry(1.5,.8,1.1),ironM,piv,0,-.55,0,false);add(new T.BoxGeometry(1.9,.5,1.3),ironM,piv,0,-(BELL.len-3.6),0,false);
  BELLG.userData.g=g;BELLG.userData.body=bellBody;
+ bellBody.castShadow=false;
+ // ---------- v18 glocke: bell arch (reference 07)
+ // The bell arch after the reference: wedge stones with a crowned keystone on both faces of the arch, lit windows, crown banners and
+ // lanterns on the two slender towers, the oak beam in iron bearings, a gear with a chain that is led down the side of the left
+ // tower into a small lit workshop bay under it. Position, swing and hit area of the bell are untouched (BELL, bellTick, step).
+ {const TAG='bell',O=at(i,0),tg=TG[idw(i)],nl=NL[idw(i)],y0=EL[idw(i)],Wp=(x,y,z)=>v3(O.x+nl.x*x+tg.x*z,y0+y,O.z+nl.z*x+tg.z*z),yw=yawAt(i),ya=Math.atan2(-tg.x,-tg.z),A3=ox-2.6,hS=BELL.piv-6,b3=7.6;
+  const arc=(z,sg)=>u=>{const th=Math.PI*u,x=-A3*Math.cos(th),l=Math.hypot(b3*Math.cos(th),A3*Math.sin(th))||1,nx=-b3*Math.cos(th)/l;return {p:Wp(x,hS+b3*Math.sin(th),z),n:v3(nl.x*nx,A3*Math.sin(th)/l,nl.z*nx),w:v3(tg.x*sg,0,tg.z*sg)}};
+  for(const sg of[-1,1]){kitRing(arc(sg*1.7,sg),23,{th:1.25,gap:.05,d0:.42,d1:.3,key:sg<0?{th:2.1,d0:.7}:null,sh:sg<0});kitRing(arc(sg*1.7,sg),23,{th:1.2,r0:.02,d0:.3,d1:.2,gap:0,mats:[KIT.jointM,KIT.jointM]})}
+  {const p=Wp(0,hS+b3+1.05,-2.65),c=add(crownGeo().scale(1.9,1.9,1.4),aGoldM,S,p.x,p.y,p.z,false);c.rotation.y=ya}
+  for(const s of[1,-1]){for(const y of[6.2,13.2]){const w=add(KIT.winG,KIT.winM,g,s*ox,y,-2.13,false);w.rotation.y=Math.PI}
+    const bp=Wp(s*ox,9.6,-2.3);KIT.bans.push([bp.x,bp.y,bp.z,ya,.95]);
+    const lp=Wp(s*(ox-2.15),3.4,-1.2);kitLamp(TAG,lp.x,lp.y,lp.z,-nl.x*s,-nl.z*s,{s:1.3,pool:[y0+.06,9],wall:4});
+    // stone brackets carry the towers on the outside of the bridge; under the left one they frame the workshop bay
+    {const p=Wp(s*(ox+.2),-2.5,0);kitBlock(p.x,p.y,p.z,3.5,.95,3.7,yw,stoneD)}
+    {const p=Wp(s*(ox-.5),-5.1,0);kitBlock(p.x,p.y,p.z,2.2,.9,2.9,yw,stoneW)}}
+  // the bay under the left tower: the chain disappears into its roof, a lamp burns inside
+  {const p=Wp(ox+.15,-4.25,0);kitBlock(p.x,p.y,p.z,3.3,1.8,3.3,yw,stoneM);for(const dz of[-1.67,1.67]){const q=Wp(ox+.15,-3.35,dz),w=add(new T.PlaneGeometry(1.0,1.25),KIT.winM,S,q.x,q.y,q.z,false);w.rotation.y=dz<0?ya:ya+Math.PI}
+   {const q=Wp(ox+1.82,-3.35,0),w=add(new T.PlaneGeometry(1.0,1.25),KIT.winM,S,q.x,q.y,q.z,false);w.rotation.y=Math.atan2(nl.x,nl.z);kitLit(TAG,q.x+nl.x*.3,q.y,q.z+nl.z*.3,nl.x,0,nl.z,5,'#ffb866',.4)}}
+  // oak beam: iron shoes where it enters the towers, the bearing of the bell with its brass axle
+  for(const s of[1,-1]){add(new T.BoxGeometry(1.1,1.75,1.95),ironM,g,s*(ox-2.55),BELL.piv+.6,0,false);add(new T.BoxGeometry(.3,1.35,1.5),ironM,g,s*(ox-5.4),BELL.piv+.6,0,false)}
+  for(const dx of[-.95,.95])add(new T.BoxGeometry(.42,2.1,1.7),ironM,g,BELL.c+dx,BELL.piv+.2,0,false);
+  add(new T.CylinderGeometry(.3,.3,2.7,12).rotateX(Math.PI/2),KIT.brassM,g,BELL.c,BELL.piv,0,false);add(new T.BoxGeometry(2.4,.3,1.7),ironM,g,BELL.c,BELL.piv+1.28,0,false);
+  // gear on the left tower (it advances with the clockwork, one notch before every swing) and the chain: up to the beam, down the tower
+  {const gw=kitGear(1.5,12,copperM);gw.position.copy(Wp(ox-.1,11.6,-2.36));gw.rotation.y=ya;S.add(gw);MECH.more.push([gw,.8]);
+   const g2=kitGear(.72,8,KIT.brassM);g2.position.copy(Wp(ox-2.15,12.6,-2.36));g2.rotation.y=ya;S.add(g2);MECH.more.push([g2,-1.67]);
+   add(new T.CylinderGeometry(.16,.16,.6,8).rotateX(Math.PI/2),ironM,g,ox-.1,11.6,-2.2,false);
+   kitChain(Wp(ox-1.3,12.5,-2.42),Wp(ox-3.1,BELL.piv+.1,-.7));kitChain(Wp(ox+1.45,11.4,-2.42),Wp(ox+1.45,-1.2,-2.42));kitChain(Wp(ox+1.45,-1.2,-2.42),Wp(ox+1.2,-2.5,-1.6));
+   for(const y of[7.4,2.6]){const p=Wp(ox+1.45,y,-2.3),e=add(new T.TorusGeometry(.2,.05,5,10),ironM,S,p.x,p.y,p.z,false);e.rotation.set(Math.PI/2,0,0)}}}
+ // ---------- end v18 glocke
  // copper bands on the towers
  for(const s of[1,-1])for(const y of[4,10])add(new T.BoxGeometry(4.4,.35,4.4),copperM,g,s*ox,y,0,false)}
+
+// ---------- v18 mauer: left outer wall before the right-hand bend (reference 06)
+// A long castle wall on the left behind the trees: strong buttresses that get slimmer towards the top, a wall walk with merlons,
+// a recessed oak side gate with two lanterns and a crown banner, ivy at some pier feet, a round tower at each end. The real sun
+// stands behind this wall, so its evening light is painted: the road side glows warm by itself (sunM), the buttress fronts a
+// little more (sunHiM), and each buttress lays a dark slanted shadow on the wall behind it (flat patches, one mesh).
+{const TAG='mauer',I0=1003,I1=1165,OFF=31,H=10.2,TH2=2.6,pt=(i,o,y)=>{const k=idw(Math.round(i)),p=P[k],n=NL[k];return v3(p.x+n.x*o,y,p.z+n.z*o)},pos=[[],[],[]],ix=[[],[],[]];let rows=0;
+ // wall: road side, walk on top, back (heights are absolute: the road climbs here, the wall stands on the lawn)
+ for(let i=I0;i<=I1;i+=3){const a=pt(i,OFF,-.3),b=pt(i,OFF,H),c=pt(i,OFF+TH2,H),d=pt(i,OFF+TH2,-.3);pos[0].push(a.x,a.y,a.z,b.x,b.y,b.z);pos[1].push(b.x,b.y,b.z,c.x,c.y,c.z);pos[2].push(c.x,c.y,c.z,d.x,d.y,d.z);
+   if(rows){const q=rows*2-2;for(const L of ix)L.push(q,q+1,q+2,q+2,q+1,q+3)}rows++;FREE.push([a.x+(d.x-a.x)*.5,a.z+(d.z-a.z)*.5,3.4])}
+ [KIT.sunM,stoneD,stoneD].forEach((m,k)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos[k],3));g.setIndex(ix[k]);g.computeVertexNormals();const me=new T.Mesh(g,m);me.castShadow=false;me.receiveShadow=true;me.userData.keep=true;S.add(me)});
+ // merlons along the road side of the walk, a low back parapet
+ for(let i=I0+1;i<I1;i+=4){const p=pt(i,OFF+.42,H),yw=yawAt(i);kitBlock(p.x,p.y,p.z,.84,1.15,1.5,yw,KIT.sunM)}
+ // buttresses and their painted shadows; the side gate sits between two of them
+ const GATE=1088,shade=[],quad=(a,b,c,d)=>shade.push(a,b,c,a,c,d);
+ for(let ib=I0+8,n=0;ib<I1-4;ib+=14,n++){const w=1.5,f=(di,o,y)=>pt(ib+di,o,y),top=H-1.9;
+   add(kitHexa([f(-w,OFF+.1,-.3),f(w,OFF+.1,-.3),f(w,OFF-2.5,-.3),f(-w,OFF-2.5,-.3),f(-w,OFF+.1,top),f(w,OFF+.1,top),f(w,OFF-.85,top),f(-w,OFF-.85,top)]),n%2?KIT.sunHiM:KIT.sunHi2M,S,0,0,0,false);
+   add(kitHexa([f(-w-.12,OFF+.1,top),f(w+.12,OFF+.1,top),f(w+.12,OFF-1.0,top),f(-w-.12,OFF-1.0,top),f(-w-.12,OFF+.1,top+.75),f(w+.12,OFF+.1,top+.75),f(w+.12,OFF-.2,top+.75),f(-w-.12,OFF-.2,top+.75)]),stoneW,S,0,0,0,false);
+   {const p=f(0,OFF-1.3,-.3);kitBlock(p.x,p.y,p.z,2.3,.9,2.9,yawAt(ib),stoneD)}
+   // shadow: on the far side of the pier (driving direction), long at the foot where the pier is deep, short at the top
+   quad(f(w,OFF-.04,-.2),f(w+6.2,OFF-.04,-.2),f(w+2.4,OFF-.04,top+.4),f(w,OFF-.04,top+.4));quad(f(w+.02,OFF,-.2),f(w+.02,OFF-2.5,-.2),f(w+.02,OFF-.85,top),f(w+.02,OFF,top));
+   if(n%3===1&&Math.abs(ib-GATE)>10){const p=f(-w-.3,OFF-1.2,0),nn=NL[idw(ib)];kitIvyWall(TAG,p.x,p.z,-nn.x,-nn.z,-.2,3.4,5.2,120);kitIvyWall(TAG,f(-w-1.6,OFF-.1,0).x,f(-w-1.6,OFF-.1,0).z,-nn.x,-nn.z,-.2,3,3.6,70)}}
+ // the side gate: a porch with a round-topped niche, the oak door deep inside it
+ {const k=idw(GATE),nn=NL[k],tg=TG[k],c=pt(GATE,OFF-.75,0),yw=Math.atan2(-nn.x,-nn.z),g=new T.Group();g.position.set(c.x,-.3,c.z);g.rotation.y=yw;S.add(g);
+  add(archGeo(8.2,8.4,4.6,3.3,5.7,1.9,0),KIT.sunHiM,g,0,0,0,false);add(new T.BoxGeometry(9,.7,2.5),stoneW,g,0,8.6,-.05,false);for(const x of[-3.6,-1.8,0,1.8,3.6])add(new T.BoxGeometry(.95,.8,.9),KIT.sunHiM,g,x,9.35,.7,false);
+  const dT=canvasTex(256,320,(q,w,h)=>{q.fillStyle='#2c1c11';q.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){const gr=q.createLinearGradient(x,0,x+32,0);gr.addColorStop(0,'#1e120a');gr.addColorStop(.12,'#4a2f1b');gr.addColorStop(.5,'#573822');gr.addColorStop(.9,'#40281a');gr.addColorStop(1,'#1e120a');q.fillStyle=gr;q.fillRect(x,0,32,h)}
+     q.fillStyle='#17181c';for(const y of[h*.2,h*.55,h*.86]){q.fillRect(0,y-9,w,18);for(let x=14;x<w;x+=32){q.beginPath();q.arc(x,y,4.5,0,7);q.fillStyle='#5a5d66';q.fill();q.fillStyle='#17181c'}}
+     q.fillRect(w/2-3,0,6,h);q.strokeStyle='#8a8d96';q.lineWidth=5;for(const x of[w/2-26,w/2+26]){q.beginPath();q.arc(x,h*.6,13,0,7);q.stroke()}});dT.wrapS=dT.wrapT=T.ClampToEdgeWrapping;
+  add(new T.PlaneGeometry(4.8,6),mat('#fff',{map:dT,roughness:.8,emissive:'#ffffff',emissiveMap:dT,emissiveIntensity:.22}),g,0,3,-.62,false);
+  const out=v3(-nn.x,0,-nn.z);for(const sx of[-1,1]){const p=c.clone().addScaledVector(tg,sx*3.25).addScaledVector(out,.98);kitLamp(TAG,p.x,3.9,p.z,out.x,out.z,{s:1.35,pool:[-.18,8],wall:4.4})}
+  {const p=c.clone().addScaledVector(out,1.15);KIT.bans.push([p.x,6.9,p.z,yw,.72]);kitLit(TAG,p.x,3,p.z,out.x,0,out.z,7,'#ffb866',.35)}
+  for(const sx of[-1,1]){const p=c.clone().addScaledVector(tg,sx*5.6).addScaledVector(out,1.4);kitFlowers(TAG,p.x,-.2,p.z,1.1,10)}}
+ // trees in front of the wall (the Meshy oaks and firs of the park): two frame the side gate, so it shows between the trunks in passing
+ KIT.treesL=[[1018,25,.7,0],[1040,24.5,.78,0],[1058,25.5,.72,1],[1101,24,.74,0],[1117,24.5,.74,0],[1138,25,.78,0],[1154,24,.72,1]];
+ for(let i=I0-6;i<=I1+6;i+=8){const p=at(i,24);FREE.push([p.x,p.z,8])}   // the strip between road and wall belongs to these trees alone
+ // round towers close the wall at both ends
+ for(const i of[I0-2,I1+2]){const p=pt(i,OFF+1.3,0);kitTower(p.x,p.z,-.3,{r:3.7,h:13.2,roof:7.4,win:[Math.atan2(-NL[idw(i)].x,-NL[idw(i)].z)],winY:[.62],merl:9,sh:false});FREE.push([p.x,p.z,5.5])}
+ {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(shade.flatMap(p=>[p.x,p.y,p.z]),3));g.computeVertexNormals();
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:'#1c1528',transparent:true,opacity:.36,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.renderOrder=2;m.userData.keep=true;S.add(m)}}
+// ---------- end v18 mauer
 
 // final ramp: striped wedge with a lit lip (own design: yellow/blue chevrons)
 {const rT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#8e1f36';g.fillRect(0,0,w,h);g.fillStyle='#f6ecd6';for(let y=-h;y<h*2;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w/2,y-50);g.lineTo(w,y);g.lineTo(w,y+26);g.lineTo(w/2,y-24);g.lineTo(0,y+26);g.closePath();g.fill()}});
@@ -810,6 +1058,7 @@ const padM=mat('#fff',{map:padT,emissive:'#ff5a00',emissiveMap:padT,emissiveInte
 for(const pd of SEC.pads){const m=add(new T.PlaneGeometry(pd.w||3.2,6.2),padM,S,0,0,0,false);const p=at(pd.i,pd.o,.06+rampH(pd.i,pd.o));m.position.copy(p);m.rotation.set(-Math.PI/2,yawAt(pd.i),0,'YXZ');pd.m=m;pd.p=p}
 
 // every lantern gets a soft warm halo (points with the soft disc texture: one draw call for all of them)
+kitFlush();
 {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(GLOWP,3));const pm=new T.PointsMaterial({map:softT,color:'#ffc27a',size:3.4,sizeAttenuation:true,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false});
  const pts=new T.Points(g,pm);pts.frustumCulled=false;pts.renderOrder=3;S.add(pts)}
 // soft light islands (floodlights, workshop lamps): additive discs on the asphalt
@@ -898,6 +1147,8 @@ for(let k=0;k<340;k++){const a=rnd()*Math.PI*2,r=120+rnd()*215;tree(CX+Math.cos(
  for(const sp of treeSpots){const [x,z,s,i]=sp;if(i===undefined){rest.push(sp);continue}const m=k++%5;if(m>2){rest.push(sp);continue}
   const g=Math.min(5,i/N*6|0),ry=(k*2.399)%6.283;if(m===1){HERO.pine[g].push([x,-.25,z,ry,s*1.12,s*1.2]);sh.push([x,z,s*2.7])}else{HERO.oak[g].push([x,-.2,z,ry,s*1.32,s*1.28]);sh.push([x,z,s*3.9])}}
  treeSpots.length=0;treeSpots.push(...rest);
+ // v18: the trees in front of the left outer wall (reference 06) come from a fixed list, see the wall
+ for(const [i,o,s,kind] of KIT.treesL||[]){const p=at(i,o),g=Math.min(5,i/N*6|0);(kind?HERO.pine:HERO.oak)[g].push([p.x,kind?-.25:-.2,p.z,(i*2.399)%6.283,s*(kind?1.12:1.32),s*(kind?1.2:1.28)]);sh.push([p.x,p.z,s*(kind?2.7:3.9)])}
  const bT=canvasTex(64,64,(q,w,h)=>{const gr=q.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2);gr.addColorStop(0,'rgba(255,255,255,.5)');gr.addColorStop(.55,'rgba(255,255,255,.3)');gr.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=gr;q.fillRect(0,0,w,h)});
  const BS=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:bT,color:'#241a3c',transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),sh.length);
  sh.forEach(([x,z,r],q)=>{dm.position.set(x+r*.3,.06,z+r*.12);dm.rotation.set(0,0,0);dm.scale.set(r*2.3,1,r*1.9);dm.updateMatrix();BS.setMatrixAt(q,dm.matrix)});BS.renderOrder=1;BS.frustumCulled=false;S.add(BS);dm.scale.set(1,1,1);
@@ -945,7 +1196,19 @@ const SHX=v3(0,1,0).cross(SUND).normalize(),SHY=SUND.clone().cross(SHX).normaliz
 const sunF=flare('#ffc890',160,S,0,0,0,.6),sunH=flare('#ffa878',620,S,0,0,0,.3);
 let millSails=null;
 // collectibles: floating cyan crystals in short rows
-const gems=[];let gemI=null;{const gm=mat('#5ff2ff',{roughness:.15,metalness:.1,emissive:'#19b6e0',emissiveIntensity:.7});const gg=new T.OctahedronGeometry(.55,0);
+// v18 (reference 09): size, outline, place, hover height, spacing and collecting are untouched; only the surface is finer. Every
+// facet has its own turquoise tone (upper ones a little lighter, lower ones a little darker) and two upper facets carry a narrow
+// soft reflex (a strip that is bright in the middle and fades into the facet colour, part of the same mesh)
+const gems=[];let gemI=null;{const gm=mat('#5ff2ff',{roughness:.15,metalness:.1,emissive:'#19b6e0',emissiveIntensity:.7,vertexColors:true});
+ gm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor.rgb;')};gm.customProgramCacheKey=()=>'gem18';
+ const gg=(()=>{const g=new T.OctahedronGeometry(.55,0),p=g.attributes.position,pos=[],nor=[],colr=[],up=[[1.1,1.03,1],[.98,1.05,1.02],[1.18,1.02,.99],[.93,1,1.04]],lo=[[.7,.74,.8],[.58,.68,.78],[.78,.76,.83],[.64,.67,.75]],x1=v3(),x2=v3();let u=0,l=0;
+   const tri=(n,a,ca,b,cb,c,cc)=>{if(x1.subVectors(b,a).cross(x2.subVectors(c,a)).dot(n)<0){const q=b,qc=cb;b=c;cb=cc;c=q;cc=qc}for(const [q,k] of[[a,ca],[b,cb],[c,cc]]){pos.push(q.x,q.y,q.z);nor.push(n.x,n.y,n.z);colr.push(k[0],k[1],k[2])}};
+   for(let f=0;f<p.count/3;f++){const A=v3().fromBufferAttribute(p,f*3),B=v3().fromBufferAttribute(p,f*3+1),C=v3().fromBufferAttribute(p,f*3+2),n=B.clone().sub(A).cross(C.clone().sub(A)).normalize(),top=A.y+B.y+C.y>0,c=top?up[u++%4]:lo[l++%4];
+     tri(n,A,c,B,c,C,c);
+     if(top&&u%2===1){const ap=[A,B,C].find(q=>q.y>.1),bs=[A,B,C].filter(q=>q.y<=.1),E=bs[0],F=bs[1],d=F.clone().sub(E).normalize(),Q=t=>E.clone().lerp(ap,t).lerp(F,.2).addScaledVector(n,.006),w=.05,hi=[1.9,1.36,1.26];
+       const a0=Q(.2),a1=Q(.78),L0=a0.clone().addScaledVector(d,-w),R0=a0.clone().addScaledVector(d,w),L1=a1.clone().addScaledVector(d,-w*.5),R1=a1.clone().addScaledVector(d,w*.5);
+       tri(n,L0,c,a0,hi,a1,hi);tri(n,L0,c,a1,hi,L1,c);tri(n,a0,hi,R0,c,R1,c);tri(n,a0,hi,R1,c,a1,hi)}}
+   const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(pos,3));o.setAttribute('normal',new T.Float32BufferAttribute(nor,3));o.setAttribute('color',new T.Float32BufferAttribute(colr,3));return o})();
  [[60,-5],[520,6],[880,-6],[1180,4],[1560,-4],[1950,5],[2280,-3]].forEach(([i,o])=>{for(let k=0;k<4;k++){const j=i+k*6;const m=new T.Object3D();m.position.copy(at(j,o,1.1+rampH(j,o)));m.scale.y=1.4;gems.push({m,i:j,o,t:0,y:m.position.y})}})
  gemI=new T.InstancedMesh(gg,gm,gems.length);gemI.frustumCulled=false;gemI.castShadow=false;gemI.receiveShadow=false;S.add(gemI)}
 
@@ -973,7 +1236,7 @@ function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CEL
 // v17: every copy of the two stone materials becomes the one shared material again (they only differed by being a copy), then the
 // photo textures are queued for them
 S.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m!==stoneM&&m!==stoneD&&m.map&&m.map.source===stoneT.source&&!m.emissiveMap)o.material=m.userData.dark?stoneD:stoneM});
-TXA.push(['stone_col',1,t=>{stoneM.map=t;stoneM.color.set('#fff6ea');stoneM.needsUpdate=true}],['stone_nor',0,t=>{stoneM.normalMap=t;stoneM.normalScale.set(1.1,1.1);stoneM.needsUpdate=true}],
+TXA.push(['stone_col',1,t=>{stoneM.map=t;stoneM.color.set('#fff6ea');stoneM.needsUpdate=true;stoneW.map=t;stoneW.color.set('#dcae80');stoneW.needsUpdate=true;for(const m of KIT.stoneLike){m.map=t;m.needsUpdate=true}}],['stone_nor',0,t=>{stoneM.normalMap=t;stoneM.normalScale.set(1.1,1.1);stoneM.needsUpdate=true}],
  ['stoned_col',1,t=>{stoneD.map=t;stoneD.color.set('#f3e9da');stoneD.needsUpdate=true;MECH.wallTex&&MECH.wallTex(t)}],['stoned_nor',0,t=>{stoneD.normalMap=t;stoneD.normalScale.set(.8,.8);stoneD.needsUpdate=true;MECH.wallNor&&MECH.wallNor(t)}]);
 bakeStatic([BELLG.userData.g,MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw,...MECH.more.map(w=>w[0]),...KEEPFLAG,...clouds,sunF,sunH,MAPM.hills,CASTLE.keep]);
 
@@ -1343,6 +1606,8 @@ function makeSfx(ctx,out){const g0=ctx.createGain();g0.gain.value=.9;g0.connect(
     bump(t){if(!play('bump',t,.6))tone(t,300,.12,.1,'sine',180)},
     pickup(t){if(!play('pickup',t,.55)){[988,1319,1760,2349].forEach((f,i)=>tone(t+i*.045,f,.16,.09));noise(t,.18,.05,'highpass',5000)}},
     tick(t){if(!play('tick',t,.35))tone(t,2400,.03,.05,'square')},
+    // v18: the bell mechanism clicks before every swing (two dry ratchet clicks, the second with a low knock)
+    ratchet(t,v=1){tone(t,1700,.016,.05*v,'square');noise(t,.03,.05*v,'highpass',3500);tone(t+.13,1250,.02,.06*v,'square');tone(t+.13,170,.08,.1*v,'triangle');noise(t+.13,.04,.06*v,'bandpass',2200)},
     lock(t){play('lock',t,.6);tone(t,1200,.05,.06,'square');tone(t+.03,1568,.25,.08);tone(t+.03,2093,.3,.05)},
     // every boost has its own signature between 600 Hz and 3 kHz (where phone speakers play; the recorded whoosh below is mostly bass):
     // drift turbo = one, two or three rising notes by stage with a longer air rush each, landing boost = short bright double chirp,
@@ -1472,7 +1737,28 @@ function mshFit(k,size,base=true,ry=0,rx=0){const o=MSH[k].clone();o.rotation.se
 const MSH_HAND={shield:.6,magnet:.5,hook:.6,horn:.62,hourglass:.5,comet:.62,beetle:.5,boomer:.55,rball:.48,wheel:.6,bubble:.5,airbag:.55,double:.6,curse:.5,weather:.5};
 function mshLoaded(k){if(MSH_HAND[k]&&HANDMK[k])HANDMK[k]=()=>mshFit(k,MSH_HAND[k],false);if(k==='hammer')racers.forEach(r=>{const h=r.hamMesh;if(!h)return;h.children.forEach(o=>o.visible=false);h.add(mshFit('hammer',1.75))});
   else if(k==='keep'&&CASTLE.keep){const g=CASTLE.keep;g.children.forEach(o=>{if(!KEEPFLAG.includes(o)&&!(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.position.y>50))o.visible=false});const m=mshFit('keep',50);m.rotation.y=Math.PI*.25;g.add(m)}
-  else if(k==='bell'){const b=BELLG.userData.body;if(b){b.visible=false;const m=mshFit('bell',3.9*BELL.vs);m.position.copy(b.position);b.parent.add(m)}}}
+  else if(k==='bell'){const b=BELLG.userData.body;if(b){b.visible=false;const m=mshFit('bell',3.9*BELL.vs);bell18(m);m.position.copy(b.position);b.parent.add(m)}}}
+// v18: the big bell on the bridge. The streamed model becomes as wide as its hit circle (lip = 2 x BELL.r), gets a light patina (own
+// material, the item bell keeps its look) and a subtle crown relief on both faces that follows the curved surface.
+function bell18(m){m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert(),bb=new T.Box3().setFromObject(m).applyMatrix4(inv),sz=bb.getSize(new T.Vector3()),H=sz.y,sx=2*BELL.r*1.04/Math.max(sz.x,sz.z),sy=1.12;
+  let r1=0,r2=0;const v=new T.Vector3();
+  m.traverse(o=>{if(!o.isMesh)return;const M=inv.clone().multiply(o.matrixWorld),ps=o.geometry.attributes.position;
+    for(let i=0;i<ps.count;i++){v.fromBufferAttribute(ps,i).applyMatrix4(M);const h=v.y/H,r=Math.hypot(v.x,v.z);if(h>.2&&h<.3)r1=Math.max(r1,r);else if(h>.5&&h<.6)r2=Math.max(r2,r)}
+    const mm=o.material.clone();mm.onBeforeCompile=sh=>{sh.uniforms.uBM={value:M};sh.uniforms.uBH={value:H};
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 uBM;varying vec3 vBP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBP=(uBM*vec4(position,1.)).xyz;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uBH;varying vec3 vBP;\nfloat bellPat(){float h=vBP.y/uBH,a=atan(vBP.z,vBP.x),n=sin(a*7.+h*9.)*.5+sin(a*13.-h*5.3)*.3+sin(a*29.+h*17.)*.2;float lip=smoothstep(.17,.02,h),top=smoothstep(.56,.84,h),st=smoothstep(.25,.9,n*.5+.5)*smoothstep(.06,.5,h)*smoothstep(.95,.6,h);return clamp(lip*.5+top*.4+st*.3,0.,1.)*(.6+.4*(n*.5+.5));}')
+        .replace('#include <map_fragment>','#include <map_fragment>\nfloat bpt=bellPat();diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.72,.62),bpt*.44);')
+        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(.10,.22,.19),bpt*.6);')};
+    mm.customProgramCacheKey=()=>'bell18';o.material=mm});
+  m.scale.set(sx,sy,sx);
+  // crown relief: bent onto the cone between the two measured radii
+  const yc=.4*H,rAt=y=>(r1+(r2-r1)*((y/H-.25)/.3))*sx,S=1.55,sh=new T.Shape();[[-.4,-.2],[-.47,.26],[-.22,.02],[0,.4],[.22,.02],[.47,.26],[.4,-.2]].forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));
+  const gs=[new T.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false}),new T.BoxGeometry(.92,.13,.06,10,1,1).translate(0,-.3,.03)];for(const [x,y] of[[-.47,.31],[0,.46],[.47,.31]])gs.push(new T.SphereGeometry(.07,8,6).scale(1,1,.6).translate(x,y,.03));
+  const cg=kitMerge(gs),ps=cg.attributes.position;
+  for(let i=0;i<ps.count;i++){const x=ps.getX(i)*S,y=ps.getY(i)*S,z=ps.getZ(i)*S,R=rAt(yc+y/sy)-.02+z,a=x/R;ps.setXYZ(i,R*Math.sin(a),yc*sy+y,R*Math.cos(a))}
+  cg.computeVertexNormals();const cm=mat('#cf8f58',{metalness:.6,roughness:.36,emissive:'#6a3512',emissiveIntensity:.3});
+  for(const ry of[0,Math.PI]){const c=new T.Mesh(cg,cm);c.rotation.y=ry;c.castShadow=false;c.userData.keep=true;m.add(c);c.scale.set(1/sx,1/sy,1/sx)}}
+
 function mkDrone(){if(MSH.drone){const g=mshFit('drone',1.8,false);S.add(g);return g}const g=new T.Group();add(fxG.droneB,fxM.drone,g).scale.set(1,.6,1.2);const e=add(new T.SphereGeometry(.16,10,8),fxM.droneEye,g,0,0,.5,false);
   [[.6,.6],[-.6,.6],[.6,-.6],[-.6,-.6]].forEach(([x,z])=>{add(fxG.rotor,fxM.rotor,g,x,.18,z,false)});const a1=add(fxG.arm,fxM.drone,g,0,.1,0);a1.rotation.y=Math.PI/4;const a2=add(fxG.arm,fxM.drone,g,0,.1,0);a2.rotation.y=-Math.PI/4;S.add(g);return g}
 function mkHammer(){const g=new T.Group();add(new T.CylinderGeometry(.06,.07,1.3,8),fxM.wood,g,0,.65,0);const h=add(new T.BoxGeometry(.75,.42,.42),fxM.ham,g,0,1.35,0);
@@ -1591,7 +1877,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='17.2',BOOT={ready:false,left:0,tot:0};
+const BUILD='18.0',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -1608,9 +1894,10 @@ function loadSkins(){const L=new GLTFLoader();const one=()=>{BOOT.left--;const b
   BOOT.left++;BOOT.tot++;L.load('assets/models/veg/bande_seg.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});bandeBuild(geo)}catch(e){console.warn('bande',e)}one()},undefined,()=>one());
   // only the Kronenwächter is needed for the countdown; every other Meshy model streams in after the start screen is ready (one after
   // the other, texture uploaded at once), so the riders get all the bandwidth and a model that is not there yet just uses its code shape
-  const mshOne=(k,done)=>L.load('assets/models/items/'+k+'.glb?v='+BUILD,g=>{try{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=k==='bell';o.material.envMapIntensity=.8;if(k==='bell'){o.material.metalness=.3;o.material.roughness=.35;o.material.envMapIntensity=1.3;o.material.emissive.set('#b0602a');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.45}}});MSH[k]=g.scene;mshLoaded(k);g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)})}catch(e){console.warn('msh',k,e)}done()},undefined,done);
+  const mshOne=(k,done)=>L.load('assets/models/items/'+k+'.glb?v='+BUILD,g=>{try{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material.envMapIntensity=.8;if(k==='bell'){o.material.metalness=.3;o.material.roughness=.35;o.material.envMapIntensity=1.3;o.material.emissive.set('#b0602a');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.45}}});MSH[k]=g.scene;mshLoaded(k);g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)})}catch(e){console.warn('msh',k,e)}done()},undefined,done);
   BOOT.left++;BOOT.tot++;mshOne('guard',one);
-  MSH.queue=['hammer','turbo','drone','gball','bell','rball','mine','oil','barrel','duck','comet','beetle','boomer','horn','hourglass','magnet','hook','shield','wheel','bubble','airbag','double','curse','weather'];
+  BOOT.left++;BOOT.tot++;mshOne('bell',one);   // v18: the big bell has its own patina shader: it has to exist before the warm-up, so nothing compiles on the bridge
+  MSH.queue=['hammer','turbo','drone','gball','rball','mine','oil','barrel','duck','comet','beetle','boomer','horn','hourglass','magnet','hook','shield','wheel','bubble','airbag','double','curse','weather'];
   MSH.next=()=>{const k=MSH.queue.shift();if(k)mshOne(k,()=>setTimeout(MSH.next,30))};
   for(const f of VEG.files){BOOT.left++;BOOT.tot++;L.load('assets/models/veg/'+f+'.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}VEG.geo[f]=geo;vegBuild()}catch(e){console.warn('veg',e)}one()},undefined,()=>one())}
   if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,45000)}
@@ -1892,7 +2179,7 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
     else if(low)to=Math.min(to,DK.o0-2.2);
     else if(dd>N-110||dd<DK.a*.4)to=a.deckGo?(DK.o0+DK.o1)/2:Math.min(to,-5);fixed=true}}
   // bell: read its swing and keep to a free lane (sometimes misjudged)
-  {const dd=idw(BELL.i-r.idx);if(dd>10&&dd<120){if(a.bellFor!==r.lap){a.bellFor=r.lap;a.bellLane=Math.random()<a.sight?(Math.random()<.75?7.5:-W+.9):null}if(a.bellLane!==null)to=a.bellLane}}
+  {const dd=idw(BELL.i-r.idx);if(dd>10&&dd<120){if(a.bellFor!==r.lap){a.bellFor=r.lap;a.bellLane=Math.random()<.45+.55*a.sight?(Math.random()<.75?-7.5:W-.9):null}if(a.bellLane!==null)to=a.bellLane}}
   // traps: drop them on the follower's line
   if((r.item==='oil'||r.item==='mine'||r.item==='duck'||r.item==='fakebox')&&r.roll<=0){for(const q of racers){const dd=r.prog-q.prog;if(q!==r&&dd>3&&dd<26){to=latOf(q);break}}}
   to=Math.max(-W+.8,Math.min(W-.8,to));
@@ -2125,7 +2412,9 @@ function step(dt){const pc=playerCtl();
   standings();
   // the bell swings across part of the bridge; a soft chime when it passes the middle
   {const B=bellTick(RACE.t);if(Math.sign(B.ang)!==Math.sign(B.prev)&&B.prev!==0){const d=Math.sqrt(dist2(at(B.i,B.lat),st)),v=Math.max(0,1-d/180);if(v>0)sfx('bell',v)}
-   for(const r of racers){const d=idw(r.idx-B.i),dd=(d>N/2?d-N:d)*.6;if(Math.abs(dd)>5)continue;const dl=latOf(r)-B.lat;if(dd*dd+dl*dl<(B.r+.55)**2&&B.h-B.r<r.y+1.7){if(!r.bellHit){r.bellHit=true;if(hitRacer(r,'tumble','bell')&&r.me)flash('Gong!','#ffd27a')}}else if(Math.abs(dd)>4)r.bellHit=false}}
+   // v18: the mechanism clicks shortly before each turning point, i.e. before the bell swings back (same clock as bell and gears)
+   {const q=RACE.t*2/B.per+.5,fq=q-Math.floor(q);if(fq>=.86&&B.pfq<.86){const d=Math.sqrt(dist2(at(B.i,B.lat),st)),v=Math.max(0,1-d/110);if(v>0)sfx('ratchet',v)}B.pfq=fq}
+   for(const r of racers){const d=idw(r.idx-B.i),dd=(d>N/2?d-N:d)*.6;if(Math.abs(dd)>5){r.bellHit=false;continue}const dl=latOf(r)-B.lat;if(dd*dd+dl*dl<(B.r+.55)**2&&B.h-B.r<r.y+1.7){if(!r.bellHit){r.bellHit=true;if(hitRacer(r,'tumble','bell')&&r.me)flash('Gong!','#ffd27a')}}else if(Math.abs(dd)>4)r.bellHit=false}}
   // track residents: walk slowly across; one contact slows a rider once
   for(const c of critters){c.lat+=c.dir*c.spd*dt;if(c.lat>c.hi){c.dir=-1;c.lat=c.hi}if(c.lat<c.lo){c.dir=1;c.lat=c.lo}const p=at(c.i,c.lat);c.x=p.x;c.z=p.z;c.y=p.y;if(c.hop>0)c.hop-=dt;
     for(const r of racers){const d2=(r.x-c.x)**2+(r.z-c.z)**2;if(d2<c.r2&&r.y<.9){if(!c.hit.has(r.id)){c.hit.add(r.id);c.hop=.3;if(!prot(r)&&r.stun<=0){gemLoss(r);r.spd*=.6;r.bump=.4;r.dDir=0;r.dT=0;if(r.me){sfx('bump');flash('Rums!','#ffd27a')}}}}else if(d2>16)c.hit.delete(r.id)}}
@@ -2270,7 +2559,7 @@ function render(dt,t){FRAME++;R.info.reset();
   WAVE.value=t;CROWD.tick();if(MECH.fly){// v16: the clockwork follows the bell: the escapement lets every gear advance one notch per half swing (on the same race clock)
     const q=(RACE.go?RACE.t:0)*2/BELL.per+.5,fq=q-Math.floor(q),u=Math.min(1,Math.max(0,(fq-.72)/.28)),e=Math.floor(q)+u*u*(3-2*u);
     MECH.fly.rotation.z=e*.785;MECH.g1.rotation.z=-e*1.57;MECH.g2.rotation.z=e*2.36;MECH.g3.rotation.z=-e*1.9;for(const w of MECH.more)w[0].rotation.z=e*w[1]*.9;
-    if(BELL.zone){const k=1-Math.min(1,Math.abs(BELL.ang)/BELL.amp);BELL.zone.material.opacity=.08+.42*k*k;BELL.zone.position.copy(at(BELL.i,BELL.lat,.06))}MECH.cw.position.y=MECH.cwY+4.2+Math.sin(BELL.ang/BELL.amp*1.5708)*1.3}waterT.offset.y+=dt*1.6;padT.offset.y-=dt*1.4;if(millSails)millSails.rotation.z+=dt*.6;{const pv=BELLG.userData.piv;pv.position.x=-BELL.c;pv.rotation.z=-BELL.ang}KEEPFLAG.forEach(f=>f.rotation.y=Math.sin(t*2)*.3);
+    if(BELL.zone){const k=1-Math.min(1,Math.abs(BELL.ang)/BELL.amp);BELL.zone.material.opacity=.04+.2*k*k;BELL.zone.position.copy(at(BELL.i,BELL.lat,.06));if(BELL.shad){BELL.shad.position.copy(at(BELL.i,BELL.lat,.05));BELL.shad.material.opacity=.62-.3*Math.min(1,Math.max(0,(BELL.h-2.8)/2.3))}}MECH.cw.position.y=MECH.cwY+4.2+Math.sin(BELL.ang/BELL.amp*1.5708)*1.3}waterT.offset.y+=dt*1.6;padT.offset.y-=dt*1.4;if(millSails)millSails.rotation.z+=dt*.6;{const pv=BELLG.userData.piv;pv.position.x=BELL.c;pv.rotation.z=BELL.ang;if(BELL.clap)BELL.clap.rotation.z=Math.max(-.4,Math.min(.4,BELL.amp*Math.sin(((RACE.go?RACE.t:0)-.3)*2*Math.PI/BELL.per)-BELL.ang))}KEEPFLAG.forEach(f=>f.rotation.y=Math.sin(t*2)*.3);
   for(const c of critters){c.m.position.set(c.x,c.y+(c.hop>0?Math.sin(c.hop/.3*Math.PI)*.25:Math.abs(Math.sin(t*5+c.ph))*.04),c.z);c.m.rotation.y=yawAt(c.i)+(c.dir>0?-Math.PI/2:Math.PI/2)}
   for(const b of boxes){const on=(RACE.go&&RACE.t>=BOX_APPEAR||RACE.wait||!RACE.go)&&b.t<=.3,s=b.m.scale.x,tg=on?1:.01;b.m.scale.setScalar(s+(tg-s)*Math.min(1,dt*(on?9:24)));b.m.rotation.set(Math.sin(t*.7+b.ph)*.12,t*.55+b.ph,Math.cos(t*.6+b.ph)*.1);b.m.position.y=b.p.y+Math.sin(t*1.6+b.ph)*.14;{const cy=Math.atan2(cam.position.x-b.p.x,cam.position.z-b.p.z)-b.m.rotation.y;b.m.userData.core.rotation.y=cy;b.m.userData.coreO.rotation.y=cy;}
     if(on&&Math.random()<dt*.9&&dist2(b.p,st)<3600)emit(v3(b.p.x+(Math.random()-.5)*1.2,b.p.y+(Math.random()-.5)*1.2,b.p.z+(Math.random()-.5)*1.2),'#ffffff',v3(0,.6,0),.5,.25,0,true)}
