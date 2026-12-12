@@ -27,7 +27,7 @@ const FAHR={
   neigungFolgt:10,           // wie schnell sich das Fahrzeug sichtbar an Steigung und Gefälle ausrichtet
   neigungMax:.3,             // größte sichtbare Neigung nach vorn/hinten (rad)
 // --- Drift (Werte seit v13.1, von dir als „top“ bewertet) ---
-  hop:4.6,                   // Hüpfer beim Driftstart (m/s nach oben, ≈ 40 cm)
+  hop:3.2,                   // Hüpfer beim Driftstart (m/s nach oben, ≈ 19 cm, 0,24 s wie MK8)
   driftFolgt:10,             // wie schnell der Drift dem Stick folgt
   driftWinkel:.56,           // Schräglage des Fahrzeugs im Drift (rad, ≈ 32°)
   driftWinkelLenk:.16,       // so viel mehr/weniger Schräglage, wenn du enger/weiter lenkst
@@ -47,9 +47,9 @@ const FAHR={
 // Drift-Kurven: der Stick stellt den Radius ein (eng = in die Kurve gedrückt, mittel = Stick neutral, weit = dagegen), in Metern;
 // kick = wie stark eine Stickbewegung die Richtung sofort mitnimmt
 const DR={tight:36,mid:80,wide:220,kick:.16};
-const LV=[2,4,5.5];                                   // Ladezeit bis Stufe 1/2/3 (blau, orange, lila), Sekunden Drift
+const LV=[1.1,2.2,3.4];                                   // Ladezeit bis Stufe 1/2/3 (blau, orange, lila), Sekunden Drift
 const LVC=['#3fa9ff','#ff8a1f','#c04dff'], LVN=['Blauer','Oranger','Lila'];   // Funkenfarben und Namen der Stufen
-const BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];        // Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor]
+const BOOST=[[0.7,1.2],[1.2,1.3],[1.8,1.42]];        // Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor]
 // --- Wände ---
 const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
   verlust:.04, verlustWinkel:.8,                      // Tempoverlust: Grundwert + je steiler du reinfährst
@@ -59,7 +59,7 @@ const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
 const CONT={r:.95,o:.8,turn:.05,loss:.05};            // turn = wie stark ein Rempler die Richtung dreht, loss = Tempoverlust
 const GEWICHT={auto:1.2,bike:.9,Basalt:1.45};         // schwer schiebt leicht: Auto 1,2 / Bike 0,9 / einzelne Fahrer extra
 // --- Kamera ---
-const CAM={d:7.1,h:3.7,la:10,ly:1.9,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
+const CAM={d:7.1,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
   fovTempo:3, fovTurbo:1.5, fovKick:6, fovKapsel:6,   // Blickfeld weiter: mit Tempo, im Turbo, kurzer Stoß am Turbo-Start, Turbo-Kapsel
   zug:.022, zugMax:.8, turboZurueck:.45, federn:3.5,  // Kamera bleibt beim Beschleunigen etwas zurück, kommt beim Bremsen näher, im Turbo weiter weg
   landeDip:.32,                                       // Kamera federt bei der Landung nach unten (m bei harter Landung)
