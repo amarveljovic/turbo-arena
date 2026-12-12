@@ -201,6 +201,12 @@ Abhak-Liste vom 12.12.2026. Alle Fahrwerte stehen seit v19.0 in `src/00_fahrwert
 - [x] Fahrbahn-Vibration je Untergrund, Kopf schaut in die Kurve und zu Gegnern, Kamera schwenkt früher – v19.1
 - [x] Grip-Kurven kosten etwas Tempo, Driften mit Mini-Turbo lohnt sich mehr – v19.1
 
+*v19.2 – Gesamtpaket nach MK8-Video (Bild für Bild verglichen)*
+- [x] Drift weniger quer zur Kamera (Kamera dreht mehr mit), Funken bleiben an den Rädern statt langer Spur, Rauch nur kurz vor den ersten Funken – v19.2
+- [x] Ruhigere Straßenlage (halbe Vibration und halbes Wippen), kleinerer Hop, Kamera näher und steiler – v19.2
+- [x] Funken laden ca. 30 % schneller (1,4 / 2,8 / 4,2 s), Boost-Dauern wie MK8 (0,65 / 1,6 / 2,6 s) – v19.2
+- [ ] Spieler kann Bike fahren (Fahrerwahl), dann Bike-Fahrgefühl genauso mit MK8 vergleichen
+
 ## Phase 3 – Gefühl und Action auf der Strecke
 
 - [~] Starttrick verfeinern (perfekter Start = Boost seit v19.0; zu früh = kurzer Abwürger fehlt noch)
@@ -371,6 +377,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 
 ## Änderungslog der Roadmap
 - 12.12.2026: v19.1: mehr Leben in Fahrer und Fahrzeug (Federn, Drift-Optik, Kopf, Vibration, Mini-Turbo-Nicken).
+- 12.12.2026: v19.2: Gesamtpaket nach MK8-Video (Driftwinkel, Funken am Rad, ruhige Straßenlage, Kamera, Ladezeiten, Boost-Dauern).
 - 12.12.2026: v19.0: Fahrgefühl nach Mario-Kart-8-Abhakliste (Phase 3a), alle Fahrwerte in src/00_fahrwerte.js.
 - 12.12.2026: v18.0 bis 18.3 (Kronenring nach neun Vorlagen): Stadiontor, Werkstatt-Eingang, Außenmauer, Glockenbogen und Diamanten (v18.0, dazu Fehler behoben: Glocke hing spiegelverkehrt zu ihrem Trefferbereich); Fantribüne mit acht Fan-Figuren und Schlossgarten (v18.1); Werkstatttunnel mit Glockenmechanik, Roboter und Fuchs sowie Feuerwerk in Runde 3 (v18.2); Garten wirft seine Schatten über einfache Formen statt über jedes Blatt, dadurch wird die Stadionkurve deutlich leichter (v18.3). Ladegröße vor dem Start 11,4 MB (v17.2: 9,0 MB). iPhone-Messung v18.3 offen.
 - 12.12.2026: v17.0 bis 17.2 (Phase 4b, nur Optik): Abendlicht und Dunst, echte Texturen, Tribünen mit 8 Zuschauer-Figuren in 3 Detailstufen, Zielbogen, Märchenschloss und Burggruppen (Meshy), Eichen, Tannen, Blütenbüsche, Uhrwerk-Tunnel mit Dampfmaschinen und Mechanikern, Himmel mit Abendglühen, Blumenkästen, große Laternen, Schieferdächer, Vogelschwärme, Item-Box als Goldkäfig mit Krone und 1 s Respawn. 12 Meshy-Modelle und 8 Textur-Sätze vom Mac. iPhone-Messung der Bildrate offen.

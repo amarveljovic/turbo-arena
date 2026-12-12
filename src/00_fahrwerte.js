@@ -47,9 +47,9 @@ const FAHR={
 // Drift-Kurven: der Stick stellt den Radius ein (eng = in die Kurve gedrückt, mittel = Stick neutral, weit = dagegen), in Metern;
 // kick = wie stark eine Stickbewegung die Richtung sofort mitnimmt
 const DR={tight:36,mid:80,wide:220,kick:.16};
-const LV=[1.1,2.2,3.4];                                   // Ladezeit bis Stufe 1/2/3 (blau, orange, lila), Sekunden Drift
+const LV=[1.4,2.8,4.2];                                   // Ladezeit bis Stufe 1/2/3 (blau, orange, lila), Sekunden Drift
 const LVC=['#3fa9ff','#ff8a1f','#c04dff'], LVN=['Blauer','Oranger','Lila'];   // Funkenfarben und Namen der Stufen
-const BOOST=[[0.7,1.2],[1.2,1.3],[1.8,1.42]];        // Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor]
+const BOOST=[[.65,1.2],[1.6,1.28],[2.6,1.36]];        // Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor]
 // --- Wände ---
 const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
   verlust:.04, verlustWinkel:.8,                      // Tempoverlust: Grundwert + je steiler du reinfährst
@@ -59,11 +59,11 @@ const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
 const CONT={r:.95,o:.8,turn:.05,loss:.05};            // turn = wie stark ein Rempler die Richtung dreht, loss = Tempoverlust
 const GEWICHT={auto:1.2,bike:.9,Basalt:1.45};         // schwer schiebt leicht: Auto 1,2 / Bike 0,9 / einzelne Fahrer extra
 // --- Kamera ---
-const CAM={d:7.1,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
+const CAM={d:6.6,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
   fovTempo:3, fovTurbo:1.5, fovKick:6, fovKapsel:6,   // Blickfeld weiter: mit Tempo, im Turbo, kurzer Stoß am Turbo-Start, Turbo-Kapsel
   zug:.022, zugMax:.8, turboZurueck:.45, federn:3.5,  // Kamera bleibt beim Beschleunigen etwas zurück, kommt beim Bremsen näher, im Turbo weiter weg
   landeDip:.32,                                       // Kamera federt bei der Landung nach unten (m bei harter Landung)
-  driftDreh:.22,                                      // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
+  driftDreh:.5,                                       // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
   vorausschau:.36,                                    // Kamera schwenkt schon vor der Kurve mit (Anteil; 0,3 = vorher)
   turboRuck:.12};                                     // kleines Wackeln beim Turbo-Start (s)
 // --- Gewicht durch Optik (nur Zeichnung, die Steuerung wird nie verzögert) ---
@@ -75,10 +75,12 @@ const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Kaross
   radLenk:.42, radLenkBike:.2,              // so weit schlagen die Vorderräder sichtbar ein (rad)
   fahrerFeder:70, fahrerDaempf:9,           // Fahrer lehnt sich leicht verzögert rein und schwingt kurz nach (Feder / Dämpfung)
   rollDaempf:12,                            // Karosserie-Roll federt nach (kleiner = schwingt mehr)
-  driftExtra:.13, driftExtraLenk:.07,       // im Drift zeigt das Modell stärker in die Kurve als die echte Fahrtrichtung (rad)
+  driftExtra:.06, driftExtraLenk:.07,       // im Drift zeigt das Modell stärker in die Kurve als die echte Fahrtrichtung (rad)
   driftFeder:90, driftDaempf:9,             // Heck schwingt beim Driftstart erst mit Ruck raus, dann ruhiges Gleiten
-  wippen:.012, wippenLenk:.02, wippenHz:7,  // Wippen im Drift, mehr je stärker gelenkt
+  wippen:.006, wippenLenk:.02, wippenHz:7,  // Wippen im Drift, mehr je stärker gelenkt
   nickAcc:.0035,                            // Nase hebt beim Antritt, taucht beim Bremsen
   turboNicken:.9, turboSitz:.12,            // Mini-Turbo: Nase hebt sich, Fahrer wird in den Sitz gedrückt
-  vibAsphalt:.004, vibStein:.01, vibGras:.016, // Fahrbahn-Vibration bei Tempo je Untergrund
+  vibAsphalt:.002, vibStein:.01, vibGras:.016, // Fahrbahn-Vibration bei Tempo je Untergrund
+  funkenMit:.85,                           // Driftfunken fliegen so stark mit dem Fahrzeug mit (1 = kleben am Rad, wie MK8; 0 = lange Spur)
+  rauch:.55,                               // Größe der Driftrauch-Puffs (nur bis die ersten Funken kommen, wie MK8)
   kopfKurve:.9, kopfGegner:.5, kopfMax:.05}; // Kopf schaut in die nächste Kurve und zu Gegnern direkt neben dir
