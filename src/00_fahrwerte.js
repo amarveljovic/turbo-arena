@@ -1,0 +1,71 @@
+// ================= FAHRWERTE (v19) – alles, was man beim Fahren spürt, an einer Stelle =================
+// Zum Feintunen nur hier Zahlen ändern, dann `python3 tools/build.py`. Gilt für alle zwölf Fahrer gleich (du und die KI).
+// Einheiten: Meter, Sekunden, m/s (37,7 m/s ≈ 136 km/h), Winkel in Radiant (0,1 rad ≈ 6°).
+
+// --- Tempo und Antritt ---
+const MAX=37.7;              // Höchsttempo
+const FAHR={
+  antritt:44,                // Schub aus dem Stand (m/s²): höher = spritzigerer Antritt
+  antrittRest:20,            // Schub kurz vor dem Höchsttempo: kleiner = weicheres Einlaufen (heute: 90 % nach 1,1 s, voll nach 2 s)
+  ausrollen:6,               // ohne Gas: so stark rollt es aus (m/s²); klein = rollt lange weiter
+  bremse:34,                 // Bremse (Pfeil runter oder S) in m/s²
+  ueberTempo:26,             // nach einem Turbo: so schnell fällt das Tempo wieder aufs Höchsttempo (m/s²)
+  gras:.4,                   // Gras: Höchsttempo minus 40 %
+  grasRand:1.6,              // über so viele Meter blendet das Gras weich ein (kein harter Ruck an der Kante)
+  grasBremse:10,             // so schnell bremst Gras auf sein Tempo herunter (m/s²)
+// --- Lenkung ---
+  lenkGlaett:26,             // Eingabe-Glättung: höher = direkter (26 ≈ 40 ms, bis die Räder folgen; zappelt trotzdem nicht)
+  lenkKraft:1.65,            // Drehrate bei voll eingeschlagen (rad/s): höher = engere Kurven
+  lenkTempo:.2,              // bei Höchsttempo lenkt es um diesen Anteil ruhiger (0,2 = 20 % weniger)
+  lenkFolgt:15,              // wie schnell das Fahrzeug der Lenkung folgt
+  rutschen:.08,              // seitliches Rutschen ohne Drift (Nase dreht minimal mehr als die Fahrtrichtung); 0 = gar keins
+  rutschFolgt:6,
+// --- Bodenhaftung und Sprünge ---
+  schwerkraft:27,            // m/s² (echte Erde 9,8): hoch = kurze, satte Sprünge. Rampen über Lücken sind darauf abgestimmt
+  kleben:.45,                // Kuppen und Kanten bis zu dieser Höhe (m): bleibt am Boden statt abzuheben (Rampen ausgenommen)
+  neigungFolgt:10,           // wie schnell sich das Fahrzeug sichtbar an Steigung und Gefälle ausrichtet
+  neigungMax:.3,             // größte sichtbare Neigung nach vorn/hinten (rad)
+// --- Drift (Werte seit v13.1, von dir als „top“ bewertet) ---
+  hop:4.6,                   // Hüpfer beim Driftstart (m/s nach oben, ≈ 40 cm)
+  driftFolgt:10,             // wie schnell der Drift dem Stick folgt
+  driftWinkel:.56,           // Schräglage des Fahrzeugs im Drift (rad, ≈ 32°)
+  driftWinkelLenk:.16,       // so viel mehr/weniger Schräglage, wenn du enger/weiter lenkst
+  driftRutschFolgt:5,
+// --- Windschatten: dicht hinter einem Gegner herfahren lädt einen kleinen Schub ---
+  windAbstand:16,            // höchstens so weit hinter dem Gegner (m)
+  windBreite:1.7,            // seitlich höchstens so weit daneben (m)
+  windZeit:1.1,              // so lange dranbleiben, bis der Schub kommt (s)
+  windDauer:.8,              // Länge des Schubs (s)
+  windMul:1.15,              // Schub-Tempo (1,15 = 15 % über Höchsttempo)
+  windMinTempo:.6,           // erst ab 60 % des Höchsttempos
+// --- Raketenstart: Gas drücken, wenn die „2“ erscheint ---
+  startTempo:12,             // Tempo beim Losfahren (m/s)
+  startDauer:.9,             // Länge des Start-Turbos (s)
+  startMul:1.12              // Start-Turbo-Tempo (1,12 = 12 % über Höchsttempo)
+};
+// Drift-Kurven: der Stick stellt den Radius ein (eng = in die Kurve gedrückt, mittel = Stick neutral, weit = dagegen), in Metern;
+// kick = wie stark eine Stickbewegung die Richtung sofort mitnimmt
+const DR={tight:36,mid:80,wide:220,kick:.16};
+const LV=[2,4,5.5];                                   // Ladezeit bis Stufe 1/2/3 (blau, orange, lila), Sekunden Drift
+const LVC=['#3fa9ff','#ff8a1f','#c04dff'], LVN=['Blauer','Oranger','Lila'];   // Funkenfarben und Namen der Stufen
+const BOOST=[[1.0,1.2],[1.5,1.32],[2.2,1.46]];        // Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor]
+// --- Wände ---
+const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
+  verlust:.04, verlustWinkel:.8,                      // Tempoverlust: Grundwert + je steiler du reinfährst
+  driftVerlust:.03, driftWinkel:.5,                   // dasselbe im Drift (weniger, damit lange Drifts an der Kante überleben)
+  schleifen:6};                                       // Tempoverlust pro Sekunde beim Entlangschleifen
+// --- Fahrer gegeneinander: jedes Fahrzeug = zwei Kreise (Radius r, Abstand o von der Mitte) ---
+const CONT={r:.95,o:.8,turn:.05,loss:.05};            // turn = wie stark ein Rempler die Richtung dreht, loss = Tempoverlust
+const GEWICHT={auto:1.2,bike:.9,Basalt:1.45};         // schwer schiebt leicht: Auto 1,2 / Bike 0,9 / einzelne Fahrer extra
+// --- Kamera ---
+const CAM={d:7.1,h:3.7,la:10,ly:1.9,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
+  fovTempo:3, fovTurbo:1.5, fovKick:6, fovKapsel:6,   // Blickfeld weiter: mit Tempo, im Turbo, kurzer Stoß am Turbo-Start, Turbo-Kapsel
+  zug:.022, zugMax:.8, turboZurueck:.45, federn:3.5,  // Kamera bleibt beim Beschleunigen etwas zurück, kommt beim Bremsen näher, im Turbo weiter weg
+  landeDip:.32,                                       // Kamera federt bei der Landung nach unten (m bei harter Landung)
+  driftDreh:.22,                                      // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
+  turboRuck:.12};                                     // kleines Wackeln beim Turbo-Start (s)
+// --- Gewicht durch Optik (nur Zeichnung, die Steuerung wird nie verzögert) ---
+const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Karosserie neigt sich mit der Fliehkraft, im Drift etwas mehr
+  fahrerKurve:.09, fahrerLenk:.05, fahrerDrift:.07, fahrerMax:.24, // Fahrer im Auto lehnt sich in die Kurve
+  bikeKurve:.32, bikeDrift:.14, bikeMax:.6,                       // Bikes legen sich in die Kurve
+  spuren:900};                                                    // Anzahl Reifenspur-Stücke auf der Strecke
