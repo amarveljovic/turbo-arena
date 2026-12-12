@@ -31,16 +31,16 @@ zusätzlichen `rnd()`-Aufruf machen, sondern nimmt `rnd4` (Datei 06).
 | 17_input | Tasten, Touch, Daumen-Stick, Auto-Gas |
 | 18_sound_engine | Motor, Audio-Kontext, geladene Klänge (`elPlay`) |
 | 19_sound_items | synthetisierte Item-Klänge `SFX` (groß, reine Daten) |
-| 20_items | Item-Liste `ITEMS`, Gewichte `WT`, Rotation, Item-Boxen |
+| 20_items | die 14 Items `ITEMS`, Gewichte `WT`, Gruppen `IG`, Hänger `HANG`, Ziehung `drawItem`, Item-Boxen |
 | 21_racers | `racers`, Startaufstellung, Skins, Fahrer-Rig/Animation |
 | 22_loading | `BUILD`, Ladetor `loadSkins/warmUp/bootDone`, `RACE` |
 | 23_rules_save | Runden, Fortschritt `progOf`, Spielstand `SAVE` |
 | 24_minimap_raceflow | Minikarte `MM`, `reset/standings/finish/restart` |
-| 25_hits_gems | Treffer `hitRacer`, `useItem`, Edelstein-Verlust |
-| 26_items16 | die 16 neueren Items (Meshes, Wirkung, Flug) |
+| 25_hits_gems | Treffer `hitRacer` (+ Hänger-Block `hangBlock`), `useItem` (vorderer Platz, Rückblick-Wurf), Edelsteine |
+| 26_items16 | Meshes, Wirkung, Flug der neueren Items; zwei Item-Plätze `grant/promote/giveItem`, KI-Plan `aiArm` |
 | 27_ai | KI `aiCtl` |
 | 28_physics_guard | Fahrphysik `drive/step`, Respawn, Kronenwächter `GUARD` |
-| 29_hud_render | HUD, Item-Roulette, `render()` (Kamera, Fahrer-Posen) |
+| 29_hud_render | HUD, Item-Plätze `hudItem`, 3D-Item-Bilder `bakeIcon`, Roulette, Hänger `hangTick`, `render()` (Kamera inkl. Rückblick, Fahrer-Posen) |
 | 30_perf | Qualitätsstufen `TIERS`, FPS-Anzeige, Grafik-Menü |
 | 31_loop | Selbsttest `?bench=1`, Takt `pace`, Hauptschleife `loop` |
 

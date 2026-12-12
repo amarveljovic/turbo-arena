@@ -58,7 +58,7 @@ Vergleich mit dem alten Stand: `python3 tests/mk.py <alte index.html> "" /tmp/ha
 ## v16: Items, Rotation, AUTO-Gas, Kronenwächter
 
 ```
-node tests/items26.js              # 3000 Ziehungen (12 pro Runde, Kern, max. 1 superselten, Runden verschieden), Box-Gewichte
+node tests/items14.js              # v20: 14 Items, Gewichte, zwei Plätze, Hänger + Block, Rückblick-Wurf, alle Items benutzbar, 3D-Bilder
                                    # pro Platz/Runde, alle 25 Items im laufenden Rennen, Trefferereignis (Pose, Minimap) und Abwehr
 node tests/auto.js                 # echte Touches: AUTO über GAS, Countdown ohne Auto-Gas, lenken/driften/Item, AUTO aus, Sturz
 node tests/clip.js /tmp/res/clip16 tests/clips/v16.json && sh tests/mkclip.sh /tmp/res/clip16 v16.mp4   # Countdown, Drift, Treffer, Bergung

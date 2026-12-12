@@ -1,5 +1,6 @@
 // ---------- input ----------
-const inp={steer:0,gas:false,drift:false};
+const inp={steer:0,gas:false,drift:false,back:false};
+const lookBack=()=>inp.back||!!keys.KeyQ;   // v20: look-back button held (touch) or Q
 const pad=$('pad');let padId=null;
 // v15.1 steering: an analog thumb stick. Only the sideways travel of the thumb counts (up/down does nothing), the value is stepless:
 // a small push = a small correction, half way = a medium bend, full travel (about 84 % of the stick radius) = full lock.
@@ -27,9 +28,9 @@ lz.addEventListener('pointermove',e=>{if(e.pointerId===padId){const ce=e.getCoal
 const padUp=e=>{if(e.pointerId!==padId)return;padReset()};
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>lz.addEventListener(t,padUp));
 // right hand: every finger keeps the button it landed on until it lifts; rolling the thumb onto the neighbouring button adds that one too.
-const rzEl=$('rz'),rz=new Map(),BTN=[['gas',$('gas')],['drift',$('drift')],['item',$('ib')]];
+const rzEl=$('rz'),rz=new Map(),BTN=[['gas',$('gas')],['drift',$('drift')],['item',$('ib')],['back',$('bb')]];
 function hitBtn(x,y){let best=null,bd=1e9;for(const [k,el] of BTN){const r=el.getBoundingClientRect(),d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2))/(r.width/2);if(d<bd){bd=d;best=k}}return bd<1.75?best:null}
-function rUpd(){let g=false,d=false;for(const v of rz.values()){if(v.base==='gas'||v.over==='gas')g=true;if(v.base==='drift'||v.over==='drift')d=true}inp.gas=g;inp.drift=d;$('gas').classList.toggle('on',g);$('drift').classList.toggle('on',d);if(window.__tlog)window.__tlog.push(['btn',performance.now(),g,d])}
+function rUpd(){let g=false,d=false,b=false;for(const v of rz.values()){if(v.base==='gas'||v.over==='gas')g=true;if(v.base==='drift'||v.over==='drift')d=true;if(v.base==='back')b=true}inp.gas=g;inp.drift=d;inp.back=b;$('gas').classList.toggle('on',g);$('drift').classList.toggle('on',d);$('bb').classList.toggle('on',b);if(window.__tlog)window.__tlog.push(['btn',performance.now(),g,d])}
 // v16 AUTO: a tap switches automatic gas on/off (default off). It only gives gas once the race runs (the start trick at "2"
 // stays manual); off means the real button state again at once. Stun, fall/rescue and the finish override it in drive().
 let AUTOGAS=false;function setAuto(on){AUTOGAS=!!on;$('auto').classList.toggle('on',AUTOGAS);$('auto').setAttribute('aria-pressed',AUTOGAS);if(AC)beep(AUTOGAS?990:660,.06,.04);if(window.__tlog)window.__tlog.push(['auto',performance.now(),AUTOGAS])}
@@ -37,7 +38,7 @@ function onAuto(x,y){const r=$('auto').getBoundingClientRect();return x>=r.left-
 addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)setAuto(!AUTOGAS)});
 rzEl.addEventListener('pointerdown',e=>{e.preventDefault();if(onAuto(e.clientX,e.clientY)){setAuto(!AUTOGAS);audio();return}const k=hitBtn(e.clientX,e.clientY);if(!k)return;try{rzEl.setPointerCapture(e.pointerId)}catch(_){}rz.set(e.pointerId,{base:k,over:k});
   if(k==='item'){$('ib').classList.add('on');audio();useItem(st);if(window.__tlog)window.__tlog.push(['item',performance.now()])}rUpd();hideTip();audio()});
-rzEl.addEventListener('pointermove',e=>{const v=rz.get(e.pointerId);if(!v||v.base==='item')return;const k=hitBtn(e.clientX,e.clientY);const o=k&&k!=='item'?k:v.base;if(o!==v.over){v.over=o;rUpd()}});
+rzEl.addEventListener('pointermove',e=>{const v=rz.get(e.pointerId);if(!v||v.base==='item'||v.base==='back')return;const k=hitBtn(e.clientX,e.clientY);const o=k&&k!=='item'?k:v.base;if(o!==v.over){v.over=o;rUpd()}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>rzEl.addEventListener(t,e=>{const v=rz.get(e.pointerId);if(!v)return;if(v.base==='item')$('ib').classList.remove('on');rz.delete(e.pointerId);rUpd()}));
 function clearTouch(){rz.clear();rUpd();padReset();inp.trick=false;$('ib').classList.remove('on')}
 addEventListener('blur',clearTouch);

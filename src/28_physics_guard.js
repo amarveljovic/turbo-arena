@@ -31,7 +31,7 @@ function guardTick(dt,t){if(!GUARD.list.length)return;
     else{if(q.rel<0){q.rel=0;q.to.copy(q.g.position)}q.rel+=dt;const e=q.rel*q.rel;q.g.position.set(q.to.x,q.to.y+e*14,q.to.z);q.b.rotation.x=-.3;if(q.rel>1.3){q.g.visible=false;q.r=null}}}}
 function guardCall(r){const q=GUARD.list.find(x=>!x.r)||GUARD.list.find(x=>x.r&&x.r!=='cd'&&!x.r.fall);if(!q)return;q.r=r;q.rel=-1;q.from.set(r.x+Math.sin(r.vh)*12,r.ey+r.y+10,r.z+Math.cos(r.vh)*12);q.g.position.copy(q.from);q.g.visible=true}
 function startFall(r){if(r.fall||r.fin)return;
-  if(r.airbag>0){r.airbag=0;const i=r.idx,lat=Math.max(-(WF[i]-2),Math.min(WF[i]-2,latOf(r)*.7)),p=at(i,lat);r.x=p.x;r.z=p.z;r.vh=r.h=yawAt(i);r.slip=0;r.yr=0;r.vy=6;r.ground=false;r.air=true;r.airT=0;r.spd*=.9;r.pLat=undefined;r.bump=.4;if(r.me||dist2(r,st)<900){sfx('pop');burst(v3(r.x,r.ey+1,r.z),'#ffb3d4')}if(r.me)flash('Plopp! Airbag hat dich zurückgefedert','#ffb3d4');return}r.fall=true;r.fallT=0;r.fvx=Math.sin(r.vh)*r.spd;r.fvz=Math.cos(r.vh)*r.spd;r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;r.cap=0;r.item=r.item;r.falls=(r.falls||0)+1;r.resc=null;guardCall(r);
+  r.fall=true;r.fallT=0;r.fvx=Math.sin(r.vh)*r.spd;r.fvz=Math.cos(r.vh)*r.spd;r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;r.cap=0;r.falls=(r.falls||0)+1;r.resc=null;guardCall(r);
   if(r.me){flash('Absturz!','#ff9a7a');if(window.__fallLog)window.__fallLog.push(['fall',RACE.t,r.idx])}}
 function respawn(r){if(!r.fall)return;const tg=r.resc||rsTarget(r),i=tg.i,lat=tg.lat,p=tg.p;r.resc=null;
   Object.assign(r,{fall:false,fallT:0,x:p.x,z:p.z,idx:i,ey:EL[i],y:rampH(i,lat),vy:0,ground:true,air:false,slip:0,yr:0,steer:0,spd:6,dDir:0,dT:0,pick:false,stun:0,spinA:0,recover:1.6,pLat:undefined,rampV:0,trick:false,prevDrift:true,land:.22,landK:.11});
@@ -51,13 +51,11 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
     if(r.stun<=0){r.recover=1.2;r.spinA=0}}
   else if(r.recover>0)r.recover-=dt;
   if(r.hitProt>0)r.hitProt-=dt;
-  if(r.shield>0){r.shield-=dt;mulTop*=1.1;if(r.shield<=0)r.hitBy.clear()}
   // v16 item states: protection timers, curse (heavier, -8 %), hourglass (-25 %), mirror beetle (steering swapped; three hard
   // steering changes shake it off), horn push (glides sideways), rain (everyone but the caster has less grip)
-  if(r.bubble>0)r.bubble-=dt;if(r.airbag>0)r.airbag-=dt;if(r.decoy>0)r.decoy-=dt;if(r.magnet>0)r.magnet-=dt;
-  if(r.curse>0){r.curse-=dt;mulTop*=.92}if(r.slow>0){r.slow-=dt;mulTop*=.75}
+  if(r.decoy>0)r.decoy-=dt;
+  if(r.curse>0){r.curse-=dt;mulTop*=.92}
   if(r.invert>0){r.invert-=dt;const s=Math.abs(sIn)>.6?Math.sign(sIn):0;if(s&&s!==r.invS){r.invS=s;if(++r.invN>=4){r.invert=0;if(r.me)flash('Käfer abgeschüttelt!','#9ff3e0')}}sIn=-sIn}
-  if(r.push>0){r.push-=dt;const n0=NL[r.idx],v=7*Math.min(1,r.push/.2);r.x+=n0.x*r.pushD*v*dt;r.z+=n0.z*r.pushD*v*dt}
   const gripK=RACE.rain>0&&RACE.rainBy!==r?.55:1;
   if(r.cap>0){r.cap-=dt;mulTop*=1.65;drift=false;gas=true;const tp=at(r.idx+30,0);sIn=Math.max(-1,Math.min(1,wrap(Math.atan2(tp.x-r.x,tp.z-r.z)-r.vh)*3));r.boost=Math.max(r.boost,.05);r.bMul=1;
     if(r.cap<=0){r.capBlend=.6;r.boost=.6;r.bMul=1.15;r.vh=yawAt(r.idx);r.slip=0;r.yr=0;r.model.B.visible=true;if(r.comet)r.comet.visible=false;r.hitBy.clear()}}
@@ -125,8 +123,8 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
     // ~0.1 s, so nothing snaps); speed loss grows with the angle of the hit; the player can steer away at once
     const lv=Math.sin(r.vh-th); // sideways part of the travel direction (+ = left); into the wall when it points to the wall's side
     if(lv*sd>0){const a=Math.asin(Math.min(1,Math.abs(lv))),dfl=Math.min(WAND.abprall,a*.2),nv=Math.cos(r.vh-th)>=0?th-sd*dfl:th+Math.PI+sd*dfl,dv=wrap(nv-r.vh);r.vh+=dv;r.h+=dv;r.voh=(r.voh||0)-dv*.85;if(r.yr*Math.cos(r.vh-th)*sd>0)r.yr*=.5;
-      if(r.hit<=0){const sa=Math.sin(Math.min(a,1.2)),loss=r.dDir?Math.min(.3,WAND.driftVerlust+WAND.driftWinkel*sa):Math.min(.45,WAND.verlust+WAND.verlustWinkel*sa);r.spd*=1-(r.airbag>0?0:loss);r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
-        if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){r.sparkCd=RACE.t+.45;if(r.me)sfx(r.airbag>0?'pop':'bump');for(let k=0;k<6;k++)emit(v3(r.x+n.x*sd*(r.hw||.95),r.ey+.7,r.z+n.z*sd*(r.hw||.95)),'#ffe9a0',v3((Math.random()-.5)*8,3+Math.random()*3,(Math.random()-.5)*8),.4,1)}}
+      if(r.hit<=0){const sa=Math.sin(Math.min(a,1.2)),loss=r.dDir?Math.min(.3,WAND.driftVerlust+WAND.driftWinkel*sa):Math.min(.45,WAND.verlust+WAND.verlustWinkel*sa);r.spd*=1-loss;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
+        if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){r.sparkCd=RACE.t+.45;if(r.me)sfx('bump');for(let k=0;k<6;k++)emit(v3(r.x+n.x*sd*(r.hw||.95),r.ey+.7,r.z+n.z*sd*(r.hw||.95)),'#ffe9a0',v3((Math.random()-.5)*8,3+Math.random()*3,(Math.random()-.5)*8),.4,1)}}
       else r.spd=Math.max(0,r.spd-WAND.schleifen*dt)}}  // scraping along it costs a little more
   // a step up you can't drive onto is a wall (side of the upper line, far face of the gap)
   let fl=rampH(r.idx,lat);if(r.pLat===undefined){r.pLat=lat;r.px=r.x;r.pz=r.z;r.pIdx=r.idx}
@@ -182,7 +180,7 @@ function step(dt){const pc=playerCtl();
       racers.forEach(r=>{if(!r.me&&Math.random()<.4){r.spd=FAHR.startTempo;r.boost=FAHR.startDauer;r.bMul=FAHR.startMul;r.bSoft=true;r.bCol='#ffb020'}})}
     return}
   RACE.t+=dt;
-  for(const r of racers){if(r.roll>0){r.roll-=dt;if(r.roll<=0){r.item=r.rollItem;r.rollItem=null;r.icount=r.item==='turbo3'?3:0;if(IG[r.item]==='S')RACE.srBusy=999;if(r.me){sfx('lock');hudItem(r.item)}}}}
+  for(const r of racers){if(r.roll>0){r.roll-=dt;if(r.roll<=0){const k=r.rollItem;r.rollItem=null;grant(r,k,k==='turbo3'?3:0);if(IG[k]==='S')RACE.srBusy=999;if(r.me){sfx('lock');hudItem()}}}if(promote(r)&&r.me)hudItem()}
   const ctl=racers.map(r=>r.me&&!(AUTO||window.__auto)?pc:aiCtl(r,dt));
   const ns=Math.max(1,Math.ceil(dt*120-1e-6)),h=dt/ns;
   for(let s=0;s<ns;s++)for(let i=0;i<racers.length;i++)drive(racers[i],h,ctl[i]); // same inputs for each sub-step
@@ -197,7 +195,7 @@ function step(dt){const pc=playerCtl();
           for(const [s,f,sg,wf] of [[a,fa,-1,2*mb/(ma+mb)],[b,fb,1,2*ma/(ma+mb)]]){const cr=(Math.cos(s.vh)*ux-Math.sin(s.vh)*uz)*sg; // side of the push; wf>1: the other one is heavier
             {const dv=cr*CONT.turn*k*wf*(s.dDir?.4:1);s.vh+=dv;s.h+=dv;s.voh=(s.voh||0)-dv}if(f>.5)s.spd*=1-Math.min(.2,CONT.loss*k*(f-.5)*2*wf);else if(f<-.5)s.spd=Math.min(Math.max(s.spd,MAX*.5),s.spd*(1+CONT.loss*.6*k))}
           if(!(a.ct>0)&&!(b.ct>0)&&best>.04){a.bump=b.bump=.3;if(a.me||b.me)sfx('bump')}a.ct=b.ct=.35}
-        for(const [s,o] of [[a,b],[b,a]]){if(prot(s)&&!prot(o)&&!s.hitBy.has(o.id)){s.hitBy.add(o.id);hitRacer(o,'tumble','item',s)}passCurse(s,o);if(s.bubble>0&&!(o.push>0)&&best>.05){o.push=.25;const n0=NL[o.idx];o.pushD=Math.sign((o.x-s.x)*n0.x+(o.z-s.z)*n0.z)||1}}}}
+        for(const [s,o] of [[a,b],[b,a]]){if(prot(s)&&!prot(o)&&!s.hitBy.has(o.id)){s.hitBy.add(o.id);hitRacer(o,'tumble','item',s,s)}passCurse(s,o)}}}
     else if(d2>25){a.hitBy.delete(b.id);b.hitBy.delete(a.id)}}
   for(const r of racers)if(r.ct>0)r.ct-=dt;
   // v19 slipstream: staying close behind a rival (straight ahead, at speed) charges a small push; everyone gets it, AI too
@@ -219,19 +217,18 @@ function step(dt){const pc=playerCtl();
   // boxes: whoever touches first gets it; riders with an item (or rolling) pass through
   for(let k=order.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[order[k],order[j]]=[order[j],order[k]]}
   for(const b of boxes){if(b.t>0){b.t-=dt;continue}if(RACE.t<BOX_APPEAR)continue;
-    for(const k of order){const r=racers[k];if(r.item||r.roll>0||r.fin)continue;const dx=r.x-b.p.x,dz=r.z-b.p.z;if(dx*dx+dz*dz<2.6&&r.y<2.2){b.t=BOX_BACK;giveItem(r);
+    for(const k of order){const r=racers[k];if(r.item2||r.roll>0||r.fin)continue;const dx=r.x-b.p.x,dz=r.z-b.p.z;if(dx*dx+dz*dz<2.6&&r.y<2.2){b.t=BOX_BACK;giveItem(r);
       const near=r.me||dist2(r,st)<1200;if(near){emit(b.p.clone(),'#ffffff',v3(0,0,0),.18,3.2,0,true);for(let q=0;q<8;q++)emit(b.p.clone(),q%2?'#bff6ff':'#ffe9a8',v3((Math.random()-.5)*8,2+Math.random()*4,(Math.random()-.5)*8),.4,.32,10,true)}if(!r.me&&near&&dist2(r,st)<300)sfx('tick');break}}}
   // traps
   for(let i=traps.length-1;i>=0;i--){const t=traps[i];t.age+=dt;
     if(t.state==='fly'){t.f=Math.min(1,t.f+dt/.45);const f=t.f;t.mesh.position.set(t.from.x+(t.to.x-t.from.x)*f,t.from.y*(1-f)+t.to.y*f+3*f*(1-f),t.from.z+(t.to.z-t.from.z)*f);if(f>=1){t.state='set';t.mesh.position.y=t.to.y;if(t.type==='oil'&&dist2(t.mesh.position,st)<900)sfx('splat')}continue}
     t.safe-=dt;if(t.type==='mine'){const on=Math.sin(t.age*10)>0;t.mesh.userData.led.material.emissiveIntensity=on?3:.2}
     if(t.age>28){S.remove(t.mesh);traps.splice(i,1);continue}
-    if(t.type==='duck'){if(t.flat>0){t.flat-=dt;t.mesh.scale.y=t.flat>.3?.3:1-t.flat*2.3}else t.mesh.scale.y=1}if(t.type==='fakebox')t.mesh.rotation.y+=dt*1.2;
-    const R2=t.type==='oil'?1.7:t.type==='duck'?1.9:2.1;let gone=false;
+    if(t.type==='fakebox')t.mesh.rotation.y+=dt*1.2;
+    const R2=t.type==='oil'?1.7:2.1;let gone=false;
     for(const r of racers){if(r===t.owner&&t.safe>0)continue;if(dist2(r,t.mesh.position)<R2&&r.y<1){gone=true;
-      if(t.type==='duck'){if(t.flat>0||r.fall){gone=false;continue}t.flat=1.2;gone=false;r.vy=6.5;r.ground=false;r.air=false;if(r.item||r.roll>0){if(IG[r.item]==='S')srDone(0);r.item=null;r.roll=0;r.rollItem=null;r.icount=0;if(r.me){hudItem(null);flash('Quietsch! Item verloren','#ffe14a')}}affect(r,t.owner);if(dist2(r,st)<900)sfx('pop');break}
       if(t.type==='fakebox'){hitRacer(r,'tumble','item',t.owner);if(dist2(t.mesh.position,st)<2500){for(let k=0;k<16;k++)emit(t.mesh.position.clone().add(v3(0,1,0)),['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff'][k%4],v3((Math.random()-.5)*10,3+Math.random()*5,(Math.random()-.5)*10),.9,.3,8,false);sfx('pop')}break}
-      if(t.type==='oil'){hitRacer(r,'slip','item',t.owner)}else{const p=t.mesh.position;for(const q of racers)if(dist2(q,p)<10.5)hitRacer(q,'mine','item',t.owner);boom(p,'#ffb020');if(dist2(p,st)<2500)sfx('boom')}break}}
+      if(t.type==='oil'){hitRacer(r,'slip','item',t.owner)}else{const p=t.mesh.position;for(const q of racers)if(dist2(q,p)<10.5)hitRacer(q,'mine','item',t.owner,p);boom(p,'#ffb020');if(dist2(p,st)<2500)sfx('boom')}break}}
     if(gone){S.remove(t.mesh);traps.splice(i,1)}}
   // hunter drones: fly along the track to the leader, then a clear final approach with warning
   for(let i=drones.length-1;i>=0;i--){const d=drones[i],tg=d.target;
@@ -246,13 +243,13 @@ function step(dt){const pc=playerCtl();
     if(b.type==='gball'){const n0=Math.max(1,Math.ceil(dt*b.v/1.2));let lat=0;
       for(let s=0;s<n0&&!dead;s++){b.x+=b.dx*b.v*dt/n0;b.z+=b.dz*b.v*dt/n0;b.idx=nearestXZ(b.x,b.z,b.idx);const p=P[b.idx],n=NL[b.idx];lat=(b.x-p.x)*n.x+(b.z-p.z)*n.z;
         if(Math.abs(lat)>WL[b.idx]-.5||b.age>4.5){dead='wall';break}
-        for(const q of racers){if((q===b.owner&&b.age<.6)||q.fin)continue;if((q.x-b.x)**2+(q.z-b.z)**2<1.8&&q.y<1.6){hitRacer(q,'ball','item',b.owner);dead='hit';break}}}
+        for(const q of racers){if((q===b.owner&&b.age<.6)||q.fin)continue;if((q.x-b.x)**2+(q.z-b.z)**2<1.8&&q.y<1.6){hitRacer(q,'ball','item',b.owner,b);dead='hit';break}}}
       b.m.position.set(b.x,EL[b.idx]+rampH(b.idx,lat)+.5,b.z);b.m.rotation.y=Math.atan2(b.dx,b.dz);b.m.userData.ball.rotation.x+=dt*b.v*1.6}
     else{const tg=b.target;if(!tg||tg.fin)dead='lost';
-      else if(b.phase==='fly'){b.prog+=66*dt;const gap=tg.prog-b.prog;b.lat+=(latOf(tg)-b.lat)*Math.min(1,dt*3);const fi=((b.prog%LEN)+LEN)%LEN/LEN*N;b.idx=Math.floor(fi);const pp=at(b.idx,b.lat,.55);b.m.position.copy(pp);b.m.rotation.y=yawAt(b.idx);b.m.userData.ball.rotation.x+=dt*40;
+      else if(b.phase==='fly'){b.prog+=b.dir*66*dt;const gap=b.dir*(tg.prog-b.prog);b.lat+=(latOf(tg)-b.lat)*Math.min(1,dt*3);const fi=((b.prog%LEN)+LEN)%LEN/LEN*N;b.idx=Math.floor(fi);const pp=at(b.idx,b.lat,.55);b.m.position.copy(pp);b.m.rotation.y=yawAt(b.idx);b.m.userData.ball.rotation.x+=dt*40;
         if(gap<30){b.phase='final';b.t=PRJ.rball.fin;b.from.copy(b.m.position)}}
       else{b.t-=dt;const k=1-Math.max(0,b.t)/PRJ.rball.fin,e=k*k*(3-2*k);b.m.position.set(b.from.x+(tg.x-b.from.x)*e,b.from.y+(tg.ey+tg.y+.6-b.from.y)*e,b.from.z+(tg.z-b.from.z)*e);b.m.rotation.y=Math.atan2(tg.x-b.m.position.x,tg.z-b.m.position.z);b.m.userData.ball.rotation.x+=dt*40;
-        if(b.t<=0){if(!decoyHit(tg))hitRacer(tg,'ball','item',b.owner);dead='hit'}}}
+        if(b.t<=0){if(!decoyHit(tg))hitRacer(tg,'ball','item',b.owner,b.m.position);dead='hit'}}}
     if(dead){burst(b.m.position,b.type==='gball'?'#5cf07a':'#ff6a5a');if(dist2(b.m.position,st)<2500)sfx('pop');S.remove(b.m);balls.splice(i,1)}}
   step16(dt);incoming();
   // hammer swings: the shock wave is live for .3 s; it only breaks a homing projectile in its final approach inside the window
