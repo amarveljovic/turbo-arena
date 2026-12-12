@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Turbo Arena">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=20.5">
+<link rel="stylesheet" href="style.css?v=20.6">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -55,11 +55,11 @@
 </div>
 <div id="res"><div class="card"><div class="rl"><div id="zbanner" class="gold">ZIEL!</div><div id="podium"></div><div class="tot" id="rTot"></div><p id="rBest"></p><p id="rGems" class="gemline"></p><div class="rbtn"><button id="again">Nochmal</button><button id="rMenu">Menü</button></div><div id="rRec">REKORD!</div></div><ol id="rLaps"></ol></div><div id="rConf"></div></div>
 <div id="start" class="on"><div id="gemPl"><svg viewBox="0 0 24 24"><path d="M12 1.5 20 9l-8 13.5L4 9z" fill="#5ff2ff" stroke="#1b2a4a" stroke-width="2" stroke-linejoin="round"/><path d="M12 1.5 9 9h6zM4 9h16" fill="#c9fbff" stroke="#1b2a4a" stroke-width="1.2" stroke-linejoin="round"/></svg><b id="bank">0</b><i></i></div><div class="in"><div class="logo"><h1 class="gold">Turbo Arena</h1></div><p>Strecke: Kronenring</p><button id="startBtn" disabled>Lädt …</button><div class="srow"><button id="sGfx" class="small">Grafik: Automatisch</button></div><p class="ver">Sounds: elevenlabs.io · <span id="ver"></span></p></div></div>
-<div id="pause"><div class="card"><h2>Pause</h2><button id="pResume" class="main">Weiter</button><button id="pRestart">Rennen neu starten</button><button id="pSound">Ton: an</button><button id="pGfx">Grafik: Automatisch</button><button id="pFps">FPS-Anzeige: aus</button><p id="pHelp"></p><pre id="perfRep"></pre></div></div>
+<div id="pause"><div class="card"><h2 class="gold">Pause</h2><button id="pResume" class="main">Weiter</button><button id="pRestart">Rennen neu starten</button><button id="pSound">Ton: an</button><button id="pGfx">Grafik: Automatisch</button><button id="pFps">FPS-Anzeige: aus</button><p id="pHelp"></p><pre id="perfRep"></pre></div></div>
 <div id="fps"></div>
-<div id="rot" class="o"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="44" rx="5" fill="#fff" stroke="#1b2a4a" stroke-width="4"/><circle cx="32" cy="43" r="2.5" fill="#1b2a4a"/></svg>Bitte Gerät drehen</div>
+<div id="rot"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="44" rx="6" fill="#2b4fd8" stroke="#ffd23a" stroke-width="4"/><rect x="25" y="12" width="14" height="28" rx="2" fill="#16257a"/><circle cx="32" cy="45" r="2.5" fill="#ffd23a"/><path d="M50 58a22 22 0 0 0 10-14M60 44l-1-6M60 44l-6 1" fill="none" stroke="#ff2fa0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="gold">Handy drehen</span></div>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
-<script type="module" src="game.js?v=20.5"></script>
+<script type="module" src="game.js?v=20.6"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>

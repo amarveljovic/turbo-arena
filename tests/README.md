@@ -89,3 +89,12 @@ node tests/q.js '<js, bekommt G>' [seite]                                      #
 
 Die Zeiten aus `perf18.js` stammen vom Software-Renderer (SwiftShader) und gelten nur als Vergleich zweier Stände, die direkt
 nacheinander auf derselben Maschine gemessen wurden. Sie sind keine iPhone-Werte.
+
+## Wände (v20.6)
+
+```
+node tests/walls.js 1      # an JEDEM Streckenpunkt links/rechts gegen die Wand (steil + Drift), echte Abstände; dazu Strahlen gegen
+                           # alles Gezeichnete: nichts darf in ein Fahrzeug am Kollisionsrand ragen. Soll: "ALLE WÄNDE DICHT"
+```
+Neue Deko an der Strecke → diesen Test laufen lassen. Ragt etwas in die Fahrbahn, Deko zurücksetzen oder die Wandlinie dort in der
+Tabelle unter `WF` (src/02_track.js, v20.6) eintragen.

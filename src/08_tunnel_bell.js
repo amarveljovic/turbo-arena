@@ -152,10 +152,10 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
    dmat.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=vec3(sin(uT*.31+position.z*3.1),.6*sin(uT*.23+position.x*2.3),cos(uT*.27+position.y*2.9))*.4;')};dmat.customProgramCacheKey=()=>'dust18';
    const dust=new T.Points(dg,dmat);dust.renderOrder=4;dust.userData.keep=true;S.add(dust);MECH.dust=dust}}
  // ---------- end v18 tunnel
- // v17: steam machines (Meshy, 2500 triangles) against the walls and little brass mechanics with their tool carts beside them
+ // v17: steam machines (Meshy, 2500 triangles) against the walls (v20.6: pushed back onto the walkway, they stuck out over the kerb) and little brass mechanics with their tool carts beside them
  {const mc=[],bm=[];for(const [di,s,kind] of[[20,-1,0],[69,1,1],[74,1,0],[104,1,1],[134,1,0],[158,-1,0],[170,1,1],[192,-1,1]]){const i=a+di,yw=yawAt(i);
-   if(kind===0){const p=at(i,s*(TWo-.95),.2);mc.push([p.x,p.y,p.z,yw+Math.PI/2*s,1.55]);const q=at(i+7,s*(TWo-1.15),.2);bm.push([q.x,q.y,q.z,yw+(s>0?-Math.PI/2:Math.PI/2)+.5*s,1.45])}
-   else{const q=at(i,s*(TWo-1.1),.2);bm.push([q.x,q.y,q.z,yw+(s>0?-Math.PI/2:Math.PI/2)-.4*s,1.45])}}
+   if(kind===0){const p=at(i,s*(TWo-.5),.2);mc.push([p.x,p.y,p.z,yw+Math.PI/2*s,1.4]);const q=at(i+7,s*(TWo-.45),.2);bm.push([q.x,q.y,q.z,yw+(s>0?-Math.PI/2:Math.PI/2)+.5*s,1.3])}
+   else{const q=at(i,s*(TWo-.45),.2);bm.push([q.x,q.y,q.z,yw+(s>0?-Math.PI/2:Math.PI/2)-.4*s,1.45])}}
   mapAdd('clockwork_machine_m',mc,null,.5);mapAdd('brass_mechanic_m',bm,null,.55)}
  // gate: two round towers with copper roofs, a stone arch with a raised portcullis and banners
  const tower=(x,z,r,h,rm=patM)=>{add(new T.CylinderGeometry(r,r*1.06,h,16),stoneM,S,x,h/2-.25,z);add(new T.ConeGeometry(r*1.25,r*1.6,16),rm,S,x,h+r*.8-.25,z);const mr=new T.InstancedMesh(new T.BoxGeometry(r*.45,1,r*.3),stoneM,10);for(let k=0;k<10;k++){const an=k/10*Math.PI*2;dm.position.set(x+Math.cos(an)*r*.98,h+.2,z+Math.sin(an)*r*.98);dm.rotation.set(0,-an,0);dm.updateMatrix();mr.setMatrixAt(k,dm.matrix)}S.add(mr);FREE.push([x,z,r+2])};
