@@ -252,19 +252,23 @@ function step(dt){const pc=playerCtl();
     if(d.phase==='fly'){d.prog+=62*dt;const gap=tg.prog-d.prog;d.lat+=(latOf(tg)-d.lat)*Math.min(1,dt*2);
       const fi=((d.prog%LEN)+LEN)%LEN/LEN*N,p=at(Math.floor(fi),d.lat,2.4);d.mesh.position.copy(p);d.mesh.rotation.y=yawAt(Math.floor(fi));
       if(gap<26){d.phase='final';d.t=PRJ.drone.fin;d.from.copy(d.mesh.position)}}
-    else{d.t-=dt;const k=1-Math.max(0,d.t)/PRJ.drone.fin,e=k*k*(3-2*k);d.mesh.position.set(d.from.x+(tg.x-d.from.x)*e,d.from.y+(tg.ey+tg.y+1.6-d.from.y)*e+Math.sin(k*Math.PI)*1.5,d.from.z+(tg.z-d.from.z)*e);d.mesh.rotation.y+=dt*8;
+    else{d.t-=dt;const k=1-Math.max(0,d.t)/PRJ.drone.fin,e=k*k*(3-2*k);const ca=k*13,cr=3.2*(1-e)*(1-e);d.mesh.position.set(d.from.x+(tg.x-d.from.x)*e+Math.cos(ca)*cr,d.from.y+(tg.ey+tg.y+1.6-d.from.y)*e+Math.sin(k*Math.PI)*1.5,d.from.z+(tg.z-d.from.z)*e+Math.sin(ca)*cr);   // v21.2: circles before the strike
+      d.mesh.rotation.y+=dt*8;
       if(d.t<=0){if(!decoyHit(tg))hitRacer(tg,'drone','item',d.owner);boom(d.mesh.position,'#3a8bff');if(tg.me||dist2(tg,st)<2500)sfx('boom');S.remove(d.mesh);drones.splice(i,1)}}}
   // balls: Ringkugel flies straight (nose direction), Spürkugel follows the track to the rider ahead
   for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.age+=dt;let dead=null;
     if(b.type==='gball'){const n0=Math.max(1,Math.ceil(dt*b.v/1.2));let lat=0;
       for(let s=0;s<n0&&!dead;s++){b.x+=b.dx*b.v*dt/n0;b.z+=b.dz*b.v*dt/n0;b.idx=nearestXZ(b.x,b.z,b.idx);const p=P[b.idx],n=NL[b.idx];lat=(b.x-p.x)*n.x+(b.z-p.z)*n.z;
-        if(Math.abs(lat)>WL[b.idx]-.5||b.age>4.5){dead='wall';break}
+        if(b.age>8){dead='wall';break}
+        if(Math.abs(lat)>WL[b.idx]-.5){if(++b.bn>3){dead='wall';break}   // v21.2: Ringkugel bounces off the walls three times
+          const over=lat-Math.sign(lat)*(WL[b.idx]-.7),dp=b.dx*n.x+b.dz*n.z;b.x-=n.x*over;b.z-=n.z*over;b.dx-=2*dp*n.x;b.dz-=2*dp*n.z;const hl=Math.hypot(b.dx,b.dz)||1;b.dx/=hl;b.dz/=hl;
+          if(dist2(b,st)<2500){sfx('bounce');burst(v3(b.x,EL[b.idx]+.6,b.z),'#5cf07a')}}
         for(const q of racers){if((q===b.owner&&b.age<.6)||q.fin)continue;if((q.x-b.x)**2+(q.z-b.z)**2<1.8&&q.y<1.6){hitRacer(q,'ball','item',b.owner,b);dead='hit';break}}}
       b.m.position.set(b.x,EL[b.idx]+rampH(b.idx,lat)+.5,b.z);b.m.rotation.y=Math.atan2(b.dx,b.dz);b.m.userData.ball.rotation.x+=dt*b.v*1.6}
     else{const tg=b.target;if(!tg||tg.fin)dead='lost';
-      else if(b.phase==='fly'){b.prog+=b.dir*66*dt;const gap=b.dir*(tg.prog-b.prog);b.lat+=(latOf(tg)-b.lat)*Math.min(1,dt*3);const fi=((b.prog%LEN)+LEN)%LEN/LEN*N;b.idx=Math.floor(fi);const pp=at(b.idx,b.lat,.55);b.m.position.copy(pp);b.m.rotation.y=yawAt(b.idx);b.m.userData.ball.rotation.x+=dt*40;
+      else if(b.phase==='fly'){b.prog+=b.dir*66*dt;const gap=b.dir*(tg.prog-b.prog);b.lat+=(latOf(tg)-b.lat)*Math.min(1,dt*3);const fi=((b.prog%LEN)+LEN)%LEN/LEN*N;b.idx=Math.floor(fi);const pp=at(b.idx,b.lat+Math.sin(b.age*7)*1.1*Math.min(1,b.age),.55);b.m.position.copy(pp);b.m.rotation.y=yawAt(b.idx);b.m.userData.ball.rotation.x+=dt*40;
         if(gap<30){b.phase='final';b.t=PRJ.rball.fin;b.from.copy(b.m.position)}}
-      else{b.t-=dt;const k=1-Math.max(0,b.t)/PRJ.rball.fin,e=k*k*(3-2*k);b.m.position.set(b.from.x+(tg.x-b.from.x)*e,b.from.y+(tg.ey+tg.y+.6-b.from.y)*e,b.from.z+(tg.z-b.from.z)*e);b.m.rotation.y=Math.atan2(tg.x-b.m.position.x,tg.z-b.m.position.z);b.m.userData.ball.rotation.x+=dt*40;
+      else{b.t-=dt;const k=1-Math.max(0,b.t)/PRJ.rball.fin,e=k*k*(3-2*k);b.m.position.set(b.from.x+(tg.x-b.from.x)*e+Math.cos(tg.h)*Math.sin(k*Math.PI)*2.2,b.from.y+(tg.ey+tg.y+.6-b.from.y)*e,b.from.z+(tg.z-b.from.z)*e-Math.sin(tg.h)*Math.sin(k*Math.PI)*2.2);b.m.rotation.y=Math.atan2(tg.x-b.m.position.x,tg.z-b.m.position.z);b.m.userData.ball.rotation.x+=dt*40;
         if(b.t<=0){if(!decoyHit(tg))hitRacer(tg,'ball','item',b.owner,b.m.position);dead='hit'}}}
     if(dead){burst(b.m.position,b.type==='gball'?'#5cf07a':'#ff6a5a');if(dist2(b.m.position,st)<2500)sfx('pop');S.remove(b.m);balls.splice(i,1)}}
   step16(dt);incoming();

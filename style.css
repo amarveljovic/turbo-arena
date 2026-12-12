@@ -276,3 +276,11 @@ body.touch #bb{display:grid}
 :is(#item,#item2,#ib).has[data-g=T]{--gc:#ff9a1f}:is(#item,#item2,#ib).has[data-g=V]{--gc:#35b4ff}:is(#item,#item2,#ib).has[data-g=N]{--gc:#2fd64a}:is(#item,#item2,#ib).has[data-g=A]{--gc:#ff3d4d}:is(#item,#item2,#ib).has[data-g=S]{--gc:#a65cff}
 #itemIcon img,#item2Icon img,#ibIcon img{filter:saturate(1.45) contrast(1.06) drop-shadow(0 2px 0 rgba(0,0,0,.55)) drop-shadow(0 0 5px rgba(255,255,255,.55))}
 #ib.has{box-shadow:0 0 0 2px var(--gc),0 4px 0 rgba(0,0,0,.5),0 0 12px var(--gc)}
+
+/* v21.2 incoming arrow at the screen edge */
+#incArr{position:fixed;left:-26px;top:-26px;width:52px;height:52px;pointer-events:none;display:none;z-index:3}
+#incArr.on{display:block}
+#incArr svg{position:absolute;inset:0;width:100%;height:100%;fill:#1f6fff;stroke:#fff;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 7px rgba(58,139,255,.9));animation:ip .4s ease-in-out infinite}
+#incArr.now svg{fill:#ff3b30;filter:drop-shadow(0 0 9px rgba(255,59,48,1))}
+#incArr i{position:absolute;left:14px;top:16px;width:24px;height:24px}
+#incArr i svg{animation:none;fill:none;stroke:none;filter:none}
