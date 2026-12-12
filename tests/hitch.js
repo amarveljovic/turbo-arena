@@ -1,4 +1,4 @@
-// node tests/hitch.js [laps] [renderEvery]
+// node tests/hitch.js [laps] [renderEvery] [page]
 // Runs an AI race (AI also drives the player) and reports every moment after the start at which the renderer had to
 // build a new shader program or create a new texture/geometry: each of those is a possible freeze on a phone.
 const {chromium}=require('playwright');const laps=+(process.argv[2]||1),every=+(process.argv[3]||3);
@@ -6,7 +6,7 @@ const {chromium}=require('playwright');const laps=+(process.argv[2]||1),every=+(
 const ctx=await b.newContext({viewport:{width:400,height:190},deviceScaleFactor:1});const p=await ctx.newPage();
 p.on('pageerror',e=>{console.log('ERR',e.message)});p.on('console',m=>{if(m.type()==='log')console.log(m.text())});
 await p.addInitScript(()=>{window.__noloop=true;window.__norender=true;window.__auto=true});
-await p.goto('http://localhost:8765/',{waitUntil:'load'});await p.waitForFunction(()=>window.__G,null,{timeout:110000});
+await p.goto('http://localhost:8765/'+(process.argv[4]||''),{waitUntil:'load'});await p.waitForFunction(()=>window.__G,null,{timeout:110000});
 await p.waitForFunction(()=>!window.__G.BOOT||window.__G.BOOT.left<=0,null,{timeout:110000});
 const out=await p.evaluate(async({laps,every})=>{const G=window.__G,R=G.R;window.__norender=false;
   for(let k=0;k<4;k++)G.render(1/60,k/60); // a few normal frames, then the game's own warm-up
