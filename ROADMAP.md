@@ -10,6 +10,7 @@
 - Neue Ideen landen erst im **Ideen-Parkplatz** ganz unten und wandern in eine Phase, wenn wir sie einplanen.
 - Grundregel: alles bleibt unser eigenes Design. Keine Namen, Figuren, Strecken oder Grafiken aus fremden Spielen.
 - Fahrgefühl und Drift (Stand v13.1) bleiben, wie sie sind, außer du willst es ausdrücklich ändern.
+- Weitere Plan-Dateien (Projektdateien, Ordner roadmap/): `IDEEN_SPIELSPASS.md` (Ideenliste Spielspaß & Feinschliff, wird nach und nach hier übernommen) und `AYVE_PLAN.md` (AyVe komplett fertig machen: Punkte 1–4 Modell, Fahr-Animationen, Item-Animationen, Emotionen; „Ideen extra“ daraus stehen im Ideen-Parkplatz).
 
 ---
 
@@ -112,7 +113,9 @@ Grundlage ist **deine Item-Liste** (Bilder, Effekte, Wahrscheinlichkeiten, Anima
 
 **Startet direkt nach Phase 0. Zusätzlich gewünscht (11.12.2026):**
 
-- [ ] Rückblick-Knopf: kurz nach hinten schauen (Kamera dreht sich, solange man drückt)
+- [ ] Rückblick-Kamera: Knopf halten = Kamera schaut nach hinten, loslassen = wieder nach vorne. Werfen bleibt manuell, Rückblick ändert nur Sicht und Wurfrichtung (Amar 12.12.2026)
+- [ ] 2 Item-Slots: zwei Items tragen, das zweite rückt nach (Amar 12.12.2026)
+- [ ] Ganz neue 3D-Modelle für alle Items mit deutlich mehr Tiefe und Textur (Details, Materialien, Glanz), ersetzen die Meshy-Modelle von v16 (Amar 12.12.2026)
 - [ ] Items nach hinten werfen: Rückblick halten + Item-Knopf = Wurf nach hinten (Ölklecks, Minen, Kugeln usw.)
 - [ ] Zielen nach vorne und hinten auch über die Lenkung (siehe Joystick unten)
 - [ ] Wahrscheinlichkeiten komplett neu abstimmen, mit Testrennen, die zählen, wer was bekommt
@@ -277,6 +280,7 @@ Startet erst, wenn Phase 4b abgeschlossen ist. Die Asset-Werkzeuge aus 4b nutzen
 
 Ziel: mindestens **16 Strecken** (4 Cups à 4), später 32. Jede mit eigenem Look, Musik und einer Besonderheit.
 
+- [ ] Strecken größer, länger, deutlich breiter und kreativer bauen (mehr Platz zum Überholen, Driften und für Items; gilt auch für einen Kronenring-Umbau) (Amar 12.12.2026)
 - [ ] Strecken-Werkzeug: Strecke aus Raster/Skizze schneller bauen (Pfad, Breite, Höhen, Deko-Sets)
 - [ ] Kronenring als Cup-Strecke 1 fertig
 - [ ] Ideen für neue Welten (eigene Designs): Wüsten-Canyon, Eis-Gipfel, Neon-Stadt bei Nacht, Dschungel-Tempel, Unterwasser-Tunnel, Vulkan, Wolken-Burg, Spielzeug-Werkstatt, Strand-Hafen, Weltraum-Station, Herbstwald, Süßigkeiten-Fabrik
@@ -373,9 +377,11 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 - Saisonale Events (Winter-Strecke, Halloween-Skins)
 - Fahrer-Teams mit Team-Wertung
 - Fotos/Clips direkt teilen
+- AyVe „Ideen extra“: siehe `AYVE_PLAN.md`, Punkt 5 (erst mal nicht bauen)
 - (deine nächste Idee …)
 
 ## Änderungslog der Roadmap
+- 12.12.2026: Ergänzt: Strecken größer/länger/breiter/kreativer (Phase 5), 2 Item-Slots, neue Item-3D-Modelle mit mehr Tiefe/Textur, Rückblick-Kamera (Phase 1); Links zu IDEEN_SPIELSPASS.md und AYVE_PLAN.md.
 - 12.12.2026: v19.1: mehr Leben in Fahrer und Fahrzeug (Federn, Drift-Optik, Kopf, Vibration, Mini-Turbo-Nicken).
 - 12.12.2026: v19.2: Gesamtpaket nach MK8-Video (Driftwinkel, Funken am Rad, ruhige Straßenlage, Kamera, Ladezeiten, Boost-Dauern).
 - 12.12.2026: v19.0: Fahrgefühl nach Mario-Kart-8-Abhakliste (Phase 3a), alle Fahrwerte in src/00_fahrwerte.js.
