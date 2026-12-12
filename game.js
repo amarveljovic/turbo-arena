@@ -2147,15 +2147,18 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});if(cfg.split&&m.rd){drvRig(m.rd,root);if(cfg.face&&m.rd.dv)faceRig(m.rd,cfg.face)}SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='21.2',BOOT={ready:false,left:0,tot:0};
+const BUILD='21.3',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
 {const i=SEC.bellI,y0=EL[i],ox=W+KB+3.2,a=at(i,ox),b=at(i,-ox),c=at(i,0),ry=yawAt(i);
  mapAdd('bell_tower_top',[[a.x,y0+BELL.piv+4.3,a.z,ry,3.0],[b.x,y0+BELL.piv+4.3,b.z,ry,3.0],[c.x,y0+BELL.piv+5.1,c.z,ry,4.6,4.2]],()=>{BELLG.userData.g.traverse(o=>{if(o.isMesh&&o.material===patM)o.visible=false})})}
-function loadSkins(){const L=new GLTFLoader();const one=()=>{BOOT.left--;const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone))};
+// v21.2: a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after 0.8 s (once)
+function hardy(L){const ld=L.load.bind(L);L.load=(u,ok,pr,er)=>{let done=false,tries=0;const go=url=>{const tm=setTimeout(()=>{if(!done&&tries<1){tries++;go(u+(u.includes('?')?'&':'?')+'r=1')}},20000);
+  ld(url,g=>{if(done)return;done=true;clearTimeout(tm);ok(g)},pr,e=>{if(done)return;clearTimeout(tm);if(tries<1){tries++;setTimeout(()=>go(u+(u.includes('?')?'&':'?')+'r=1'),800)}else{done=true;er&&er(e)}})};go(u)};return L}
+function loadSkins(){const L=hardy(new GLTFLoader());const one=()=>{BOOT.last=performance.now();BOOT.left--;const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone))};
   // v17 surface textures: small JPGs, loaded with the riders; each one is applied (and uploaded to the GPU) as soon as it is there
-  {const TL=new T.TextureLoader();for(const [n,srgb,cb] of TXA){BOOT.left++;BOOT.tot++;TL.load('assets/tex/'+n+'.jpg?v='+BUILD,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;TX[n]=t;try{cb(t);R.initTexture(t)}catch(e){console.warn('tex',n,e)}one()},undefined,()=>one())}}
+  {const TL=hardy(new T.TextureLoader());for(const [n,srgb,cb] of TXA){BOOT.left++;BOOT.tot++;TL.load('assets/tex/'+n+'.jpg?v='+BUILD,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;TX[n]=t;try{cb(t);R.initTexture(t)}catch(e){console.warn('tex',n,e)}one()},undefined,()=>one())}}
   for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;BOOT.left++;BOOT.tot++;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb?v='+BUILD;
     // a rider model that arrives after the start screen still replaces its placeholder (and the minimap heads are taken again);
     // a failed download is tried once more (every one of the 12 riders up to five times, a request that hangs is asked again after 30 s under a new URL (the loader merges identical requests); the countdown waits for all 12 riders, see step()), so nobody races as a placeholder
@@ -2168,15 +2171,15 @@ function loadSkins(){const L=new GLTFLoader();const one=()=>{BOOT.left--;const b
   BOOT.left++;BOOT.tot++;mshOne('guard',one);
   // v18: the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
   BOOT.left++;BOOT.tot++;L.load('assets/models/map/fans.glb?v='+BUILD,g=>{try{fanBuild(g.scene)}catch(e){console.warn('fans',e)}one()},undefined,()=>one());
-  BOOT.left++;BOOT.tot++;new T.TextureLoader().load('assets/tex/fans_atlas.webp?v='+BUILD,t=>{try{fanTex(t);R.initTexture(t)}catch(e){console.warn('fans',e)}one()},undefined,()=>one());
+  BOOT.left++;BOOT.tot++;hardy(new T.TextureLoader()).load('assets/tex/fans_atlas.webp?v='+BUILD,t=>{try{fanTex(t);R.initTexture(t)}catch(e){console.warn('fans',e)}one()},undefined,()=>one());
   // v18: the castle garden (plants, their atlas and the bark picture) is there before the start, so its program is compiled in the warm-up
   BOOT.left++;BOOT.tot++;L.load('assets/models/map/garden.glb?v='+BUILD,g=>{try{gardenBuild(g.scene)}catch(e){console.warn('garden',e)}one()},undefined,()=>one());
-  for(const [f,b] of[['garden_atlas.webp',0],['garden_bark.jpg',1]]){BOOT.left++;BOOT.tot++;new T.TextureLoader().load('assets/tex/'+f+'?v='+BUILD,t=>{try{gardenTex(t,b);R.initTexture(t)}catch(e){console.warn('garden',e)}one()},undefined,()=>one())}
+  for(const [f,b] of[['garden_atlas.webp',0],['garden_bark.jpg',1]]){BOOT.left++;BOOT.tot++;hardy(new T.TextureLoader()).load('assets/tex/'+f+'?v='+BUILD,t=>{try{gardenTex(t,b);R.initTexture(t)}catch(e){console.warn('garden',e)}one()},undefined,()=>one())}
   BOOT.left++;BOOT.tot++;mshOne('bell',one);   // v18: the big bell has its own patina shader: it has to exist before the warm-up, so nothing compiles on the bridge
   MSH.queue=['hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather','fakebox'];
   MSH.next=()=>{const k=MSH.queue.shift();if(k)mshOne(k,()=>setTimeout(MSH.next,30))};
   for(const f of VEG.files){BOOT.left++;BOOT.tot++;L.load('assets/models/veg/'+f+'.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}VEG.geo[f]=geo;vegBuild()}catch(e){console.warn('veg',e)}one()},undefined,()=>one())}
-  if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,45000)}
+  if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,45000);BOOT.last=performance.now();const wd=setInterval(()=>{if(BOOT.ready)clearInterval(wd);else if(performance.now()-BOOT.last>20000)bootDone()},2000)}
 // one hidden frame with everything visible and nothing culled: every shader variant (colour + shadow pass), mesh and texture is
 // created now, so nothing has to be built when it first shows up mid-race (that was the freeze at the tunnel and at first sight of things)
 const skinsReady=()=>racers.every(r=>r.model.skin||!SKINS[r.name]);
