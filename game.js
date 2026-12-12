@@ -2059,7 +2059,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='20.2',BOOT={ready:false,left:0,tot:0};
+const BUILD='20.3',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2070,9 +2070,9 @@ function loadSkins(){const L=new GLTFLoader();const one=()=>{BOOT.left--;const b
   {const TL=new T.TextureLoader();for(const [n,srgb,cb] of TXA){BOOT.left++;BOOT.tot++;TL.load('assets/tex/'+n+'.jpg?v='+BUILD,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;TX[n]=t;try{cb(t);R.initTexture(t)}catch(e){console.warn('tex',n,e)}one()},undefined,()=>one())}}
   for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;BOOT.left++;BOOT.tot++;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb?v='+BUILD;
     // a rider model that arrives after the start screen still replaces its placeholder (and the minimap heads are taken again);
-    // a failed download is tried once more (the player's AyVe up to five times, and the start screen waits for it up to 2 minutes), so the player is never a placeholder
+    // a failed download is tried once more (every one of the 12 riders up to five times, and the start screen waits for all of them up to 2 minutes), so nobody is a placeholder
     const ok=g=>{try{applySkin(r,g.scene,cfg);if(BOOT.ready){clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];try{mkHeads()}catch(e){}},300)}}catch(e){console.warn('skin',r.name,e)}one()};
-    const tryLoad=n=>L.load(cfg.file,ok,undefined,()=>{if(n<(r.me?5:1))setTimeout(()=>tryLoad(n+1),r.me?1500:1000);else one()});tryLoad(0)}
+    const tryLoad=n=>L.load(cfg.file,ok,undefined,()=>{if(n<5)setTimeout(()=>tryLoad(n+1),1500);else one()});tryLoad(0)}
   BOOT.left++;BOOT.tot++;L.load('assets/models/veg/bande_seg.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});bandeBuild(geo)}catch(e){console.warn('bande',e)}one()},undefined,()=>one());
   // only the Kronenwächter is needed for the countdown; every other Meshy model streams in after the start screen is ready (one after
   // the other, texture uploaded at once), so the riders get all the bandwidth and a model that is not there yet just uses its code shape
@@ -2088,7 +2088,7 @@ function loadSkins(){const L=new GLTFLoader();const one=()=>{BOOT.left--;const b
   MSH.queue=['hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
   MSH.next=()=>{const k=MSH.queue.shift();if(k)mshOne(k,()=>setTimeout(MSH.next,30))};
   for(const f of VEG.files){BOOT.left++;BOOT.tot++;L.load('assets/models/veg/'+f+'.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}VEG.geo[f]=geo;vegBuild()}catch(e){console.warn('veg',e)}one()},undefined,()=>one())}
-  if(!BOOT.tot)requestAnimationFrame(bootDone);const fb=n=>setTimeout(()=>{if(racers[0].model.skin||n>=5)bootDone();else fb(n+1)},n?15000:45000);fb(0)}
+  if(!BOOT.tot)requestAnimationFrame(bootDone);const fb=n=>setTimeout(()=>{if(racers.every(r=>r.model.skin||!SKINS[r.name])||n>=5)bootDone();else fb(n+1)},n?15000:45000);fb(0)}
 // one hidden frame with everything visible and nothing culled: every shader variant (colour + shadow pass), mesh and texture is
 // created now, so nothing has to be built when it first shows up mid-race (that was the freeze at the tunnel and at first sight of things)
 function warmUp(){const G=new T.Group(),mk=f=>{try{const o=f();if(o)G.add(o)}catch(e){}};
