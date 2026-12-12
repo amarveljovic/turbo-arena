@@ -6,6 +6,11 @@ import sys,os
 src=sys.argv[1]; out='/tmp/harness/site'; root=sys.argv[2] if len(sys.argv)>2 and sys.argv[2] else os.path.dirname(os.path.abspath(src))
 outfile=sys.argv[3] if len(sys.argv)>3 else None
 h=open(src).read()
+# seit v18.4 liegt der Code in game.js und die Gestaltung in style.css: fuer die Testkopie wieder in die Seite einsetzen
+import re
+_d=os.path.dirname(os.path.abspath(src))
+h=re.sub(r'<script type="module" src="game\.js[^"]*"></script>',lambda m:'<script type="module">\n'+open(os.path.join(_d,'game.js')).read()+'</script>',h)
+h=re.sub(r'<link rel="stylesheet" href="style\.css[^"]*">',lambda m:'<style>\n'+open(os.path.join(_d,'style.css')).read()+'</style>',h)
 hook=("{const o=window.__G;window.__G={get st(){return st},racers,RACE,inp,drive,step,at,P,NL,TG,N,LEN,SEC,W,WL,KB,WF:typeof WF!=='undefined'?WF:null,GRASS:typeof GRASS!=='undefined'?GRASS:null,latOf,idw,DR,LV,reset,restart,render:typeof render!=='undefined'?render:null,yawAt,EL,cam,R,comp,CAM,progOf,PADK,padSet,stickShow:typeof stickShow!=='undefined'?stickShow:null,$,"
  "makeEngine:typeof makeEngine!=='undefined'?makeEngine:null,makeSfx:typeof makeSfx!=='undefined'?makeSfx:null,audio:typeof audio!=='undefined'?audio:null,sound:typeof sound!=='undefined'?sound:null,sfx:typeof sfx!=='undefined'?sfx:null,"
  "get AC(){return typeof AC!=='undefined'?AC:null},get SFX(){return typeof SFX!=='undefined'?SFX:null},get ENG(){return typeof ENG!=='undefined'?ENG:null},ELS:typeof ELS!=='undefined'?ELS:null,MAX:typeof MAX!=='undefined'?MAX:null,"

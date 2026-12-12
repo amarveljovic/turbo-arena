@@ -32,7 +32,9 @@ Auf Android (Chrome): Menü ⋮ → **App installieren** bzw. **Zum Startbildsch
 ## Aufbau
 
 ```
-index.html                 das ganze Spiel (HTML, CSS, JavaScript)
+index.html, style.css      Seite und Gestaltung
+src/NN_*.js                der Spielcode in 32 Teilen (Übersicht: CODEMAP.md); tools/build.py baut daraus game.js
+game.js                    gebauter Spielcode (mit committen)
 assets/models/             die zwölf Fahrer als GLB (Meshy + Blender), tools/ baut Räder und Texturen dafür um
 bench.js                   Selbsttest: Spiel mit ?bench=1&runs=3 öffnen, die KI fährt, Bildzeiten werden pro Abschnitt angezeigt
 tests/                     Prüfskripte (Drift, Touch, Rennen, Items, Abnahmefahrt, Dauerlauf, Clip-Aufnahme)
@@ -60,9 +62,8 @@ Dann http://localhost:8000 öffnen.
 
 ## Neue Version veröffentlichen
 
-1. `index.html` ersetzen.
-2. In `sw.js` die Zeile `VERSION` hochzählen (z. B. `turbo-arena-v12-1`), damit Handys die neue Version holen.
-3. Committen und pushen. GitHub Pages ist nach ein bis zwei Minuten aktualisiert.
+1. In `src/` ändern, `const BUILD` in `src/22_loading.js` hochzählen, `python3 tools/build.py` ausführen (baut `game.js`, zieht die Version in `index.html` und `sw.js` nach).
+2. Committen und pushen. GitHub Pages ist nach ein bis zwei Minuten aktualisiert.
 
 ## Lizenzen
 
