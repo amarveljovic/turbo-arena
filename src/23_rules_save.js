@@ -60,3 +60,5 @@ function setupMap(){
   {let td='';for(let i=SEC.tun0;i<=SEC.tun1;i+=4){const [a,b]=MAPF(P[i].x,P[i].z);td+=(i===SEC.tun0?'M':'L')+a+' '+b}$('mTun').setAttribute('d',td)}
   mmBuild()}
 let MAPF=null;
+// v21.4: the tunnel workers get their Blender model (assets/models/items/worker.glb, front +z like the code shape, cart in front); the code shape is the fallback
+function critterSwap(){if(!MSH.worker)return;for(const c of critters){while(c.m.children.length)c.m.remove(c.m.children[0]);c.m.add(MSH.worker.clone());bake(c.m)}}
