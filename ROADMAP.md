@@ -194,6 +194,13 @@ Abhak-Liste vom 12.12.2026. Alle Fahrwerte stehen seit v19.0 in `src/00_fahrwert
 - [ ] Leicht, mittel, schwer mit eigenem Tempo, Antritt und Grip (nächster Schritt, braucht Balance-Tests)
 - [ ] Touch-Bremse (z. B. Stick nach unten) nur, wenn sie nicht aus Versehen auslöst
 
+*v19.1 – mehr Leben (gegen „zu statisch“)*
+- [x] Vorderräder schlagen sichtbar ein, Fahrer lehnt sich federnd und leicht verzögert rein, Karosserie federt nach – v19.1
+- [x] Drift: Modell dreht stärker als die Fahrtrichtung (Ruck, dann Gleiten), Gegenlenken sichtbar, Wippen je nach Lenkstärke – v19.1
+- [x] Mini-Turbo: Nase hebt, Fahrer in den Sitz gedrückt – v19.1
+- [x] Fahrbahn-Vibration je Untergrund, Kopf schaut in die Kurve und zu Gegnern, Kamera schwenkt früher – v19.1
+- [x] Grip-Kurven kosten etwas Tempo, Driften mit Mini-Turbo lohnt sich mehr – v19.1
+
 ## Phase 3 – Gefühl und Action auf der Strecke
 
 - [~] Starttrick verfeinern (perfekter Start = Boost seit v19.0; zu früh = kurzer Abwürger fehlt noch)
@@ -363,6 +370,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 - (deine nächste Idee …)
 
 ## Änderungslog der Roadmap
+- 12.12.2026: v19.1: mehr Leben in Fahrer und Fahrzeug (Federn, Drift-Optik, Kopf, Vibration, Mini-Turbo-Nicken).
 - 12.12.2026: v19.0: Fahrgefühl nach Mario-Kart-8-Abhakliste (Phase 3a), alle Fahrwerte in src/00_fahrwerte.js.
 - 12.12.2026: v18.0 bis 18.3 (Kronenring nach neun Vorlagen): Stadiontor, Werkstatt-Eingang, Außenmauer, Glockenbogen und Diamanten (v18.0, dazu Fehler behoben: Glocke hing spiegelverkehrt zu ihrem Trefferbereich); Fantribüne mit acht Fan-Figuren und Schlossgarten (v18.1); Werkstatttunnel mit Glockenmechanik, Roboter und Fuchs sowie Feuerwerk in Runde 3 (v18.2); Garten wirft seine Schatten über einfache Formen statt über jedes Blatt, dadurch wird die Stadionkurve deutlich leichter (v18.3). Ladegröße vor dem Start 11,4 MB (v17.2: 9,0 MB). iPhone-Messung v18.3 offen.
 - 12.12.2026: v17.0 bis 17.2 (Phase 4b, nur Optik): Abendlicht und Dunst, echte Texturen, Tribünen mit 8 Zuschauer-Figuren in 3 Detailstufen, Zielbogen, Märchenschloss und Burggruppen (Meshy), Eichen, Tannen, Blütenbüsche, Uhrwerk-Tunnel mit Dampfmaschinen und Mechanikern, Himmel mit Abendglühen, Blumenkästen, große Laternen, Schieferdächer, Vogelschwärme, Item-Box als Goldkäfig mit Krone und 1 s Respawn. 12 Meshy-Modelle und 8 Textur-Sätze vom Mac. iPhone-Messung der Bildrate offen.
