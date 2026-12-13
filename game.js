@@ -1745,7 +1745,7 @@ function makeEngine(ctx,out){
         const w=[cl(1-(r-.12)/.3),cl(Math.min((r-.1)/.3,1-(r-.62)/.3)),cl((r-.55)/.35)],n=Math.hypot(...w)||1;
         const rate=[.9+r*.8,.78+r*.5,.72+r*.38];
         src.forEach((o,i)=>{o.s.playbackRate.setTargetAtTime(rate[i],t,tc);o.g.gain.setTargetAtTime(w[i]/n,t,tc)});
-        lp.frequency.setTargetAtTime(900+2600*load+f*14,t,.05);vg.gain.setTargetAtTime(gain*1.25,t,.07)}}}
+        lp.frequency.setTargetAtTime(900+2600*load+f*14,t,.05);vg.gain.setTargetAtTime(gain*.8*VOL.eng,t,.07)}}}
   let me=voice(master);
   const rp=ctx.createStereoPanner?ctx.createStereoPanner():null,rg=ctx.createGain();rg.gain.value=1;if(rp){rg.connect(rp);rp.connect(master)}else rg.connect(master);let riv=voice(rg);
   // one-shot whoosh source buffer (made once)
@@ -1770,14 +1770,17 @@ function makeEngine(ctx,out){
     beep(t,f,d=.12,v=.05){const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setTargetAtTime(0,t+d*.5,d*.3);o.connect(g);g.connect(out);o.start(t);o.stop(t+d*3)}}}
 
 let AC=null,ENG=null,muted=false;
+// v21.6: separate volume for music and engine (pause menu sliders), saved
+const VOL={mus:1,eng:1};try{Object.assign(VOL,JSON.parse(localStorage.getItem('turboArenaVol')||'{}'))}catch(e){}
 function audio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});ENG=makeEngine(AC,AC.destination);SFX=makeSfx(AC,AC.destination);loadEL()}catch(e){AC=null}}
 // ---------- recorded sounds made with ElevenLabs (files in assets/sfx, see AUDIO_QUELLEN.md); the synth above stays as fallback ----------
-const ELS={},MUS={g:null,s:null};
+const ELS={},MUS={g:null,s:null,mg:null,ms:null};
 const elGet=(n,ext='mp3')=>fetch('assets/sfx/'+n+'.'+ext+'?v='+BUILD).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)));
 function loadEL(){
-  Promise.all(['idle2','mid2','high2'].map(n=>elGet('engine_'+n,'wav'))).then(([idle,mid,high])=>ENG.useSamples({idle,mid,high})).catch(()=>{});
+  Promise.all(['idle','mid','high'].map(n=>elGet('engine_'+n))).then(([idle,mid,high])=>ENG.useSamples({idle,mid,high})).catch(()=>{});
   ['turbo','pickup','lock','tick','pad','boom','hit','throw','splat','zap','clang','land','shield','launch','pop','bump','finish','cd3','cd2','cd1','cdgo'].forEach(n=>elGet(n).then(b=>{ELS[n]=b;if(SFX)SFX.SB[n]=b}).catch(()=>{}));
-  elGet('music_race').then(b=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=0;s.buffer=b;s.loop=true;s.connect(g);g.connect(AC.destination);s.start();MUS.g=g;MUS.s=s}).catch(()=>{})}
+  const loop=(n,k)=>elGet(n).then(b=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=0;s.buffer=b;s.loop=true;s.connect(g);g.connect(AC.destination);s.start();MUS[k+'g']=g;MUS[k+'s']=s}).catch(()=>{});
+  loop('music_race','');loop('music_menu','m')}
 // plays a recorded one-shot; false if it is not loaded (yet)
 function elPlay(n,v=.7){if(!AC||muted||!ELS[n])return false;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=ELS[n];g.gain.value=v;s.connect(g);g.connect(AC.destination);s.start();return true}
 const beep=(f,d,v)=>{if(AC&&!muted)ENG.beep(AC.currentTime,f,d,v)};
@@ -2149,7 +2152,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});if(cfg.split&&m.rd){drvRig(m.rd,root);if(cfg.face&&m.rd.dv)faceRig(m.rd,cfg.face)}SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='21.5',BOOT={ready:false,left:0,tot:0};
+const BUILD='21.6',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2781,7 +2784,10 @@ function shatter(p,c='#3a8bff'){for(let k=0;k<14;k++)emit(v3(p.x,p.y,p.z),k%3?c:
 let warnNext=0;
 // (T, E, X: a test can pass its own clock, engine and effects, e.g. from an OfflineAudioContext, to render the sound of a recorded drive)
 function sound(dt,T,E=ENG,X=SFX){if(T===undefined&&(!AC||!ENG))return;const t=T===undefined?AC.currentTime:T;const inc=st.inc;
-  if(MUS.g&&T===undefined)MUS.g.gain.setTargetAtTime(muted||PAUSED||RACE.wait||RACE.fin?0:RACE.go?(inc?.07:.13):.06,t,RACE.fin?.8:.3);
+  if(T===undefined){const off=muted||PAUSED,v=VOL.mus,fin=RACE.fin||RACE.wait;
+    if(MUS.g){MUS.g.gain.setTargetAtTime(off||fin?0:v*(RACE.go?(inc?.1:.24):.1),t,fin?.8:.3);MUS.s.playbackRate.setTargetAtTime(st.lap>=LAPS&&RACE.go?1.07:1,t,1.5)}   // last lap: a bit faster
+    if(MUS.mg)MUS.mg.gain.setTargetAtTime(!muted&&!PAUSED&&fin?v*.2:0,t,.8)}
+
   const thr=st.gas&&st.stun<=0&&!PAUSED&&!RACE.wait,spdF=RACE.go?st.spd/MAX:(RACE.charge?.5+Math.min(.4,(RACE.gasAt-RACE.cd)*.4):0);
   E.update(t,dt,thr,spdF,st.boost>0,!muted&&!PAUSED&&!RACE.wait,inc?.5:1,TUN[st.idx]?1:0);
   // one shared voice for the nearest rival: close riders are heard briefly and in their direction, far ones fade
@@ -2994,6 +3000,7 @@ $('startBtn').addEventListener('click',()=>{if(!BOOT.ready)return;audio();askMot
 const setPause=on=>{PAUSED=on;$('pause').classList.toggle('on',on);if(on){clearTouch();if(PERF.on)$('perfRep').textContent=perfReport()}};
 $('pauseBtn').addEventListener('click',()=>{if(!RACE.wait)setPause(true)});$('pResume').addEventListener('click',()=>setPause(false));$('pRestart').addEventListener('click',()=>{restart();audio()});
 $('pSound').addEventListener('click',()=>{muted=!muted;$('pSound').textContent=muted?'Ton: aus':'Ton: an';$('mute').textContent=muted?'AUS':'TON';audio()});
+for(const[id,k]of[['vMus','mus'],['vEng','eng']]){const el=$(id);el.value=VOL[k];el.addEventListener('input',()=>{VOL[k]=+el.value;try{localStorage.setItem('turboArenaVol',JSON.stringify(VOL))}catch(e){}})}
 addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&!RACE.wait)setPause(!PAUSED)});
 document.addEventListener('visibilitychange',()=>{clearTouch();if(document.hidden&&!RACE.wait&&!RACE.fin)setPause(true);last=performance.now()});addEventListener('pagehide',clearTouch);
 let last=performance.now();
