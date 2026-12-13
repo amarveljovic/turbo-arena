@@ -2102,7 +2102,7 @@ const AYR=(()=>{
     // wheel face: the torus lies in its local XY plane, local z = face normal (towards the driver, back and up), local y = up in the face, local x = the driver's right
     const nrm=V3(0,Math.sin(W.tilt),-Math.cos(W.tilt)),vUp=V3(0,Math.cos(W.tilt),Math.sin(W.tilt));          // face normal (towards the driver) and "up in the face"
     wpiv.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V3(-1,0,0),vUp,nrm));                       // local x = driver's right = -x, y = up in the face, z = normal
-    const rg={g,root,bones,rest,restW,skinned,morph,wh,wpiv,nrm,vUp,S,dr,W,
+    const rg={g,root,bones,rest,restW,skinned,morph,wh,wpiv,nrm,vUp,S,dr,W,foot:{...CFG.foot,...(over&&over.foot)},
       w:{},wv:0,steer:0,sw:0,lean:0,mv:{},mt:{},sp:10,exp:'neutral'};
     MORPHS.forEach(n=>rg.mv[n]=0);return rg}
   // morph weights: each frame the current weights move towards the target ones
@@ -2127,13 +2127,13 @@ const AYR=(()=>{
     const arm=(sd,U,Lo,H)=>ik(B[U],B[Lo],B[H],tgt(sd),V3(sd*.7,-.55,-.25).transformDirection(dr.matrixWorld));
     arm(1,'LeftArm','LeftForeArm','LeftHand');arm(-1,'RightArm','RightForeArm','RightHand');
     // legs: feet on the pedals, knees up and a bit out
-    const F=CFG.foot;for(const [sd,U,Lo,Fo,To] of[[1,'LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase'],[-1,'RightUpLeg','RightLeg','RightFoot','RightToeBase']]){
+    const F=rg.foot;for(const [sd,U,Lo,Fo,To] of[[1,'LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase'],[-1,'RightUpLeg','RightLeg','RightFoot','RightToeBase']]){
       const p=V3(sd*F.x,F.y+(sd<0?(P.gas||0)*-.03:(P.brake||0)*-.03),F.z);const pole=V3(sd*.25,1,.3).transformDirection(dr.matrixWorld);ik(B[U],B[Lo],B[Fo],dr.localToWorld(p),pole);
       // keep the foot flat on the pedal: its world rotation = rest rotation of the standing foot, tilted toes-down a little (in the driver node's frame)
       const want=dr.getWorldQuaternion(QT()).multiply(QT().setFromAxisAngle(AX,.35)).multiply(rg.restW[Fo]);
       const cur=B[Fo].getWorldQuaternion(QT());rotW(B[Fo],want.multiply(cur.invert()))}
     rg.g.updateWorldMatrix(true,true)}
-  const OVER={ayve:{scale:1.55,seatY:-.1},sirin:{scale:1.56}};   // rig scale = (rider size in the world, 1.4 x old kart scale) / kart scale s: the cars were brought into the common size class (v23.2), the riders stay as big as before   // per-character fit in the kart (scale, seatZ)
+  const OVER={ayve:{scale:1.9,seatY:-.1},sirin:{scale:2.0,foot:{x:.1,y:-.25,z:.42}}};   // rig scale = (rider size in the world, 1.4 x old kart scale) / kart scale s: the cars were brought into the common size class (v23.2), the riders stay as big as before   // per-character fit in the kart (scale, seatZ)
   return {CFG,OVER,E,MORPHS,attach,pose,face,setMorph,rotW}
 })();
 // ---------- glue to the racer system ----------
@@ -2318,7 +2318,7 @@ const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
 function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
   for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='23.3',BOOT={ready:false,left:0,tot:0};
+const BUILD='23.4',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
