@@ -26,7 +26,7 @@ function mmTick(dt,t){if(!MAPF||!MM.g.length)return;for(let k=0;k<racers.length;
     if(r.mmWob>0){r.mmWob-=dt;const kk=Math.max(0,r.mmWob/.6);MM.w[k].setAttribute('transform','rotate('+(Math.sin((.6-r.mmWob)*30)*24*kk).toFixed(1)+') scale('+(1+.18*kk).toFixed(2)+')');if(r.mmWob<=0)MM.w[k].removeAttribute('transform')}}}
 
 // start grid: the player keeps the back row; the eleven rivals are drawn into a new order for every race
-function reset(){const ord=[...Array(11).keys()];for(let i=10;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
+function reset(){ceStop();const ord=[...Array(11).keys()];for(let i=10;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
   racers.forEach((r,k)=>{const q=k===0?0:ord[k-1],slot=k===0?PLAYER_SLOT:(q<PLAYER_SLOT?q:q+1);const s=mkState(r.id,...GRID[slot]);Object.assign(r,s);
     r.hamMesh.visible=false;if(r.comet)r.comet.visible=false;r.model.B.visible=true;
     if(!r.me){const q=r.id;r.ai={t:0,line:-7+((q*5.3)%14),wf:.12+((q*.37)%.25),ph:q*1.7,err:.018+((q*.013)%.03),boxSkill:.6+((q*.11)%.32),inside:2.5+((q*1.7)%4),padSkill:.5+((q*.23)%.45),rampSkill:.4+((q*.31)%.5),trickSkill:.5+((q*.19)%.45),sight:.6+((q*.07)%.35),react:.12+((q*.05)%.2),
@@ -42,7 +42,7 @@ function finish(r){r.fin=true;r.finT=RACE.t;r.dDir=0;r.pick=false;
   if(!r.me)return;const tot=r.laps.reduce((a,b)=>a+b,0);let rec=false;if(bestTot===null||tot<bestTot){bestTot=tot;rec=true;try{localStorage.setItem('turboArenaBest2',tot)}catch(e){}}
   if(SAVE.credit(RACE.id,r.gems,r.place,tot))RACE.credit=r.gems;saveHud();
   RACE.fin=true;RACE.rec=rec;shout(r.place+'. Platz!');elPlay('finish',.6);for(let k=0;k<5;k++)setTimeout(()=>firework(r.x+(Math.random()-.5)*60,30+Math.random()*25,r.z+(Math.random()-.5)*60,40),k*260);
-  setTimeout(()=>{if(!RACE.fin)return;big.classList.remove('on');fillResults();$('res').classList.add('on');confetti()},2400)}  // v20.6: 2.4 s to see AyVe's face first (a restart inside these 2.4 s must not bring the old result card up)
+  setTimeout(()=>{if(!RACE.fin)return;big.classList.remove('on');ceStart()},2400)}   // v21.8: podium ceremony first, the result card comes up at its end  // v20.6: 2.4 s to see AyVe's face first (a restart inside these 2.4 s must not bring the old result card up)
 function fillResults(){const r=st,tot=r.laps.reduce((a,b)=>a+b,0),S=standings(),top=S.slice(0,3),pod=$('podium'),ol=$('rLaps'),head=q=>MM.url[racers.indexOf(q)],k=RACE.id+top.map(q=>q.id).join();
   if(pod.dataset.k!==k){pod.dataset.k=k;pod.innerHTML=[1,0,2].map(i=>{const q=top[i];if(!q)return '';const u=head(q);return '<div class="p'+(i+1)+(q.me?' me':'')+'">'+(u?'<img src="'+u+'" alt="">':'')+'<span>'+q.name+'</span><i style="height:'+[58,42,30][i]+'px">'+(i+1)+'</i></div>'}).join('')}
   $('rTot').textContent=r.place+'. Platz · '+fmt(tot);
