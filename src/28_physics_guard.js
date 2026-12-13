@@ -259,16 +259,19 @@ function step(dt){const pc=playerCtl();
   for(const b of boxes){if(b.t>0){b.t-=dt;continue}if(RACE.t<BOX_APPEAR||b.tw)continue;
     for(const k of order){const r=racers[k];if(r.item2||r.roll>0||r.fin)continue;const dx=r.x-b.p.x,dz=r.z-b.p.z;if(dx*dx+dz*dz<2.6&&r.y<2.2){b.t=BOX_BACK;giveItem(r,b.dbl);if(b.dbl)boxes.find(q=>q.tw===b).t=BOX_BACK;
       const near=r.me||dist2(r,st)<1200;if(near){emit(b.p.clone(),'#ffffff',v3(0,0,0),.18,3.2,0,true);for(let q=0;q<8;q++)emit(b.p.clone(),q%2?'#bff6ff':'#ffe9a8',v3((Math.random()-.5)*8,2+Math.random()*4,(Math.random()-.5)*8),.4,.32,10,true)}if(!r.me&&near&&dist2(r,st)<300)sfx('tick');break}}}
+  // hanging bomb: whoever bumps into it from behind sets it off
+  for(const r of racers){if(r.item!=='mine'||r.fall||r.fin)continue;const sx=Math.sin(r.vh),cz=Math.cos(r.vh),hp=v3(r.x-sx*1.9,r.ey+r.y+.7,r.z-cz*1.9);
+    for(const q of racers)if(q!==r&&!q.fall&&!q.fin&&dist2(q,hp)<3.2&&(q.x-r.x)*sx+(q.z-r.z)*cz<-.4&&Math.abs(q.ey+q.y-hp.y)<1.6){bombBlow(hp,r,r);r.item=null;r.icount=0;if(r.me){promote(r);hudItem()}break}}
   // traps
   for(let i=traps.length-1;i>=0;i--){const t=traps[i];t.age+=dt;
     if(t.state==='fly'){t.f=Math.min(1,t.f+dt/.45);const f=t.f;t.mesh.position.set(t.from.x+(t.to.x-t.from.x)*f,t.from.y*(1-f)+t.to.y*f+3*f*(1-f),t.from.z+(t.to.z-t.from.z)*f);if(f>=1){t.state='set';t.mesh.position.y=t.to.y;if(t.type==='oil'&&dist2(t.mesh.position,st)<900)sfx('splat')}continue}
-    t.safe-=dt;if(t.type==='mine'){const on=Math.sin(t.age*10)>0;t.mesh.userData.led.material.emissiveIntensity=on?3:.2}
+    t.safe-=dt;if(t.type==='mine'){const q=1+Math.max(0,t.age-1.2)*.12*Math.sin(t.age*22);t.mesh.scale.setScalar(q);if(t.age>=2.5){bombBlow(t.mesh.position.clone(),t.owner,null);S.remove(t.mesh);traps.splice(i,1);continue}}   // thrown bomb: goes off by itself after 2.5 s
     if(t.age>28){S.remove(t.mesh);traps.splice(i,1);continue}
     if(t.type==='fakebox')t.mesh.rotation.y+=dt*1.2;
     const R2=t.type==='oil'?1.7:2.1;let gone=false;
     for(const r of racers){if(r===t.owner&&t.safe>0)continue;if(dist2(r,t.mesh.position)<R2&&r.y<1){gone=true;
       if(t.type==='fakebox'){hitRacer(r,'tumble','item',t.owner);if(dist2(t.mesh.position,st)<2500){for(let k=0;k<16;k++)emit(t.mesh.position.clone().add(v3(0,1,0)),['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff'][k%4],v3((Math.random()-.5)*10,3+Math.random()*5,(Math.random()-.5)*10),.9,.3,8,false);sfx('pop')}break}
-      if(t.type==='oil'){hitRacer(r,'slip','item',t.owner)}else{const p=t.mesh.position;for(const q of racers)if(dist2(q,p)<10.5)hitRacer(q,'mine','item',t.owner,p);boom(p,'#ffb020');if(dist2(p,st)<2500)sfx('boom')}break}}
+      if(t.type==='oil'){hitRacer(r,'slip','item',t.owner)}else{bombBlow(t.mesh.position.clone(),t.owner,null)}break}}
     if(gone){S.remove(t.mesh);traps.splice(i,1)}}
   // hunter drones: fly along the track to the leader, then a clear final approach with warning
   for(let i=drones.length-1;i>=0;i--){const d=drones[i],tg=d.target;
