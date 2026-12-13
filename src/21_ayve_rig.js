@@ -91,7 +91,7 @@ const AYR=(()=>{
       const want=dr.getWorldQuaternion(QT()).multiply(QT().setFromAxisAngle(AX,.35)).multiply(rg.restW[Fo]);
       const cur=B[Fo].getWorldQuaternion(QT());rotW(B[Fo],want.multiply(cur.invert()))}
     rg.g.updateWorldMatrix(true,true)}
-  const OVER={ayve:{},sirin:{}};   // per-character fit in the kart (scale, seatZ)
+  const OVER={ayve:{},sirin:{scale:1.4}};   // per-character fit in the kart (scale, seatZ)
   return {CFG,OVER,E,MORPHS,attach,pose,face,setMorph,rotW}
 })();
 // ---------- glue to the racer system ----------
