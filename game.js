@@ -2318,7 +2318,7 @@ const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
 function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
   for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='24.1',BOOT={ready:false,left:0,tot:0};
+const BUILD='24.2',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2349,7 +2349,7 @@ function loadSkins(){const L=hardy(new GLTFLoader());const one=()=>{BOOT.last=pe
   BOOT.left++;BOOT.tot++;L.load('assets/models/map/garden.glb?v='+BUILD,g=>{try{gardenBuild(g.scene)}catch(e){console.warn('garden',e)}one()},undefined,()=>one());
   for(const [f,b] of[['garden_atlas.webp',0],['garden_bark.jpg',1]]){BOOT.left++;BOOT.tot++;hardy(new T.TextureLoader()).load('assets/tex/'+f+'?v='+BUILD,t=>{try{gardenTex(t,b);R.initTexture(t)}catch(e){console.warn('garden',e)}one()},undefined,()=>one())}
   BOOT.left++;BOOT.tot++;mshOne('bell',one);   // v18: the big bell has its own patina shader: it has to exist before the warm-up, so nothing compiles on the bridge
-  MSH.queue=['worker','hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather','fakebox'];
+  MSH.queue=['worker','hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
   MSH.next=()=>{const k=MSH.queue.shift();if(k)mshOne(k,()=>setTimeout(MSH.next,30))};
   for(const f of VEG.files){BOOT.left++;BOOT.tot++;L.load('assets/models/veg/'+f+'.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}VEG.geo[f]=geo;vegBuild()}catch(e){console.warn('veg',e)}one()},undefined,()=>one())}
   if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,45000);BOOT.last=performance.now();const wd=setInterval(()=>{if(BOOT.ready)clearInterval(wd);else if(performance.now()-BOOT.last>20000)bootDone()},2000)}
@@ -2510,7 +2510,7 @@ function hangBlock(r,type,from){if(!from||!HANG.includes(r.item)||!['ball','mine
   if(r.item==='mine'){bombBlow(v3(r.x-Math.sin(r.vh)*1.9,r.ey+r.y+.7,r.z-Math.cos(r.vh)*1.9),r,r);r.item=null;r.icount=0;r.hitProt=Math.max(r.hitProt,.6);if(r.me){promote(r);hudItem()}return true}
   r.item=null;r.icount=0;r.hitProt=Math.max(r.hitProt,.6);if(r.me||dist2(r,st)<900){burst(v3(r.x-Math.sin(r.vh)*2,r.ey+r.y+.8,r.z-Math.cos(r.vh)*2),'#ffd23a');sfx('clang')}
   if(r.me){promote(r);hudItem();flash('Anhänger hat den Treffer abgefangen','#ffe9a8')}return true}
-function hitRacer(r,type,src='item',by=null,from=null){if(prot(r)||r.stun>0||r.recover>0||r.fin||r.fall)return false;if(src==='item'){if(r.hitProt>0)return false;if(hangBlock(r,type,from))return false;r.hitProt=GEM.prot}gemLoss(r,type==='drone'?PRJ.drone.coins:GEM.loss);hitEv(r,by);r.stun=DUR[type]*statsOf(r).erholung;r.stunType=type;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;
+function hitRacer(r,type,src='item',by=null,from=null,coins=null){if(prot(r)||r.stun>0||r.recover>0||r.fin||r.fall)return false;if(src==='item'){if(r.hitProt>0)return false;if(hangBlock(r,type,from))return false;r.hitProt=GEM.prot}gemLoss(r,coins??(type==='drone'?PRJ.drone.coins:GEM.loss));hitEv(r,by);r.stun=DUR[type]*statsOf(r).erholung;r.stunType=type;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;
   if(type==='mine'||type==='drone'){r.vy=5.5;r.ground=false;r.air=false}if(type==='ball'){r.vy=3.2;r.ground=false;r.air=false}if(type==='slip')r.slideDir=Math.random()<.5?-1:1;
   hitFx(r,type);if(r.me){flash({slip:'Ausgerutscht!',mine:'Bumm!',drone:'Getroffen!',tumble:'Gerammt!',ball:'Getroffen!'}[type],'#ffd23a')}return true}
 // v21.2 hit feel by level (0 light, 1 medium, 2 heavy): camera shake, spark shower, short freeze (player only), own sound, annoyed face longer
@@ -2562,11 +2562,15 @@ Object.assign(fxG,{crown:crownGeo(),rope:new T.CylinderGeometry(.04,.04,1,6,1,tr
 fxG.rope.translate(0,.5,0).rotateX(Math.PI/2);
 function mkCrownM(s=1,m=fxM.gold){const g=new T.Group();const c=add(fxG.crown,m,g,0,0,0);c.scale.set(s,s,s*.9);[[fxM.gemR,-.25],[fxM.gemB,0],[fxM.gemG,.25]].forEach(([gm,x])=>add(fxG.drop,gm,g,x*s,-.05*s,.12*s,false).scale.setScalar(.25*s));return g}
 function mkBug(s=1){const g=new T.Group();if(MSH.beetle){g.add(mshFit('beetle',1.8*s,false));g.userData.w=[];return g}add(fxG.bug,fxM.beetle,g).scale.set(s,s*.7,s*1.25);const w=[-1,1].map(k=>{const m=add(fxG.wing,fxM.wing,g,k*.3*s,.18*s,0,false);m.scale.setScalar(s);return m});g.userData.w=w;return g}
-function mkFake(){const g=new T.Group();if(MSH.fakebox){g.add(mshFit('fakebox',2.4));return g}add(boxG,boxM,g,0,1.1,0,false);const c=mkCrownM(1.1);c.position.set(0,1.15,0);c.rotation.z=.42;g.add(c);return g}
+// v24.2: the fake box is built from the very parts of the real item boxes (cube, gold frame, crown) so it fools at first glance;
+// with experience it is easy to tell apart: duller frame, slightly pinkish glass, crown tilted
+const fakeShM=boxM.clone(),fakeFrM=mat('#cdbb8a',{metalness:.9,roughness:.35,emissive:'#5a3a08',emissiveIntensity:.3}),fakeCoreM=coreM.clone();fakeShM.color.set('#ffd9e6');fakeCoreM.emissiveIntensity=.8;
+function mkFake(s=1){const g=new T.Group(),o=new T.Group();o.position.y=1.3*s;o.scale.setScalar(.94*s);g.add(o);add(boxG,fakeShM,o,0,0,0,false);add(boxFG,fakeFrM,o,0,0,0,false);
+  const c=add(coreG,fakeCoreM,o,0,0,0,false),co=add(coreG,coreO,o,0,0,-.03,false);co.scale.setScalar(1.14);c.rotation.z=co.rotation.z=.4;return g}
 function mkJar(s=1){const g=new T.Group();add(new T.CylinderGeometry(.2*s,.2*s,.46*s,14),fxM.glass,g);add(fxG.drop,fxM.cloud,g,0,.06*s,0,false).scale.set(.6*s,.4*s,.6*s);add(new T.CylinderGeometry(.21*s,.21*s,.06*s,14),fxM.wood,g,0,.26*s,0);return g}
 Object.assign(HANDMK,{turbo:()=>new T.Group(),turbo3:()=>new T.Group(),   // the three capsules circle the car instead (orbTick)
  
- double:()=>{const g=new T.Group();add(new T.OctahedronGeometry(.2,0),fxM.holo,g).scale.y=1.4;add(new T.OctahedronGeometry(.12,0),fxM.prism,g);return g},fakebox:()=>{if(MSH.fakebox)return mshFit('fakebox',.6,false);const g=new T.Group();add(boxG,boxM,g).scale.setScalar(.3);const c=mkCrownM(.3);c.rotation.z=.42;g.add(c);return g},
+ double:()=>{const g=new T.Group();add(new T.OctahedronGeometry(.2,0),fxM.holo,g).scale.y=1.4;add(new T.OctahedronGeometry(.12,0),fxM.prism,g);return g},fakebox:()=>mkFake(.3),
  beetle:()=>mkBug(.7),hook:()=>{const g=new T.Group();add(new T.TorusGeometry(.14,.045,6,14,Math.PI*1.3),fxM.iron,g);add(new T.CylinderGeometry(.03,.03,.3,6),fxM.iron,g,0,.2,0);return g},
  curse:()=>mkCrownM(.55,fxM.curse),weather:()=>mkJar(.8)});
 // v23.5: the beetle sits with its underside on the rear of the target's kart/bike
@@ -2953,7 +2957,7 @@ function step(dt){const pc=playerCtl();
     if(t.type==='fakebox')t.mesh.rotation.y+=dt*1.2;
     const R2=t.type==='oil'?1.7:2.1;let gone=false;
     for(const r of racers){if(r===t.owner&&t.safe>0)continue;if(dist2(r,t.mesh.position)<R2&&r.y<1){gone=true;
-      if(t.type==='fakebox'){hitRacer(r,'tumble','item',t.owner);if(dist2(t.mesh.position,st)<2500){for(let k=0;k<16;k++)emit(t.mesh.position.clone().add(v3(0,1,0)),['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff'][k%4],v3((Math.random()-.5)*10,3+Math.random()*5,(Math.random()-.5)*10),.9,.3,8,false);sfx('pop')}break}
+      if(t.type==='fakebox'){hitRacer(r,'tumble','item',t.owner,null,5);if(dist2(t.mesh.position,st)<2500){for(let k=0;k<16;k++)emit(t.mesh.position.clone().add(v3(0,1,0)),['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff'][k%4],v3((Math.random()-.5)*10,3+Math.random()*5,(Math.random()-.5)*10),.9,.3,8,false);sfx('pop')}break}
       if(t.type==='oil'){hitRacer(r,'slip','item',t.owner)}else{bombBlow(t.mesh.position.clone(),t.owner,null)}break}}
     if(gone){S.remove(t.mesh);traps.splice(i,1)}}
   // hunter drones: fly along the track to the leader, then a clear final approach with warning
@@ -3040,8 +3044,9 @@ function hudItem(){const a=st.item,b=st.item2;for(const k of [fam(a),fam(b)])if(
   for(const [e,k] of [['item',a],['item2',b],['ib',a]]){const el=$(e);el.classList.toggle('has',!!k);el.dataset.g=k?IG[k]:''}
   $('item').setAttribute('aria-label',a?'Item: '+ITEMS[a].n:'Item-Slot leer');if(a&&a!==hudItem.f)flashName(ITEMS[a].n);hudItem.f=a}
 function flashName(n){const e=$('itemName');e.textContent=n;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
-function hudRoll(dt){const back=!!st.item;$('item').classList.toggle('roll',st.roll>0&&!back);$('item2').classList.toggle('roll',st.roll>0&&back);if(st.roll<=0)return;rollUI.t+=dt;const el=1.15-st.roll;
-  const step=el<.65?.055:el<.9?.11:.2,ix=Math.floor(el/step);if(ix!==rollUI.last){rollUI.last=ix;const k=IKEYS[(ix*5+st.id)%IKEYS.length];$(back?'item2Icon':'itemIcon').innerHTML=slotImg(k,0);sfx('tick')}}
+function hudRoll(dt){const two=!!st.rollItem2,back=!!st.item;$('item').classList.toggle('roll',st.roll>0&&(two||!back));$('item2').classList.toggle('roll',st.roll>0&&(two||back));if(st.roll<=0)return;rollUI.t+=dt;const el=1.15-st.roll;
+  const step=el<.65?.055:el<.9?.11:.2,ix=Math.floor(el/step);if(ix!==rollUI.last){rollUI.last=ix;   // v24.2: with a double box both slots spin at the same time
+    if(two||!back)$('itemIcon').innerHTML=slotImg(IKEYS[(ix*5+st.id)%IKEYS.length],0);if(two||back)$('item2Icon').innerHTML=slotImg(IKEYS[(ix*5+st.id+(two?3:0))%IKEYS.length],0);sfx('tick')}}
 const incEl=$('inc');let incType=null;
 // v21.2: edge arrow showing which side the incoming item comes from (camera frame), vibration once per warning
 const incArr=document.createElement('div');incArr.id='incArr';incArr.innerHTML='<svg viewBox="0 0 40 40"><path d="M20 3L36 34 20 27 4 34z"/></svg><i></i>';document.body.appendChild(incArr);
