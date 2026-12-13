@@ -95,6 +95,23 @@ const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
 // --- Fahrer gegeneinander: jedes Fahrzeug = zwei Kreise (Radius r, Abstand o von der Mitte) ---
 const CONT={r:.95,o:.8,turn:.05,loss:.05};            // turn = wie stark ein Rempler die Richtung dreht, loss = Tempoverlust
 const GEWICHT={auto:1.2,bike:.9,Basalt:1.45};         // schwer schiebt leicht: Auto 1,2 / Bike 0,9 / einzelne Fahrer extra
+// --- Fahrer-Werte (v21.8): EINE Tabelle, die Fahrphysik liest sie. 1 = Standard, Unterschiede bewusst klein (fair) ---
+// tempo = Höchsttempo, antritt = Beschleunigung, lenk = Handling, gewicht = schiebt/wird geschoben, traktion = Halt auf Gras (weniger Tempoverlust), mini = Länge des Drift-Turbos, erholung = Dauer der Benommenheit nach Treffer (kleiner = robuster)
+// Später: Fahrzeug- und Reifen-Tabellen werden in statsOf() einfach dazu multipliziert.
+const STATS={
+  AyVe:{tempo:1,antritt:1,lenk:1,gewicht:1.2,mini:1,traktion:1,erholung:1,txt:'Allrounder: nichts schlecht, nichts extrem'},
+  Fenn:{tempo:.99,antritt:1.05,lenk:1.02,gewicht:1.15,mini:1,traktion:1.05,erholung:1,txt:'Flink aus jeder Kurve'},
+  Orbi:{tempo:1,antritt:1.02,lenk:1.03,gewicht:1.2,mini:1,traktion:1.08,erholung:.95,txt:'Sicher und stabil'},
+  Basalt:{tempo:1.02,antritt:.9,lenk:.94,gewicht:1.45,mini:.97,traktion:1.1,erholung:.92,txt:'Schwerer Brocken: träge beim Anfahren, schiebt alle weg'},
+  'Queen Sirin':{tempo:1.03,antritt:.95,lenk:.98,gewicht:1.25,mini:1.03,traktion:0.95,erholung:1,txt:'Hohes Tempo, gemächlicher Antritt'},
+  Nori:{tempo:.98,antritt:1.04,lenk:1.04,gewicht:1.1,mini:1,traktion:1,erholung:1.05,txt:'Wendig und spritzig'},
+  Vela:{tempo:1.015,antritt:1,lenk:1,gewicht:.9,mini:1,traktion:0.92,erholung:1,txt:'Ausgewogen mit Tempo-Plus'},
+  Kobalt:{tempo:1.03,antritt:.94,lenk:.96,gewicht:1.1,mini:1,traktion:0.95,erholung:1.05,txt:'Topspeed, aber träge in Kurven'},
+  Knospa:{tempo:.97,antritt:1.05,lenk:1.05,gewicht:.85,mini:1.05,traktion:1.1,erholung:1.08,txt:'Leicht und wendig, fällt schneller um'},
+  Riff:{tempo:.995,antritt:1.06,lenk:1,gewicht:.9,mini:1,traktion:0.95,erholung:1,txt:'Starker Antritt'},
+  Miso:{tempo:.98,antritt:1,lenk:1.06,gewicht:.9,mini:1.04,traktion:1,erholung:1,txt:'Kurvenkünstler mit starkem Drift-Turbo'},
+  Zapp:{tempo:.975,antritt:1.08,lenk:1.04,gewicht:.8,mini:1.06,traktion:0.9,erholung:1.1,txt:'Blitzstart, aber leicht und empfindlich'}};
+const statsOf=r=>STATS[typeof r==='string'?r:r.name]||STATS.AyVe;
 // --- Kamera ---
 const CAM={d:6.6,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
   fovTempo:3, fovTurbo:1.5, fovKick:6, fovKapsel:6,   // Blickfeld weiter: mit Tempo, im Turbo, kurzer Stoß am Turbo-Start, Turbo-Kapsel
@@ -2151,8 +2168,13 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);const gl=add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);gl.visible=false;m.B.add(hg);
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
   m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});if(cfg.split&&m.rd){drvRig(m.rd,root);if(cfg.face&&m.rd.dv)faceRig(m.rd,cfg.face)}SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
+
+// ---------- v21.8 rider choice: the chosen rider and the player swap looks (name, model, hands ...); everything else (grid slot, AI, physics state) stays ----------
+const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
+function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
+  for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='21.7',BOOT={ready:false,left:0,tot:0};
+const BUILD='21.8',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2197,6 +2219,7 @@ function warmUp(){const G=new T.Group(),mk=f=>{try{const o=f();if(o)G.add(o)}cat
   hid.forEach(o=>o.visible=false);unc.forEach(o=>o.frustumCulled=true);S.remove(G);
   try{comp.render()}catch(e){}}   // the normal picture again at once: the warm-up picture (everything visible) must never reach the screen
 function bootDone(){if(BOOT.ready)return;BOOT.ready=true;try{bellZone()}catch(e){}try{guardInit()}catch(e){console.warn('guard',e)}try{warmUp()}catch(e){}IKEYS.forEach(bakeIcon);try{mkHeads()}catch(e){console.warn('heads',e)}if(MSH.next)setTimeout(MSH.next,200);setTimeout(mapNext,60);const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40}
+try{const n=JSON.parse(localStorage.getItem('ta_save_v1')||'{}').rider;if(n)riderSet(n)}catch(e){}   // v21.8: the saved rider takes the player's place BEFORE the models load (he gets the detailed lod0 file)
 loadSkins();
 // make sure the newest build is running: a home-screen app can hold on to the previous page for a few minutes after an update
 if(location.protocol==='https:')fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/turbo-arena-v([\d-]+)/.exec(t);if(!m)return;const v=m[1].replace(/-/g,'.');
@@ -2296,7 +2319,7 @@ function mmTick(dt,t){if(!MAPF||!MM.g.length)return;for(let k=0;k<racers.length;
     if(r.mmWob>0){r.mmWob-=dt;const kk=Math.max(0,r.mmWob/.6);MM.w[k].setAttribute('transform','rotate('+(Math.sin((.6-r.mmWob)*30)*24*kk).toFixed(1)+') scale('+(1+.18*kk).toFixed(2)+')');if(r.mmWob<=0)MM.w[k].removeAttribute('transform')}}}
 
 // start grid: the player keeps the back row; the eleven rivals are drawn into a new order for every race
-function reset(){const ord=[...Array(11).keys()];for(let i=10;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
+function reset(){ceStop();const ord=[...Array(11).keys()];for(let i=10;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
   racers.forEach((r,k)=>{const q=k===0?0:ord[k-1],slot=k===0?PLAYER_SLOT:(q<PLAYER_SLOT?q:q+1);const s=mkState(r.id,...GRID[slot]);Object.assign(r,s);
     r.hamMesh.visible=false;if(r.comet)r.comet.visible=false;r.model.B.visible=true;
     if(!r.me){const q=r.id;r.ai={t:0,line:-7+((q*5.3)%14),wf:.12+((q*.37)%.25),ph:q*1.7,err:.018+((q*.013)%.03),boxSkill:.6+((q*.11)%.32),inside:2.5+((q*1.7)%4),padSkill:.5+((q*.23)%.45),rampSkill:.4+((q*.31)%.5),trickSkill:.5+((q*.19)%.45),sight:.6+((q*.07)%.35),react:.12+((q*.05)%.2),
@@ -2312,7 +2335,7 @@ function finish(r){r.fin=true;r.finT=RACE.t;r.dDir=0;r.pick=false;
   if(!r.me)return;const tot=r.laps.reduce((a,b)=>a+b,0);let rec=false;if(bestTot===null||tot<bestTot){bestTot=tot;rec=true;try{localStorage.setItem('turboArenaBest2',tot)}catch(e){}}
   if(SAVE.credit(RACE.id,r.gems,r.place,tot))RACE.credit=r.gems;saveHud();
   RACE.fin=true;RACE.rec=rec;shout(r.place+'. Platz!');elPlay('finish',.6);for(let k=0;k<5;k++)setTimeout(()=>firework(r.x+(Math.random()-.5)*60,30+Math.random()*25,r.z+(Math.random()-.5)*60,40),k*260);
-  setTimeout(()=>{if(!RACE.fin)return;big.classList.remove('on');fillResults();$('res').classList.add('on');confetti()},2400)}  // v20.6: 2.4 s to see AyVe's face first (a restart inside these 2.4 s must not bring the old result card up)
+  setTimeout(()=>{if(!RACE.fin)return;big.classList.remove('on');ceStart()},2400)}   // v21.8: podium ceremony first, the result card comes up at its end  // v20.6: 2.4 s to see AyVe's face first (a restart inside these 2.4 s must not bring the old result card up)
 function fillResults(){const r=st,tot=r.laps.reduce((a,b)=>a+b,0),S=standings(),top=S.slice(0,3),pod=$('podium'),ol=$('rLaps'),head=q=>MM.url[racers.indexOf(q)],k=RACE.id+top.map(q=>q.id).join();
   if(pod.dataset.k!==k){pod.dataset.k=k;pod.innerHTML=[1,0,2].map(i=>{const q=top[i];if(!q)return '';const u=head(q);return '<div class="p'+(i+1)+(q.me?' me':'')+'">'+(u?'<img src="'+u+'" alt="">':'')+'<span>'+q.name+'</span><i style="height:'+[58,42,30][i]+'px">'+(i+1)+'</i></div>'}).join('')}
   $('rTot').textContent=r.place+'. Platz · '+fmt(tot);
@@ -2336,7 +2359,7 @@ function hangBlock(r,type,from){if(!from||!HANG.includes(r.item)||!['ball','mine
   if((from.x-r.x)*Math.sin(r.vh)+(from.z-r.z)*Math.cos(r.vh)>-.3)return false;
   r.item=null;r.icount=0;r.hitProt=Math.max(r.hitProt,.6);if(r.me||dist2(r,st)<900){burst(v3(r.x-Math.sin(r.vh)*2,r.ey+r.y+.8,r.z-Math.cos(r.vh)*2),'#ffd23a');sfx('clang')}
   if(r.me){promote(r);hudItem();flash('Anhänger hat den Treffer abgefangen','#ffe9a8')}return true}
-function hitRacer(r,type,src='item',by=null,from=null){if(prot(r)||r.stun>0||r.recover>0||r.fin||r.fall)return false;if(src==='item'){if(r.hitProt>0)return false;if(hangBlock(r,type,from))return false;r.hitProt=GEM.prot}gemLoss(r);hitEv(r,by);r.stun=DUR[type];r.stunType=type;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;
+function hitRacer(r,type,src='item',by=null,from=null){if(prot(r)||r.stun>0||r.recover>0||r.fin||r.fall)return false;if(src==='item'){if(r.hitProt>0)return false;if(hangBlock(r,type,from))return false;r.hitProt=GEM.prot}gemLoss(r);hitEv(r,by);r.stun=DUR[type]*statsOf(r).erholung;r.stunType=type;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;
   if(type==='mine'||type==='drone'){r.vy=5.5;r.ground=false;r.air=false}if(type==='ball'){r.vy=3.2;r.ground=false;r.air=false}if(type==='slip')r.slideDir=Math.random()<.5?-1:1;
   hitFx(r,type);if(r.me){flash({slip:'Ausgerutscht!',mine:'Bumm!',drone:'Getroffen!',tumble:'Gerammt!',ball:'Getroffen!'}[type],'#ffd23a')}return true}
 // v21.2 hit feel by level (0 light, 1 medium, 2 heavy): camera shake, spark shower, short freeze (player only), own sound, annoyed face longer
@@ -2544,7 +2567,7 @@ function startFall(r){if(r.fall||r.fin)return;
 function respawn(r){if(!r.fall)return;const tg=r.resc||rsTarget(r),i=tg.i,lat=tg.lat,p=tg.p;r.resc=null;
   Object.assign(r,{fall:false,fallT:0,x:p.x,z:p.z,idx:i,ey:EL[i],y:rampH(i,lat),vy:0,ground:true,air:false,slip:0,yr:0,steer:0,spd:6,dDir:0,dT:0,pick:false,stun:0,spinA:0,recover:1.6,pLat:undefined,rampV:0,trick:false,prevDrift:true,land:.22,landK:.11});
   r.vh=r.h=yawAt(i);r.respawns=(r.respawns||0)+1;if(r.me||dist2(r,st)<900)sfx('land');if(r.me){flash('Kronenwächter: zurück auf der Strecke!','#9ff3ff');if(window.__fallLog)window.__fallLog.push(['respawn',RACE.t,i,+lat.toFixed(2)])}}
-function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;const hadBoost=r.boost>0;
+function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(r);let mulTop=rs.tempo;const hadBoost=r.boost>0;
   if(r.fall){r.fallT+=dt;
     if(r.fallT<GUARD.catchT){r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;r.x+=r.fvx*dt;r.z+=r.fvz*dt;r.fvx*=1-dt*.6;r.fvz*=1-dt*.6;r.spinA+=dt*4}
     else{if(!r.resc){const tg=rsTarget(r);r.resc=Object.assign(tg,{x0:r.x,z0:r.z,y0:r.ey+r.y,h0:r.h+r.spinA,h1:yawAt(tg.i)});r.spinA=0}
@@ -2581,7 +2604,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   if(r.pick){if(!drift)r.pick=false;else{r.pickA=(r.pickA||0)+dt;if(r.ground)r.pickT+=dt;if(Math.abs(r.steer)>.25&&r.spd>8&&r.pickA>.07){r.dDir=Math.sign(r.steer);r.dk=null;r.pick=false;r.lvlPrev=0;r.pickA=0}else if(r.pickT>.28){r.pick=false;r.pickA=0}}}
   const lvl=r.dT>=LV[2]?3:r.dT>=LV[1]?2:r.dT>=LV[0]?1:0;r.lvl=r.dDir?lvl:0;
   if(r.dDir&&lvl>r.lvlPrev){if(r.me)beep([0,660,880,1175][lvl],.12,.05);r.lvlPrev=lvl}
-  if(r.dDir&&(!drift||r.spd<6)){if(lvl&&!drift){const b=BOOST[lvl-1];r.boost=Math.max(r.boost,b[0]+Math.min(.8,(r.dT-LV[lvl-1])*.1));r.bMul=b[1];r.bCol=LVC[lvl-1];r.kick=Math.max(r.kick||0,.2+lvl*.06);if(r.me||dist2(r,st)<900){const hx=Math.sin(r.h),hz=Math.cos(r.h);for(let k=0;k<6+lvl*3;k++)emit(v3(r.x-hx*1.2,r.ey+r.y+.4,r.z-hz*1.2),k%3?LVC[lvl-1]:'#ffffff',v3(-hx*(4+Math.random()*5)+(Math.random()-.5)*4,1+Math.random()*3,-hz*(4+Math.random()*5)+(Math.random()-.5)*4),.35,.7,4,true)}if(r.me){flash(LVN[lvl-1]+' Drift-Turbo!',LVC[lvl-1]);sfx('turbo','d'+lvl)}}r.dDir=0;r.dT=0}
+  if(r.dDir&&(!drift||r.spd<6)){if(lvl&&!drift){const b=BOOST[lvl-1];r.boost=Math.max(r.boost,(b[0]+Math.min(.8,(r.dT-LV[lvl-1])*.1))*rs.mini);r.bMul=b[1];r.bCol=LVC[lvl-1];r.kick=Math.max(r.kick||0,.2+lvl*.06);if(r.me||dist2(r,st)<900){const hx=Math.sin(r.h),hz=Math.cos(r.h);for(let k=0;k<6+lvl*3;k++)emit(v3(r.x-hx*1.2,r.ey+r.y+.4,r.z-hz*1.2),k%3?LVC[lvl-1]:'#ffffff',v3(-hx*(4+Math.random()*5)+(Math.random()-.5)*4,1+Math.random()*3,-hz*(4+Math.random()*5)+(Math.random()-.5)*4),.35,.7,4,true)}if(r.me){flash(LVN[lvl-1]+' Drift-Turbo!',LVC[lvl-1]);sfx('turbo','d'+lvl)}}r.dDir=0;r.dT=0}
   if(!r.dDir)r.dT=0;
   r.prevDrift=drift;
   // boost pads
@@ -2589,11 +2612,11 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   // v15.1 grass: only where grass really lies (beside the road on the ground, not on the rampart, the bridges or in the tunnel);
   // the outer wheels touch it first, so the slowdown blends in over 1.6 m instead of starting at a hard line
   const gk=GRASS[r.idx]&&r.ground&&r.y<.05?Math.max(0,Math.min(1,(Math.abs(lat)-(W+KB-1))/FAHR.grasRand)):0,onGrass=gk>.5;r.grass=onGrass;r.gk=gk;
-  const top=r.fin?20:Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*mulTop*(r.boost<=0&&r.cap<=0?1-FAHR.gras*gk:1);
+  const top=r.fin?20:Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*mulTop*(r.boost<=0&&r.cap<=0?1-FAHR.gras*gk*(2-rs.traktion):1);
   if(r.boost>0){r.boost-=dt;if(r.spd<top*.97)r.spd+=(top*.97-r.spd)*Math.min(1,dt*(r.bSoft?6:16));if(r.boost<=0)r.bSoft=false}
   // v19 arcade speed: a strong push from standstill that fades softly into the top speed (no hard edge), gentle coasting, a real brake
   if(c.brake&&!r.dDir&&!r.fin)r.spd=Math.max(0,r.spd-FAHR.bremse*dt);
-  else if(gas||r.dDir){if(r.spd<top){const x=1-r.spd/top;r.spd=Math.min(top,r.spd+(FAHR.antritt*x+FAHR.antrittRest*Math.sqrt(x))*dt)}else r.spd=Math.max(top,r.spd-(gk>0?FAHR.grasBremse:FAHR.ueberTempo)*dt)}
+  else if(gas||r.dDir){if(r.spd<top){const x=1-r.spd/top;r.spd=Math.min(top,r.spd+(FAHR.antritt*rs.antritt*x+FAHR.antrittRest*Math.sqrt(x))*dt)}else r.spd=Math.max(top,r.spd-(gk>0?FAHR.grasBremse:FAHR.ueberTempo)*dt)}
   else r.spd=Math.max(0,r.spd-FAHR.ausrollen*dt);
   if(!r.dDir&&r.ground&&r.cap<=0)r.spd=Math.max(0,r.spd-FAHR.kurvenBremse*r.steer*r.steer*Math.min(1,r.spd/MAX)*dt); // v19.1 grip turns cost a little
   const sf=Math.min(1,r.spd/8);let tr,slipT;
@@ -2606,7 +2629,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
     {const dkP=r.dk??same;r.dk=dkP+(same-dkP)*Math.min(1,dt*13);r.vh+=r.dDir*(r.dk-dkP)*DR.kick*sf}
     // charge follows the curve actually driven (yaw rate per speed = 1/radius), on the ground, at usable speed; walls and standing still give nothing
     if(r.ground){const k=Math.abs(r.yr)/Math.max(r.spd,1),kn=Math.max(0,Math.min(1,(k-1/250)/(1/DR.tight-1/250))),vf=Math.max(0,Math.min(1,(r.spd-10)/14));r.kn=kn;r.dT+=dt*vf*Math.min(1.9,.45+1.8*kn)*(r.hit>0?0:1)}}
-  else{tr=r.steer*FAHR.lenkKraft*sf*(1-FAHR.lenkTempo*Math.min(1,r.spd/MAX))*(r.cap>0?1.9:1);slipT=r.steer*FAHR.rutschen*sf} // Turbo-Kapsel: its autopilot may turn harder (at 60 m/s it could not follow the rampart S and touched the wall)
+  else{tr=r.steer*FAHR.lenkKraft*rs.lenk*sf*(1-FAHR.lenkTempo*Math.min(1,r.spd/MAX))*(r.cap>0?1.9:1);slipT=r.steer*FAHR.rutschen*sf} // Turbo-Kapsel: its autopilot may turn harder (at 60 m/s it could not follow the rampart S and touched the wall)
   r.yr+=(tr-r.yr)*Math.min(1,dt*(r.dDir?FAHR.driftFolgt:FAHR.lenkFolgt)*gripK);
   r.vh+=r.yr*dt;
   const before=r.slip;r.slip+=(slipT*(gripK<1?1.6:1)-r.slip)*Math.min(1,dt*(r.dDir?FAHR.driftRutschFolgt:FAHR.rutschFolgt)*gripK);
@@ -2669,7 +2692,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;let mulTop=1;cons
   if(onGrass&&r.me&&r.spd>12&&Math.random()<.5)emit(v3(r.x-fx*1.2,r.ey+.2,r.z-fz*1.2),Math.random()<.5?'#8fd14a':'#5f9e2e',v3((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3),.5,.5,9,false);
   if(!hadBoost&&r.boost>0)r.boostEdge=true}
 
-const massOf=r=>r.mass??=(GEWICHT[r.name]??((SKINS[r.name]||{}).car?GEWICHT.auto:GEWICHT.bike));
+const massOf=r=>r.mass??=(STATS[r.name]?.gewicht??GEWICHT[r.name]??((SKINS[r.name]||{}).car?GEWICHT.auto:GEWICHT.bike));
 function nearLip(r){for(const rm of SEC.ramps){const d=idw(rm.i0+rm.len-r.idx);if(d<12)return true}const d=idw(DK.i0+DK.c-r.idx);return d<12&&latOf(r)>DK.o0}
 function playerCtl(){const sIn=inp.steer||((keys.ArrowLeft||keys.KeyA)?1:0)-((keys.ArrowRight||keys.KeyD)?1:0), drift=!!(inp.drift||keys.Space||keys.ShiftLeft||keys.KeyX), brake=!!(keys.ArrowDown||keys.KeyS),gas=!brake&&!!(inp.gas||drift||keys.ArrowUp||keys.KeyW||(AUTOGAS&&RACE.go));const trick=inp.trick;inp.trick=false;return{steer:sIn,drift,gas,brake,trick}}
 const order=racers.map((_,i)=>i);
@@ -2916,7 +2939,7 @@ function flameTick(r,t){const show=(r.boost>0||(r.me&&RACE.charge))&&r.cap<=0&&!
     emit(v3(g.position.x+sx-hx*.3,g.position.y,g.position.z+sz-hz*.3),Math.random()<.5?col:'#fff1c0',v3(hx*(r.spd*.8-5)+(Math.random()-.5)*2,.6+Math.random()*1.4,hz*(r.spd*.8-5)+(Math.random()-.5)*2),.18,.22,4,true)}
   g.visible=true}
 let FRAME=0;const HUDC={lap:'',time:'',sl:-1,lapE:$('lapN'),timeE:$('time')};
-function render(dt,t){FRAME++;if(ICQ.length&&(!RACE.go||PAUSED))bakeIcon(ICQ[0]);R.info.reset();
+function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(ICQ.length&&(!RACE.go||PAUSED))bakeIcon(ICQ[0]);R.info.reset();
   const fx=Math.sin(st.vh),fz=Math.cos(st.vh),hx=Math.sin(st.h),hz=Math.cos(st.h);
   poseRider(st,dt,t);
   headG.rotation.z=-st.lean*.55-st.ub;headG.rotation.y=st.steer*.3;headG.position.y=.9+Math.sin(t*3)*.012;
@@ -2968,7 +2991,7 @@ function render(dt,t){FRAME++;if(ICQ.length&&(!RACE.go||PAUSED))bakeIcon(ICQ[0])
   if(st.boostEdge)shake=Math.max(shake,CAM.turboRuck);if(st.stun>0&&(st.stunType==='mine'||st.stunType==='drone'||st.stunType==='ball'))shake=.25;shake=Math.max(0,shake-dt);if(shake>0)cam.position.y+=(Math.random()-.5)*shake;
   look.set(sx+Math.sin(cy)*CAM.la,camEl+CAM.ly+camAir*.3+camV.dip*.5,sz+Math.cos(cy)*CAM.la);cam.lookAt(look);if(window.__camHook)window.__camHook(cam,st);
   if(st.boostEdge)fovKick=1;fovKick*=Math.exp(-dt*2.4);fovB+=((st.boost>0?CAM.fovTurbo:0)+(st.cap>0?CAM.fovKapsel:0)+CAM.fovKick*fovKick-fovB)*Math.min(1,dt*7);
-  const asp=cam.aspect,baseF=asp>=16/9?CAM.fov:2*Math.atan(Math.tan(CAM.fov*Math.PI/360)*(16/9)/asp)*180/Math.PI;const tf=baseF+(st.spd/MAX)*CAM.fovTempo+fovB;if(!RACE.go&&!fovB)cam.fov=tf;cam.fov+=(tf-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();
+  const asp=cam.aspect,baseF=asp>=16/9?CAM.fov:2*Math.atan(Math.tan(CAM.fov*Math.PI/360)*(16/9)/asp)*180/Math.PI;const tf=baseF+(st.spd/MAX)*CAM.fovTempo+fovB;if(!RACE.go&&!fovB)cam.fov=tf;cam.fov+=(tf-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();if(SHOW.cam)SHOW.cam(dt,t);
   // the light follows the rider in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while driving
   {const tx=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x,a=st.x*SHX.x+st.ey*SHX.y+st.z*SHX.z,b=st.x*SHY.x+st.ey*SHY.y+st.z*SHY.z,da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b,
     px=st.x+SHX.x*da+SHY.x*db,py=st.ey+SHX.y*da+SHY.y*db,pz=st.z+SHX.z*da+SHY.z*db;sun.position.set(px+SUND.x*100,py+SUND.y*100,pz+SUND.z*100);sun.target.position.set(px,py,pz)}
@@ -2982,6 +3005,7 @@ function render(dt,t){FRAME++;if(ICQ.length&&(!RACE.go||PAUSED))bakeIcon(ICQ[0])
   hudIncoming();
   if(SHN>1){R.shadowMap.needsUpdate=(FRAME%SHN)===0}
   if(!window.__norender)comp.render();
+  if(CER.on||PICK.on)ceRestore();
 }
 const tunL=new T.PointLight('#ffc27a',0,34,1.6);S.add(tunL);
 const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4});const comp=new EffectComposer(R,rt);comp.renderTarget1.samples=0;comp.addPass(new RenderPass(S,cam));
@@ -3039,9 +3063,71 @@ function gfxApply(user){$('pGfx').textContent='Grafik: '+GFX.names[GFX.v];$('sGf
 $('pGfx').addEventListener('click',()=>{GFX.v=(GFX.v+1)%4;gfxApply(true)});$('sGfx').addEventListener('click',e=>{e.stopPropagation();GFX.v=(GFX.v+1)%4;gfxApply(true)});gfxApply(false);saveHud();
 // item mode (start screen): Rotation = 12 per lap (4 fixed + 8 drawn), Klassisch = all 25 with the place weights, Chaos = all 25, every item at its strongest weight
 $('pFps').addEventListener('click',()=>{PERF.on=!PERF.on;try{localStorage.setItem('ta_fps',PERF.on?'1':'0')}catch(e){}perfUI()});perfUI();$('ver').textContent='Version '+BUILD;
+// ---------- v21.8 rider choice (start screen) and podium ceremony (after the finish) ----------
+// Choice: the picked rider takes the player's place (riderSet, 21_racers); the camera circles him on the grid, drag to turn. Saved in SAVE.d.rider.
+// Ceremony: three podium blocks stand on the track; for the whole render() the three best riders are shown on them (state saved and restored, the race physics goes on unchanged).
+const RIDERS=['AyVe','Fenn','Orbi','Basalt','Queen Sirin','Nori','Vela','Kobalt','Knospa','Riff','Miso','Zapp'];
+const BARS=[['Tempo','tempo',.95,.1],['Beschleunigung','antritt',.88,.24],['Gewicht','gewicht',.7,.85],['Handling','lenk',.92,.16],['Traktion','traktion',.85,.3],['Mini-Turbo','mini',.94,.14]];   // Erholung (erholung) stays hidden
+// ----- choice -----
+const PK={heads:{}};
+function pkHeads(){if(Object.keys(PK.heads).length||!MM.url.length)return;racers.forEach((r,k)=>{if(MM.url[k])PK.heads[r.name]=MM.url[k]})}
+function pkSel(name){if(name!==racers[0].name)riderSet(name);SAVE.d.rider=name;SAVE.save();const s=statsOf(name);
+  $('pkName').textContent=name;$('pkTxt').textContent=s.txt;
+  $('pkBars').innerHTML=BARS.map(([l,k,lo,sp])=>'<div><span>'+l+'</span><i><b style="width:'+Math.round(Math.max(.08,Math.min(1,(s[k]-lo)/sp))*100)+'%"></b></i></div>').join('');
+  [...$('pkGrid').children].forEach(b=>b.classList.toggle('on',b.dataset.n===name))}
+function pkOpen(){if(!BOOT.ready)return;pkHeads();PICK.on=true;PICK.a=Math.PI;
+  if(!$('pkGrid').children.length)$('pkGrid').innerHTML=RIDERS.map(n=>'<button data-n="'+n+'" aria-label="'+n+'">'+(PK.heads[n]?'<img alt="" src="'+PK.heads[n]+'">':'')+'<span>'+n.replace('Queen ','')+'</span></button>').join('');
+  $('pick').classList.add('on');pkSel(racers[0].name)}
+function pkClose(){PICK.on=false;$('pick').classList.remove('on');MM.url=[];try{mkHeads()}catch(e){}$('sPick').textContent='Fahrer: '+racers[0].name}
+$('sPick').addEventListener('click',e=>{e.stopPropagation();pkOpen()});$('pkOk').addEventListener('click',pkClose);
+$('pkGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pkSel(b.dataset.n)});
+{const p=$('pick');let x=null;p.addEventListener('pointerdown',e=>{if(!e.target.closest('.pkp')){x=e.clientX;PICK.dn=true}});addEventListener('pointerup',()=>{x=null;PICK.dn=false});
+ p.addEventListener('pointermove',e=>{if(x!==null){PICK.a-=(e.clientX-x)*.012;x=e.clientX}})}
+$('sPick').textContent='Fahrer: '+racers[0].name;
+// ----- podium -----
+const PODH=[0,1.5,1.05,.75];
+{const g=new T.Group(),cols=['','#f2c230','#c9d3e0','#cf8a4a'];CER.g=g;g.visible=false;S.add(g);
+ for(let p=1;p<=3;p++){const h=PODH[p],m=mat(cols[p],{metalness:.55,roughness:.32}),b=add(new T.BoxGeometry(3,h,3),m,g,[0,3.4,-3.4][p-1]*(p===1?0:1),h/2,0);
+  const num=canvasTex(128,128,(c,w,hh)=>{c.fillStyle='rgba(0,0,0,0)';c.clearRect(0,0,w,hh);c.font='bold 100px Lilita One,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=10;c.strokeStyle='#3a2300';c.fillStyle='#fff6d0';c.strokeText(p,64,70);c.fillText(p,64,70)});
+  const pl=new T.Mesh(new T.PlaneGeometry(1.5,1.5),new T.MeshBasicMaterial({map:num,transparent:true,depthTest:false}));pl.position.set(b.position.x,h/2,1.52);pl.renderOrder=10;g.add(pl)}}
+const CEK=['x','z','ey','y','h','hv','vyw','vox','voz','voh','spinA','ground','air','spd','boost','stun','dDir','steer','yr','vy','fall','cap','hitProt','trick','lean'];
+function ceFan(){if(!AC||muted)return;const t0=AC.currentTime+.05,v=.16*(typeof VOL!=='undefined'&&VOL.mus!==undefined?VOL.mus:1);
+  const note=(f,t,d,w)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(0,t0+t);g.gain.linearRampToValueAtTime(v,t0+t+.02);g.gain.exponentialRampToValueAtTime(.001,t0+t+d);o.connect(g);g.connect(AC.destination);o.start(t0+t);o.stop(t0+t+d+.05)};
+  [[523.25,0],[659.25,.16],[783.99,.32],[1046.5,.48]].forEach(([f,t])=>{note(f,t,.3,'square');note(f/2,t,.3,'triangle')});
+  [523.25,659.25,783.99,1046.5].forEach(f=>{note(f,.8,1.4,'sawtooth');note(f/2,.8,1.4,'triangle')})}
+function ceStart(){if(CER.on)return;const S3=standings().slice(0,3);CER.top=S3;CER.t=0;CER.on=true;CER.card=false;CER.fw=0;
+  const i0=CER.i0??40,c=at(i0,0),y=yawAt(i0);CER.c=c;CER.y=y;CER.ey=EL[i0];
+  CER.g.position.set(c.x,CER.ey,c.z);CER.g.rotation.y=y;CER.g.visible=true;gems.forEach(g=>g.m.visible=false);document.body.classList.add('cer');$('cerBtn').classList.add('on');
+  CER.slot=S3.map((q,k)=>{const xl=[0,3.4,-3.4][k];return {x:c.x+Math.cos(y)*xl,z:c.z-Math.sin(y)*xl}});
+  ceFan();confetti()}
+function ceStop(){if(!CER.on)return;CER.on=false;if(CER.g)CER.g.visible=false;document.body.classList.remove('cer');$('cerBtn').classList.remove('on');racers.forEach(r=>{r.model.K.visible=true})}
+function ceCard(){if(CER.card)return;CER.card=true;fillResults();$('res').classList.add('on');confetti();$('cerBtn').classList.remove('on')}
+$('cerBtn').addEventListener('click',ceCard);
+function ceSave(){CER.sv=[];racers.forEach(r=>{const o={};for(const k of CEK)o[k]=r[k];CER.sv.push(o)})}
+function pkPre(){ceSave();for(let k=1;k<racers.length;k++){racers[k].ey=-400;racers[k].y=0}}   // the other riders are drawn far below the world while you choose
+function ceTick(dt,t){CER.t+=Math.min(dt,.05);const T0=CER.t,top=CER.top;ceSave();
+  racers.forEach(r=>{r.spd=0;r.boost=0;r.stun=0;r.dDir=0;r.steer=0;r.yr=0;r.vy=0;r.fall=false;r.cap=0;r.trick=false;r.ground=false;r.air=false;r.vox=r.voz=r.voh=0;r.vyw=0;r.spinA=0;r.hitProt=0;r.hamMesh.visible=false;
+    const k=top.indexOf(r),K=r.model.K;
+    if(k<0){K.visible=false;r.x=CER.c.x;r.z=CER.c.z;r.ey=CER.ey;r.y=0;return}
+    const del=[1.4,.8,.3][k===0?0:k===1?1:2]*(k===0?1:1),d=T0-[1.4,.8,.3][k],u=Math.max(0,Math.min(1,d/.6)),e=1-Math.pow(1-u,3)*(1+(1-u)*1.2),
+      H=PODH[k+1],sw=[.5,.28,.16][k],hop=d>.6?Math.abs(Math.sin((d-.6)*[4.2,3.2,2.6][k]))*[.5,.22,.12][k]:0;
+    K.visible=u>0;r.model.B.visible=true;r.x=CER.slot[k].x;r.z=CER.slot[k].z;r.ey=CER.ey;r.y=-(1-e)*(H+1.2)+H+hop;
+    r.h=r.hv=CER.y+Math.sin(T0*[2.4,1.9,1.6][k]+k)*sw;
+    if(d>.7&&(!r.cT||T0-r.cT>1.4)){r.cT=T0;r.react={k:'cheer',t:.9}}});
+  if(T0<7&&T0>CER.fw){CER.fw=T0+.5;const c=CER.c;firework(c.x+(Math.random()-.5)*34,CER.ey+16+Math.random()*14,c.z+(Math.random()-.5)*34,36)}
+  if(T0>2.2&&!CER.cf){CER.cf=true;setTimeout(()=>{CER.cf=false},2600);if(!CER.card)confetti()}
+  if(T0>7.5)ceCard()}
+function ceRestore(){racers.forEach((r,i)=>{const o=CER.sv&&CER.sv[i];if(o)for(const k of CEK)r[k]=o[k]})}
+// ----- camera for both -----
+SHOW.cam=(dt,t)=>{
+  if(PICK.on){if(!PICK.dn)PICK.a+=dt*.45;const a=PICK.a,x=st.x,y=st.ey+st.y+1.05,z=st.z,Rd=7.2,sh=1.9;
+    cam.position.set(x+Math.sin(a)*Rd+Math.cos(a)*sh,y+.9,z+Math.cos(a)*Rd-Math.sin(a)*sh);cam.fov=36;cam.updateProjectionMatrix();cam.lookAt(x+Math.cos(a)*sh,y,z-Math.sin(a)*sh);return}
+  if(CER.on){const T0=CER.t,u=Math.min(1,T0/5),e=u*u*(3-2*u),a=(1-e)*-1.25+Math.sin(T0*.35)*.14*e,rad=17-e*7.5,h=1.1+e*2.1,y=CER.y,c=CER.c,cy=CER.ey,f=[Math.sin(y),Math.cos(y)],rt=[Math.cos(y),-Math.sin(y)];
+    cam.position.set(c.x+f[0]*rad*Math.cos(a)+rt[0]*rad*Math.sin(a),cy+h,c.z+f[1]*rad*Math.cos(a)+rt[1]*rad*Math.sin(a));
+    cam.fov=46-e*6;cam.updateProjectionMatrix();cam.lookAt(c.x,cy+1.9+e*.4,c.z)}}
 // ---------- self-test (?bench=1): the AI drives a seeded lap, frame times are logged per section (see bench.js) ----------
 let AUTO=false;
-if(/[?&]bench=/.test(location.search)){window.__G={get st(){return st},racers,RACE,R,BOOT,PERF,QA,setTier,SEC,N,TIERS,BUILD,restart,set auto(v){AUTO=!!v},setPR(v){PR=v;R.setPixelRatio(PR);resize()}};import('./bench.js').catch(()=>{})}
+if(/[?&]bench=/.test(location.search)){window.__G={get st(){return st},CER,PICK,ceStart,riderSet,racers,RACE,R,BOOT,PERF,QA,setTier,SEC,N,TIERS,BUILD,restart,set auto(v){AUTO=!!v},setPR(v){PR=v;R.setPixelRatio(PR);resize()}};import('./bench.js').catch(()=>{})}
 let sndAcc=0,sndN=0;
 // even motion: browsers report frame times with noise (Safari rounds them to whole milliseconds: 16, 17, 17, 16 ...).
 // The game advances by the display's real frame interval instead, so every frame moves exactly the same distance.

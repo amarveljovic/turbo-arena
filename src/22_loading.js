@@ -1,5 +1,5 @@
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='21.7',BOOT={ready:false,left:0,tot:0};
+const BUILD='21.8',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -44,6 +44,7 @@ function warmUp(){const G=new T.Group(),mk=f=>{try{const o=f();if(o)G.add(o)}cat
   hid.forEach(o=>o.visible=false);unc.forEach(o=>o.frustumCulled=true);S.remove(G);
   try{comp.render()}catch(e){}}   // the normal picture again at once: the warm-up picture (everything visible) must never reach the screen
 function bootDone(){if(BOOT.ready)return;BOOT.ready=true;try{bellZone()}catch(e){}try{guardInit()}catch(e){console.warn('guard',e)}try{warmUp()}catch(e){}IKEYS.forEach(bakeIcon);try{mkHeads()}catch(e){console.warn('heads',e)}if(MSH.next)setTimeout(MSH.next,200);setTimeout(mapNext,60);const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40}
+try{const n=JSON.parse(localStorage.getItem('ta_save_v1')||'{}').rider;if(n)riderSet(n)}catch(e){}   // v21.8: the saved rider takes the player's place BEFORE the models load (he gets the detailed lod0 file)
 loadSkins();
 // make sure the newest build is running: a home-screen app can hold on to the previous page for a few minutes after an update
 if(location.protocol==='https:')fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/turbo-arena-v([\d-]+)/.exec(t);if(!m)return;const v=m[1].replace(/-/g,'.');

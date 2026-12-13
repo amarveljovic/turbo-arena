@@ -43,6 +43,7 @@ zusätzlichen `rnd()`-Aufruf machen, sondern nimmt `rnd4` (Datei 06).
 | 28_physics_guard | Fahrphysik `drive/step`, Respawn, Kronenwächter `GUARD` |
 | 29_hud_render | HUD, Item-Plätze `hudItem`, 3D-Item-Bilder `bakeIcon`, Roulette, Hänger `hangTick`, `render()` (Kamera inkl. Rückblick, Fahrer-Posen) |
 | 30_perf | Qualitätsstufen `TIERS`, FPS-Anzeige, Grafik-Menü |
+| 30b_select_podium | **Fahrerauswahl** (v21.8: `pkOpen/pkSel`, Karte `#pick`, Auswahl in `SAVE.d.rider`, `riderSet` in 21 tauscht Optik/Name mit dem Spieler) und **Siegerehrung** (`ceStart/ceTick/ceCard`: Podest bei Index 40, Kamerafahrt, Jubel, Feuerwerk, Fanfare; zeichnet nur, die Rennphysik läuft unverändert, Zustand wird gesichert/zurückgesetzt). Werte-Tabelle der Fahrer `STATS` steht in 00_fahrwerte |
 | 31_loop | Selbsttest `?bench=1`, Takt `pace`, Hauptschleife `loop` |
 
 Tests: `tests/README.md`. Testkopie: `python3 tests/mk.py "$PWD/index.html"` (setzt `game.js`/`style.css` wieder in die Seite ein).
