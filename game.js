@@ -1933,7 +1933,7 @@ const band=p=>p<=2?0:p<=5?1:p<=7?2:3;
 // one is held or in play (one at a time, 20 s pause after it ends)
 const fam=k=>k==='turbo3'?'turbo':k;
 function drawItem(place,held=[],rnd=Math.random){const b=band(place),hf=held.filter(Boolean).map(fam),srOk=!(RACE.srBusy>0)&&!held.some(k=>k&&IG[k]==='S');
-  let tot=0;const w=[];for(const k of IKEYS){const x=WT[k][b];if(x>0&&!hf.includes(fam(k))&&!(IG[k]==='S'&&!srOk)){w.push([k,x]);tot+=x}}
+  let tot=0;const w=[];for(const k of IKEYS){const x=WT[k][b];if(x>0&&!(k==='beetle'&&place===1)&&!hf.includes(fam(k))&&!(IG[k]==='S'&&!srOk)){w.push([k,x]);tot+=x}}
   if(!tot)return 'turbo';let x=rnd()*tot;for(const [k,v] of w){x-=v;if(x<=0)return k}return w[w.length-1][0]}
 // homing projectiles: a fixed, learnable final approach. HW = hammer window before impact
 const PRJ={drone:{fin:1.5,hw:.9,name:'Jäger-Drohne',col:'#3a8bff'},rball:{fin:1.15,hw:.7,name:'Spürkugel',col:'#ff4a3a'},beetle:{fin:1,hw:0,name:'Spiegelkäfer'},hook:{fin:.6,hw:0,name:'Greifhaken'},curse:{fin:1.2,hw:0,name:'Königsfluch'}};
@@ -2318,7 +2318,7 @@ const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
 function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
   for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='23.5',BOOT={ready:false,left:0,tot:0};
+const BUILD='23.6',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2340,7 +2340,7 @@ function loadSkins(){const L=hardy(new GLTFLoader());const one=()=>{BOOT.last=pe
   BOOT.left++;BOOT.tot++;L.load('assets/models/veg/bande_seg.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});bandeBuild(geo)}catch(e){console.warn('bande',e)}one()},undefined,()=>one());
   // only the Kronenwächter is needed for the countdown; every other Meshy model streams in after the start screen is ready (one after
   // the other, texture uploaded at once), so the riders get all the bandwidth and a model that is not there yet just uses its code shape
-  const mshOne=(k,done)=>L.load('assets/models/items/'+k+'.glb?v='+BUILD,g=>{try{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material.envMapIntensity=.8;if(k!=='bell'&&k!=='keep'&&k!=='guard')knall(o.material);if(k==='curse'){o.material.vertexColors=true;o.material.emissive.set('#5a1d9a');o.material.emissiveIntensity=.6}if(k==='bell'){o.material.metalness=.3;o.material.roughness=.35;o.material.envMapIntensity=1.3;o.material.emissive.set('#b0602a');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.45}}});MSH[k]=g.scene;mshLoaded(k);g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)})}catch(e){console.warn('msh',k,e)}done()},undefined,done);
+  const mshOne=(k,done)=>L.load('assets/models/items/'+k+'.glb?v='+BUILD,g=>{try{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material.envMapIntensity=.8;if(k!=='bell'&&k!=='keep'&&k!=='guard')knall(o.material);if(k==='curse'){o.material.vertexColors=true;o.material.emissive.set('#1c0c30');o.material.emissiveIntensity=.5;o.material.metalness=.7;o.material.roughness=.3}if(k==='bell'){o.material.metalness=.3;o.material.roughness=.35;o.material.envMapIntensity=1.3;o.material.emissive.set('#b0602a');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.45}}});if(k==='curse')curseEyes(g.scene);MSH[k]=g.scene;mshLoaded(k);g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)})}catch(e){console.warn('msh',k,e)}done()},undefined,done);
   BOOT.left++;BOOT.tot++;mshOne('guard',one);
   // v18: the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
   BOOT.left++;BOOT.tot++;L.load('assets/models/map/fans.glb?v='+BUILD,g=>{try{fanBuild(g.scene)}catch(e){console.warn('fans',e)}one()},undefined,()=>one());
@@ -2556,7 +2556,7 @@ Object.assign(fxM,{gold:phys('#ffc21a',{roughness:.22,metalness:.7}),goldD:phys(
 Object.assign(fxG,{crown:crownGeo(),rope:new T.CylinderGeometry(.04,.04,1,6,1,true),bug:new T.SphereGeometry(.32,14,10),wing:new T.PlaneGeometry(.55,.3)});
 fxG.rope.translate(0,.5,0).rotateX(Math.PI/2);
 function mkCrownM(s=1,m=fxM.gold){const g=new T.Group();const c=add(fxG.crown,m,g,0,0,0);c.scale.set(s,s,s*.9);[[fxM.gemR,-.25],[fxM.gemB,0],[fxM.gemG,.25]].forEach(([gm,x])=>add(fxG.drop,gm,g,x*s,-.05*s,.12*s,false).scale.setScalar(.25*s));return g}
-function mkBug(s=1){const g=new T.Group();if(MSH.beetle){g.add(mshFit('beetle',1.4*s,false));g.userData.w=[];return g}add(fxG.bug,fxM.beetle,g).scale.set(s,s*.7,s*1.25);const w=[-1,1].map(k=>{const m=add(fxG.wing,fxM.wing,g,k*.3*s,.18*s,0,false);m.scale.setScalar(s);return m});g.userData.w=w;return g}
+function mkBug(s=1){const g=new T.Group();if(MSH.beetle){g.add(mshFit('beetle',1.8*s,false));g.userData.w=[];return g}add(fxG.bug,fxM.beetle,g).scale.set(s,s*.7,s*1.25);const w=[-1,1].map(k=>{const m=add(fxG.wing,fxM.wing,g,k*.3*s,.18*s,0,false);m.scale.setScalar(s);return m});g.userData.w=w;return g}
 function mkFake(){const g=new T.Group();if(MSH.fakebox){g.add(mshFit('fakebox',2.4));return g}add(boxG,boxM,g,0,1.1,0,false);const c=mkCrownM(1.1);c.position.set(0,1.15,0);c.rotation.z=.42;g.add(c);return g}
 function mkJar(s=1){const g=new T.Group();add(new T.CylinderGeometry(.2*s,.2*s,.46*s,14),fxM.glass,g);add(fxG.drop,fxM.cloud,g,0,.06*s,0,false).scale.set(.6*s,.4*s,.6*s);add(new T.CylinderGeometry(.21*s,.21*s,.06*s,14),fxM.wood,g,0,.26*s,0);return g}
 Object.assign(HANDMK,{turbo:()=>new T.Group(),turbo3:()=>new T.Group(),   // the three capsules circle the car instead (orbTick)
@@ -2564,8 +2564,15 @@ Object.assign(HANDMK,{turbo:()=>new T.Group(),turbo3:()=>new T.Group(),   // the
  double:()=>{const g=new T.Group();add(new T.OctahedronGeometry(.2,0),fxM.holo,g).scale.y=1.4;add(new T.OctahedronGeometry(.12,0),fxM.prism,g);return g},fakebox:()=>{if(MSH.fakebox)return mshFit('fakebox',.6,false);const g=new T.Group();add(boxG,boxM,g).scale.setScalar(.3);const c=mkCrownM(.3);c.rotation.z=.42;g.add(c);return g},
  beetle:()=>mkBug(.7),hook:()=>{const g=new T.Group();add(new T.TorusGeometry(.14,.045,6,14,Math.PI*1.3),fxM.iron,g);add(new T.CylinderGeometry(.03,.03,.3,6),fxM.iron,g,0,.2,0);return g},
  curse:()=>mkCrownM(.55,fxM.curse),weather:()=>mkJar(.8)});
+// v23.5: the beetle sits with its underside on the rear of the target's kart/bike
+const BR=new T.Vector3(),BUG_BACK=1.25,BUG_UP=.85;function bugRear(v,t){return v.set(t.x-Math.sin(t.h)*BUG_BACK,t.ey+t.y+BUG_UP,t.z-Math.cos(t.h)*BUG_BACK)}
+// v23.5: the cursed crown is black with a glowing eye on front and back (the raw model has no eye of its own)
+function curseEyes(root){const eye=new T.Group(),ge=new T.SphereGeometry(1,16,10),a=new T.MeshBasicMaterial({color:'#e05bff',toneMapped:false}),c=new T.MeshBasicMaterial({color:'#ffffff',toneMapped:false}),k=new T.MeshBasicMaterial({color:'#08040c',toneMapped:false});
+  const e1=new T.Mesh(ge,a);e1.scale.set(.3,.15,.06);const e2=new T.Mesh(ge,c);e2.scale.set(.22,.1,.07);const e3=new T.Mesh(ge,k);e3.scale.set(.045,.1,.08);eye.add(e1,e2,e3);
+  for(const z of[1,-1]){const q=eye.clone();q.position.set(0,CURSE_EYE_Y,z*CURSE_EYE_Z);if(z<0)q.rotation.y=Math.PI;root.add(q)}}
+const CURSE_EYE_Y=-.2,CURSE_EYE_Z=1.0;
 const X16=[];  // flying v16 items: boomerang, barrel, beetle, hook, curse
-const IDUR={double:6,beetle:3,curse:8,weather:5};
+const IDUR={double:6,beetle:5,curse:8,weather:5};
 // one hit event for pose, minimap, sound and gems (gems are inside hitRacer); blocked hits give no reaction at all
 function hitEv(v,by){v.mmWob=.6;v.react={k:'flinch',t:.5};if(by&&by!==v&&!by.fin&&!(by.react&&by.react.k==='flinch'&&by.react.t>0))by.react={k:'cheer',t:.9};
   if(by&&by.me&&!v.me&&!(hitEv.cd>RACE.t)){hitEv.cd=RACE.t+.5;beep(1320,.09,.05);setTimeout(()=>beep(1760,.12,.05),90)}if(window.__hitLog)window.__hitLog.push([RACE.t,v.id,by?by.id:-1])}
@@ -2586,10 +2593,10 @@ function use16(r,it){const me=r.me,near=me||dist2(r,st)<900,hx=Math.sin(r.h),hz=
 // flights of the new items; called once per step after the other projectiles
 function step16(dt){for(let i=X16.length-1;i>=0;i--){const o=X16[i];o.t+=dt;let dead=false;
   if(o.k==='beetle'){const tg=o.target;o.m.userData.w.forEach((w,j)=>w.rotation.x=Math.sin(o.t*60+j)*.6);
-    if(o.phase==='ride'){if(!(tg.invert>0)||tg.fall||tg.fin){dead=true;if(dist2(tg,st)<2500)burst(o.m.position,'#2a8f86')}else{o.m.position.set(tg.x,tg.ey+tg.y+1.45,tg.z);o.m.rotation.y=tg.h+Math.sin(o.t*9)*.4}}
+    if(o.phase==='ride'){if(!(tg.invert>0)||tg.fall||tg.fin){dead=true;if(dist2(tg,st)<2500)burst(o.m.position,'#2a8f86')}else{bugRear(o.m.position,tg);o.m.rotation.y=tg.h;o.m.position.y+=Math.sin(o.t*9)*.04}}
     else if(!tg||tg.fin)dead=true;
     else if(o.phase==='fly'){o.prog+=72*dt;const gap=tg.prog-o.prog;o.lat+=(latOf(tg)-o.lat)*Math.min(1,dt*3);const fi=((o.prog%LEN)+LEN)%LEN/LEN*N,j=Math.floor(fi);o.m.position.copy(at(j,o.lat,1.8));o.m.rotation.y=yawAt(j);if(gap<26){o.phase='final';o.t=0;o.ft=PRJ.beetle.fin;o.from.copy(o.m.position)}}
-    else{o.ft-=dt;const k=1-Math.max(0,o.ft)/PRJ.beetle.fin,e=k*k*(3-2*k);o.m.position.set(o.from.x+(tg.x-o.from.x)*e,o.from.y+(tg.ey+tg.y+1.45-o.from.y)*e,o.from.z+(tg.z-o.from.z)*e);
+    else{o.ft-=dt;const k=1-Math.max(0,o.ft)/PRJ.beetle.fin,e=k*k*(3-2*k);bugRear(BR,tg);o.m.position.set(o.from.x+(BR.x-o.from.x)*e,o.from.y+(BR.y-o.from.y)*e,o.from.z+(BR.z-o.from.z)*e);o.m.rotation.y+=(tg.h-o.m.rotation.y)*Math.min(1,dt*6);
       if(o.ft<=0){if(affect(tg,o.owner)){tg.invert=IDUR.beetle;tg.invN=0;tg.invS=0;o.phase='ride';o.t=0;if(tg.me){sfx('hit');flash('Spiegelkäfer! Lenkung vertauscht: schnell hin und her schütteln','#9ff3e0')}}else{dead=true;if(dist2(tg,st)<2500)burst(o.m.position,'#2a8f86')}}}}
   else if(o.k==='hook'){const w=o.owner,tg=o.target;if(tg.fin||w.fin||w.fall||tg.fall){dead=true}else{const tl=PRJ.hook.fin-o.t;
     const a=v3(w.x,w.ey+w.y+1.3,w.z),b=v3(tg.x,tg.ey+tg.y+1.2,tg.z),d=a.distanceTo(b);o.m.position.copy(a);o.m.lookAt(b);o.m.scale.set(1,1,tl>0?d*Math.min(1,o.t/.15):d);o.m.material.color.set(tl>0?(Math.sin(o.t*30)>0?'#ff3b30':'#ff9a8a'):'#7fffd0');
@@ -3009,7 +3016,7 @@ icSc.add(new T.HemisphereLight('#ffffff','#7f8aa6',2.1));{const d=new T.Directio
 const ICQ=[];
 function bakeIcon(k){if(!ITEMS[k])return;const q=ICQ.indexOf(k);if(q>=0)ICQ.splice(q,1);try{
   const src=k==='hammer'?(MSH.hammer?mshFit('hammer',1,false):mkHammer()):k==='turbo'?(MSH.turbo?mshFit('turbo',1,false):mkCaps(.7)):HANDMK[k]();src.visible=true;
-  const P=new T.Group(),g=new T.Group();g.add(src);g.rotation.set(.35,-.7,k==='hammer'?.5:k==='turbo'?.7:0);P.add(g);icSc.add(P);P.updateMatrixWorld(true);
+  const P=new T.Group(),g=new T.Group();g.add(src);g.rotation.set(.35,k==='curse'?0:-.7,k==='hammer'?.5:k==='turbo'?.7:0);P.add(g);icSc.add(P);P.updateMatrixWorld(true);
   const bb=new T.Box3().setFromObject(P),c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3());g.position.sub(c);P.scale.setScalar(2.55/Math.max(sz.x,sz.y,sz.z));
   const oc=new T.Color(),oa=R.getClearAlpha(),ort=R.getRenderTarget(),oac=R.autoClear;R.getClearColor(oc);
   R.setRenderTarget(icRT);R.setClearColor('#000000',0);R.autoClear=true;R.render(icSc,icCam);R.readRenderTargetPixels(icRT,0,0,IC,IC,icPix);

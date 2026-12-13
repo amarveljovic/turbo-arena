@@ -29,7 +29,7 @@ const band=p=>p<=2?0:p<=5?1:p<=7?2:3;
 // one is held or in play (one at a time, 20 s pause after it ends)
 const fam=k=>k==='turbo3'?'turbo':k;
 function drawItem(place,held=[],rnd=Math.random){const b=band(place),hf=held.filter(Boolean).map(fam),srOk=!(RACE.srBusy>0)&&!held.some(k=>k&&IG[k]==='S');
-  let tot=0;const w=[];for(const k of IKEYS){const x=WT[k][b];if(x>0&&!hf.includes(fam(k))&&!(IG[k]==='S'&&!srOk)){w.push([k,x]);tot+=x}}
+  let tot=0;const w=[];for(const k of IKEYS){const x=WT[k][b];if(x>0&&!(k==='beetle'&&place===1)&&!hf.includes(fam(k))&&!(IG[k]==='S'&&!srOk)){w.push([k,x]);tot+=x}}
   if(!tot)return 'turbo';let x=rnd()*tot;for(const [k,v] of w){x-=v;if(x<=0)return k}return w[w.length-1][0]}
 // homing projectiles: a fixed, learnable final approach. HW = hammer window before impact
 const PRJ={drone:{fin:1.5,hw:.9,name:'Jäger-Drohne',col:'#3a8bff'},rball:{fin:1.15,hw:.7,name:'Spürkugel',col:'#ff4a3a'},beetle:{fin:1,hw:0,name:'Spiegelkäfer'},hook:{fin:.6,hw:0,name:'Greifhaken'},curse:{fin:1.2,hw:0,name:'Königsfluch'}};
