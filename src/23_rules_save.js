@@ -49,7 +49,7 @@ const critters=[];
   const cart=new T.Group();cart.position.set(0,0,1.25);g.add(cart);add(RB(1.4,.55,1.0,.08,2),cartM,cart,0,.62,0);[[-.55,-.35],[.55,-.35],[-.55,.35],[.55,.35]].forEach(([x,z])=>add(new T.CylinderGeometry(.18,.18,.12,12),wheelM,cart,x,.18,z).rotation.z=Math.PI/2);
   add(new T.BoxGeometry(.9,.12,.18),toolM,cart,-.1,1.0,.1);add(new T.CylinderGeometry(.08,.08,.7,8),toolM,cart,.35,1.1,-.1).rotation.z=1.2;add(RB(.36,.3,.3,.05,1),mat('#c9473d'),cart,-.35,1.05,-.2);
   const lo=spot.lo??-W,hi=spot.hi??W;
-  bake(g);critters.push({m:g,feet:[],i:spot.i+k*14,lat:k?lo+1:hi-1,lo,hi,dir:k?1:-1,spd:.85+k*.15,ph:k*2,hit:new Set(),x:0,z:0,hop:0,r2:3.4})}}
+  bake(g);critters.push({m:g,feet:[],i:spot.i+k*14,lat:k?lo+1:hi-1,lo,hi,dir:k?1:-1,spd:.85+k*.15,ph:k*2,hit:new Set(),x:0,y:0,z:0,hop:0,r2:3.4})}}
 
 function setupMap(){
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
@@ -61,4 +61,4 @@ function setupMap(){
   mmBuild()}
 let MAPF=null;
 // v21.4: the tunnel workers get their Blender model (assets/models/items/worker.glb, front +z like the code shape, cart in front); the code shape is the fallback
-function critterSwap(){if(!MSH.worker)return;for(const c of critters){while(c.m.children.length)c.m.remove(c.m.children[0]);c.m.add(MSH.worker.clone());bake(c.m)}}
+function critterSwap(){if(!MSH.worker)return;for(const c of critters){while(c.m.children.length)c.m.remove(c.m.children[0]);c.m.add(MSH.worker.clone());const p=c.m.position.clone(),q=c.m.rotation.y;c.m.position.set(0,0,0);c.m.rotation.set(0,0,0);bake(c.m);c.m.position.copy(p);c.m.rotation.y=q}}   // baked at the origin: before the start the critter position is still unset (NaN) and a NaN matrix made the merged mesh invisible forever
