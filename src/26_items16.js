@@ -75,4 +75,4 @@ function grant(r,k,n=0){if(!r.item){r.item=k;r.icount=n}else if(!r.item2){r.item
 function promote(r){if(r.item||!r.item2)return false;r.item=r.item2;r.icount=r.icount2;r.item2=null;r.icount2=0;if(!r.me)aiArm(r,r.item);return true}
 // v21.2 fairness: far behind the leader counts as a worse place (stronger items), the box draw itself stays the weight table
 function fairPlace(r){const lead=standings()[0];if(!lead||lead===r||r.fin)return r.place;const g=lead.prog-r.prog;return Math.min(12,r.place+(g>220?3:g>110?1:0))}
-function giveItem(r,two){r.roll=1.15;r.rollItem=drawItem(fairPlace(r),[r.item,r.item2]);r.rollItem2=two&&!r.item?drawItem(fairPlace(r),[r.rollItem]):null;r.rollPlace=r.place;if(r.me){sfx('pickup');rollUI.t=0;rollUI.last=-1}}
+function giveItem(r,two){r.roll=1.15;r.rollItem=drawItem(fairPlace(r),[r.item,r.item2]);r.rollItem2=two&&!r.item?drawItem(fairPlace(r),[r.rollItem]):null;if(r.rollItem==='drone'||r.rollItem2==='drone')RACE.droneN=(RACE.droneN|0)+1;r.rollPlace=r.place;if(r.me){sfx('pickup');rollUI.t=0;rollUI.last=-1}}

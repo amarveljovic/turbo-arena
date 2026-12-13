@@ -20,19 +20,19 @@ const icon=k=>k?`<svg viewBox="0 0 24 24">${ITEMS[k].svg}</svg>`:'';
 // v20: 14 fixed items (ITEMS.md; Turbo-Kapsel has a single and a 3-charge form). Group: T tempo, V defence, N trap, A attack, S super-rare.
 // Weights per place band 1-2 / 3-5 / 6-7 / 8-12 (percent, ITEMS.md table, every band sums to 100).
 const IG={turbo:'T',turbo3:'T',comet:'T',hammer:'V',double:'V',oil:'N',mine:'N',fakebox:'N',beetle:'A',gball:'A',rball:'A',drone:'A',hook:'A',curse:'S',weather:'S'};
-const WT={turbo:[12,16,18,12],turbo3:[0,3,7,12],comet:[0,0,4,14],hammer:[20,10,4,0],double:[10,8,3,0],oil:[14,9,5,0],mine:[12,8,5,2],fakebox:[12,7,3,0],
- beetle:[8,8,8,6],gball:[12,12,8,4],rball:[0,9,11,10],drone:[0,5,10,14],hook:[0,5,6,10],curse:[0,0,4,9],weather:[0,0,4,7]};
+const WT={turbo:[12,21,21,17],turbo3:[0,3,7,12],comet:[0,0,4,14],hammer:[20,10,4,0],double:[10,8,3,0],oil:[14,9,5,0],mine:[12,8,5,2],fakebox:[12,7,3,0],
+ beetle:[8,8,8,6],gball:[12,12,8,4],rball:[0,9,11,10],drone:[0,0,7,9],hook:[0,5,6,10],curse:[0,0,4,9],weather:[0,0,4,7]};
 // these five hang behind the kart right after pickup (while in the front slot) and absorb one hit from behind until used
 const HANG=['gball','rball','oil','mine','fakebox'];
 const band=p=>p<=2?0:p<=5?1:p<=7?2:3;
 // box draw: weights of the place band. No duplicate of a held item (single and 3er Turbo-Kapsel count as one), no super-rare while
 // one is held or in play (one at a time, 20 s pause after it ends)
 const fam=k=>k==='turbo3'?'turbo':k;
-function drawItem(place,held=[],rnd=Math.random){const b=band(place),hf=held.filter(Boolean).map(fam),srOk=!(RACE.srBusy>0)&&!held.some(k=>k&&IG[k]==='S');
-  let tot=0;const w=[];for(const k of IKEYS){const x=WT[k][b];if(x>0&&!(k==='beetle'&&place===1)&&!hf.includes(fam(k))&&!(IG[k]==='S'&&!srOk)){w.push([k,x]);tot+=x}}
+function drawItem(place,held=[],rnd=Math.random){if(place>=6&&!(RACE.droneN|0)&&st.lap>=2&&!held.some(k=>k&&fam(k)===fam('drone')))return 'drone';const b=band(place),hf=held.filter(Boolean).map(fam),srOk=!(RACE.srBusy>0)&&!held.some(k=>k&&IG[k]==='S');
+  let tot=0;const w=[];for(const k of IKEYS){const x=WT[k][b];if(x>0&&!(k==='beetle'&&place===1)&&!(k==='drone'&&(place<6||(RACE.droneN|0)>=(RACE.droneMax||3)))&&!hf.includes(fam(k))&&!(IG[k]==='S'&&!srOk)){w.push([k,x]);tot+=x}}
   if(!tot)return 'turbo';let x=rnd()*tot;for(const [k,v] of w){x-=v;if(x<=0)return k}return w[w.length-1][0]}
 // homing projectiles: a fixed, learnable final approach. HW = hammer window before impact
-const PRJ={drone:{fin:1.5,hw:.9,name:'Jäger-Drohne',col:'#3a8bff'},rball:{fin:1.15,hw:.7,name:'Spürkugel',col:'#ff4a3a'},beetle:{fin:1,hw:0,name:'Spiegelkäfer'},hook:{fin:.6,hw:0,name:'Greifhaken'},curse:{fin:1.2,hw:0,name:'Königsfluch'}};
+const PRJ={drone:{fin:3,hw:.9,rad:7,coins:5,name:'Jäger-Drohne',col:'#3a8bff'},rball:{fin:1.15,hw:.7,name:'Spürkugel',col:'#ff4a3a'},beetle:{fin:1,hw:0,name:'Spiegelkäfer'},hook:{fin:.6,hw:0,name:'Greifhaken'},curse:{fin:1.2,hw:0,name:'Königsfluch'}};
 const HWIN=PRJ.drone.hw, DUR={slip:.8,mine:2,drone:1.2,tumble:1.2,ball:1.2};   // v21.2 hit levels: light .8 s, medium 1.2 s, heavy 2 s (ITEMS.md)
 
 // ---------- item boxes: three rows of seven across the road, own crystal-star symbol ----------

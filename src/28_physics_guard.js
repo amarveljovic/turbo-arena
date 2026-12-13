@@ -276,9 +276,12 @@ function step(dt){const pc=playerCtl();
     if(d.phase==='fly'){d.prog+=62*dt;const gap=tg.prog-d.prog;d.lat+=(latOf(tg)-d.lat)*Math.min(1,dt*2);
       const fi=((d.prog%LEN)+LEN)%LEN/LEN*N,p=at(Math.floor(fi),d.lat,2.4);d.mesh.position.copy(p);d.mesh.rotation.y=yawAt(Math.floor(fi));
       if(gap<26){d.phase='final';d.t=PRJ.drone.fin;d.from.copy(d.mesh.position)}}
-    else{d.t-=dt;const k=1-Math.max(0,d.t)/PRJ.drone.fin,e=k*k*(3-2*k);const ca=k*13,cr=3.2*(1-e)*(1-e);d.mesh.position.set(d.from.x+(tg.x-d.from.x)*e+Math.cos(ca)*cr,d.from.y+(tg.ey+tg.y+1.6-d.from.y)*e+Math.sin(k*Math.PI)*1.5,d.from.z+(tg.z-d.from.z)*e+Math.sin(ca)*cr);   // v21.2: circles before the strike
-      d.mesh.rotation.y+=dt*8;
-      if(d.t<=0){if(!decoyHit(tg))hitRacer(tg,'drone','item',d.owner);boom(d.mesh.position,'#3a8bff');if(tg.me||dist2(tg,st)<2500)sfx('boom');S.remove(d.mesh);drones.splice(i,1)}}}
+    else{d.t-=dt;const k=1-Math.max(0,d.t)/PRJ.drone.fin,ap=Math.min(1,k/.3),e=ap*ap*(3-2*ap),dv=Math.max(0,(k-.86)/.14),ca=k*16,cr=2.6*e*(1-dv);   // v23.5: flies up to the leader, circles 3 s above, then dives
+      const ty=tg.ey+tg.y+3.4+Math.sin(k*20)*.25;d.mesh.position.set(d.from.x+(tg.x-d.from.x)*e+Math.cos(ca)*cr,(d.from.y+(ty-d.from.y)*e)*(1-dv)+(tg.ey+tg.y+1.6)*dv,d.from.z+(tg.z-d.from.z)*e+Math.sin(ca)*cr);
+      d.mesh.rotation.y=-ca+Math.PI/2;d.mesh.rotation.z=.25*(1-dv);
+      if(d.t<=0){const bp=d.mesh.position.clone();if(!decoyHit(tg))hitRacer(tg,'drone','item',d.owner);
+        for(const q of racers)if(q!==tg&&q!==d.owner&&!q.fin&&Math.hypot(q.x-tg.x,q.z-tg.z)<PRJ.drone.rad&&Math.abs(q.ey+q.y-tg.ey-tg.y)<4)hitRacer(q,'drone','item',d.owner);   // blast: everyone close to the target is hit too
+        boom(bp,'#3a8bff');boom(bp,'#ff9a30');if(tg.me||dist2(tg,st)<2500)sfx('boom');S.remove(d.mesh);drones.splice(i,1)}}}
   // balls: Ringkugel flies straight (nose direction), Spürkugel follows the track to the rider ahead
   for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.age+=dt;let dead=null;
     if(b.type==='gball'){const n0=Math.max(1,Math.ceil(dt*b.v/1.2));let lat=0;
