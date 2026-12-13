@@ -1,5 +1,5 @@
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='22.1',BOOT={ready:false,left:0,tot:0};
+const BUILD='22.2',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -17,7 +17,7 @@ function loadSkins(){const L=hardy(new GLTFLoader());const one=()=>{BOOT.last=pe
     const ok=g=>{try{applySkin(r,g.scene,cfg);if(BOOT.ready){clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];try{mkHeads()}catch(e){}},300)}}catch(e){console.warn('skin',r.name,e)}one()};
     let fin=false;const done1=g=>{if(fin)return;fin=true;g?ok(g):one()},tryLoad=n=>{if(fin)return;L.load(cfg.file+(n?'&r='+n:''),g=>done1(g),undefined,()=>{if(n<5)setTimeout(()=>tryLoad(n+1),1500);else done1(null)});setTimeout(()=>{if(!fin&&n<5)tryLoad(n+1)},n?20000:30000)};tryLoad(0)}
   // v22: AyVe's rigged driver (skeleton + 25 face morphs); the car stays the old one. Attached as soon as both files are there.
-  BOOT.left++;BOOT.tot++;L.load('assets/models/ayve2/ayve_game.glb?v='+BUILD,g=>{try{AYG=g;for(const r of racers){const rd=r.model.rd;if(rd&&rd.dv&&r.me&&r.model.skin===SKINS.AyVe)ayveAttach(rd,rd.dv.root)}if(BOOT.ready){clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];try{mkHeads()}catch(e){}},300)}}catch(e){console.warn('ayve rig',e)}one()},undefined,()=>one());
+  BOOT.left++;BOOT.tot++;L.load('assets/models/ayve2/ayve_game.glb?v='+BUILD,g=>{try{AYG=g;for(const r of racers){const rd=r.model.rd;if(rd&&rd.dv&&r.model.skin===SKINS.AyVe)ayveAttach(rd,rd.dv.root)}if(BOOT.ready){clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];try{mkHeads()}catch(e){}},300)}}catch(e){console.warn('ayve rig',e)}one()},undefined,()=>one());
   BOOT.left++;BOOT.tot++;L.load('assets/models/veg/bande_seg.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});bandeBuild(geo)}catch(e){console.warn('bande',e)}one()},undefined,()=>one());
   // only the Kronenwächter is needed for the countdown; every other Meshy model streams in after the start screen is ready (one after
   // the other, texture uploaded at once), so the riders get all the bandwidth and a model that is not there yet just uses its code shape
