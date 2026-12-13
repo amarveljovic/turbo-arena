@@ -7,7 +7,7 @@ const AYR=(()=>{
   const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),QT=()=>new T.Quaternion(),AX=V3(1,0,0),AY_=V3(0,1,0),AZ=V3(0,0,1);
   const D2R=Math.PI/180;
   // everything in the units of the DRIVER NODE (hip = origin, +z forward, +x = the driver's left), before the rig scale
-  const CFG={scale:1.5,seatZ:-.02,wheel:{c:V3(0,.35,.34),R:.19,tilt:28*D2R,grip:84*D2R},foot:{x:.12,y:-.34,z:.40},pole:{arm:.75,leg:V3(0,1,.25)}};
+  const CFG={scale:1.25,seatZ:-.02,wheel:{c:V3(0,.35,.34),R:.19,tilt:28*D2R,grip:84*D2R},foot:{x:.12,y:-.34,z:.40},pole:{arm:.75,leg:V3(0,1,.25)}};
   // morph presets: expression -> {morph:weight}; 'drive' is what he wears while driving (a little focus)
   const E={
     neutral:{Brow_L_Inner_Down:.2,Brow_R_Inner_Down:.2},
@@ -36,7 +36,7 @@ const AYR=(()=>{
     lo.getWorldPosition(tmpB);end.getWorldPosition(tmpC);
     rotW(lo,tq3.setFromUnitVectors(V3().copy(tmpC).sub(tmpB).normalize(),V3().copy(Tn).sub(E_).normalize()))}
   // attach the loaded GLB to the old 'driver' node: returns the rig object the per-frame pose works on
-  function attach(dr,gltf){
+  function attach(dr,gltf,car){
     const root=gltf.scene,g=new T.Group();g.add(root);const S=CFG.scale;g.scale.setScalar(S);
     const bones={},morph=[],skinned=[];root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){skinned.push(o);o.frustumCulled=false;o.castShadow=true;o.receiveShadow=false;o.userData.noHolo=1;
       const M=o.material;if(M&&M.map)M.map.anisotropy=4;if(M){M.envMapIntensity=.7;if(M.isMeshStandardMaterial&&!o.name.endsWith('_2')){M.roughness=1;M.metalness=1}}   // skin: ORM texture decides
@@ -49,10 +49,14 @@ const AYR=(()=>{
     const rest={};for(const n in bones)rest[n]=bones[n].quaternion.clone();
     dr.updateWorldMatrix(true,true);const dq=dr.getWorldQuaternion(QT()).invert(),restW={};for(const n of['LeftFoot','RightFoot']){restW[n]=dq.clone().multiply(bones[n].getWorldQuaternion(QT()))}   // rest rotation of the standing foot, seen from the driver node
     // steering wheel: built here (a car part, not part of the character), sits in the driver node and turns about its own axis
-    const W=CFG.wheel,wh=new T.Group(),bm=new T.MeshStandardMaterial({color:'#17171c',roughness:.55,metalness:.1});
+    // the car's own steering wheel (node 'steer', cut out by tools/kart_split.py) turns with the hands; without one a simple wheel is built
+    const sm=car&&car.getObjectByName('steer'),wh=new T.Group();
+    if(sm){const e=sm.userData;CFG.wheel={...CFG.wheel,c:V3(...e.c),R:e.R,tilt:e.tilt};sm.removeFromParent();sm.position.set(0,0,0);sm.rotation.set(0,0,0);wh.add(sm)}
+    else{const W=CFG.wheel,bm=new T.MeshStandardMaterial({color:'#17171c',roughness:.55,metalness:.1});
     const ring=new T.Mesh(new T.TorusGeometry(W.R,.03,10,28),bm);wh.add(ring);
     for(let k=0;k<3;k++){const sp=new T.Mesh(new T.BoxGeometry(W.R*.95,.028,.02),bm);sp.rotation.z=k*2.0944+1.5708;sp.position.set(Math.cos(k*2.0944+1.5708)*W.R*.47,Math.sin(k*2.0944+1.5708)*W.R*.47,0);wh.add(sp)}
-    const hub=new T.Mesh(new T.CylinderGeometry(.06,.06,.04,14),new T.MeshStandardMaterial({color:'#7b1d3a',roughness:.4}));hub.rotation.x=1.5708;wh.add(hub);
+    const hub=new T.Mesh(new T.CylinderGeometry(.06,.06,.04,14),new T.MeshStandardMaterial({color:'#7b1d3a',roughness:.4}));hub.rotation.x=1.5708;wh.add(hub)}
+    const W=CFG.wheel;
     const wpiv=new T.Group();wpiv.position.copy(W.c);wpiv.add(wh);dr.add(wpiv);
     // wheel face: the torus lies in its local XY plane, local z = face normal (towards the driver, back and up), local y = up in the face, local x = the driver's right
     const nrm=V3(0,Math.sin(W.tilt),-Math.cos(W.tilt)),vUp=V3(0,Math.cos(W.tilt),Math.sin(W.tilt));          // face normal (towards the driver) and "up in the face"
@@ -92,12 +96,12 @@ const AYR=(()=>{
 })();
 // ---------- glue to the racer system ----------
 let AYG=null;   // the loaded ayve_game.glb (22_loading); used once, by the player's AyVe
-const AYV={cull:[.56,.70,-1.05,.42]};   // the old Meshy car has torn flaps where its first driver was cut out: triangles in this box (|x|<, y>, z from..to) are dropped
+const AYV={cull:null};   // the old Meshy car has torn flaps where its first driver was cut out: triangles in this box (|x|<, y>, z from..to) are dropped
 function ayveAttach(rd,skinRoot){const v=rd.dv;if(!v||v.rg||!AYG)return;
   const none=()=>new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([],3));v.dr.geometry=none();v.hd.geometry=none();   // the old chibi driver and head stay as (invisible) pivots
-  v.rg=AYR.attach(v.dr,AYG);AYG=null;
+  v.rg=AYR.attach(v.dr,AYG,skinRoot);AYG=null;
   v.fc={ex:'neutral',prv:'neutral',cur:'neutral',k:1,sp:10,hold:0,pri:0,bl:2+Math.random()*3,rc:null,gz:0,pl:0,it:null,fin:false,mm:1};
-  const bm=skinRoot&&skinRoot.getObjectByName('body');if(bm&&bm.geometry&&bm.geometry.index){const g=bm.geometry,P=g.attributes.position,ix=g.index.array,out=[],[xa,ya,za,zb]=AYV.cull;
+  const bm=AYV.cull&&skinRoot&&skinRoot.getObjectByName('body');if(bm&&bm.geometry&&bm.geometry.index){const g=bm.geometry,P=g.attributes.position,ix=g.index.array,out=[],[xa,ya,za,zb]=AYV.cull;
     for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2],cx=(P.getX(a)+P.getX(b)+P.getX(c))/3,cy=(P.getY(a)+P.getY(b)+P.getY(c))/3,cz=(P.getZ(a)+P.getZ(b)+P.getZ(c))/3;
       if(Math.abs(cx)<xa&&cy>ya&&cz>za&&cz<zb)continue;out.push(a,b,c)}g.setIndex(out)}}
 // every frame (after drvAnim and faceAnim): game state -> pose numbers. d = rider rig, r = racer
