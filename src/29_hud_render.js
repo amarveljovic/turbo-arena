@@ -169,9 +169,10 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(
   if(st.boostEdge)fovKick=1;fovKick*=Math.exp(-dt*2.4);fovB+=((st.boost>0?CAM.fovTurbo:0)+(st.cap>0?CAM.fovKapsel:0)+CAM.fovKick*fovKick-fovB)*Math.min(1,dt*7);
   const asp=cam.aspect,baseF=asp>=16/9?CAM.fov:2*Math.atan(Math.tan(CAM.fov*Math.PI/360)*(16/9)/asp)*180/Math.PI;const tf=baseF+(st.spd/MAX)*CAM.fovTempo+fovB;if(!RACE.go&&!fovB)cam.fov=tf;cam.fov+=(tf-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();if(SHOW.cam)SHOW.cam(dt,t);
   // the light follows the rider in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while driving
-  {const tx=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x,a=st.x*SHX.x+st.ey*SHX.y+st.z*SHX.z,b=st.x*SHY.x+st.ey*SHY.y+st.z*SHY.z,da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b,
-    px=st.x+SHX.x*da+SHY.x*db,py=st.ey+SHX.y*da+SHY.y*db,pz=st.z+SHX.z*da+SHY.z*db;sun.position.set(px+SUND.x*100,py+SUND.y*100,pz+SUND.z*100);sun.target.position.set(px,py,pz)}
-  sunF.position.set(st.x+SUND.x*900,SUND.y*900,st.z+SUND.z*900);sunH.position.set(st.x+SUND.x*1000,SUND.y*1000-90,st.z+SUND.z*1000);
+  const sf=CER.on?CER.foc:st;
+  {const tx=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x,a=sf.x*SHX.x+sf.ey*SHX.y+sf.z*SHX.z,b=sf.x*SHY.x+sf.ey*SHY.y+sf.z*SHY.z,da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b,
+    px=sf.x+SHX.x*da+SHY.x*db,py=sf.ey+SHX.y*da+SHY.y*db,pz=sf.z+SHX.z*da+SHY.z*db;sun.position.set(px+SUND.x*100,py+SUND.y*100,pz+SUND.z*100);sun.target.position.set(px,py,pz)}
+  sunF.position.set(sf.x+SUND.x*900,SUND.y*900,sf.z+SUND.z*900);sunH.position.set(sf.x+SUND.x*1000,SUND.y*1000-90,sf.z+SUND.z*1000);
   // tunnel: warm fill light that travels with the rider, so riders and items stay readable
   {const it=TUN[st.idx]||TUN[idw(st.idx+12)];tunL.intensity+=((it?60:0)-tunL.intensity)*Math.min(1,dt*4);tunL.position.set(st.x+fx*4,st.ey+5.5,st.z+fz*4);hemi.intensity+=((it?.6:1.15)-hemi.intensity)*Math.min(1,dt*3)}
   clouds[0].rotation.y+=dt*.0022;
