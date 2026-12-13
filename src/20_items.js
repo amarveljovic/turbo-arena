@@ -20,7 +20,7 @@ const icon=k=>k?`<svg viewBox="0 0 24 24">${ITEMS[k].svg}</svg>`:'';
 // v20: 14 fixed items (ITEMS.md; Turbo-Kapsel has a single and a 3-charge form). Group: T tempo, V defence, N trap, A attack, S super-rare.
 // Weights per place band 1-2 / 3-5 / 6-7 / 8-12 (percent, ITEMS.md table, every band sums to 100).
 const IG={turbo:'T',turbo3:'T',comet:'T',hammer:'V',double:'V',oil:'N',mine:'N',fakebox:'N',beetle:'A',gball:'A',rball:'A',drone:'A',hook:'A',curse:'S',weather:'S'};
-const WT={turbo:[12,21,21,17],turbo3:[0,3,7,12],comet:[0,0,4,14],hammer:[20,10,4,0],double:[10,8,3,0],oil:[14,9,5,0],mine:[12,8,5,2],fakebox:[12,7,3,0],
+const WT={turbo:[22,19,18,14],turbo3:[0,3,7,12],comet:[0,0,4,14],hammer:[20,10,4,0],double:[0,10,6,3],oil:[14,9,5,0],mine:[12,8,5,2],fakebox:[12,7,3,0],
  beetle:[8,8,8,6],gball:[12,12,8,4],rball:[0,9,11,10],drone:[0,0,7,9],hook:[0,5,6,10],curse:[0,0,4,9],weather:[0,0,4,7]};
 // these five hang behind the kart right after pickup (while in the front slot) and absorb one hit from behind until used
 const HANG=['gball','rball','oil','mine','fakebox'];

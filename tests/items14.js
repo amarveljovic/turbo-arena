@@ -14,7 +14,7 @@ const cat=await p.evaluate(()=>{const G=window.__G,sums=[0,0,0,0];for(const k of
   return {keys:G.IKEYS.slice().sort(),sums,dup,sr,p1,busy,last:Object.keys(c).length}});
 ok(JSON.stringify(cat.keys)===JSON.stringify(['beetle','comet','curse','double','drone','fakebox','gball','hammer','hook','mine','oil','rball','turbo','turbo3','weather'].sort()),'14 Items (Turbo-Kapsel einzeln + 3er): '+cat.keys.join(','));
 ok(cat.sums.every(s=>s===100),'jede Gewichtsspalte ergibt 100 '+cat.sums);ok(cat.dup===0,'kein Duplikat des gehaltenen Items (Turbo einzeln/3er zählt gleich)');
-ok(cat.sr===0&&cat.busy===0,'kein Superseltenes, wenn schon eins gehalten wird oder eins im Spiel ist');ok(cat.p1===0,'Platz 1-2 zieht nie Angriff-nach-vorn, Komet oder Superseltenes');ok(cat.last===11,'ganz hinten kommen genau die 11 Items mit Gewicht vor ('+cat.last+')');
+ok(cat.sr===0&&cat.busy===0,'kein Superseltenes, wenn schon eins gehalten wird oder eins im Spiel ist');ok(cat.p1===0,'Platz 1-2 zieht nie Angriff-nach-vorn, Komet oder Superseltenes');ok(cat.last===12,'ganz hinten kommen genau die 12 Items mit Gewicht vor ('+cat.last+')');
 // 2 two slots
 const prep=()=>p.evaluate(()=>{const G=window.__G;document.getElementById('start').classList.remove('on');G.reset();G.RACE.wait=false;G.RACE.cd=.05;G.st.ai=Object.assign({},G.racers.find(r=>!r.me).ai);window.__auto=true;for(let i=0;i<6*60;i++)G.step(1/60);window.__auto=false;for(const r of G.racers){r.item=r.item2=null;r.icount=r.icount2=0;r.roll=0}});
 await prep();
