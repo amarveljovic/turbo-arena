@@ -18,6 +18,11 @@ Object.assign(HANDMK,{turbo:()=>new T.Group(),turbo3:()=>new T.Group(),   // the
  curse:()=>mkCrownM(.55,fxM.curse),weather:()=>mkJar(.8)});
 // v23.5: the beetle sits with its underside on the rear of the target's kart/bike
 const BR=new T.Vector3(),BUG_BACK=1.25,BUG_UP=.85;function bugRear(v,t){return v.set(t.x-Math.sin(t.h)*BUG_BACK,t.ey+t.y+BUG_UP,t.z-Math.cos(t.h)*BUG_BACK)}
+// v23.5: the cursed crown is black with a glowing eye on front and back (the raw model has no eye of its own)
+function curseEyes(root){const eye=new T.Group(),ge=new T.SphereGeometry(1,16,10),a=new T.MeshBasicMaterial({color:'#e05bff',toneMapped:false}),c=new T.MeshBasicMaterial({color:'#ffffff',toneMapped:false}),k=new T.MeshBasicMaterial({color:'#08040c',toneMapped:false});
+  const e1=new T.Mesh(ge,a);e1.scale.set(.3,.15,.06);const e2=new T.Mesh(ge,c);e2.scale.set(.22,.1,.07);const e3=new T.Mesh(ge,k);e3.scale.set(.045,.1,.08);eye.add(e1,e2,e3);
+  for(const z of[1,-1]){const q=eye.clone();q.position.set(0,CURSE_EYE_Y,z*CURSE_EYE_Z);if(z<0)q.rotation.y=Math.PI;root.add(q)}}
+const CURSE_EYE_Y=-.2,CURSE_EYE_Z=1.0;
 const X16=[];  // flying v16 items: boomerang, barrel, beetle, hook, curse
 const IDUR={double:6,beetle:5,curse:8,weather:5};
 // one hit event for pose, minimap, sound and gems (gems are inside hitRacer); blocked hits give no reaction at all

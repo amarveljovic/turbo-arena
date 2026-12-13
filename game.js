@@ -2340,7 +2340,7 @@ function loadSkins(){const L=hardy(new GLTFLoader());const one=()=>{BOOT.last=pe
   BOOT.left++;BOOT.tot++;L.load('assets/models/veg/bande_seg.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});bandeBuild(geo)}catch(e){console.warn('bande',e)}one()},undefined,()=>one());
   // only the Kronenwächter is needed for the countdown; every other Meshy model streams in after the start screen is ready (one after
   // the other, texture uploaded at once), so the riders get all the bandwidth and a model that is not there yet just uses its code shape
-  const mshOne=(k,done)=>L.load('assets/models/items/'+k+'.glb?v='+BUILD,g=>{try{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material.envMapIntensity=.8;if(k!=='bell'&&k!=='keep'&&k!=='guard')knall(o.material);if(k==='curse'){o.material.vertexColors=true;o.material.emissive.set('#5a1d9a');o.material.emissiveIntensity=.6}if(k==='bell'){o.material.metalness=.3;o.material.roughness=.35;o.material.envMapIntensity=1.3;o.material.emissive.set('#b0602a');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.45}}});MSH[k]=g.scene;mshLoaded(k);g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)})}catch(e){console.warn('msh',k,e)}done()},undefined,done);
+  const mshOne=(k,done)=>L.load('assets/models/items/'+k+'.glb?v='+BUILD,g=>{try{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material.envMapIntensity=.8;if(k!=='bell'&&k!=='keep'&&k!=='guard')knall(o.material);if(k==='curse'){o.material.vertexColors=true;o.material.emissive.set('#1c0c30');o.material.emissiveIntensity=.5;o.material.metalness=.7;o.material.roughness=.3}if(k==='bell'){o.material.metalness=.3;o.material.roughness=.35;o.material.envMapIntensity=1.3;o.material.emissive.set('#b0602a');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.45}}});if(k==='curse')curseEyes(g.scene);MSH[k]=g.scene;mshLoaded(k);g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)})}catch(e){console.warn('msh',k,e)}done()},undefined,done);
   BOOT.left++;BOOT.tot++;mshOne('guard',one);
   // v18: the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
   BOOT.left++;BOOT.tot++;L.load('assets/models/map/fans.glb?v='+BUILD,g=>{try{fanBuild(g.scene)}catch(e){console.warn('fans',e)}one()},undefined,()=>one());
@@ -2566,6 +2566,11 @@ Object.assign(HANDMK,{turbo:()=>new T.Group(),turbo3:()=>new T.Group(),   // the
  curse:()=>mkCrownM(.55,fxM.curse),weather:()=>mkJar(.8)});
 // v23.5: the beetle sits with its underside on the rear of the target's kart/bike
 const BR=new T.Vector3(),BUG_BACK=1.25,BUG_UP=.85;function bugRear(v,t){return v.set(t.x-Math.sin(t.h)*BUG_BACK,t.ey+t.y+BUG_UP,t.z-Math.cos(t.h)*BUG_BACK)}
+// v23.5: the cursed crown is black with a glowing eye on front and back (the raw model has no eye of its own)
+function curseEyes(root){const eye=new T.Group(),ge=new T.SphereGeometry(1,16,10),a=new T.MeshBasicMaterial({color:'#e05bff',toneMapped:false}),c=new T.MeshBasicMaterial({color:'#ffffff',toneMapped:false}),k=new T.MeshBasicMaterial({color:'#08040c',toneMapped:false});
+  const e1=new T.Mesh(ge,a);e1.scale.set(.3,.15,.06);const e2=new T.Mesh(ge,c);e2.scale.set(.22,.1,.07);const e3=new T.Mesh(ge,k);e3.scale.set(.045,.1,.08);eye.add(e1,e2,e3);
+  for(const z of[1,-1]){const q=eye.clone();q.position.set(0,CURSE_EYE_Y,z*CURSE_EYE_Z);if(z<0)q.rotation.y=Math.PI;root.add(q)}}
+const CURSE_EYE_Y=-.2,CURSE_EYE_Z=1.0;
 const X16=[];  // flying v16 items: boomerang, barrel, beetle, hook, curse
 const IDUR={double:6,beetle:5,curse:8,weather:5};
 // one hit event for pose, minimap, sound and gems (gems are inside hitRacer); blocked hits give no reaction at all
@@ -3011,7 +3016,7 @@ icSc.add(new T.HemisphereLight('#ffffff','#7f8aa6',2.1));{const d=new T.Directio
 const ICQ=[];
 function bakeIcon(k){if(!ITEMS[k])return;const q=ICQ.indexOf(k);if(q>=0)ICQ.splice(q,1);try{
   const src=k==='hammer'?(MSH.hammer?mshFit('hammer',1,false):mkHammer()):k==='turbo'?(MSH.turbo?mshFit('turbo',1,false):mkCaps(.7)):HANDMK[k]();src.visible=true;
-  const P=new T.Group(),g=new T.Group();g.add(src);g.rotation.set(.35,-.7,k==='hammer'?.5:k==='turbo'?.7:0);P.add(g);icSc.add(P);P.updateMatrixWorld(true);
+  const P=new T.Group(),g=new T.Group();g.add(src);g.rotation.set(.35,k==='curse'?0:-.7,k==='hammer'?.5:k==='turbo'?.7:0);P.add(g);icSc.add(P);P.updateMatrixWorld(true);
   const bb=new T.Box3().setFromObject(P),c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3());g.position.sub(c);P.scale.setScalar(2.55/Math.max(sz.x,sz.y,sz.z));
   const oc=new T.Color(),oa=R.getClearAlpha(),ort=R.getRenderTarget(),oac=R.autoClear;R.getClearColor(oc);
   R.setRenderTarget(icRT);R.setClearColor('#000000',0);R.autoClear=true;R.render(icSc,icCam);R.readRenderTargetPixels(icRT,0,0,IC,IC,icPix);
