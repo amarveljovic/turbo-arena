@@ -35,7 +35,7 @@ function rim(m,c='#ffffff',s=.45,p=2.8){m.onBeforeCompile=sh=>{sh.uniforms.rimC=
 function selfLit(m,k=.3){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*'+k.toFixed(2)+';')};m.customProgramCacheKey=()=>'lit'+k;return m}
 const softT=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 const flare=(c,s,parent,x,y,z,o=.9)=>{const sp=new T.Sprite(new T.SpriteMaterial({map:softT,color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,fog:false}));sp.scale.set(s,s,1);sp.position.set(x,y,z);parent.add(sp);return sp};
-// ================= FAHRWERTE (v19) – alles, was man beim Fahren spürt, an einer Stelle =================
+// ================= FAHRWERTE (v19, Fahrphysik neu in v23) – alles, was man beim Fahren spürt, an einer Stelle =================
 // Zum Feintunen nur hier Zahlen ändern, dann `python3 tools/build.py`. Gilt für alle zwölf Fahrer gleich (du und die KI).
 // Einheiten: Meter, Sekunden, m/s (37,7 m/s ≈ 136 km/h), Winkel in Radiant (0,1 rad ≈ 6°).
 
@@ -51,13 +51,18 @@ const FAHR={
   grasRand:1.6,              // über so viele Meter blendet das Gras weich ein (kein harter Ruck an der Kante)
   grasBremse:10,             // so schnell bremst Gras auf sein Tempo herunter (m/s²)
 // --- Lenkung ---
-  lenkGlaett:26,             // Eingabe-Glättung: höher = direkter (26 ≈ 40 ms, bis die Räder folgen; zappelt trotzdem nicht)
+  lenkGlaett:26,             // Eingabe-Glättung beim Einlenken: höher = direkter (26 ≈ 40 ms, bis die Räder folgen; zappelt trotzdem nicht)
+  lenkZurueck:18,            // v23: Rückkehr zur Mitte beim Loslassen, etwas sanfter als das Einlenken (18 ≈ 55 ms)
   lenkKraft:1.65,            // Drehrate bei voll eingeschlagen (rad/s): höher = engere Kurven
-  lenkTempo:.2,              // bei Höchsttempo lenkt es um diesen Anteil ruhiger (0,2 = 20 % weniger)
-  lenkFolgt:15,              // wie schnell das Fahrzeug der Lenkung folgt
-  rutschen:.03,              // seitliches Rutschen ohne Drift (Nase dreht minimal mehr als die Fahrtrichtung); 0 = gar keins
-  rutschFolgt:6,
+  lenkTempo:.2,              // bei Höchsttempo lenkt es um diesen Anteil ruhiger (0,2 = 20 % weniger) …
+  lenkTempoMax:1.25,         // … und im Turbo noch etwas ruhiger (bis 125 % des Höchsttempos), damit Boosts kontrollierbar bleiben
+  lenkFolgt:15,              // wie schnell die Drehung des Fahrzeugs der Lenkung folgt (Trägheit um die Hochachse)
   kurvenBremse:5,            // Grip-Kurven (ohne Drift) kosten etwas Tempo: so lohnt sich Driften mit Mini-Turbo mehr (m/s² bei voll eingeschlagen)
+// --- Haftung (v23): die Lenkung dreht das FAHRZEUG, die Fahrtrichtung folgt ihm mit der Seitenhaftung des Untergrunds (Tabelle UNTERGRUND).
+//     Viel Haftung = fährt wie auf Schienen-nah, wenig = die Nase dreht vor, das Heck schiebt. Nie mehr Schräglage als maxRutsch. ---
+  maxRutsch:.45,             // größter Winkel zwischen Nase und Fahrtrichtung ohne Drift (rad, ≈ 26°): so geht die Kontrolle nie ganz verloren
+  luftLenk:.7,               // in der Luft (Rampen) lenkt es so stark wie am Boden mal diesen Faktor
+  luftSchub:.5,              // in der Luft schiebt der Motor nur so stark (kein Tempoverlust, nur weniger Zuwachs)
 // --- Bodenhaftung und Sprünge ---
   schwerkraft:27,            // m/s² (echte Erde 9,8): hoch = kurze, satte Sprünge. Rampen über Lücken sind darauf abgestimmt
   kleben:.45,                // Kuppen und Kanten bis zu dieser Höhe (m): bleibt am Boden statt abzuheben (Rampen ausgenommen)
@@ -68,7 +73,11 @@ const FAHR={
   driftFolgt:10,             // wie schnell der Drift dem Stick folgt
   driftWinkel:.56,           // Schräglage des Fahrzeugs im Drift (rad, ≈ 32°)
   driftWinkelLenk:.05,       // so viel mehr/weniger Schräglage, wenn du enger/weiter lenkst
-  driftRutschFolgt:3.5,
+  driftRutschFolgt:3.5,       // wie schnell sich die Drift-Schräglage aufbaut (Drift-Einstieg)
+  driftTempo:.03,            // v23: Drift kostet Tempo: Höchsttempo im Drift minus bis zu 3 % (eng mehr, weit weniger) – der Mini-Turbo zahlt es zurück
+  driftAusgang:.2,           // beim Loslassen übernimmt die Fahrtrichtung diesen Anteil der Drift-Schräglage (das Fahrzeug schießt leicht nach innen raus)
+  driftErholung:6,           // so schnell richtet sich die Nase danach gerade (1/s)
+  nachDriftGrip:.6, nachDriftZeit:.3, // kurz nach dem Drift etwas weniger Seitenhaftung: weicher Übergang statt Einrasten
 // --- Windschatten: dicht hinter einem Gegner herfahren lädt einen kleinen Schub ---
   windAbstand:16,            // höchstens so weit hinter dem Gegner (m)
   windBreite:1.7,            // seitlich höchstens so weit daneben (m)
@@ -83,10 +92,20 @@ const FAHR={
 };
 // Drift-Kurven: der Stick stellt den Radius ein (eng = in die Kurve gedrückt, mittel = Stick neutral, weit = dagegen), in Metern;
 // kick = wie stark eine Stickbewegung die Richtung sofort mitnimmt
+// kick = Gegenlenken: wie stark eine Stickbewegung im Drift die Richtung sofort mitnimmt
 const DR={tight:36,mid:80,wide:220,kick:.06};
-const LV=[1.4,2.8,4.2];                                   // Ladezeit bis Stufe 1/2/3 (blau, orange, lila), Sekunden Drift
+// v23 Drift-Ladung in Einheiten (Schwellen wie in der MK8DX-Tabelle bei Mini-Turbo-Stufe 18: 216 / 462 / 708).
+// MK8 zählt pro Bild 2 (locker) oder 5 (fest) Einheiten; wir zählen stufenlos nach der tatsächlich gefahrenen Kurve:
+// Einheiten pro 1/60 s = weit .. eng (proBild), mal Tempo-Anteil (unter tempoMin nichts, ab tempoVoll alles), mal Mini-Turbo-Wert.
+// Ergebnis bei Stick neutral (R 80 m): blau ≈ 1,0 s, orange ≈ 2,1 s, lila ≈ 3,2 s ab dem Hüpfer (MK8-Video: 0,9–1,0 / 2,1–2,3 s);
+// eng ≈ 25 % schneller, weit ≈ 20 % langsamer. Wand oder Stillstand: keine Ladung. Halten über die Stufe hinaus bringt nichts extra.
+const LADUNG={proBild:[3.2,4.9],tempoMin:10,tempoVoll:24,miniAnteil:.5};
+const LV=[216,462,708];                                   // Einheiten bis Stufe 1/2/3 (blau, orange, lila)
 const LVC=['#3fa9ff','#ff8a1f','#c04dff'], LVN=['Blauer','Oranger','Lila'];   // Funkenfarben und Namen der Stufen
-const BOOST=[[.65,1.2],[1.6,1.28],[2.6,1.36]];        // Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor]
+// Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor, Schub 1/s]. Dauer = MK8 (38/106/174 Bilder bei 60 FPS = 0,633/1,767/2,9 s).
+// MK8 gibt allen Stufen dasselbe Tempo (×1,14 bei MT-Stufe 18); unser Faktor 1,25 ist eigene Skala (unsere Grundgeschwindigkeit
+// und Kamera wirken ruhiger, 1,14 fühlte sich im Test zu schwach an). Die Stufen unterscheiden sich in Länge, Funken, Klang und Schub.
+const BOOST=[[.633,1.25,14],[1.767,1.25,16],[2.9,1.25,18]];
 // --- Wände ---
 const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
   verlust:.04, verlustWinkel:.8,                      // Tempoverlust: Grundwert + je steiler du reinfährst
@@ -94,12 +113,23 @@ const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
   schleifen:6};                                       // Tempoverlust pro Sekunde beim Entlangschleifen
 // --- Fahrer gegeneinander: jedes Fahrzeug = zwei Kreise (Radius r, Abstand o von der Mitte) ---
 const CONT={r:.95,o:.8,turn:.05,loss:.05};            // turn = wie stark ein Rempler die Richtung dreht, loss = Tempoverlust
-const GEWICHT={auto:1.2,bike:.9,Basalt:1.45};         // schwer schiebt leicht: Auto 1,2 / Bike 0,9 / einzelne Fahrer extra
+// v23 Gewicht = Fahrer × Fahrzeug × Reifen (statsOf). ref = Mittelwert. Schwer: schiebt andere weg, prallt weniger von Wänden ab,
+// reagiert minimal träger beim Einlenken (lenk), federt bei Landungen tiefer ein. Leicht: agiler, wird leichter geschoben.
+// Höchsttempo und Lenkradius hängen NICHT am Gewicht (das tun tempo/lenk), damit beide Klassen Spaß machen.
+const GEWICHT={ref:1.15,lenk:.25,wand:.5,lande:.5};
+// --- Untergründe (v23): seite = Seitenhaftung (1/s, wie schnell die Fahrtrichtung der Nase folgt), laengs = Antritt/Bremse,
+//     lenk = Drehfreude, drift = wie fest der Drift greift, tempo = Höchsttempo. Traktion der Fahrer mildert alles außer Asphalt.
+//     Asphalt: Strecke. nass: Regen-Item (Wetterumschwung). erde: Gras/Seitenstreifen (dazu FAHR.gras fürs Tempo). eis: noch keine Strecke. ---
+const UNTERGRUND={
+  asphalt:{seite:36,laengs:1,lenk:1,drift:1,tempo:1},
+  nass:{seite:11,laengs:.85,lenk:.85,drift:.8,tempo:.97},
+  erde:{seite:14,laengs:.8,lenk:.9,drift:.85,tempo:1},
+  eis:{seite:4,laengs:.55,lenk:.75,drift:.65,tempo:.95}};
 // --- Fahrer-Werte (v21.8): EINE Tabelle, die Fahrphysik liest sie. 1 = Standard, Unterschiede bewusst klein (fair) ---
 // tempo = Höchsttempo, antritt = Beschleunigung, lenk = Handling, gewicht = schiebt/wird geschoben, traktion = Halt auf Gras (weniger Tempoverlust), mini = Länge des Drift-Turbos, erholung = Dauer der Benommenheit nach Treffer (kleiner = robuster)
 // Später: Fahrzeug- und Reifen-Tabellen werden in statsOf() einfach dazu multipliziert.
 const STATS={
-  AyVe:{tempo:1,antritt:1,lenk:1,gewicht:1.4,mini:1,traktion:1.1,erholung:1,txt:'Schwerer Allrounder: liegt satt auf der Straße'},
+  AyVe:{tempo:1,antritt:1,lenk:1,gewicht:1.3,mini:1,traktion:1,erholung:1,txt:'Flinker Drifter: starker Antritt und Mini-Turbo'},
   Fenn:{tempo:.99,antritt:1.05,lenk:1.02,gewicht:1.15,mini:1,traktion:1.05,erholung:1,txt:'Flink aus jeder Kurve'},
   Orbi:{tempo:1,antritt:1.02,lenk:1.03,gewicht:1.2,mini:1,traktion:1.08,erholung:.95,txt:'Sicher und stabil'},
   Basalt:{tempo:1.02,antritt:.9,lenk:.94,gewicht:1.45,mini:.97,traktion:1.1,erholung:.92,txt:'Schwerer Brocken: träge beim Anfahren, schiebt alle weg'},
@@ -111,7 +141,22 @@ const STATS={
   Riff:{tempo:.995,antritt:1.06,lenk:1,gewicht:.9,mini:1,traktion:0.95,erholung:1,txt:'Starker Antritt'},
   Miso:{tempo:.98,antritt:1,lenk:1.06,gewicht:.9,mini:1.04,traktion:1,erholung:1,txt:'Kurvenkünstler mit starkem Drift-Turbo'},
   Zapp:{tempo:.975,antritt:1.08,lenk:1.04,gewicht:.8,mini:1.06,traktion:0.9,erholung:1.1,txt:'Blitzstart, aber leicht und empfindlich'}};
-const statsOf=r=>STATS[typeof r==='string'?r:r.name]||STATS.AyVe;
+// v23 Fahrzeuge und Reifen (modular: jeder Fahrer kann jedes Fahrzeug und jeden Reifen fahren). Alle Werte multiplizieren sich.
+// AyVes Flitzer + Kleinräder bilden das MK8-Referenz-Set nach (Yoshi + Teddy Buggy + Roller + Papiergleiter, Werte geprüft im
+// mariowiki-Datensatz: Tempo 2,75 / Antritt 4,75 / Handling 4,25 / Mini-Turbo 5,25 / Gewicht 2,25 / Traktion 3,5 / Luft 4,25).
+// Umrechnung (eigene Skala, damit alle fair bleiben): Faktor = 1 + (MK8-Balken − 3,25) × k, k = Tempo .04, Antritt .05,
+// Handling .04, Mini-Turbo .04 → Tempo .98, Antritt 1,075, Handling 1,04, Mini-Turbo 1,08. Gewicht: Fahrer mittel × leichtes Auto.
+const FAHRZEUGE={kart:{},bike:{},
+  flitzer:{tempo:.98,antritt:1.05,lenk:1.03,mini:1.05,gewicht:.85}};
+const REIFEN={standard:{},
+  klein:{antritt:1.025,lenk:1.01,mini:1.03,gewicht:.95}};
+const SET={AyVe:['flitzer','klein']};                     // Fahrer -> [Fahrzeug, Reifen]; sonst Standard-Kart/Bike + Standardreifen
+const STATKEYS=['tempo','antritt','lenk','gewicht','mini','traktion','erholung'],STATC={};
+function statsOf(r){const n=typeof r==='string'?r:r.name;if(STATC[n])return STATC[n];
+  const base=STATS[n]||STATS.AyVe,car=typeof SKINS!=='undefined'&&SKINS[n]?!!SKINS[n].car:true,set=SET[n]||[car?'kart':'bike','standard'],
+    v=FAHRZEUGE[set[0]]||{},w=REIFEN[set[1]]||{},o={...base,set};
+  for(const k of STATKEYS)o[k]=(base[k]??1)*(v[k]??1)*(w[k]??1);
+  return typeof SKINS!=='undefined'?(STATC[n]=o):o}
 // --- Kamera ---
 const CAM={d:6.6,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
   fovTempo:3, fovTurbo:1.5, fovKick:6, fovKapsel:6,   // Blickfeld weiter: mit Tempo, im Turbo, kurzer Stoß am Turbo-Start, Turbo-Kapsel
@@ -2270,7 +2315,7 @@ const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
 function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
   for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='22.4',BOOT={ready:false,left:0,tot:0};
+const BUILD='23.0',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2689,14 +2734,14 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   if(r.decoy>0)r.decoy-=dt;
   if(r.curse>0){r.curse-=dt;mulTop*=.92}
   if(r.invert>0){r.invert-=dt;const s=Math.abs(sIn)>.6?Math.sign(sIn):0;if(s&&s!==r.invS){r.invS=s;if(++r.invN>=4){r.invert=0;if(r.me)flash('Käfer abgeschüttelt!','#9ff3e0')}}sIn=-sIn}
-  const gripK=RACE.rain>0&&RACE.rainBy!==r?.55:1;
   if(r.cap>0){r.cap-=dt;mulTop*=1.65;drift=false;gas=true;const tp=at(r.idx+30,0);sIn=Math.max(-1,Math.min(1,wrap(Math.atan2(tp.x-r.x,tp.z-r.z)-r.vh)*3));r.boost=Math.max(r.boost,.05);r.bMul=1;
     if(r.cap<=0){r.capBlend=.6;r.boost=.6;r.bMul=1.15;r.vh=yawAt(r.idx);r.slip=0;r.yr=0;r.model.B.visible=true;if(r.comet)r.comet.visible=false;r.hitBy.clear()}}
   else if(r.capBlend>0){r.capBlend-=dt;const tp=at(r.idx+30,latOf(r)),auto=Math.max(-1,Math.min(1,wrap(Math.atan2(tp.x-r.x,tp.z-r.z)-r.vh)*3)),k=Math.max(0,r.capBlend/.6);sIn=auto*k+sIn*(1-k)}
   if(r.fin){const j=(r.idx+16)%N,e=wrap(Math.atan2(P[j].x-r.x,P[j].z-r.z)-r.vh);sIn=Math.max(-1,Math.min(1,e*3));drift=false;gas=true}
   else{r.lapT+=dt;r.tot+=dt}
   r.gas=gas;
-  r.steer+=(sIn-r.steer)*Math.min(1,dt*FAHR.lenkGlaett); // Phase 0: input reaches the wheels in ~40 ms (was ~70 ms)
+  // input to the wheels: turning in ~40 ms, back to the middle a little softer (v23); a reversal counts as turning in
+  r.steer+=(sIn-r.steer)*ek(Math.abs(sIn)<Math.abs(r.steer)&&sIn*r.steer>=0?FAHR.lenkZurueck:FAHR.lenkGlaett,dt);
   r.idx=nearest(r);let p=P[r.idx],n=NL[r.idx];r.ey=EL[r.idx];
   let lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z;
   if(drift&&!r.prevDrift&&r.ground&&r.spd>8&&!nearLip(r)){r.vy=FAHR.hop;r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=true;r.pickT=0;r.pickA=0}
@@ -2706,43 +2751,54 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   if(r.pick){if(!drift)r.pick=false;else{r.pickA=(r.pickA||0)+dt;if(r.ground)r.pickT+=dt;if(Math.abs(r.steer)>.25&&r.spd>8&&r.pickA>.07){r.dDir=Math.sign(r.steer);r.dk=null;r.pick=false;r.lvlPrev=0;r.pickA=0}else if(r.pickT>.28){r.pick=false;r.pickA=0}}}
   const lvl=r.dT>=LV[2]?3:r.dT>=LV[1]?2:r.dT>=LV[0]?1:0;r.lvl=r.dDir?lvl:0;
   if(r.dDir&&lvl>r.lvlPrev){if(r.me)beep([0,660,880,1175][lvl],.12,.05);r.lvlPrev=lvl}
-  if(r.dDir&&(!drift||r.spd<6)){if(lvl&&!drift){const b=BOOST[lvl-1];r.boost=Math.max(r.boost,(b[0]+Math.min(.8,(r.dT-LV[lvl-1])*.1))*rs.mini);r.bMul=b[1];r.bCol=LVC[lvl-1];r.kick=Math.max(r.kick||0,.2+lvl*.06);if(r.me||dist2(r,st)<900){const hx=Math.sin(r.h),hz=Math.cos(r.h);for(let k=0;k<6+lvl*3;k++)emit(v3(r.x-hx*1.2,r.ey+r.y+.4,r.z-hz*1.2),k%3?LVC[lvl-1]:'#ffffff',v3(-hx*(4+Math.random()*5)+(Math.random()-.5)*4,1+Math.random()*3,-hz*(4+Math.random()*5)+(Math.random()-.5)*4),.35,.7,4,true)}if(r.me){flash(LVN[lvl-1]+' Drift-Turbo!',LVC[lvl-1]);sfx('turbo','d'+lvl)}}r.dDir=0;r.dT=0}
-  if(!r.dDir)r.dT=0;
+  if(r.dDir&&(!drift||r.spd<6)){if(lvl&&!drift){const b=BOOST[lvl-1];r.boost=Math.max(r.boost,b[0]*rs.mini);r.bMul=b[1];r.bPush=b[2];r.bSoft=false;r.bCol=LVC[lvl-1];r.kick=Math.max(r.kick||0,.2+lvl*.06);if(r.me||dist2(r,st)<900){const hx=Math.sin(r.h),hz=Math.cos(r.h);for(let k=0;k<6+lvl*3;k++)emit(v3(r.x-hx*1.2,r.ey+r.y+.4,r.z-hz*1.2),k%3?LVC[lvl-1]:'#ffffff',v3(-hx*(4+Math.random()*5)+(Math.random()-.5)*4,1+Math.random()*3,-hz*(4+Math.random()*5)+(Math.random()-.5)*4),.35,.7,4,true)}if(r.me){flash(LVN[lvl-1]+' Drift-Turbo!',LVC[lvl-1]);sfx('turbo','d'+lvl)}}r.dDir=0;r.dT=0;r.ndT=FAHR.nachDriftZeit}
+  if(!r.dDir)r.dT=0;if(r.ndT>0)r.ndT-=dt;
   r.prevDrift=drift;
   // boost pads
   if(r.padT>0)r.padT-=dt;else if(r.ground)for(const pd of SEC.pads){const d=idw(r.idx-pd.i+5);if(d<10&&Math.abs(lat-pd.o)<(pd.w||3.2)/2+.3&&Math.abs(r.y-rampH(pd.i,pd.o))<.5){if(r.boost<=.42){r.boost=.42;r.bMul=1.2;r.bSoft=true}r.bCol='#ff9a2f';r.padT=.6;r.kick=.15;if(r.me)sfx('pad');break}}
   // v15.1 grass: only where grass really lies (beside the road on the ground, not on the rampart, the bridges or in the tunnel);
   // the outer wheels touch it first, so the slowdown blends in over 1.6 m instead of starting at a hard line
   const gk=GRASS[r.idx]&&r.ground&&r.y<.05?Math.max(0,Math.min(1,(Math.abs(lat)-(W+KB-1))/FAHR.grasRand)):0,onGrass=gk>.5;r.grass=onGrass;r.gk=gk;
-  const top=r.fin?20:Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*mulTop*(r.boost<=0&&r.cap<=0?1-FAHR.gras*gk*(2-rs.traktion):1);
-  if(r.boost>0){r.boost-=dt;if(r.spd<top*.97)r.spd+=(top*.97-r.spd)*Math.min(1,dt*(r.bSoft?6:16));if(r.boost<=0)r.bSoft=false}
+  const su=surfOf(r,gk,rs),m=rs.gewicht;
+  const top=r.fin?20:Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*mulTop*(r.boost<=0&&r.cap<=0?(1-FAHR.gras*gk*(2-rs.traktion))*su.tempo:1)*(r.dDir&&r.cap<=0?1-FAHR.driftTempo*(.3+.7*(r.kn||0)):1);
+  if(r.boost>0){r.boost-=dt;if(r.spd<top*.97)r.spd+=(top*.97-r.spd)*ek(r.bSoft?6:r.bPush||16,dt);if(r.boost<=0){r.bSoft=false;r.bPush=0}}
   // v19 arcade speed: a strong push from standstill that fades softly into the top speed (no hard edge), gentle coasting, a real brake
-  if(c.brake&&!r.dDir&&!r.fin)r.spd=Math.max(0,r.spd-FAHR.bremse*dt);
-  else if(gas||r.dDir){if(r.spd<top){const x=1-r.spd/top;r.spd=Math.min(top,r.spd+(FAHR.antritt*rs.antritt*x+FAHR.antrittRest*Math.sqrt(x))*dt)}else r.spd=Math.max(top,r.spd-(gk>0?FAHR.grasBremse:FAHR.ueberTempo)*dt)}
+  if(c.brake&&!r.dDir&&!r.fin)r.spd=Math.max(0,r.spd-FAHR.bremse*su.laengs*dt);
+  else if(gas||r.dDir){if(r.spd<top){const x=1-r.spd/top;r.spd=Math.min(top,r.spd+(FAHR.antritt*rs.antritt*x+FAHR.antrittRest*Math.sqrt(x))*su.laengs*(r.air?FAHR.luftSchub:1)*dt)}else r.spd=Math.max(top,r.spd-(gk>0?FAHR.grasBremse:FAHR.ueberTempo)*dt)}
   else r.spd=Math.max(0,r.spd-FAHR.ausrollen*dt);
   if(!r.dDir&&r.ground&&r.cap<=0)r.spd=Math.max(0,r.spd-FAHR.kurvenBremse*r.steer*r.steer*Math.min(1,r.spd/MAX)*dt); // v19.1 grip turns cost a little
-  const sf=Math.min(1,r.spd/8);let tr,slipT;
+  // v23 steering and grip. Two angles: the path (r.vh, where the vehicle really goes) and the body (r.h = r.vh + r.slip).
+  // The stick sets a yaw rate (r.yr, with inertia: lenkFolgt, a little slower for heavy riders). Normal driving: the BODY turns,
+  // the path follows it with the side grip of the surface (gsl = grip lag, asphalt 30/s ≈ 3° at full lock, ice 4/s = real slide).
+  // Drift: the path follows the drift radius, the body is set at the drift angle (dsl). After a drift the leftover angle
+  // straightens out (driftErholung) and a share of it goes into the path (driftAusgang).
+  if(r.slip===0){r.dsl=0;r.gsl=0}   // a reset from outside (respawn, capsule, moat)
+  const sf=Math.min(1,r.spd/8),wk=(GEWICHT.ref/m)**GEWICHT.lenk;let tr,slipT=0;
   if(r.dDir){const same=r.steer*r.dDir;
     // the stick sets the radius continuously: into the bend = tighter, neutral = medium arc, against = long wide arc; the base direction stays
     // v13: the radius follows the stick linearly in curvature (1/R), so a small thumb movement always does a little: tight 36 m, neutral 80 m, wide 220 m
     const kc=same>=0?1/DR.mid+(1/DR.tight-1/DR.mid)*same:1/DR.mid+(1/DR.mid-1/DR.wide)*same;
-    tr=r.dDir*Math.min(2.6,Math.max(r.spd,7)*kc)*sf;slipT=r.dDir*(FAHR.driftWinkel+FAHR.driftWinkelLenk*same);
+    tr=r.dDir*Math.min(2.6,Math.max(r.spd,7)*kc)*sf*(.5+.5*su.drift);slipT=r.dDir*(FAHR.driftWinkel+FAHR.driftWinkelLenk*same);
     // counter-steer is felt at once: while the stick moves, the travel direction shifts a little with it (out when opening, in when closing); the radius then does the rest
-    {const dkP=r.dk??same;r.dk=dkP+(same-dkP)*Math.min(1,dt*13);r.vh+=r.dDir*(r.dk-dkP)*DR.kick*sf}
-    // charge follows the curve actually driven (yaw rate per speed = 1/radius), on the ground, at usable speed; walls and standing still give nothing
-    if(r.ground){const k=Math.abs(r.yr)/Math.max(r.spd,1),kn=Math.max(0,Math.min(1,(k-1/250)/(1/DR.tight-1/250))),vf=Math.max(0,Math.min(1,(r.spd-10)/14));r.kn=kn;r.dT+=dt*vf*Math.min(1.9,.45+1.8*kn)*(r.hit>0?0:1)}}
-  else{tr=r.steer*FAHR.lenkKraft*rs.lenk*sf*(1-FAHR.lenkTempo*Math.min(1,r.spd/MAX))*(r.cap>0?1.9:1);slipT=r.steer*FAHR.rutschen*sf} // Turbo-Kapsel: its autopilot may turn harder (at 60 m/s it could not follow the rampart S and touched the wall)
-  r.yr+=(tr-r.yr)*Math.min(1,dt*(r.dDir?FAHR.driftFolgt:FAHR.lenkFolgt)*gripK);
-  r.vh+=r.yr*dt;
-  const before=r.slip;r.slip+=(slipT*(gripK<1?1.6:1)-r.slip)*Math.min(1,dt*(r.dDir?FAHR.driftRutschFolgt:FAHR.rutschFolgt)*gripK);
-  if(!r.dDir)r.vh+=(before-r.slip)*.2;
+    {const dkP=r.dk??same;r.dk=dkP+(same-dkP)*ek(13,dt);r.vh+=r.dDir*(r.dk-dkP)*DR.kick*sf}
+    // v23 charge (units, see LADUNG): follows the curve actually driven (yaw rate per speed = 1/radius) and the speed; from the
+    // hop on (not in a ramp jump), never while scraping a wall, and nothing extra past the last level
+    if(!r.air){const k=Math.abs(r.yr)/Math.max(r.spd,1),kn=Math.max(0,Math.min(1,(k-1/250)/(1/DR.tight-1/250))),vf=Math.max(0,Math.min(1,(r.spd-LADUNG.tempoMin)/(LADUNG.tempoVoll-LADUNG.tempoMin)));r.kn=kn;
+      r.dT=Math.min(LV[2]+1,r.dT+dt*60*vf*(LADUNG.proBild[0]+(LADUNG.proBild[1]-LADUNG.proBild[0])*kn)*(1+(rs.mini-1)*LADUNG.miniAnteil)*(r.hit>0?0:1))}}
+  else tr=r.steer*FAHR.lenkKraft*rs.lenk*sf*(1-FAHR.lenkTempo*Math.min(r.cap>0?1:FAHR.lenkTempoMax,r.spd/MAX))*(r.cap>0?1.9:1)*su.lenk*(r.air?FAHR.luftLenk:1); // Turbo-Kapsel: its autopilot may turn harder (at 60 m/s it could not follow the rampart S and touched the wall)
+  r.yr+=(tr-r.yr)*ek((r.dDir?FAHR.driftFolgt:FAHR.lenkFolgt)*wk,dt);
+  if(r.dDir){if(r.gsl){r.dsl=(r.dsl||0)+r.gsl;r.gsl=0}
+    r.vh+=r.yr*dt;r.dsl=(r.dsl||0)+(slipT-(r.dsl||0))*ek(FAHR.driftRutschFolgt*su.drift,dt)}
+  else{if(r.dsl){const d=r.dsl*ek(FAHR.driftErholung,dt);r.dsl-=d;r.vh+=d*FAHR.driftAusgang;if(Math.abs(r.dsl)<1e-4)r.dsl=0}
+    const g=(r.gsl||0)+r.yr*dt,tk=g*ek(su.seite*(r.ndT>0?FAHR.nachDriftGrip:1),dt);r.vh+=tk;r.gsl=Math.max(-FAHR.maxRutsch,Math.min(FAHR.maxRutsch,g-tk))}
+  r.slip=(r.dsl||0)+(r.gsl||0);
   r.h=r.vh+r.slip;
   // v15.1: the player is never steered by the track. The heading pull near the edge and the drift glide limit below were an
   // invisible wall at the asphalt edge; they now only help the AI and the autopilots (Turbo-Kapsel, after the finish line).
   // The wall itself starts where it is drawn: lim = visible face minus half the vehicle's width.
   let th=Math.atan2(TG[r.idx].x,TG[r.idx].z),lim=WF[r.idx]-(r.hw||.95);const dirE=wrap(th-r.vh);
   if((!r.me||r.cap>0||r.capBlend>0||r.fin)&&Math.abs(dirE)<Math.PI/2){const side=Math.sign(lat)||1,latV=Math.sin(r.vh)*n.x+Math.cos(r.vh)*n.z,dist=lim-Math.abs(lat);
-    if(side*latV>0&&dist<6){const k=Math.pow(1-Math.max(0,dist)/6,2)*(r.dDir?5:3.5);r.vh+=dirE*Math.min(1,k*dt);}
+    if(side*latV>0&&dist<6){const k=Math.pow(1-Math.max(0,dist)/6,2)*(r.dDir?5:3.5);r.vh+=dirE*ek(k,dt);}
 
       // drifting at a shallow angle towards a wall: the closer, the less sideways speed is left, so a long wide drift runs along the edge instead of into it
       if(side*latV>0&&r.dDir&&Math.abs(dirE)<.5&&Math.abs(lat)<W+KB*.5){const out=side*Math.sin(wrap(r.vh-th))*r.spd,mx=Math.max(0,Math.min(dist-1.1,W+KB*.5-.5-Math.abs(lat)))*2.2;if(out>mx){const a=Math.asin(Math.min(1,mx/Math.max(r.spd,1)));r.vh=th+side*a}}}
@@ -2758,7 +2814,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
     // v15.1 wall contact: the travel direction turns along the wall with a small bounce away (the shown body follows within
     // ~0.1 s, so nothing snaps); speed loss grows with the angle of the hit; the player can steer away at once
     const lv=Math.sin(r.vh-th); // sideways part of the travel direction (+ = left); into the wall when it points to the wall's side
-    if(lv*sd>0){const a=Math.asin(Math.min(1,Math.abs(lv))),dfl=Math.min(WAND.abprall,a*.2),nv=Math.cos(r.vh-th)>=0?th-sd*dfl:th+Math.PI+sd*dfl,dv=wrap(nv-r.vh);r.vh+=dv;r.h+=dv;r.voh=(r.voh||0)-dv*.85;if(r.yr*Math.cos(r.vh-th)*sd>0)r.yr*=.5;
+    if(lv*sd>0){const a=Math.asin(Math.min(1,Math.abs(lv))),dfl=Math.min(WAND.abprall,a*.2)*(GEWICHT.ref/m)**GEWICHT.wand,nv=Math.cos(r.vh-th)>=0?th-sd*dfl:th+Math.PI+sd*dfl,dv=wrap(nv-r.vh);r.vh+=dv;r.h+=dv;r.voh=(r.voh||0)-dv*.85;if(r.yr*Math.cos(r.vh-th)*sd>0)r.yr*=.5;
       if(r.hit<=0){const sa=Math.sin(Math.min(a,1.2)),loss=r.dDir?Math.min(.3,WAND.driftVerlust+WAND.driftWinkel*sa):Math.min(.45,WAND.verlust+WAND.verlustWinkel*sa);r.spd*=1-loss;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
         if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){r.sparkCd=RACE.t+.45;if(r.me)sfx('bump');for(let k=0;k<6;k++)emit(v3(r.x+n.x*sd*(r.hw||.95),r.ey+.7,r.z+n.z*sd*(r.hw||.95)),'#ffe9a0',v3((Math.random()-.5)*8,3+Math.random()*3,(Math.random()-.5)*8),.4,1)}}
       else r.spd=Math.max(0,r.spd-WAND.schleifen*dt)}}  // scraping along it costs a little more
@@ -2774,7 +2830,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   if(r.ground&&r.stun<=0&&Math.abs(lat)<W+KB-.5&&!inGap(r.idx,lat)&&r.y>-.5){r.safeI=r.idx;r.safeLat=lat}
   // vertical: ramps launch, hops and tricks land; heights are above the local road surface
   if(!r.ground){r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;r.airT+=dt;
-    if(r.y<=fl&&r.vy<=0){const hard=Math.min(1,-r.vy/9);r.y=fl;r.vy=0;r.ground=true;r.land=.16+.12*hard;r.landK=.05+.09*hard;if(r.air){if(r.me&&r.airT>.2)sfx('land');if(r.airT>.3&&(r.me||dist2(r,st)<900))landDust(r,hard);if(r.trick){if(r.boost<=.6){r.boost=.6;r.bMul=1.24;r.bSoft=true}r.bCol='#7ff6ff';r.kick=.25;if(r.me)sfx('turbo','land');if(r.me)flash('Landeboost!','#7ff6ff')}}r.air=false;r.trick=false}}
+    if(r.y<=fl&&r.vy<=0){const hard=Math.min(1,-r.vy/9);r.y=fl;r.vy=0;r.ground=true;r.land=.16+.12*hard;r.landK=(.05+.09*hard)*(m/GEWICHT.ref)**GEWICHT.lande;if(r.air){if(r.me&&r.airT>.2)sfx('land');if(r.airT>.3&&(r.me||dist2(r,st)<900))landDust(r,hard);if(r.trick){if(r.boost<=.6){r.boost=.6;r.bMul=1.24;r.bSoft=true}r.bCol='#7ff6ff';r.kick=.25;if(r.me)sfx('turbo','land');if(r.me)flash('Landeboost!','#7ff6ff')}}r.air=false;r.trick=false}}
   else{// climb rate over the last rise of the floor: the floor rises in small steps per track point, so the rate of a single
     // physics step is either double or zero depending on where the step falls; measured this way every jump launches the same
     if(fl>=r.y-.02){const dy=fl-r.y;r.rampA=(r.rampA||0)+dt;if(dy>.002){r.rampV=dy/Math.max(r.rampA,1e-4);r.rampA=0}else if(r.rampA>.09)r.rampV=0;r.y=fl}else if(r.y-fl>.12&&(r.rampV>1||r.y-fl>FAHR.kleben||nearLip(r))){r.ground=false;r.air=true;r.airT=0;r.trick=false;r.vy=r.rampV>1?Math.min(9,r.rampV*.95+1.4):0;r.rampV=0}else r.y=fl}
@@ -2794,15 +2850,26 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   if(onGrass&&r.me&&r.spd>12&&Math.random()<.5)emit(v3(r.x-fx*1.2,r.ey+.2,r.z-fz*1.2),Math.random()<.5?'#8fd14a':'#5f9e2e',v3((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3),.5,.5,9,false);
   if(!hadBoost&&r.boost>0)r.boostEdge=true}
 
-const massOf=r=>r.mass??=(STATS[r.name]?.gewicht??GEWICHT[r.name]??((SKINS[r.name]||{}).car?GEWICHT.auto:GEWICHT.bike));
+const massOf=r=>statsOf(r).gewicht;   // v23: rider × vehicle × tyres (00_fahrwerte)
+// v23 the ground under a rider: asphalt, wet (rain item, not for its caster), dirt (grass, blended in over the edge) or a test override;
+// the rider's traction softens everything that is worse than asphalt. One scratch object per rider, no garbage per step.
+function surfOf(r,gk,rs){const o=r.su||(r.su={}),A=UNTERGRUND.asphalt,B=UNTERGRUND[r.testSurf||(RACE.rain>0&&RACE.rainBy!==r?'nass':'asphalt')],E=UNTERGRUND.erde,t=2-rs.traktion;
+  for(const k in A){const b=B[k]+(E[k]-B[k])*gk;o[k]=A[k]+(b-A[k])*Math.max(0,t)}return o}
 function nearLip(r){for(const rm of SEC.ramps){const d=idw(rm.i0+rm.len-r.idx);if(d<12)return true}const d=idw(DK.i0+DK.c-r.idx);return d<12&&latOf(r)>DK.o0}
-function playerCtl(){const sIn=inp.steer||((keys.ArrowLeft||keys.KeyA)?1:0)-((keys.ArrowRight||keys.KeyD)?1:0), drift=!!(inp.drift||keys.Space||keys.ShiftLeft||keys.KeyX), brake=!!(keys.ArrowDown||keys.KeyS),gas=!brake&&!!(inp.gas||drift||keys.ArrowUp||keys.KeyW||(AUTOGAS&&RACE.go));const trick=inp.trick;inp.trick=false;return{steer:sIn,drift,gas,brake,trick}}
+function playerCtl(){const sIn=inp.steer||((keys.ArrowLeft||keys.KeyA)?1:0)-((keys.ArrowRight||keys.KeyD)?1:0), drift=!!(inp.drift||keys.Space||keys.ShiftLeft||keys.KeyX), brake=!!(keys.ArrowDown||keys.KeyS||inp.brake),gas=!brake&&!!(inp.gas||drift||keys.ArrowUp||keys.KeyW||(AUTOGAS&&RACE.go));const trick=inp.trick;inp.trick=false;return{steer:sIn,drift,gas,brake,trick}}
 const order=racers.map((_,i)=>i);
 // incoming homing projectiles per rider: the one that arrives first, with exact time to impact
 function incoming(){for(const r of racers)r.inc=null;
   for(const d of drones)if(d.phase==='final'){const r=d.target;if(!r.inc||d.t<r.inc.t)r.inc={type:'drone',t:d.t,p:d}}
   for(const b of balls)if(b.type==='rball'&&b.phase==='final'){const r=b.target;if(!r.inc||b.t<r.inc.t)r.inc={type:'rball',t:b.t,p:b}}
   for(const o of X16){if(o.phase!=='final')continue;const tt=o.k==='beetle'?o.ft:o.left??PRJ[o.k].fin;const r=o.target;if(tt>0&&(!r.inc||tt<r.inc.t))r.inc={type:o.k,t:tt,p:o}}}
+const ek=(k,dt)=>1-Math.exp(-k*dt);   // exact share of a smooth approach at rate k in dt (frame-rate independent)
+const PHYS={h:1/120,acc:0,a:1,max:12};
+// drawing between the last two physics steps (only position and heading; everything else is drawn as it is)
+function physLerp(on){const a=PHYS.a;if(a>=1)return;for(const r of racers){if(r.ix===undefined||r.fall)continue;
+  if(on){if((r.x-r.ix)**2+(r.z-r.iz)**2>25){r.lerp=false;continue}r.lerp=true;r.sx=r.x;r.sz=r.z;r.sy=r.y;r.sh=r.h;r.svh=r.vh;
+    r.x=r.ix+(r.x-r.ix)*a;r.z=r.iz+(r.z-r.iz)*a;r.y=r.iy+(r.y-r.iy)*a;r.h=r.ih+wrap(r.h-r.ih)*a;r.vh=r.ivh+wrap(r.vh-r.ivh)*a}
+  else if(r.lerp){r.x=r.sx;r.z=r.sz;r.y=r.sy;r.h=r.sh;r.vh=r.svh;r.lerp=false}}}
 function step(dt){const pc=playerCtl();
   if(RACE.wait)return;
   for(const r of racers)r.boostEdge=false;
@@ -2820,8 +2887,10 @@ function step(dt){const pc=playerCtl();
   RACE.t+=dt;
   for(const r of racers){if(r.roll>0){r.roll-=dt;if(r.roll<=0){const k=r.rollItem;r.rollItem=null;grant(r,k,k==='turbo3'?3:0);const k2=r.rollItem2;r.rollItem2=null;if(k2)grant(r,k2,k2==='turbo3'?3:0);if(IG[k]==='S')RACE.srBusy=999;if(r.me){sfx('lock');hudItem()}}}if(promote(r)&&r.me)hudItem()}
   const ctl=racers.map(r=>r.me&&!(AUTO||window.__auto)?pc:aiCtl(r,dt));
-  const ns=Math.max(1,Math.ceil(dt*120-1e-6)),h=dt/ns;
-  for(let s=0;s<ns;s++)for(let i=0;i<racers.length;i++)drive(racers[i],h,ctl[i]); // same inputs for each sub-step
+  // v23 fixed time step: every rider moves in steps of exactly PHYS.h (1/120 s) whatever the frame rate, so the car drives the
+  // same at 30, 60, 90, 120 or 144 FPS. The physics may run up to one step ahead; render() draws in between (physLerp).
+  PHYS.acc+=dt;let ns=0;while(PHYS.acc>1e-7&&ns<PHYS.max){ns++;PHYS.acc-=PHYS.h}if(ns>=PHYS.max)PHYS.acc=0;PHYS.a=Math.max(0,Math.min(1,1+PHYS.acc/PHYS.h));
+  for(let s=0;s<ns;s++)for(let i=0;i<racers.length;i++){const r=racers[i];if(s===ns-1){r.ix=r.x;r.iz=r.z;r.iy=r.y;r.ih=r.h;r.ivh=r.vh}drive(r,PHYS.h,ctl[i])} // same inputs for each step
   // rider contact: every vehicle is two circles (nose + tail, same size for cars and bikes); solid push apart, a light shove
   // on the travel direction and a little speed handed from the rear rider to the front one. Shield/comet still knock over.
   for(let i=0;i<racers.length;i++)for(let j=i+1;j<racers.length;j++){const a=racers[i],b=racers[j],dx=b.x-a.x,dz=b.z-a.z,d2=dx*dx+dz*dz;
@@ -3242,6 +3311,6 @@ const CAP30={t:0,shown:false};
 function cap30(dt){if(CAP30.shown||!RACE.go||PAUSED||st.fin)return;if(PACE.p>1/40&&PACE.p<1/25){CAP30.t+=dt;if(CAP30.t>3){CAP30.shown=true;note('Nur 30 FPS: Stromsparmodus an? Für 60 FPS ausschalten','#ffd27a');const m=$('msg');clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),4500)}}else CAP30.t=0}
 function loop(now){const raw=(now-last)/1000,dt=raw<.25?Math.min(.05,pace(raw)):.05;last=now;if(raw<.25)quality(raw);if(resize.h>resize.w){requestAnimationFrame(loop);return}const j0=performance.now();if(!PAUSED){if(HSTOP>0)HSTOP-=dt;else step(dt)}
   if(AC&&ENG){sndAcc+=dt;if(++sndN%3===0){sound(sndAcc);sndAcc=0}}
-  render(PAUSED?0:dt,now/1000);perfFrame(raw,performance.now()-j0);cap30(dt);requestAnimationFrame(loop)}
+  physLerp(true);render(PAUSED?0:dt,now/1000);physLerp(false);perfFrame(raw,performance.now()-j0);cap30(dt);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }

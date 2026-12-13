@@ -16,17 +16,28 @@ Kurzfassung für alle Fachbereiche. Wo genau etwas im Code steht, sagt `CODEMAP.
 
 ## Spielschleife (`src/31_loop.js`, `step()` in `src/28_physics_guard.js`)
 `requestAnimationFrame` → `loop()`: Die Frame-Zeit wird auf den echten Bildschirmtakt eingerastet (`pace()`) und auf höchstens
-0,05 s begrenzt. `step(dt)` holt Eingabe und KI einmal pro Frame und rechnet dann `drive()` in **Unterschritten von ca. 1/120 s**.
-Danach kommt `render()`. Das ist kein klassischer Fixed Timestep mit Zeitspeicher (Akkumulator), sondern ein variabler Schritt,
-der in kleine Teile zerlegt wird.
+0,05 s begrenzt. `step(dt)` holt Eingabe und KI einmal pro Frame. Seit v23 rechnet es `drive()` mit **festem Zeitschritt**
+(`PHYS.h` = 1/120 s, Zeitspeicher `PHYS.acc`): bei 30/60/120 FPS sind es genau 4/2/1 Schritte, bei 90/144 FPS wechselnd. Die Physik
+darf dabei höchstens einen Schritt vorlaufen; `render()` zeichnet Position und Ausrichtung dazwischen (`physLerp` in 28, nur für
+das Zeichnen, danach wird der echte Zustand zurückgesetzt). Glättungen rechnen exakt mit `ek(k,dt) = 1 − e^(−k·dt)`.
 
 ## Fahrphysik (`drive()` in 28, Werte in `src/00_fahrwerte.js`)
-Fahrer-Zustand: `spd` (Tempo), `vh` (Fahrtrichtung), `h` (Nase = `vh` + `slip`), `yr` (Drehrate), `y/vy` (Höhe), `dDir` und `dT`
-(Driftrichtung und -ladung).
-- **Antritt:** `x = 1 − spd/top`, `spd += (antritt·x + antrittRest·√x)·dt`. Ausrollen, Bremse, Gras und Kurvenbremse wirken als feste Verzögerung.
-- **Lenken:** Ziel-Drehrate = Lenkung · `lenkKraft`, bei Tempo etwas weniger. `yr` folgt geglättet, dazu ein kleiner Rutschwinkel.
-- **Drift:** Hüpfer → Richtung wählen → der Stick stellt den Radius ein (`DR` 36/80/220 m, linear in 1/R), Drehrate = Tempo/Radius.
-  Ladung `dT` wächst je nach Enge, Stufen `LV`, Mini-Turbo `BOOST` beim Loslassen.
+Fahrer-Zustand: `spd` (Tempo), `vh` (Fahrtrichtung = wohin es wirklich fährt), `h` (Nase = `vh` + `slip`), `yr` (Drehrate),
+`y/vy` (Höhe), `dDir` und `dT` (Driftrichtung und -ladung in Einheiten). `slip` = `gsl` (Haftungs-Nachlauf) + `dsl` (Driftwinkel).
+Fahrerwerte = Fahrer × Fahrzeug × Reifen (`statsOf`, Tabellen `STATS`, `FAHRZEUGE`, `REIFEN`, `SET`).
+- **Antritt:** `x = 1 − spd/top`, `spd += (antritt·x + antrittRest·√x)·laengs·dt` (in der Luft × `luftSchub`). Ausrollen, Bremse,
+  Gras und Kurvenbremse wirken als feste Verzögerung. Im Drift sinkt `top` um bis zu `driftTempo` (eng mehr).
+- **Lenken (v23):** Ziel-Drehrate = Lenkung · `lenkKraft` · Untergrund-`lenk`, bei Tempo (bis 125 % im Turbo) weniger. `yr` folgt mit
+  Trägheit (`lenkFolgt`, schwere Fahrer minimal träger). Die Drehrate dreht die **Nase**; die Fahrtrichtung folgt ihr mit der
+  Seitenhaftung des Untergrunds (`UNTERGRUND[..].seite`, Asphalt 36/s, Eis 4/s), höchstens `maxRutsch` Abstand. Einlenken 40 ms,
+  Zurück zur Mitte etwas weicher (`lenkZurueck`).
+- **Untergrund:** `surfOf()` mischt Asphalt / nass (Regen-Item) / Erde (Gras, weich überblendet) / Eis (nur Test: `r.testSurf`);
+  `traktion` der Fahrer mildert die Abweichung von Asphalt.
+- **Drift:** Hüpfer → Richtung wählen → der Stick stellt den Radius ein (`DR` 36/80/220 m, linear in 1/R), Drehrate = Tempo/Radius,
+  Nase im Driftwinkel. Gegenlenken verschiebt die Richtung sofort ein wenig (`DR.kick`). Loslassen: der Winkel baut sich mit
+  `driftErholung` ab, `driftAusgang` davon geht in die Fahrtrichtung, kurz weniger Seitenhaftung (`nachDriftGrip`).
+- **Ladung (v23):** Einheiten pro 1/60 s = `LADUNG.proBild` (weit..eng, nach gefahrener Krümmung) × Tempo-Anteil × Mini-Turbo-Wert,
+  ab dem Hüpfer, nie an der Wand, nichts über Stufe 3 hinaus. Schwellen `LV` 216/462/708, Turbo `BOOST` [Dauer, Faktor, Schub].
 - **Strecke:** Die Fahrer bewegen sich frei in x/z. Ihre Lage zur Strecke ergibt sich aus Mittellinien-Punkten (`P`, `NL`,
   seitlicher Abstand `lat`). Wände, Gras, Rampen, Brücken und Sprünge sind eigene Rechnungen. Rempler zwischen Fahrern:
   je zwei Kreise (`CONT`), gewichtet mit `GEWICHT`/`STATS`.
