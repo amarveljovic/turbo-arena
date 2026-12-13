@@ -37,14 +37,14 @@ const AYR=(()=>{
     rotW(lo,tq3.setFromUnitVectors(V3().copy(tmpC).sub(tmpB).normalize(),V3().copy(Tn).sub(E_).normalize()))}
   // attach the loaded GLB to the old 'driver' node: returns the rig object the per-frame pose works on
   function attach(dr,gltf,car,over){   // over: per-character {scale,seatZ} (Sirin is another body than AyVe)
-    const root=gltf.scene,g=new T.Group();g.add(root);const S=(over&&over.scale)||CFG.scale,SZ=over&&over.seatZ!==undefined?over.seatZ:CFG.seatZ;g.scale.setScalar(S);
+    const root=gltf.scene,g=new T.Group();g.add(root);const S=(over&&over.scale)||CFG.scale,SZ=over&&over.seatZ!==undefined?over.seatZ:CFG.seatZ,SY=(over&&over.seatY)||0;g.scale.setScalar(S);
     const bones={},morph=[],skinned=[];root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){skinned.push(o);o.frustumCulled=false;o.castShadow=true;o.receiveShadow=false;o.userData.noHolo=1;
       const M=o.material;if(M&&M.map)M.map.anisotropy=4;if(M){M.envMapIntensity=.7;if(M.isMeshStandardMaterial&&!o.name.endsWith('_2')){M.roughness=1;M.metalness=1}}   // skin: ORM texture decides
       if(o.morphTargetDictionary)morph.push(o)}});
     dr.add(g);root.updateWorldMatrix(true,true);
     const hp=V3();bones.Hips.getWorldPosition(hp);
     // hips of the rest skeleton (in the rig's own units) go to the origin of the driver node
-    const hipL=root.worldToLocal(hp.clone());g.position.set(-hipL.x*S,-hipL.y*S,-hipL.z*S+SZ);
+    const hipL=root.worldToLocal(hp.clone());g.position.set(-hipL.x*S,-hipL.y*S+SY,-hipL.z*S+SZ);
     // rest data
     const rest={};for(const n in bones)rest[n]=bones[n].quaternion.clone();
     dr.updateWorldMatrix(true,true);const dq=dr.getWorldQuaternion(QT()).invert(),restW={};for(const n of['LeftFoot','RightFoot']){restW[n]=dq.clone().multiply(bones[n].getWorldQuaternion(QT()))}   // rest rotation of the standing foot, seen from the driver node
@@ -91,7 +91,7 @@ const AYR=(()=>{
       const want=dr.getWorldQuaternion(QT()).multiply(QT().setFromAxisAngle(AX,.35)).multiply(rg.restW[Fo]);
       const cur=B[Fo].getWorldQuaternion(QT());rotW(B[Fo],want.multiply(cur.invert()))}
     rg.g.updateWorldMatrix(true,true)}
-  const OVER={ayve:{},sirin:{scale:1.4}};   // per-character fit in the kart (scale, seatZ)
+  const OVER={ayve:{scale:1.55,seatY:-.1},sirin:{scale:1.56}};   // rig scale = (rider size in the world, 1.4 x old kart scale) / kart scale s: the cars were brought into the common size class (v23.2), the riders stay as big as before   // per-character fit in the kart (scale, seatZ)
   return {CFG,OVER,E,MORPHS,attach,pose,face,setMorph,rotW}
 })();
 // ---------- glue to the racer system ----------
