@@ -18,6 +18,7 @@ Reihenfolge nach `game-director`.
 
 ## Pakete und Sprint
 Größe pro Paket: **S** = unter 1 Stunde Claude-Arbeit, **M** = einige Stunden, **L** = zu groß, wird aufgeteilt.
+Die Zeitangaben sind grobe Planungswerte, keine verbindlichen Zeitversprechen.
 Ein Sprint sind 3–6 Pakete, die zusammen eine testbare Version ergeben. Offene S1-Fehler (siehe `qa-and-testing`) kommen zuerst.
 ```
 ## Sprint N – Ziel: ein Satz, was der Spieler danach merkt

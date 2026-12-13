@@ -20,7 +20,7 @@ Wünschen von außen (z. B. ein Prompt aus einem anderen Tool) und bei der Frage
 
 ## Ideen bewerten (Brainstorm)
 1. Vorher prüfen, was es schon gibt (`ROADMAP.md` inkl. Ideen-Parkplatz, bei Items `ITEMS.md`). Nichts doppelt vorschlagen.
-2. 6–8 Ideen, bewusst gemischt: 2 sichere, 3 mutige, 1–2 verrückte.
+2. Anzahl nach der Frage: 6–8 bei einer offenen Ideensammlung (gemischt: 2 sichere, 3 mutige, 1–2 verrückte), bei einer konkreten oder kleinen Frage nur 2–3.
 3. Jede Idee gegen die fünf Prinzipien und 60 FPS am Handy prüfen.
 4. Tabelle: `Idee | Was der Spieler erlebt (1 Satz) | Spaß 1–5 | Aufwand S/M/L | Risiko (Leistung, Fairness) | Roadmap-Phase`.
    Aufwand nach den Größen in `production-management`.

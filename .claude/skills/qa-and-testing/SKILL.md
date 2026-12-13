@@ -38,8 +38,9 @@ Schritte: 1. … · Erwartet: … · Tatsächlich: …
 Vermutete Stelle: src/NN_datei.js:Zeile (Funktion), als Vermutung gekennzeichnet
 Test, der es künftig fängt: vorhandener Test oder Idee
 ```
-Höchstens 3 Rückfragen (Gerät, Version, passiert es immer?). Geschlossen wird nur mit Beleg (Commit, Test oder Zeile):
-„behoben in vX“ plus Datum. Sofort behobene Kleinigkeiten brauchen keine Datei.
+Höchstens 3 Rückfragen (Gerät, Version, passiert es immer?). Geschlossen wird nur mit nachvollziehbarer Behebung (Commit)
+**und** einem passenden erfolgreichen Test oder einer reproduzierbaren Verifikation (die Schritte von oben laufen jetzt fehlerfrei).
+Ein Verweis auf eine Codezeile allein reicht nicht. Dann Status „behoben in vX“ plus Datum und Beleg. Sofort behobene Kleinigkeiten brauchen keine Datei.
 
 ## Testnotizen des Owners
 Notizen vom iPhone (Stichpunkte, Sprachnotiz-Text) werden zu einer sortierten Liste:
