@@ -118,7 +118,10 @@ def prim(q,mat,morph):
     at['NORMAL']=addacc(q['NORMAL'].astype('<f4'),'VEC3',5126,34962)
     if 'TANGENT' in q:at['TANGENT']=addacc(q['TANGENT'].astype('<f4'),'VEC4',5126,34962)
     if 'TEXCOORD_0' in q:at['TEXCOORD_0']=addacc(q['TEXCOORD_0'].astype('<f4'),'VEC2',5126,34962)
-    if 'COLOR_0' in q:at['COLOR_0']=addacc(q['COLOR_0'].astype('<f4'),'VEC4',5126,34962)
+    if 'COLOR_0' in q:
+        c=q['COLOR_0'];c=c/65535.0 if c.dtype==np.uint16 else c/255.0 if c.dtype==np.uint8 else c   # Blender exports vary: float or normalised ints, RGB or RGBA
+        if c.shape[1]==3:c=np.concatenate([c,np.ones((len(c),1))],1)
+        at['COLOR_0']=addacc(c.astype('<f4'),'VEC4',5126,34962)
     at['JOINTS_0']=addacc(q['JOINTS_0'].astype(np.uint8),'VEC4',5121,34962)
     w=q['WEIGHTS_0'].astype(np.float32);w=w/np.maximum(w.sum(1,keepdims=True),1e-6)
     at['WEIGHTS_0']=addacc((np.round(w*255)).astype(np.uint8) if False else w.astype('<f4'),'VEC4',5126,34962)
@@ -129,7 +132,7 @@ def prim(q,mat,morph):
 zero=lambda V:np.zeros((NT,V,3),np.float32)
 J2={k:v for k,v in J.items() if k in('asset','scene','scenes','nodes','skins','animations')}
 # animations reference accessors of the master: copy their data too
-anims=J.get('animations',[]);amap={}
+anims=[] if os.environ.get('AYNOANIM') else J.get('animations',[]);amap={}   # the game poses bones in code: clips are optional (Blender exports of other characters need AYNOANIM=1)
 def copyacc(i):
     if i in amap:return amap[i]
     a=J['accessors'][i];bv=J['bufferViews'][a['bufferView']];bvi=addbuf(BIN[bv.get('byteOffset',0)+a.get('byteOffset',0):bv.get('byteOffset',0)+a.get('byteOffset',0)+ (a['count']*{'SCALAR':1,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']]*4)])
