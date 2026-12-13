@@ -29,7 +29,7 @@ Einführung nur als eigenes Projekt: zuerst ein Pilot an AyVe, Kosten messen (Sk
 - Morph-Targets oder Decal-Wechsel für Gesichter, kein Neuladen von Texturen im Rennen.
 
 ## Ablauf
-Spielerlebnis-Satz → Auslöser im Spiel (Ereignis) → Pose oder Kurve festlegen → bei AyVe bauen → Standbilder im Container
+Spielerlebnis-Satz → Auslöser im Spiel (Ereignis) → Pose oder Kurve festlegen → bei AyVe bauen → intern im Container
 prüfen (Anfang, Mitte, Ende) → auf alle Fahrer prüfen (`tests/rider.js`) → QA.
 
 ## Typische Fehler
@@ -39,4 +39,4 @@ Unterdämpftes Wippen (Nasenwackeln im Drift), Animation reagiert auf Eingabe st
 `character-production`, `vehicle-production`, `gameplay-and-physics` (Ereignisse), `rendering-and-performance` (Kosten).
 
 ## Ressourcen
-Erst Werte in `OPT` ändern, bevor neues System gebaut wird. Opus nur für knifflige Rig-Mathematik.
+Erst Werte in `OPT` ändern, bevor ein neues System gebaut wird. Modellwahl nach `CLAUDE.md`: Posen und Werte mit Sonnet, nur knifflige Rig-Mathematik mit Opus.

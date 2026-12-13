@@ -1,43 +1,42 @@
 ---
 name: item-production
-description: Turbo Arena items end-to-end (design, model, HUD icon, held/hanging model, throw/flight, hit detection, victim reaction, VFX, sound, distribution, tests) - use when adding, reworking or balancing an item.
+description: Turbo Arena items end-to-end in six phases (design, modelling, animation, gameplay integration, balancing, QA) - use when adding, reworking or balancing an item.
 ---
 # Item Production
 
-**Zweck:** Items erzeugen Momente (Prinzip 3) und bleiben dabei fair (Prinzip 4). Ein Item ist erst fertig, wenn alle 10 Punkte stimmen.
+**Zweck:** Items erzeugen Momente (Prinzip 3) und bleiben fair (Prinzip 4). Ein Item ist **eine** zusammenhängende Aufgabe in
+einem Thread. Sie läuft aber in sechs kleinen Phasen, jede mit eigenem Ergebnis und eigener Prüfung. So gibt es keine riesigen Einzelschritte.
 
-**Wann:** neues Item, Item überarbeiten, Verteilung oder Stärke ändern.
+**Wann:** neues Item, Item überarbeiten, Verteilung oder Stärke ändern (dann nur die betroffenen Phasen).
 
 ## Wo
 Katalog, Regeln und Verteilung je Platz: `ITEMS.md` (die Quelle). Code: `src/20_items.js` (`ITEMS`, `WT`, `IG`, `HANG`, `drawItem`),
 `src/26_items16.js` (Meshes, Wirkung, Flug, Plätze `grant/promote`, KI `aiArm`), `src/25_hits_gems.js` (`hitRacer`, `useItem`, `hangBlock`),
-Klänge `src/19_sound_items.js`, Modelle `assets/models/items/`. Feste Auswahl: 14 Items (siehe `ITEMS.md`).
+Klänge `src/19_sound_items.js`, Modelle `assets/models/items/`.
 
-## Die 10 Punkte (Abnahme)
-1. Design und Wiedererkennbarkeit (Form und Farbe, HUD-Icon in der schwarzen Blase)
-2. Modell und Material (Größe passend zum Kart)
-3. Animation (gehalten, hängend, fliegend)
-4. Spawn und Aktivierung (Touch, zwei Item-Plätze)
-5. Flug- und Bewegungslogik (Strecke, Wände, Höhe)
-6. Kollision und Treffer (auch hinten hängend als Block)
-7. Reaktion des Getroffenen (Dreher, Zeitverlust, Gesicht, Edelsteine, Schutzzeit)
-8. VFX und Sound
-9. Balance (Verteilung je Platz, Gegenmittel, Wirkung aufs Rennen)
-10. Integration und Tests (`tests/items14.js`, `multihit.js`, `balls.js`, KI benutzt es sinnvoll)
+## Die sechs Phasen
+| Phase | Ergebnis | Fertig, wenn |
+|---|---|---|
+| 1 Design | Steckbrief in `ITEMS.md`: Zweck, Platzgruppe, Gegenmittel, Wirkung, Zahlen, Warnung | Prinzipien-Check bestanden (`game-director`), Gegenmittel benannt |
+| 2 Modellierung | GLB in `assets/models/items/`, HUD-Icon | Budget eingehalten (`rendering-and-performance`), intern aus der Rennkamera lesbar |
+| 3 Animation | gehalten, hinten hängend, fliegend, Aufprall | intern geprüft, keine Verzögerung der Steuerung |
+| 4 Gameplay-Integration | Aktivierung, Flug, Kollision, Reaktion des Getroffenen, VFX und Sound (`vfx-and-audio`), KI-Nutzung | Test der Item-Logik grün (`tests/items14.js`, `multihit.js`, `balls.js` je nach Art) |
+| 5 Balancing | Gewichte je Platzgruppe, Zeitverlust, Schutzzeit | Balance-Check in `gameplay-and-physics` ohne kritische Funde, Wirkung aufs ganze Rennen betrachtet |
+| 6 QA | Abnahme | KI-Rennen fehlerfrei, `tests/hitch.js` 0 neue Programme, Status-Stufe ehrlich genannt |
+
+Jede Phase endet mit einem kurzen Zwischenstand. Fehlt ein Teil (z. B. das Modell), wird die Phase so weit wie möglich
+vorbereitet und klar als offen markiert, nie mit einem Platzhalter als „fertig“.
 
 ## Standards
-Jedes Angriffs-Item hat ein Gegenmittel oder ein Ausweichfenster. Mit Warnung (Richtung) bei verfolgenden Items.
-Zeitverlust pro Treffer begrenzt, Schutzzeit gegen Kettentreffer. Werfen bleibt immer manuell.
-
-## Ablauf
-Steckbrief in `ITEMS.md` (Zweck, Platzgruppe, Gegenmittel, Werte) → Modell (`blender-and-technical-art`) → Logik → Treffer →
-Reaktion → VFX und Sound → Balance-Check (`gameplay-and-physics`) → Tests → QA.
+Jedes Angriffs-Item hat ein Gegenmittel oder ein Ausweichfenster. Verfolgende Items warnen mit Richtung. Zeitverlust pro Treffer
+ist begrenzt, eine Schutzzeit verhindert Kettentreffer. Werfen bleibt immer manuell.
 
 ## Typische Fehler
-Nur Modell getauscht und „fertig“ gemeldet. Drei Threads bauen parallel an Items. Neues Item ohne Eintrag in `ITEMS.md`.
+Nur das Modell getauscht und „fertig“ gemeldet. Mehrere Threads bauen parallel an Items. Neues Item ohne Eintrag in `ITEMS.md`. Balance nur für Platz 1 geprüft.
 
 ## Schnittstellen
-`gameplay-and-physics`, `vfx-and-audio`, `blender-and-technical-art`, `qa-and-testing`.
+`gameplay-and-physics`, `vfx-and-audio`, `blender-and-technical-art`, `rendering-and-performance`, `qa-and-testing`.
 
 ## Ressourcen
-Ein Item pro Auftrag, alle 10 Punkte in einem Durchgang. Kein paralleles Arbeiten an mehreren Items in verschiedenen Threads.
+Modellwahl je Phase nach `CLAUDE.md`. Design, Balancing und Modell-Import reichen meist mit Sonnet. Nur eine schwierige
+Flug- oder Trefferlogik kann Opus rechtfertigen.

@@ -10,7 +10,7 @@ description: Turbo Arena tracks and surroundings (Kronenring layout, readability
 
 ## Wo
 Strecke `src/02_track.js` (`PTS`, `at()`, `SEC`, Höhen `EL`), Bereiche 05–12 (Kit, Wehrgang, Tribünen, Tunnel, Glocke, Außenmauer,
-Garten, Szenerie), Batching `src/13`. Vorlagen: `design/kronenring_raster.jpg`, `/mnt/project-files/kart-demo/v18/refs/`.
+Garten, Szenerie), Batching `src/13`. Vorlagen: `design/kronenring_raster.jpg`.
 
 ## Standards
 - **Lesbarkeit vor Deko:** Kurven früh erkennbar, Hindernisse sichtbar, kein Deko-Teil auf der Ideallinie.
@@ -21,7 +21,7 @@ Garten, Szenerie), Batching `src/13`. Vorlagen: `design/kronenring_raster.jpg`, 
 
 ## Ablauf
 Ziel und Spielmoment → Skizze oder Raster → Geometrie → Kanten- und Wandtest (`tests/walls.js`, `respawn.js`) → KI-Rennen →
-Deko → Leistung (`tests/hitch.js`, `perf18.js`) → Standbilder aus der Rennkamera (`tests/tour.js`) zur eigenen Prüfung.
+Deko → Leistung (`tests/hitch.js`, `perf18.js`) → interne Sichtprüfung aus der Rennkamera (`tests/tour.js`).
 
 ## Typische Fehler
 Strecke umgebaut, aber KI-Linie und Minikarte nicht angepasst. Deko erzeugt nach dem Start neue Shader. Ein neuer `rnd()`-Aufruf verschiebt die ganze Zufallsdeko.
@@ -30,4 +30,4 @@ Strecke umgebaut, aber KI-Linie und Minikarte nicht angepasst. Deko erzeugt nach
 `gameplay-and-physics` (Fahrbarkeit), `rendering-and-performance`, `blender-and-technical-art`.
 
 ## Ressourcen
-Ein Abschnitt pro Auftrag. Strecken-Bilder nur zur eigenen Prüfung.
+Ein Abschnitt pro Auftrag. Vorschaubilder nur bei wichtigen Gestaltungsentscheidungen oder auf Wunsch zeigen. Budgets: `rendering-and-performance`.

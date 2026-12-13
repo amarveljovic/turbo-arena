@@ -14,7 +14,7 @@ Wünschen von außen (z. B. ein Prompt aus einem anderen Tool) und bei der Frage
 1. **Spielerlebnis-Satz:** In einem Satz sagen, was der Spieler danach fühlen oder können soll. Fehlt der Satz, ist die Aufgabe unklar, dann einmal nachfragen.
 2. **Prinzipien-Check:** Welche der fünf Prinzipien betrifft es? Schwächt es eins (z. B. ein Item ohne Gegenmittel gegen „fair frustration“)? Dann eine Alternative vorschlagen.
 3. **Bereiche wählen:** Höchstens die 1–3 Skills laden, die wirklich gebraucht werden (Tabelle in `CLAUDE.md`).
-4. **Größe einschätzen:** Klein heißt direkt machen. Groß heißt kurzer Plan (Ergebnis, Abnahmekriterien, Test, Modellempfehlung) und erst mit Amar besprechen.
+4. **Größe einschätzen:** Klein heißt direkt machen. Groß heißt kurzer Plan (Ergebnis, Abnahmekriterien, Test, Modellempfehlung) und erst mit dem Owner besprechen.
 5. **Reihenfolge:** zuerst Fahrgefühl und Kernschleife, dann Items und Balance, dann Inhalte (Strecken, Fahrer), dann Feinschliff. Was die Kernschleife verbessert, schlägt Deko.
 6. **Abnahme:** Am Ende prüfen, ob der Spielerlebnis-Satz erfüllt ist, und den Status nach den Stufen aus `CLAUDE.md` nennen.
 

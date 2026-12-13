@@ -17,12 +17,12 @@ in `assets/models/<name>_lod0/1.glb`. **AyVe ist der Vorreiter:** getrennt in Ka
 - Eigene Silhouette: Man erkennt den Fahrer auch klein auf der Minikarte oder 30 m voraus. Nichts aus anderen Spielen nachbauen.
 - Proportionen: Chibi und Spielzeug-Look, großer Kopf, Gesicht von hinten-oben lesbar (das ist die Rennkamera).
 - Material: Für den flachen Toy-Look reicht eine Grundfarbtextur (`tools/glb_slim.py` entfernt Normal-, Metall- und Rauheitskarten).
-- Budget: lod0 (Spieler) ca. 1 MB, lod1 (Gegner) ca. 0,5 MB. Textur ≤ 1024 px.
+- Budgets (Größe, Textur, Dreiecke): siehe `rendering-and-performance`.
 - Teile benannt und getrennt (Karosserie, Fahrer, Kopf, Räder), damit Animation und Gesicht funktionieren.
 
 ## Ablauf
 Referenz und Brief → Modell (Blender oder Meshy, siehe `blender-and-technical-art`) → schlank machen und Teile trennen →
-in `SKINS` (21) eintragen → Standbild aus der Rennkamera im Container prüfen → Gesicht und Animation (`animation-production`) → QA.
+in `SKINS` (21) eintragen → intern aus der Rennkamera prüfen → Gesicht und Animation (`animation-production`) → QA.
 
 ## Qualitätskriterien
 Kein Z-Fighting oder Löcher aus der Rennkamera, Lesbarkeit bei lod1, Ladezeit gleich oder besser (`tests/loadsize.js`),
@@ -36,4 +36,4 @@ Ein Fahrer wird fertig gemeldet, obwohl er nur als Modell existiert.
 `animation-production` (Rig, Gesicht), `vehicle-production` (Sitz, Hände am Lenker), `blender-and-technical-art` (Export), `rendering-and-performance` (Budget).
 
 ## Ressourcen
-Meshy-Credits sind aktuell leer, also bevorzugt Blender. Standbilder nur zur eigenen Prüfung, nie an Amar schicken.
+Werkzeug-Verfügbarkeit (Meshy-Credits, Blender) vorher prüfen, siehe `blender-and-technical-art`. Vorschaubilder nur bei wichtigen Gestaltungsentscheidungen oder auf Wunsch zeigen.

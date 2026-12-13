@@ -1,6 +1,6 @@
 ---
 name: blender-and-technical-art
-description: Turbo Arena asset pipeline (Blender MCP on Amar's Mac, Meshy, GLB export, slimming, UV/textures, LOD) - use when making, importing, splitting or optimising any 3D asset.
+description: Turbo Arena asset pipeline (Blender via MCP on the owner's computer, Meshy, Poly Haven, GLB export, slimming, splitting, UV/textures, LOD) - use when making, importing, splitting or optimising any 3D asset.
 ---
 # Blender & Technical Art
 
@@ -8,32 +8,33 @@ description: Turbo Arena asset pipeline (Blender MCP on Amar's Mac, Meshy, GLB e
 
 **Wann:** neues Modell, Modell trennen oder verkleinern, Texturen, LOD, Export-Probleme.
 
-## Werkzeuge (tatsächlich vorhanden)
-- **Blender-MCP** auf Amars MacBook (Blender 5.3). Geht nur, wenn der Mac an ist, Blender offen ist und „Connect“ gedrückt ist. Amar Schritte einfach erklären.
-- **Meshy** (über das Blender-Addon): Credits aktuell **leer**. **Poly Haven** für freie Texturen und HDRIs.
-- Container-Tools: `tools/glb_slim.py` (nur Grundfarbe, Textur verkleinern), `tools/glbio.py` (GLB lesen/schreiben, Teile),
+## Werkzeuge
+Verfügbarkeit, Versionen und Credits **vor jeder Planung neu prüfen** (z. B. Addon-Status über das Blender-MCP abfragen). Diese Liste ist nur ein Stand.
+- **Blender über Blender-MCP** auf dem Rechner des Owners. Geht nur, wenn der Rechner verbunden ist, Blender offen ist und das Addon verbunden ist.
+- **Meshy** (über das Blender-Addon), **Poly Haven** für freie Texturen und HDRIs. Stand 2026-12-13: Meshy-Credits aufgebraucht, darum Blender bevorzugt.
+- Repo-Tools: `tools/glb_slim.py` (nur Grundfarbe, Textur verkleinern), `tools/glbio.py` (GLB lesen/schreiben, Teile),
   `tools/wheels.py` (Räder trennen), `tools/fans.py`, `tools/garden.py` (mit `bpy`).
-- Weg der Dateien: Mac → Projektdateien/Thread → Container → Repo. Der Mac hat kein git.
+- Dateien vom Modellier-Rechner kommen über den Thread oder die Projektdateien ins Repo, nicht direkt per git.
 
 ## Standards
-- `.blend`-Originale bleiben auf dem Mac („CLAUDE ZUGRIFF (BLENDER)“), Meshy-Originale in `assets/models/map/src/`.
+- `.blend`-Originale bleiben beim Owner gesichert, Meshy-Originale liegen in `assets/models/map/src/`.
 - Export als **GLB**, Y nach oben, Ursprung am Boden, Meter, benannte Teile, angewendete Transformationen.
-- Eine Textur pro Modell (Atlas), ≤ 1024 px für Fahrer und Items, ≤ 512 px für Deko. Kein Normal/ORM für den Toy-Look.
+- Eine Textur pro Modell (Atlas), keine Normal- oder ORM-Karten für den Toy-Look. Budgets: siehe `rendering-and-performance`.
 - LOD: lod0 für Spieler und Nähe, lod1 etwa halb so viele Dreiecke. Viele gleiche Teile als InstancedMesh.
 - Lizenzen von Fremd-Assets prüfen (nur CC0 oder frei für kommerziell) und notieren.
 
 ## Ablauf
-Brief (Größe in m, Dreiecks-Budget, Teile) → Modell → Export → `glb_slim.py` → ins Spiel → Standbild prüfen → Größe und
-Ladezeit messen (`tests/loadsize.js`).
+Brief (Größe in m, Budget, Teile) → Modell → Export → `glb_slim.py` → ins Spiel → interne Sichtprüfung aus der Rennkamera →
+Größe und Ladezeit messen (`tests/loadsize.js`).
 
 ## Qualitätskriterien
-Keine umgedrehten Normalen, keine fehlenden Texturen, richtige Größe im Vergleich zum Kart, Download-Größe dokumentiert.
+Keine umgedrehten Normalen, keine fehlenden Texturen, richtige Größe im Vergleich zum Kart, Budget eingehalten oder Abweichung begründet.
 
 ## Typische Fehler
-Zusammengeschmolzene Meshy-Netze nicht getrennt. 4K-Texturen. Mac-Pfade im Code. Fremd-Assets ohne Lizenzprüfung.
+Zusammengeschmolzene Meshy-Netze nicht getrennt. Zu große Texturen. Lokale Rechner-Pfade im Code. Fremd-Assets ohne Lizenzprüfung.
 
 ## Schnittstellen
 `character-production`, `vehicle-production`, `environment-and-level-design`, `rendering-and-performance`.
 
 ## Ressourcen
-Blender-Arbeit kostet Amars Zeit (Mac an). Aufträge bündeln, ein Durchlauf für mehrere Modelle.
+Blender-Arbeit braucht den verbundenen Rechner des Owners. Aufträge bündeln, ein Durchlauf für mehrere Modelle.

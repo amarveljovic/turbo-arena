@@ -19,13 +19,13 @@ Logik: `drive()` und `step()` in `src/28_physics_guard.js`. Modell und Formeln: 
 - **Gewicht:** Antritt baut sich spürbar auf, keine Rakete. Kaum Seitenrutschen ohne Drift. Gedämpfte Federn.
 - **Turbo-Längen** pro Stufe nach Referenz (ca. 0,6 / 1,7 / 2,6 s).
 - **Fahrerwerte** klein und fair (±3–10 %). Kein Fahrer darf in allem besser sein.
-- Keine Lenkhilfe (Amar: kein Kinderspiel). Rocket-Start bleibt ein Skill-Element.
+- Keine Lenkhilfe (Entscheidung des Owners). Rocket-Start bleibt ein Skill-Element.
 
 ## Ablauf
 1. Gefühl in Worten festhalten („Nase wackelt im Drift“), Ursache im Code finden und mit Datei:Zeile belegen.
-2. Vorher messen (`tests/drift.js` mit `scenR/L.json`, `tests/steer.js`, `tests/feel.js`). Werte als Tabelle alt → neu vorschlagen, bei größeren Änderungen erst Amars Go.
+2. Vorher messen (`tests/drift.js` mit `scenR/L.json`, `tests/steer.js`, `tests/feel.js`). Werte als Tabelle alt → neu vorschlagen, bei größeren Änderungen erst das Go des Owners.
 3. Ändern, `python3 tools/build.py`, gleich messen und vergleichen. KI-Rennen (`tests/race.js` oder `ai.js`): alle kommen ins Ziel, keine Stürze, Rundenzeit plausibel.
-4. Amar testet auf dem iPhone. Seine Worte sind die Abnahme.
+4. Der Owner testet auf dem iPhone. Sein Urteil ist die Abnahme.
 
 ## Balance-Check (bei „ist das fair?“)
 Soll-Werte aus `ITEMS.md` und `ROADMAP.md`, Ist-Werte per Grep. Jede Abweichung als Tabelle (Wert, Soll, Ist, Problem).
@@ -40,4 +40,4 @@ Ein Fahrgefühl-Problem mit Kamera-Tricks kaschieren.
 `vehicle-production` (Optik-Federn), `item-production` (Treffer), `qa-and-testing`, `vfx-and-audio` (Skid- und Turbo-Klang synchron zum Zustand).
 
 ## Ressourcen
-Physik und Fahrgefühl sind Opus-Aufgaben. Reine Werteänderungen nach festem Plan schafft auch Sonnet. Ein unabhängiger Review-Agent lohnt sich nur bei großen Umbauten von `drive()`.
+Modellwahl nach `CLAUDE.md`: Werteänderungen nach festem Plan, Tests und Balance-Checks mit Sonnet. Opus nur für ein neues Fahrmodell oder eine unklare Ursache über mehrere Systeme. Ein unabhängiger Review-Agent lohnt sich nur bei großen Umbauten von `drive()`.

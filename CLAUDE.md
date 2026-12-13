@@ -38,36 +38,54 @@ passenden Skill.
 - **A Verstehen:** Ziel, gewünschtes Spielgefühl, betroffene Systeme, nötige Fachbereiche.
 - **B Bestand:** Nur relevante Dateien lesen (`CODEMAP.md` zeigt, wo was steht). Nichts erfinden, Vorhandenes verbessern statt neu bauen.
 - **C Aufwand:** Skill(s), Modell, Subagent ja/nein (Regeln unten).
-- **D Plan:** Bei größeren Aufgaben kurzer Plan mit Ergebnis, Abnahmekriterien und Test. **Größere Arbeit erst mit Amar besprechen.** Kleine Aufgaben direkt erledigen.
+- **D Plan:** Bei größeren Aufgaben kurzer Plan mit Ergebnis, Abnahmekriterien, Budget und Test. **Größere Arbeit erst mit dem Owner besprechen.** Kleine Aufgaben direkt erledigen.
 - **E Umsetzen:** Kein ungefragtes Refactoring, keine doppelten Systeme, keine Platzhalter als „fertig“, keine Optik-Tricks für Funktionsfehler.
 - **F QA:** Fertig ist es erst, wenn die Abnahmekriterien geprüft sind. Immer den echten Stand nennen (Stufen unten).
 - **G Doku:** Nur Neues und Wichtiges festhalten, an genau einer Stelle (siehe „Wo steht was“).
 
 ### Status-Stufen (nie verwechseln)
-`implementiert` → `automatisch getestet` → `visuell geprüft` (Standbild im Container) → `im Spiel integriert` (live) →
-`auf Zielgerät getestet` (nur durch Amar auf dem iPhone). Ein iPhone-Test wird **nie** behauptet, wenn Amar ihn nicht gemacht hat.
+`implementiert` → `automatisch getestet` → `visuell geprüft` (intern, Standbild im Container) → `im Spiel integriert` (live) →
+`auf Zielgerät getestet` (nur durch den Owner auf dem iPhone). Ein Gerätetest wird **nie** behauptet, wenn er nicht wirklich gemacht wurde.
+
+### Visuelle Prüfung
+Alles Sichtbare wird **intern** geprüft (Standbilder aus der Rennkamera im Container), bevor es als fertig gilt.
+Dem Owner werden Vorschauen nur gezeigt, wenn er darum bittet oder eine wichtige Gestaltungsentscheidung ansteht
+(dann wenige, aussagekräftige Bilder, z. B. vorher/nachher). Keine Bilder- oder Berichtsmengen als Routine-Nachweis.
 
 ## KI-Ressourcen: maximale Qualität pro Einheit
-- **Modell:** das günstigste, das die Aufgabe sicher sehr gut löst. Haiku: winzige Text-/Wertänderungen. Sonnet: normaler Code,
-  UI, Doku (Standard im Projekt). Opus: Fahrgefühl, Physik, Shader, schwierige Fehlersuche, kritische Reviews. Fable nur auf
-  Amars Wunsch. Kann die Sitzung das Modell nicht selbst wechseln, nur eine Empfehlung mit Grund geben, nie einen Wechsel behaupten.
+- **Modell nach tatsächlicher Komplexität, nicht nach Fachbereich.** Vor dem Start kurz prüfen: Wie schwierig ist die Umsetzung,
+  wie hoch das Fehlerrisiko, wie viel Kontext braucht es, wie viele Korrekturschleifen sind zu erwarten?
+  - **Haiku:** klar beschriebene Kleinigkeiten (Text, einzelner Wert, Umbenennen).
+  - **Sonnet (Standard):** normaler Code, UI, Doku, Werteänderungen nach festem Plan, Modell-Import, die meisten Item-Phasen.
+  - **Opus:** nur, wenn es wirklich schwer oder riskant ist: neues Fahrgefühl-Modell, unklare Fehler über mehrere Systeme,
+    Shader mit Geräteproblemen, kritische Architektur-Reviews. Eine Physik-Werteänderung nach fertigem Plan ist keine Opus-Aufgabe.
+  - **Fable** nur auf Wunsch des Owners.
+  Kann die Sitzung das Modell nicht selbst wechseln, gibt sie eine Empfehlung mit einem Satz Begründung und behauptet nie einen Wechsel.
 - **Kontext:** gezielt greppen statt ganze Dateien lesen; `game.js` nie lesen (ist nur `src/` hintereinander); dokumentiertes
   Wissen nutzen statt neu analysieren; Antworten kurz.
 - **Subagenten** nur mit klarem Gewinn: unabhängige Prüfung einer kritischen Physik-/Rendering-Änderung, echte Parallelarbeit
   in getrennten Bereichen, separate Recherche. Nie für Kleinkram, nie zwei Agenten auf dieselben Dateien. Brief = nur das Nötige,
-  Ergebnis = konkrete Antwort, kein Bericht. Es gibt bewusst **keine Dauer-Agenten und keine Hooks** (kosten bei jedem Aufruf).
+  Ergebnis = konkrete Antwort, kein Bericht. Es gibt **keine Dauer-Agenten**.
+- **Skripte und Hooks:** Lokale Skripte (`tools/build.py`, `tests/*`) kosten selbst keine Modell-Tokens, Tokens kostet nur das,
+  was von ihrer Ausgabe gelesen wird. Darum Ausgaben kurz halten. Hooks gibt es vorerst keine. Einer wird erst ergänzt, wenn er
+  einen konkreten Nutzen hat (z. B. ein automatischer Build-Check), und muss dann still bleiben, solange alles in Ordnung ist.
 - **Tests:** pro Änderung ein kurzer passender Test; volles Rennen/Abnahme nur zum Release.
 
-## Feste Regeln von Amar
-- Amar ist Anfänger: Deutsch, locker („Bro“), einfache Worte, kurz. Erst Ergebnis, dann Details.
-- **Keine Videos, Screenshots oder Nachweis-Dateien für ihn.** Selbst auf Fehler und Ruckler prüfen und in klaren Worten sagen, ob es geht.
-- Pläne vor größerer Arbeit mit ihm besprechen. Mergen nach `main` (= live) nur nach seinem OK pro PR.
+### Veränderliche Angaben
+Werkzeugversionen, Verbindungen (Blender-MCP, Geräte), Credits (Meshy, ElevenLabs) und API-Grenzen ändern sich. Angaben dazu in den
+Docs sind **Stand-Angaben mit Datum**. Vor einer Planung, die davon abhängt, neu prüfen, nicht als dauerhaft gültig behandeln.
+
+## Zusammenarbeit
+- **Owner** = der Projektinhaber (GitHub `amarveljovic`). Er entscheidet über Pläne, Freigaben und das Spielgefühl.
+- Kommunikation auf Deutsch, einfache Worte, Ergebnis zuerst.
+- Merge nach `main` (= live über GitHub Pages) nur nach ausdrücklicher Freigabe des Owners, pro PR.
 - Ein Thema = ein Thread/Branch, keine parallelen Doppelarbeiten.
-- Ergebnisse (Analysen, Ideen, Skripte) zusätzlich als Notiz im Obsidian-Vault „CLAUDE BRAIN“, Ordner `01 Projekte/Turbo Arena/`.
+- Persönliche Arbeitsvorlieben und Geräte-Details gehören nicht in dieses öffentliche Repo, sondern in den privaten Projektspeicher.
 
 ## Wo steht was (jede Info nur an einer Stelle)
 - `CODEMAP.md`: welche `src/`-Datei was enthält, Build-Ablauf. **Immer in `src/` ändern, dann `python3 tools/build.py`.**
 - `docs/ARCHITEKTUR.md`: Technik, Spielschleife, Physikmodell, Rendering, Engine-Portabilität (Unity), Werkzeug-Grenzen.
+- Skill `rendering-and-performance`: **alle Budgets** (Polygone, Texturen, Speicher, Ladegröße, Frame-Zeit). Andere Skills verweisen nur darauf.
 - `src/00_fahrwerte.js`: alle Fahr-, Drift-, Kamera- und Fahrerwerte.
 - `ROADMAP.md`: Plan und Häkchen. `ITEMS.md`: Item-Katalog und Verteilung. `AUDIO_QUELLEN.md`: Klangquellen/Lizenzen.
 - `tests/README.md`: alle Tests und Befehle.

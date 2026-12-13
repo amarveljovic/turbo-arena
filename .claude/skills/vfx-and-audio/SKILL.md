@@ -22,10 +22,10 @@ Dateien `assets/sfx/`, Quellen `AUDIO_QUELLEN.md`.
 
 ## Ablauf
 Moment festlegen → Effekt oder Klang bauen → im Container messen: Bilder als Standbild, Ton als Spektrum und Pegel
-(`tests/sfxana.py`, `sfxspec.py`, `sfxtest.js`) → Leistung (`tests/hitch.js`) → Amar hört auf dem iPhone ab.
+(`tests/sfxana.py`, `sfxspec.py`, `sfxtest.js`) → Leistung (`tests/hitch.js`) → der Owner hört auf dem iPhone ab.
 
 ## Grenzen
-Claude kann **nicht hören**: Klangurteile nur über Messung und Amars Ohr. ElevenLabs: Sound-Generierung bis ca. 30 s,
+Claude kann **nicht hören**: Klangurteile nur über Messung und das Ohr des Owners. ElevenLabs (Stand 2026-12-13, vor Nutzung neu prüfen): Sound-Generierung bis ca. 30 s,
 max. 2 Aufrufe parallel, die Musik-API ist kostenpflichtig. Referenzvideos brauchen eine Tonspur (Bildschirmaufnahmen sind oft stumm).
 
 ## Typische Fehler
@@ -35,4 +35,4 @@ Effekt sieht in SwiftShader gut aus, flackert aber auf Metal. Klang startet verz
 `gameplay-and-physics` (Zustände), `item-production`, `rendering-and-performance`.
 
 ## Ressourcen
-Klanggenerierung bündeln, Kandidaten in `/mnt/project-files/audio/` ablegen, nicht wiederholt neu erzeugen.
+Klanggenerierung bündeln, Kandidaten in den Projektdateien ablegen, nicht wiederholt neu erzeugen.

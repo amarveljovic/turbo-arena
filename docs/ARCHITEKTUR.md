@@ -46,9 +46,9 @@ Fahrer-Zustand: `spd` (Tempo), `vh` (Fahrtrichtung), `h` (Nase = `vh` + `slip`),
   Gesicht als Decal-Atlas (`21_face`), Zuschauer über Vertex-Gewichte im Shader.
 
 ## Asset-Pipeline
-Meshy (Credits aktuell leer) oder Blender über Blender-MCP auf Amars Mac → GLB → `tools/glb_slim.py` (nur Grundfarbe, kleinere
+Meshy oder Blender (über Blender-MCP auf dem Rechner des Owners) → GLB → `tools/glb_slim.py` (nur Grundfarbe, kleinere
 Texturen) → teils `tools/wheels.py` / `glbio.py` (Teile trennen: Karosserie, Fahrer, Kopf, Räder) → `assets/models/`.
-Originale: `assets/models/map/src/` und der Mac-Ordner „CLAUDE ZUGRIFF (BLENDER)“ (`.blend`-Dateien bleiben dort).
+Originale: `assets/models/map/src/`, `.blend`-Dateien bleiben beim Owner gesichert.
 Klänge: ElevenLabs-MP3s in `assets/sfx/` plus Synth-Klänge in `src/19`. Quellen und Lizenzen stehen in `AUDIO_QUELLEN.md`.
 
 ## Engine-Portabilität (falls später Unity)
@@ -62,13 +62,13 @@ Klänge: ElevenLabs-MP3s in `assets/sfx/` plus Synth-Klänge in `src/19`. Quelle
 Grundregel ab jetzt: Spielregeln und Werte als **Daten** halten (Tabellen in `00_fahrwerte.js` und `.md`) und nicht in
 Zeichencode verstecken. Neue Animationen nach Möglichkeit als exportierbare glTF-Clips planen.
 
-## Werkzeug-Grenzen (ehrlich)
+## Werkzeug-Grenzen (Stand 2026-12-13, veränderliche Punkte vor Nutzung neu prüfen)
 - Die Cloud-Sitzung hat **keine echte GPU**. Chromium läuft mit SwiftShader, Leistungswerte taugen also nur für Vorher/Nachher.
-  Echte FPS misst nur Amar auf dem iPhone.
+  Echte FPS gibt es nur auf dem Zielgerät.
 - Claude **kann nicht hören und keine Videos ansehen**. Ton wird über Spektren und Pegel gemessen, Videos über Standbilder
   (ffmpeg ist vorhanden).
-- Blender und Meshy laufen nur, wenn Amars Mac an ist, Blender offen ist und „Connect“ gedrückt ist. Ein Mac hat kein git:
-  Dateien gehen über die Projektdateien oder den Thread.
+- Blender und Meshy laufen nur, wenn der Rechner des Owners verbunden ist und Blender mit Addon läuft. Meshy-Credits waren zuletzt aufgebraucht.
+  Dateien von dort gehen über den Thread oder die Projektdateien ins Repo.
 - ElevenLabs: Sound-Generierung bis ca. 30 s, die Musik-API ist kostenpflichtig.
-- GitHub: Arbeit läuft auf Branches mit PRs, gemergt wird nur nach Amars OK. Die Pages-API ist gesperrt, den Deploy sieht man über Actions-Runs.
+- GitHub: Arbeit läuft auf Branches mit PRs, gemergt wird nur nach Freigabe des Owners. Die Pages-API ist gesperrt, den Deploy sieht man über Actions-Runs.
 - Modellwahl: Eine Sitzung kann ihr Modell nur wechseln, wenn ihr dafür ein Werkzeug zur Verfügung steht. Sonst gibt sie eine Empfehlung.

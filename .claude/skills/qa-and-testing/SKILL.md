@@ -30,10 +30,10 @@ S1: Absturz, schwarzes Bild oder Rennen unspielbar, das blockiert den Release. S
 
 ## Release-Checkliste
 Build-Version erhöht (`BUILD` in 22, `build.py` zieht `sw.js` nach) · kurzer Test pro Änderung grün · volles KI-Rennen alle im Ziel ·
-`hitch.js` 0 neue Programme · Konsole ohne Fehler · PR mit Beschreibung · **Merge erst nach Amars OK** · Pages-Deploy über Actions-Run prüfen.
+`hitch.js` 0 neue Programme · Konsole ohne Fehler · PR mit Beschreibung · **Merge erst nach Freigabe des Owners** · Pages-Deploy über Actions-Run prüfen.
 
-## Für Amar
-Keine Bilder, Videos oder Protokolle schicken. Nur in klaren Worten: Was geht, was nicht, was soll er auf dem iPhone testen (höchstens 3 Punkte).
+## Rückmeldung an den Owner
+In klaren Worten: was geht, was nicht und was er auf dem iPhone testen soll (höchstens 3 Punkte). Sichtprüfungen laufen intern. Bilder gibt es nur auf Wunsch oder bei wichtigen Gestaltungsentscheidungen, keine Protokoll- oder Bildermengen.
 
 ## Typische Fehler
 Nur in der Spiegelversion oder nur rechts getestet. Leistung mit SwiftShader als iPhone-Wert ausgegeben. Neue Funktion ohne Test, keine Lücke gemeldet.

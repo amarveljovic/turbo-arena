@@ -20,7 +20,7 @@ Sichtbare Reaktionen (Rollen, Nicken, Räder einschlagen, Vibration, Turbo-Nicke
 
 ## Ablauf
 Design → Modell (`blender-and-technical-art`) → Teile trennen (`tools/wheels.py`) → `SKINS` eintragen → Fahr-Optik-Werte prüfen →
-Standbilder in Kurve, Drift und Turbo prüfen → QA.
+intern in Kurve, Drift und Turbo prüfen → QA.
 
 ## Qualitätskriterien
 Räder berühren in Kurve und Drift sichtbar den Boden. Kein Durchdringen von Fahrer und Fahrzeug. Lesbar aus der Rennkamera.
