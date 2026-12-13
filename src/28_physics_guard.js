@@ -263,12 +263,13 @@ function step(dt){const pc=playerCtl();
         if(Math.abs(lat)>WL[b.idx]-.5){if(++b.bn>3){dead='wall';break}   // v21.2: Ringkugel bounces off the walls three times
           const over=lat-Math.sign(lat)*(WL[b.idx]-.7),dp=b.dx*n.x+b.dz*n.z;b.x-=n.x*over;b.z-=n.z*over;b.dx-=2*dp*n.x;b.dz-=2*dp*n.z;const hl=Math.hypot(b.dx,b.dz)||1;b.dx/=hl;b.dz/=hl;
           if(dist2(b,st)<2500){sfx('bounce');burst(v3(b.x,EL[b.idx]+.6,b.z),'#5cf07a')}}
-        for(const q of racers){if((q===b.owner&&b.age<.6)||q.fin)continue;if((q.x-b.x)**2+(q.z-b.z)**2<1.8&&q.y<1.6){hitRacer(q,'ball','item',b.owner,b);dead='hit';break}}}
-      b.m.position.set(b.x,EL[b.idx]+rampH(b.idx,lat)+.5,b.z);b.m.rotation.y=Math.atan2(b.dx,b.dz);b.m.userData.ball.rotation.x+=dt*b.v*1.6}
+        for(const q of racers){if((q===b.owner&&b.age<.6)||q.fin)continue;if((q.x-b.x)**2+(q.z-b.z)**2<2.6&&q.y<1.6){hitRacer(q,'ball','item',b.owner,b);dead='hit';break}}}
+      const ty=EL[b.idx]+rampH(b.idx,lat)+.5+Math.sin(b.age*6)*.05;b.gy=b.gy===undefined?ty:b.gy+(ty-b.gy)*Math.min(1,dt*14);   // v21.6: glides (smoothed height, light hover), no rolling
+      b.m.position.set(b.x,b.gy,b.z);b.m.rotation.y=Math.atan2(b.dx,b.dz);b.m.userData.ball.rotation.y+=dt*10}
     else{const tg=b.target;if(!tg||tg.fin)dead='lost';
-      else if(b.phase==='fly'){b.prog+=b.dir*66*dt;const gap=b.dir*(tg.prog-b.prog);b.lat+=(latOf(tg)-b.lat)*Math.min(1,dt*3);const fi=((b.prog%LEN)+LEN)%LEN/LEN*N;b.idx=Math.floor(fi);const pp=at(b.idx,b.lat+Math.sin(b.age*7)*1.1*Math.min(1,b.age),.55);b.m.position.copy(pp);b.m.rotation.y=yawAt(b.idx);b.m.userData.ball.rotation.x+=dt*40;
+      else if(b.phase==='fly'){b.prog+=b.dir*66*dt;const gap=b.dir*(tg.prog-b.prog);b.lat+=(latOf(tg)-b.lat)*Math.min(1,dt*3);const fi=((b.prog%LEN)+LEN)%LEN/LEN*N;b.idx=Math.floor(fi);const pp=at(b.idx,b.lat+Math.sin(b.age*7)*1.1*Math.min(1,b.age),.55);b.m.position.copy(pp);b.m.rotation.y=yawAt(b.idx);b.m.userData.ball.rotation.y+=dt*9;
         if(gap<30){b.phase='final';b.t=PRJ.rball.fin;b.from.copy(b.m.position)}}
-      else{b.t-=dt;const k=1-Math.max(0,b.t)/PRJ.rball.fin,e=k*k*(3-2*k);b.m.position.set(b.from.x+(tg.x-b.from.x)*e+Math.cos(tg.h)*Math.sin(k*Math.PI)*2.2,b.from.y+(tg.ey+tg.y+.6-b.from.y)*e,b.from.z+(tg.z-b.from.z)*e-Math.sin(tg.h)*Math.sin(k*Math.PI)*2.2);b.m.rotation.y=Math.atan2(tg.x-b.m.position.x,tg.z-b.m.position.z);b.m.userData.ball.rotation.x+=dt*40;
+      else{b.t-=dt;const k=1-Math.max(0,b.t)/PRJ.rball.fin,e=k*k*(3-2*k);b.m.position.set(b.from.x+(tg.x-b.from.x)*e+Math.cos(tg.h)*Math.sin(k*Math.PI)*2.2,b.from.y+(tg.ey+tg.y+.6-b.from.y)*e,b.from.z+(tg.z-b.from.z)*e-Math.sin(tg.h)*Math.sin(k*Math.PI)*2.2);b.m.rotation.y=Math.atan2(tg.x-b.m.position.x,tg.z-b.m.position.z);b.m.userData.ball.rotation.y+=dt*9;
         if(b.t<=0){if(!decoyHit(tg))hitRacer(tg,'ball','item',b.owner,b.m.position);dead='hit'}}}
     if(dead){burst(b.m.position,b.type==='gball'?'#5cf07a':'#ff6a5a');if(dist2(b.m.position,st)<2500)sfx('pop');S.remove(b.m);balls.splice(i,1)}}
   step16(dt);incoming();
