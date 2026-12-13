@@ -2079,14 +2079,14 @@ const AYR=(()=>{
     rotW(lo,tq3.setFromUnitVectors(V3().copy(tmpC).sub(tmpB).normalize(),V3().copy(Tn).sub(E_).normalize()))}
   // attach the loaded GLB to the old 'driver' node: returns the rig object the per-frame pose works on
   function attach(dr,gltf,car,over){   // over: per-character {scale,seatZ} (Sirin is another body than AyVe)
-    const root=gltf.scene,g=new T.Group();g.add(root);const S=(over&&over.scale)||CFG.scale,SZ=over&&over.seatZ!==undefined?over.seatZ:CFG.seatZ;g.scale.setScalar(S);
+    const root=gltf.scene,g=new T.Group();g.add(root);const S=(over&&over.scale)||CFG.scale,SZ=over&&over.seatZ!==undefined?over.seatZ:CFG.seatZ,SY=(over&&over.seatY)||0;g.scale.setScalar(S);
     const bones={},morph=[],skinned=[];root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){skinned.push(o);o.frustumCulled=false;o.castShadow=true;o.receiveShadow=false;o.userData.noHolo=1;
       const M=o.material;if(M&&M.map)M.map.anisotropy=4;if(M){M.envMapIntensity=.7;if(M.isMeshStandardMaterial&&!o.name.endsWith('_2')){M.roughness=1;M.metalness=1}}   // skin: ORM texture decides
       if(o.morphTargetDictionary)morph.push(o)}});
     dr.add(g);root.updateWorldMatrix(true,true);
     const hp=V3();bones.Hips.getWorldPosition(hp);
     // hips of the rest skeleton (in the rig's own units) go to the origin of the driver node
-    const hipL=root.worldToLocal(hp.clone());g.position.set(-hipL.x*S,-hipL.y*S,-hipL.z*S+SZ);
+    const hipL=root.worldToLocal(hp.clone());g.position.set(-hipL.x*S,-hipL.y*S+SY,-hipL.z*S+SZ);
     // rest data
     const rest={};for(const n in bones)rest[n]=bones[n].quaternion.clone();
     dr.updateWorldMatrix(true,true);const dq=dr.getWorldQuaternion(QT()).invert(),restW={};for(const n of['LeftFoot','RightFoot']){restW[n]=dq.clone().multiply(bones[n].getWorldQuaternion(QT()))}   // rest rotation of the standing foot, seen from the driver node
@@ -2133,7 +2133,7 @@ const AYR=(()=>{
       const want=dr.getWorldQuaternion(QT()).multiply(QT().setFromAxisAngle(AX,.35)).multiply(rg.restW[Fo]);
       const cur=B[Fo].getWorldQuaternion(QT());rotW(B[Fo],want.multiply(cur.invert()))}
     rg.g.updateWorldMatrix(true,true)}
-  const OVER={ayve:{},sirin:{scale:1.4}};   // per-character fit in the kart (scale, seatZ)
+  const OVER={ayve:{scale:1.55,seatY:-.1},sirin:{scale:1.56}};   // rig scale = (rider size in the world, 1.4 x old kart scale) / kart scale s: the cars were brought into the common size class (v23.2), the riders stay as big as before   // per-character fit in the kart (scale, seatZ)
   return {CFG,OVER,E,MORPHS,attach,pose,face,setMorph,rotW}
 })();
 // ---------- glue to the racer system ----------
@@ -2230,8 +2230,8 @@ const GRIPS={Kobalt:1.15,Basalt:1.25,Knospa:.85,Nori:.9,Zapp:.92,Miso:.95,Vela:.
 racers.forEach(r=>{r.hamMesh=mkHammer();r.arm=r.me?{bar:kArmBar,hold:kHold}:{bar:r.model.armBar,hold:r.model.hold};r.arm.hold.anchor.add(r.hamMesh);r.hamMesh.position.set(0,-.42,0);r.hands={};r.arm.hold.anchor.scale.setScalar((GRIPS[r.name]||1)*2.1)});
 // v13: rider + vehicle models made with Meshy and finished in Blender (assets/models/<file>_lod0.glb for the player, _lod1.glb for rivals).
 // A model replaces the built-in figure of that rider as soon as it has loaded; without the file the built-in figure stays.
-const SKINS={AyVe:{f:'ayvek',car:1,s:1.2,hw:1.3,grip:[-1.15,1.9,-.1],split:1,rig:'ayve',face:{w:.27,y:[.08,.56],rad:.06,pad:.03,skin:'#f4b27c',hair:'#16110f',line:'#2a1812',iris:'#1f7a58',iris2:'#5fc79a',ex:.22,ey:.45,ew:.14,eh:.11,ir:.1,by:.19,bw:.055,ny:.6,my:.7,mw:.24}},Fenn:{f:'fenn',car:1,s:1.16,grip:[-1.15,1.9,-.1],sway:[.84,1]},Orbi:{f:'orbi',car:1,s:1.085,grip:[-1.45,2,-.1],sway:[.9,.7]},Basalt:{f:'basalt',car:1,s:1.2,grip:[-1.25,1.9,-.1]},
-  'Queen Sirin':{f:'sirin',car:1,s:1,grip:[-1.25,1.9,-.1],sway:[.72,.5],split:1,rig:'sirin'},Nori:{f:'nori',car:1,s:1.11,grip:[-1.15,1.9,-.1],sway:[.76,.8]},Vela:{f:'vela',s:1.26,grip:[-.9,2.1,-.2],sway:[.86,1.5],flap:[.36,.16,9]},Kobalt:{f:'kobalt',s:1.36,grip:[-.9,2.1,-.2]},
+const SKINS={AyVe:{f:'ayvek',car:1,s:1,hw:1.05,grip:[-1.15,1.9,-.1],split:1,rig:'ayve',face:{w:.27,y:[.08,.56],rad:.06,pad:.03,skin:'#f4b27c',hair:'#16110f',line:'#2a1812',iris:'#1f7a58',iris2:'#5fc79a',ex:.22,ey:.45,ew:.14,eh:.11,ir:.1,by:.19,bw:.055,ny:.6,my:.7,mw:.24}},Fenn:{f:'fenn',car:1,s:1.16,grip:[-1.15,1.9,-.1],sway:[.84,1]},Orbi:{f:'orbi',car:1,s:1.085,grip:[-1.45,2,-.1],sway:[.9,.7]},Basalt:{f:'basalt',car:1,s:1.2,grip:[-1.25,1.9,-.1]},
+  'Queen Sirin':{f:'sirin',car:1,s:.9,hw:.78,grip:[-1.25,1.9,-.1],sway:[.72,.5],split:1,rig:'sirin'},Nori:{f:'nori',car:1,s:1.11,grip:[-1.15,1.9,-.1],sway:[.76,.8]},Vela:{f:'vela',s:1.26,grip:[-.9,2.1,-.2],sway:[.86,1.5],flap:[.36,.16,9]},Kobalt:{f:'kobalt',s:1.36,grip:[-.9,2.1,-.2]},
   Knospa:{f:'knospa',s:1.29,grip:[-.9,2.1,-.2],sway:[.84,.6]},Riff:{f:'riff',s:1.33,grip:[-1.1,2.1,-.2],flap:[.3,.12,7]},Miso:{f:'miso',s:1.35,grip:[-.9,2.1,-.2],sway:[.88,.6]},Zapp:{f:'zapp',s:1.28,grip:[-.9,2.1,-.2],sway:[.88,2.2]}};
 const SKIN_LOG=[];
 // ---------- rider models: wheels, suspension and small body motions are done in the vertex shader ----------
@@ -2315,7 +2315,7 @@ const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
 function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
   for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='23.1',BOOT={ready:false,left:0,tot:0};
+const BUILD='23.2',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
