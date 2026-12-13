@@ -103,3 +103,4 @@ Tabelle unter `WF` (src/02_track.js, v20.6) eintragen.
 - `tests/ayve_play.js`: Autopilot-Rennen, Bilder bei Start/Boost/Drift, meldet Fehler, Rig-Flag, Dreiecke.
 - `tests/ayve_screens.js`: AyVe in Fahrerwahl und auf dem Podest.
 - `tests/ayve_rigtest.html`: Einzelansicht Auto + Rig mit Pose-Parametern (steer, lean, throw, exp ...).
+- `tests/bell_edge.js [von] [bis]`: rammt den Rand der Glockenbrücke an jedem Index (beide Seiten, steil/Drift/flach, mehrere Tempi und Breiten); meldet Durchkommen oder Teleport. Soll: `nbad:0`.
