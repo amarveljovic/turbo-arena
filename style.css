@@ -272,10 +272,10 @@ body.touch #bb{display:grid}
 #pause .card h2{color:transparent}
 
 /* v21 knallig: item bubbles coloured by group, thick rim, glow, saturated pictures */
-:is(#item,#item2,#ib).has{--gc:#ffc83a;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--gc) 55%,#fff),var(--gc) 62%,color-mix(in srgb,var(--gc) 60%,#000));border-color:#fff;box-shadow:0 0 0 calc(.5*var(--u)) var(--gc),0 calc(.5*var(--u)) 0 rgba(0,0,0,.45),0 0 calc(3*var(--u)) var(--gc)}
+:is(#item,#item2,#ib).has{--gc:#ffc83a;background:radial-gradient(circle at 50% 30%,#2a2b33,#0d0d12 70%,#000);border-color:#4a4b55;box-shadow:0 calc(.5*var(--u)) 0 rgba(0,0,0,.55)}
 :is(#item,#item2,#ib).has[data-g=T]{--gc:#ff9a1f}:is(#item,#item2,#ib).has[data-g=V]{--gc:#35b4ff}:is(#item,#item2,#ib).has[data-g=N]{--gc:#2fd64a}:is(#item,#item2,#ib).has[data-g=A]{--gc:#ff3d4d}:is(#item,#item2,#ib).has[data-g=S]{--gc:#a65cff}
 #itemIcon img,#item2Icon img,#ibIcon img{filter:saturate(1.45) contrast(1.06) drop-shadow(0 2px 0 rgba(0,0,0,.55)) drop-shadow(0 0 5px rgba(255,255,255,.55))}
-#ib.has{box-shadow:0 0 0 2px var(--gc),0 4px 0 rgba(0,0,0,.5),0 0 12px var(--gc)}
+#ib.has{box-shadow:0 4px 0 rgba(0,0,0,.55)}
 
 /* v21.2 incoming arrow at the screen edge */
 #incArr{position:fixed;left:-26px;top:-26px;width:52px;height:52px;pointer-events:none;display:none;z-index:3}
