@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset="utf-8"><title>AyVe Character Viewer</title>
+<style>html,body{margin:0;height:100%;background:#8fa3b8;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+// AyVe Character Viewer (v2 driver with skeleton). Params: ?pose=sitz|drift|driftR|turbo|jubel|treffer|wurf  &cam=front|side|back|face|three|kart|kartside  &car=0/1  &w=800&h=500
+// The viewer poses bones by world-space deltas (degrees, x right, y up, z forward) added down the chain (see POSES).
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search),num=(k,d)=>q.has(k)?+q.get(k):d;
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(num('pr',1));R.setSize(num('w',innerWidth),num('h',innerHeight));R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;document.body.appendChild(R.domElement);
+const S=new T.Scene();S.background=new T.Color(q.get('bg')||'#9fb4c8');S.add(new T.HemisphereLight('#ffffff','#7a6a5a',1.5));const sun=new T.DirectionalLight('#fff4e0',2.3);sun.position.set(-2,5,4);S.add(sun);
+const fill=new T.DirectionalLight('#cfe0ff',.7);fill.position.set(3,2,-4);S.add(fill);
+const cam=new T.PerspectiveCamera(num('fov',30),R.domElement.width/R.domElement.height,.05,100);
+const D=(a,b,c)=>new T.Quaternion().setFromEuler(new T.Euler(a*Math.PI/180,b*Math.PI/180,c*Math.PI/180,'ZYX'));
+// poses: bone -> [x,y,z] degrees of own delta (applied after the parent's cumulative delta). x pitch (nose down +), y yaw (left +), z roll (lean to the character's left +)
+const POSES={
+ sitz:{},
+ drift:{Spine:[0,10,-14],Chest:[0,8,-10],Head:[0,14,12],Shoulder_L:[0,0,0],UpperArm_L:[0,-10,0],UpperArm_R:[0,-10,0],Wheel:[0,0,0]},
+ driftR:{Spine:[0,-10,14],Chest:[0,-8,10],Head:[0,-14,-12],UpperArm_L:[0,10,0],UpperArm_R:[0,10,0]},
+ turbo:{Spine:[-10,0,0],Chest:[-8,0,0],Head:[-12,0,0],UpperArm_L:[12,0,0],UpperArm_R:[12,0,0],Forearm_L:[10,0,0],Forearm_R:[10,0,0]},
+ jubel:{Spine:[-6,0,0],UpperArm_L:[-150,0,-22],UpperArm_R:[-150,0,22],Forearm_L:[-10,0,0],Forearm_R:[-10,0,0],Head:[-12,0,0]},
+};
+const L=new GLTFLoader();let rig,car;
+const bones={};
+function applyPose(spec){ // top-down over the skeleton
+  const cum={};const walk=(b,pc)=>{const own=spec[b.name]?D(...spec[b.name]):new T.Quaternion();const c=own.clone().multiply(pc);cum[b.name]=c;
+    const rw=b.userData.restW;const par=b.parent;const parentNew=par&&par.userData&&par.userData.newW?par.userData.newW:(par&&par.isBone?par.userData.restW:(()=>{const w=new T.Quaternion();if(par)par.getWorldQuaternion(w);return w})());
+    const newW=c.clone().multiply(rw);b.userData.newW=newW;b.quaternion.copy(parentNew.clone().invert().multiply(newW));
+    b.children.filter(x=>x.isBone).forEach(k=>walk(k,c))};
+  const root=bones.Root;root.userData.newW=null;walk(root,new T.Quaternion());
+}
+function load(f){return new Promise(r=>L.load(f,g=>r(g),undefined,e=>{console.log('ERR',f,e&&e.message);r(null)}))}
+(async()=>{
+  const g=await load(q.get('glb')||'../assets/models/ayve2/ayve2_driver.glb');rig=g.scene;
+  let skinned;rig.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){skinned=o;o.frustumCulled=false}});
+  rig.updateMatrixWorld(true);Object.values(bones).forEach(b=>{const w=new T.Quaternion();b.getWorldQuaternion(w);b.userData.restW=w});
+  // parents without bones above the Root (armature node) get their rotation into restW chain by the loop above
+  const showCar=num('car',q.get('cam')&&/kart/.test(q.get('cam'))?1:0);
+  const ayve=showCar?await load('../assets/models/ayve_lod0.glb'):null;
+  const wrap=new T.Group();S.add(wrap);
+  if(ayve){car=ayve.scene;wrap.add(car);['driver','head'].forEach(n=>{const o=car.getObjectByName(n);if(o)o.visible=false});
+    rig.position.set(0,num('hy',.86),num('hz',-.46));rig.scale.setScalar(num('hs',.9));car.add(rig);car.scale.setScalar(1)}
+  else wrap.add(rig);
+  const pose=q.get('pose')||'sitz';applyPose(POSES[pose]||{});
+  const sc=num('steer',0);if(bones.Wheel&&sc){const a=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),sc);bones.Wheel.quaternion.multiply(a)}
+  rig.updateMatrixWorld(true);
+  const C={front:[0,8,3.2,.75],side:[90,6,3.2,.75],back:[180,10,3.2,.75],three:[40,12,3.2,.75],face:[14,4,1.55,.84],kart:[28,16,6.0,1.0],kartside:[90,8,6.0,1.0],kartfront:[10,10,6.0,1.0]};
+  const [yaw,el,dist,ty]=C[q.get('cam')||'front'];const a=yaw*Math.PI/180,e=el*Math.PI/180;
+  const tx=ayve?0:0;const base=ayve?0:0;const off=(!ayve)?new T.Vector3(0,0,0):new T.Vector3(0,0,0);
+  const tgt=new T.Vector3(0,ty+(ayve?0:0),0);cam.position.set(Math.sin(a)*Math.cos(e)*dist,ty+Math.sin(e)*dist,Math.cos(a)*Math.cos(e)*dist);cam.lookAt(tgt);
+  if(!ayve)rig.position.y=0; 
+  R.render(S,cam);
+  let tris=0;if(skinned){const gm=skinned.geometry;tris=(gm.index?gm.index.count:gm.attributes.position.count)/3}
+  console.log('ready bones',Object.keys(bones).length,'tris',tris,'verts',skinned&&skinned.geometry.attributes.position.count);window.__ready=true;window.__bones=bones;window.__render=()=>R.render(S,cam);
+})();
+</script></body></html>
