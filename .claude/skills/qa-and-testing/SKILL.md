@@ -1,6 +1,6 @@
 ---
 name: qa-and-testing
-description: Turbo Arena QA (which test to run for a change, regression, bug severity, release checklist, honest status levels) - use before calling anything done, before a release, or when a bug is reported.
+description: Turbo Arena QA (which test to run, regression, bug list, owner playtest notes, release checklist, honest status levels) - use before calling anything done, before a release, when a bug is reported, or when the owner sends test notes.
 ---
 # QA & Testing
 
@@ -27,6 +27,27 @@ Siehe `CLAUDE.md`. Ergebnisse mit echten Zahlen, nie „bestanden“ ohne Lauf. 
 
 ## Fehler-Schwere
 S1: Absturz, schwarzes Bild oder Rennen unspielbar, das blockiert den Release. S2: Fehler mit Umweg. S3: Schönheitsfehler.
+
+## Fehlerliste
+Ein gemeldeter Fehler, der nicht sofort behoben wird, bekommt eine Datei `design/studio/bugs/BUG-###-kurzname.md`
+(nächste freie Nummer):
+```
+# BUG-### Titel
+Status: offen · Schwere: S1/S2/S3 · Version: BUILD · Gerät · Häufigkeit: immer/manchmal/einmal
+Schritte: 1. … · Erwartet: … · Tatsächlich: …
+Vermutete Stelle: src/NN_datei.js:Zeile (Funktion), als Vermutung gekennzeichnet
+Test, der es künftig fängt: vorhandener Test oder Idee
+```
+Höchstens 3 Rückfragen (Gerät, Version, passiert es immer?). Geschlossen wird nur mit Beleg (Commit, Test oder Zeile):
+„behoben in vX“ plus Datum. Sofort behobene Kleinigkeiten brauchen keine Datei.
+
+## Testnotizen des Owners
+Notizen vom iPhone (Stichpunkte, Sprachnotiz-Text) werden zu einer sortierten Liste:
+1. Jeden Punkt einordnen: Fehler · Gefühl · Balance · Leistung · Bedienung · Optik/Ton · Wunsch.
+2. Gleiche Punkte zusammenfassen und gegen `ROADMAP.md` abgleichen (schon geplant oder erledigt?).
+3. Ausgabe: kurzer Gesamteindruck (auch was gut war), Tabelle `# | Art | Beobachtung | Schwere S1–S3 | in Roadmap? | Vorschlag`,
+   die 3 wichtigsten Punkte und offene Fragen. S1- und S2-Fehler kommen in die Fehlerliste.
+Ablage nur bei Bedarf: `design/studio/playtests/datum.md`.
 
 ## Release-Checkliste
 Build-Version erhöht (`BUILD` in 22, `build.py` zieht `sw.js` nach) · kurzer Test pro Änderung grün · volles KI-Rennen alle im Ziel ·

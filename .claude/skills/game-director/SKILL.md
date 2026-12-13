@@ -1,6 +1,6 @@
 ---
 name: game-director
-description: Turbo Arena Game Director - use at the start of any bigger or cross-department task, for priorities, quality decisions, conflicting requests, or "what should we do next".
+description: Turbo Arena Game Director - use at the start of any bigger or cross-department task, for priorities, quality decisions, conflicting requests, brainstorming ideas, or "what should we do next".
 ---
 # Game Director
 
@@ -17,6 +17,14 @@ Wünschen von außen (z. B. ein Prompt aus einem anderen Tool) und bei der Frage
 4. **Größe einschätzen:** Klein heißt direkt machen. Groß heißt kurzer Plan (Ergebnis, Abnahmekriterien, Test, Modellempfehlung) und erst mit dem Owner besprechen.
 5. **Reihenfolge:** zuerst Fahrgefühl und Kernschleife, dann Items und Balance, dann Inhalte (Strecken, Fahrer), dann Feinschliff. Was die Kernschleife verbessert, schlägt Deko.
 6. **Abnahme:** Am Ende prüfen, ob der Spielerlebnis-Satz erfüllt ist, und den Status nach den Stufen aus `CLAUDE.md` nennen.
+
+## Ideen bewerten (Brainstorm)
+1. Vorher prüfen, was es schon gibt (`ROADMAP.md` inkl. Ideen-Parkplatz, bei Items `ITEMS.md`). Nichts doppelt vorschlagen.
+2. 6–8 Ideen, bewusst gemischt: 2 sichere, 3 mutige, 1–2 verrückte.
+3. Jede Idee gegen die fünf Prinzipien und 60 FPS am Handy prüfen.
+4. Tabelle: `Idee | Was der Spieler erlebt (1 Satz) | Spaß 1–5 | Aufwand S/M/L | Risiko (Leistung, Fairness) | Roadmap-Phase`.
+   Aufwand nach den Größen in `production-management`.
+5. Die 2 besten empfehlen. In den Ideen-Parkplatz kommen sie erst nach dem Ja des Owners.
 
 ## Qualitätskriterien
 - Jede Entscheidung lässt sich mit einem Prinzip begründen.
