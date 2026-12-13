@@ -195,7 +195,8 @@ Abhak-Liste vom 12.12.2026. Alle Fahrwerte stehen seit v19.0 in `src/00_fahrwert
 - [ ] Vibration bei Turbo und Treffer (iPhone-Browser erlaubt keine Vibration)
 
 *Fahrer-Unterschiede*
-- [ ] Leicht, mittel, schwer mit eigenem Tempo, Antritt und Grip (nächster Schritt, braucht Balance-Tests)
+- [~] Leicht, mittel, schwer mit eigenem Tempo, Antritt und Grip (nächster Schritt, braucht Balance-Tests) – v23: Fahrer × Fahrzeug × Reifen getrennt, AyVe = MK8-Referenz-Set; restliche Fahrzeuge/Reifen noch neutral
+- [x] Fahrphysik v23: Nase dreht vor, Fahrtrichtung folgt mit Seitenhaftung; Untergründe Asphalt/nass/Erde/Eis; Drift-Ausgang mit kurzem weichem Grip; Ladung in Einheiten 216/462/708 nach Kurvenenge und Tempo; Turbo-Längen wie MK8; fester Zeitschritt 1/120 s – v23.0
 - [ ] Touch-Bremse (z. B. Stick nach unten) nur, wenn sie nicht aus Versehen auslöst
 
 *v19.1 – mehr Leben (gegen „zu statisch“)*

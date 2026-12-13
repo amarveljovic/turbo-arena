@@ -15,6 +15,15 @@ node tests/race.js                               # 3 Runden mit allen Gegnern
 Der Drifttest startet immer am selben Punkt vor der Stadionkurve (Index 200, 4 m links der Mitte, 34 m/s).
 Aufgezeichnet werden Zeit, Lenkwert, Driftrichtung, Fahrzeugausrichtung, Fahrspur, Ladung und Bandenkontakte.
 
+## Fahrphysik (seit v23)
+
+```
+node tests/physik.js [seite] ['{"FAHR":{"lenkZurueck":20}}']   # Antritt 0-50/90/99 %, Bremse, Turbo je Stufe, Ladung eng/neutral/weit,
+                                                                 # Treffer-Erholung, gleiche Fahrt bei 30-144 FPS, Slalom je Untergrund
+node tests/race.js [seite] ['{"__noItems":1}'] ['{"seed":3}']   # KI-Rennen; ohne Items + fester Zufall = vergleichbar
+```
+Das zweite Argument überschreibt Werte zum Ausprobieren (FAHR, UNTERGRUND, LADUNG, BOOST, STATS, GEWICHT), ohne neu zu bauen.
+
 ## Leistung (seit v13.8)
 
 ```
