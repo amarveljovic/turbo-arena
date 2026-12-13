@@ -14,7 +14,7 @@ const GRIPS={Kobalt:1.15,Basalt:1.25,Knospa:.85,Nori:.9,Zapp:.92,Miso:.95,Vela:.
 racers.forEach(r=>{r.hamMesh=mkHammer();r.arm=r.me?{bar:kArmBar,hold:kHold}:{bar:r.model.armBar,hold:r.model.hold};r.arm.hold.anchor.add(r.hamMesh);r.hamMesh.position.set(0,-.42,0);r.hands={};r.arm.hold.anchor.scale.setScalar((GRIPS[r.name]||1)*2.1)});
 // v13: rider + vehicle models made with Meshy and finished in Blender (assets/models/<file>_lod0.glb for the player, _lod1.glb for rivals).
 // A model replaces the built-in figure of that rider as soon as it has loaded; without the file the built-in figure stays.
-const SKINS={AyVe:{f:'ayve',car:1,s:1.2,grip:[-1.15,1.9,-.1],split:1,face:{w:.27,y:[.08,.56],rad:.06,pad:.03,skin:'#f4b27c',hair:'#16110f',line:'#2a1812',iris:'#1f7a58',iris2:'#5fc79a',ex:.22,ey:.45,ew:.14,eh:.11,ir:.1,by:.19,bw:.055,ny:.6,my:.7,mw:.24}},Fenn:{f:'fenn',car:1,s:1.16,grip:[-1.15,1.9,-.1],sway:[.84,1]},Orbi:{f:'orbi',car:1,s:1.085,grip:[-1.45,2,-.1],sway:[.9,.7]},Basalt:{f:'basalt',car:1,s:1.2,grip:[-1.25,1.9,-.1]},
+const SKINS={AyVe:{f:'ayve',car:1,s:1.2,grip:[-1.15,1.9,-.1],split:1,rig:1,face:{w:.27,y:[.08,.56],rad:.06,pad:.03,skin:'#f4b27c',hair:'#16110f',line:'#2a1812',iris:'#1f7a58',iris2:'#5fc79a',ex:.22,ey:.45,ew:.14,eh:.11,ir:.1,by:.19,bw:.055,ny:.6,my:.7,mw:.24}},Fenn:{f:'fenn',car:1,s:1.16,grip:[-1.15,1.9,-.1],sway:[.84,1]},Orbi:{f:'orbi',car:1,s:1.085,grip:[-1.45,2,-.1],sway:[.9,.7]},Basalt:{f:'basalt',car:1,s:1.2,grip:[-1.25,1.9,-.1]},
   'Queen Sirin':{f:'sirin',car:1,s:1.14,grip:[-1.25,1.9,-.1],sway:[.72,.5]},Nori:{f:'nori',car:1,s:1.11,grip:[-1.15,1.9,-.1],sway:[.76,.8]},Vela:{f:'vela',s:1.26,grip:[-.9,2.1,-.2],sway:[.86,1.5],flap:[.36,.16,9]},Kobalt:{f:'kobalt',s:1.36,grip:[-.9,2.1,-.2]},
   Knospa:{f:'knospa',s:1.29,grip:[-.9,2.1,-.2],sway:[.84,.6]},Riff:{f:'riff',s:1.33,grip:[-1.1,2.1,-.2],flap:[.3,.12,7]},Miso:{f:'miso',s:1.35,grip:[-.9,2.1,-.2],sway:[.88,.6]},Zapp:{f:'zapp',s:1.28,grip:[-.9,2.1,-.2],sway:[.88,2.2]}};
 const SKIN_LOG=[];
@@ -78,7 +78,7 @@ function riderAnim(r,m,dt,t){const d=m.rd,u=d.u,cfg=m.skin,sc=cfg.s||1,TAU=6.283
   // A flinch always wins over a cheer; both end with the hand back at the grip.
   const q=r.react,hg=r.arm&&r.arm.hold&&r.arm.hold.g;let up=0;
   if(q&&q.t>0){q.t-=dt;if(q.k==='cheer'){const k=Math.sin(Math.min(1,1-q.t/.9)*Math.PI);u.uRid.value.w-=.16*k;u.uRid.value.z+=Math.sin(t*16)*.09*k;up=.45*k}else{const k=Math.min(1,q.t/.5);u.uRid.value.w+=.18*k;u.uRid.value.z+=Math.sin(t*42)*.06*k}if(q.t<=0)r.react=null}
-  if(d.dv){drvAnim(d,u);if(d.dv.fc)faceAnim(d,r,dt,t)}
+  if(d.dv){drvAnim(d,u);if(d.dv.fc)faceAnim(d,r,dt,t);if(d.dv.rg)ayvePose(d,r,dt,t)}
   if(hg&&cfg.grip)hg.position.y=cfg.grip[1]+up}
 // v20.4 split rider (AyVe): body, driver (hip pivot) and head (neck pivot) are separate nodes of the GLB (tools/wheels.py split_driver); arms and steering wheel are built here.
 // Everything below is in the driver's local space (origin = hip). Two-bone arms reach from the shoulders to the wheel rim, the wheel turns with the front wheels.
@@ -92,7 +92,7 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   // held item: floats beside the rider's right shoulder on a small glove (the model itself is one piece)
   const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);const gl=add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);gl.visible=false;m.B.add(hg);
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
-  m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});if(cfg.split&&m.rd){drvRig(m.rd,root);if(cfg.face&&m.rd.dv)faceRig(m.rd,cfg.face)}SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
+  m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});if(cfg.split&&m.rd){drvRig(m.rd,root);if(cfg.face&&m.rd.dv&&!(cfg.rig&&r.me))faceRig(m.rd,cfg.face);if(cfg.rig&&r.me&&m.rd.dv){m.rd.dv.root=root;ayveAttach(m.rd,root)}}SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 
 // ---------- v21.8 rider choice: the chosen rider and the player swap looks (name, model, hands ...); everything else (grid slot, AI, physics state) stays ----------
 const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};

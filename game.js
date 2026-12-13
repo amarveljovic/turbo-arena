@@ -1995,6 +1995,119 @@ const HANDMK={
  gball:()=>mkBall('gball',.7),
  rball:()=>mkBall('rball',.7)};
 const balls=[];
+// ---------- v22 AyVe: the rigged driver (assets/models/ayve2/ayve_game.glb, made by tools/ayve_game.py from the validated master) ----------
+// The car keeps its old vertex-shader animation (wheels, springs, roll); only the driver is new: a skinned mesh with the master's 24 bones and 25 face morphs.
+// It sits in the old 'driver' node (hip = origin of that node), so every spring/lean/cheer of drvAnim carries it along.
+// No baked clips: the pose is built per frame in code from the rest skeleton (cheap, 24 bones): the spine leans/twists, two-bone IK puts the hands on a
+// steering wheel (built here, NOT part of the character) and the feet on the pedals. Face = morph targets chosen by the game state (faceAnim in 21_face).
+const AYR=(()=>{
+  const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),QT=()=>new T.Quaternion(),AX=V3(1,0,0),AY_=V3(0,1,0),AZ=V3(0,0,1);
+  const D2R=Math.PI/180;
+  // everything in the units of the DRIVER NODE (hip = origin, +z forward, +x = the driver's left), before the rig scale
+  const CFG={scale:1.1,seatZ:-.02,wheel:{c:V3(0,.35,.34),R:.19,tilt:28*D2R,grip:84*D2R},foot:{x:.12,y:-.34,z:.40},pole:{arm:.75,leg:V3(0,1,.25)}};
+  // morph presets: expression -> {morph:weight}; 'drive' is what he wears while driving (a little focus)
+  const E={
+    neutral:{Brow_L_Inner_Down:.2,Brow_R_Inner_Down:.2},
+    blink:{Blink_L:1,Blink_R:1},
+    lookA:{Eye_L_In:.9,Eye_R_Out:.9,Brow_L_Inner_Down:.2,Brow_R_Inner_Down:.2},
+    lookB:{Eye_L_Out:.9,Eye_R_In:.9,Brow_L_Inner_Down:.2,Brow_R_Inner_Down:.2},
+    joy:{Mouth_L_Smile:.8,Mouth_R_Smile:.8,Cheek_L_Raise:.6,Cheek_R_Raise:.6,Brow_L_Inner_Up:.3,Brow_R_Inner_Up:.3,Jaw_Open:.12},
+    grin:{Mouth_L_Smile:1,Mouth_R_Smile:1,Cheek_L_Raise:.9,Cheek_R_Raise:.9,Jaw_Open:.3,Blink_L:.15,Blink_R:.15},
+    squint:{Blink_L:.5,Blink_R:.5,Brow_L_Inner_Down:.8,Brow_R_Inner_Down:.8,Brow_L_Outer_Down:.3,Brow_R_Outer_Down:.3,Mouth_L_Smile:.25,Mouth_R_Smile:.25},
+    angry:{Brow_L_Inner_Down:1,Brow_R_Inner_Down:1,Brow_L_Outer_Down:.5,Brow_R_Outer_Down:.5,Mouth_L_Frown:1,Mouth_R_Frown:1,Blink_L:.3,Blink_R:.3,Jaw_Open:.25},
+    cheer:{Jaw_Open:.75,Mouth_L_Smile:1,Mouth_R_Smile:1,Cheek_L_Raise:1,Cheek_R_Raise:1,Blink_L:.55,Blink_R:.55,Brow_L_Outer_Up:.5,Brow_R_Outer_Up:.5},
+    frown:{Brow_L_Inner_Up:1,Brow_R_Inner_Up:1,Mouth_L_Frown:1,Mouth_R_Frown:1,Blink_L:.25,Blink_R:.25}
+  };
+  const MORPHS=['Jaw_Open','Blink_L','Blink_R','Eye_L_In','Eye_L_Out','Eye_L_Up','Eye_L_Down','Eye_R_In','Eye_R_Out','Eye_R_Up','Eye_R_Down','Brow_L_Inner_Up','Brow_L_Inner_Down','Brow_R_Inner_Up','Brow_R_Inner_Down','Brow_L_Outer_Up','Brow_L_Outer_Down','Brow_R_Outer_Up','Brow_R_Outer_Down','Cheek_L_Raise','Cheek_R_Raise','Mouth_L_Smile','Mouth_L_Frown','Mouth_R_Smile','Mouth_R_Frown'];
+  const tmpA=V3(),tmpB=V3(),tmpC=V3(),tmpD=V3(),tmpE=V3(),tq1=QT(),tq2=QT(),tq3=QT();
+  // rotate a bone by a rotation given in WORLD axes, on top of what it inherits from its parent
+  function rotW(b,qd){const p=b.parent;p.updateWorldMatrix(true,false);p.getWorldQuaternion(tq1);tq2.copy(tq1).invert().multiply(qd).multiply(tq1);b.quaternion.premultiply(tq2);b.updateWorldMatrix(false,false)}
+  const eul=(x,y,z)=>QT().setFromEuler(new T.Euler(x,y,z,'YXZ'));
+  // two-bone IK in world space: up -> lo -> end reach target T (world), the middle joint bends towards the pole direction
+  function ik(up,lo,end,Tg,pole){up.getWorldPosition(tmpA);lo.getWorldPosition(tmpB);end.getWorldPosition(tmpC);
+    const l1=tmpA.distanceTo(tmpB),l2=tmpB.distanceTo(tmpC);tmpD.copy(Tg).sub(tmpA);let d=tmpD.length();const dm=l1+l2-1e-4;if(d>dm)d=dm;if(d<Math.abs(l1-l2)+1e-4)d=Math.abs(l1-l2)+1e-4;tmpD.normalize();
+    const a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));
+    tmpE.copy(pole).addScaledVector(tmpD,-pole.dot(tmpD)).normalize();                       // perpendicular part of the pole
+    const E_=V3().copy(tmpA).addScaledVector(tmpD,a).addScaledVector(tmpE,h),Tn=V3().copy(tmpA).addScaledVector(tmpD,d);
+    rotW(up,tq3.setFromUnitVectors(V3().copy(tmpB).sub(tmpA).normalize(),V3().copy(E_).sub(tmpA).normalize()));
+    lo.getWorldPosition(tmpB);end.getWorldPosition(tmpC);
+    rotW(lo,tq3.setFromUnitVectors(V3().copy(tmpC).sub(tmpB).normalize(),V3().copy(Tn).sub(E_).normalize()))}
+  // attach the loaded GLB to the old 'driver' node: returns the rig object the per-frame pose works on
+  function attach(dr,gltf){
+    const root=gltf.scene,g=new T.Group();g.add(root);const S=CFG.scale;g.scale.setScalar(S);
+    const bones={},morph=[],skinned=[];root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){skinned.push(o);o.frustumCulled=false;o.castShadow=true;o.receiveShadow=false;o.userData.noHolo=1;
+      const M=o.material;if(M&&M.map)M.map.anisotropy=4;if(M){M.envMapIntensity=.7;if(M.isMeshStandardMaterial&&!o.name.endsWith('_2')){M.roughness=1;M.metalness=1}}   // skin: ORM texture decides
+      if(o.morphTargetDictionary)morph.push(o)}});
+    dr.add(g);root.updateWorldMatrix(true,true);
+    const hp=V3();bones.Hips.getWorldPosition(hp);
+    // hips of the rest skeleton (in the rig's own units) go to the origin of the driver node
+    const hipL=root.worldToLocal(hp.clone());g.position.set(-hipL.x*S,-hipL.y*S,-hipL.z*S+CFG.seatZ);
+    // rest data
+    const rest={};for(const n in bones)rest[n]=bones[n].quaternion.clone();
+    dr.updateWorldMatrix(true,true);const dq=dr.getWorldQuaternion(QT()).invert(),restW={};for(const n of['LeftFoot','RightFoot']){restW[n]=dq.clone().multiply(bones[n].getWorldQuaternion(QT()))}   // rest rotation of the standing foot, seen from the driver node
+    // steering wheel: built here (a car part, not part of the character), sits in the driver node and turns about its own axis
+    const W=CFG.wheel,wh=new T.Group(),bm=new T.MeshStandardMaterial({color:'#17171c',roughness:.55,metalness:.1});
+    const ring=new T.Mesh(new T.TorusGeometry(W.R,.03,10,28),bm);wh.add(ring);
+    for(let k=0;k<3;k++){const sp=new T.Mesh(new T.BoxGeometry(W.R*.95,.028,.02),bm);sp.rotation.z=k*2.0944+1.5708;sp.position.set(Math.cos(k*2.0944+1.5708)*W.R*.47,Math.sin(k*2.0944+1.5708)*W.R*.47,0);wh.add(sp)}
+    const hub=new T.Mesh(new T.CylinderGeometry(.06,.06,.04,14),new T.MeshStandardMaterial({color:'#7b1d3a',roughness:.4}));hub.rotation.x=1.5708;wh.add(hub);
+    const wpiv=new T.Group();wpiv.position.copy(W.c);wpiv.add(wh);dr.add(wpiv);
+    // wheel face: the torus lies in its local XY plane, local z = face normal (towards the driver, back and up), local y = up in the face, local x = the driver's right
+    const nrm=V3(0,Math.sin(W.tilt),-Math.cos(W.tilt)),vUp=V3(0,Math.cos(W.tilt),Math.sin(W.tilt));          // face normal (towards the driver) and "up in the face"
+    wpiv.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V3(-1,0,0),vUp,nrm));                       // local x = driver's right = -x, y = up in the face, z = normal
+    const rg={g,root,bones,rest,restW,skinned,morph,wh,wpiv,nrm,vUp,S,dr,
+      w:{},wv:0,steer:0,sw:0,lean:0,mv:{},mt:{},sp:10,exp:'neutral'};
+    MORPHS.forEach(n=>rg.mv[n]=0);return rg}
+  // morph weights: each frame the current weights move towards the target ones
+  function setMorph(rg,name,v){for(const m of rg.morph){const i=m.morphTargetDictionary[name];if(i!==undefined)m.morphTargetInfluences[i]=v}}
+  function face(rg,exp,dt,sp,extra){const tgt=E[exp]||E.neutral,k=Math.min(1,dt*sp);
+    for(const n of MORPHS){let t=tgt[n]||0;if(extra&&extra[n]!==undefined)t=Math.max(t,extra[n]);const c=rg.mv[n]+(t-rg.mv[n])*k;if(Math.abs(c-rg.mv[n])>1e-4||c!==rg.mv[n]){rg.mv[n]=c;setMorph(rg,n,c)}}}
+  // the pose. P: steer (-1..1, + = left), lean (rad, + = into a left bend), pitch (forward), twist, hx/hy/hz head yaw/pitch/roll (rad), arms: 0 = on the wheel,
+  // up = 0..1 raise both arms (cheer), throw = 0..1 right arm swing, tuck = 0..1 arms pulled in (hit)
+  function pose(rg,P){const B=rg.bones,s=rg.S,W=CFG.wheel;
+    for(const n in B)B[n].quaternion.copy(rg.rest[n]);
+    rg.g.updateWorldMatrix(true,true);
+    const lean=P.lean||0,pit=P.pitch||0,tw=P.twist||0;
+    // spine: three bones share the lean (roll about z, - = towards +x), the forward pitch (about x) and the twist (about y)
+    for(const [n,w] of[['Spine02',.3],['Spine01',.35],['Spine',.35]])rotW(B[n],eul(pit*w,tw*w,-lean*w));
+    rotW(B.neck,eul((P.hy||0)*.35,(P.hx||0)*.4,-(P.hz||0)*.4-lean*.0));rotW(B.Head,eul((P.hy||0)*.65,(P.hx||0)*.6,-(P.hz||0)*.6));
+    rg.g.updateWorldMatrix(true,true);
+    // wheel angle: the hands turn with the wheel
+    const a=(P.steer||0)*1.5,gr=W.grip,up=P.up||0,th=P.throw||0,tuck=P.tuck||0,dr=rg.dr;
+    dr.updateWorldMatrix(true,false);rg.wh.rotation.z=a;   // + = left: the top of the rim moves towards the driver's left
+    const rim=(sd)=>{const al=gr*sd+a;return V3().addScaledVector(AX,Math.sin(al)*W.R).addScaledVector(rg.vUp,Math.cos(al)*W.R).add(W.c)};   // hand spot on the rim: sd +1 left hand, -1 right hand
+    const tgt=(sd)=>{const p=rim(sd);if(up>0||th>0||tuck>0){p.lerp(V3(sd*.3,.62,.22),Math.min(1,up));if(sd<0&&th>0)p.lerp(V3(-.1,.5,.85),Math.sin(th*Math.PI)*.9);p.lerp(V3(sd*.2,.2,.18),tuck*.8)}return dr.localToWorld(p)};
+    const arm=(sd,U,Lo,H)=>ik(B[U],B[Lo],B[H],tgt(sd),V3(sd*.7,-.55,-.25).transformDirection(dr.matrixWorld));
+    arm(1,'LeftArm','LeftForeArm','LeftHand');arm(-1,'RightArm','RightForeArm','RightHand');
+    // legs: feet on the pedals, knees up and a bit out
+    const F=CFG.foot;for(const [sd,U,Lo,Fo,To] of[[1,'LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase'],[-1,'RightUpLeg','RightLeg','RightFoot','RightToeBase']]){
+      const p=V3(sd*F.x,F.y+(sd<0?(P.gas||0)*-.03:(P.brake||0)*-.03),F.z);const pole=V3(sd*.25,1,.3).transformDirection(dr.matrixWorld);ik(B[U],B[Lo],B[Fo],dr.localToWorld(p),pole);
+      // keep the foot flat on the pedal: its world rotation = rest rotation of the standing foot, tilted toes-down a little (in the driver node's frame)
+      const want=dr.getWorldQuaternion(QT()).multiply(QT().setFromAxisAngle(AX,.35)).multiply(rg.restW[Fo]);
+      const cur=B[Fo].getWorldQuaternion(QT());rotW(B[Fo],want.multiply(cur.invert()))}
+    rg.g.updateWorldMatrix(true,true)}
+  return {CFG,E,MORPHS,attach,pose,face,setMorph,rotW}
+})();
+// ---------- glue to the racer system ----------
+let AYG=null;   // the loaded ayve_game.glb (22_loading); used once, by the player's AyVe
+const AYV={cull:[.56,.70,-1.05,.42]};   // the old Meshy car has torn flaps where its first driver was cut out: triangles in this box (|x|<, y>, z from..to) are dropped
+function ayveAttach(rd,skinRoot){const v=rd.dv;if(!v||v.rg||!AYG)return;
+  const none=()=>new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([],3));v.dr.geometry=none();v.hd.geometry=none();   // the old chibi driver and head stay as (invisible) pivots
+  v.rg=AYR.attach(v.dr,AYG);AYG=null;
+  v.fc={ex:'neutral',prv:'neutral',cur:'neutral',k:1,sp:10,hold:0,pri:0,bl:2+Math.random()*3,rc:null,gz:0,pl:0,it:null,fin:false,mm:1};
+  const bm=skinRoot&&skinRoot.getObjectByName('body');if(bm&&bm.geometry&&bm.geometry.index){const g=bm.geometry,P=g.attributes.position,ix=g.index.array,out=[],[xa,ya,za,zb]=AYV.cull;
+    for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2],cx=(P.getX(a)+P.getX(b)+P.getX(c))/3,cy=(P.getY(a)+P.getY(b)+P.getY(c))/3,cz=(P.getZ(a)+P.getZ(b)+P.getZ(c))/3;
+      if(Math.abs(cx)<xa&&cy>ya&&cz>za&&cz<zb)continue;out.push(a,b,c)}g.setIndex(out)}}
+// every frame (after drvAnim and faceAnim): game state -> pose numbers. d = rider rig, r = racer
+function ayvePose(d,r,dt,t){const v=d.dv,rg=v.rg,f=v.fc,B=d.u.uBody.value,mx=d.mx||.6,s=Math.max(-1,Math.min(1,d.st/mx));
+  const q=r.react,cheer=q&&q.k==='cheer'&&q.t>0?Math.sin(Math.min(1,1-q.t/.9)*Math.PI):0,flinch=q&&q.k!=='cheer'&&q.t>0?Math.min(1,q.t/.5):0;
+  const fin=r.fin&&f.ex==='cheer'&&f.hold>0?Math.min(1,f.hold*2):0;
+  // item use: the right arm swings once when the item is gone (thrown or used)
+  if(f.itp&&!r.item&&RACE.go)f.thr=.5;f.itp=r.item;if(f.thr>0)f.thr-=dt;const th=f.thr>0?1-f.thr/.5:0;
+  v.dr.rotation.z+=d.ln||0;   // the lean now comes from the spine (the old rig tilted the whole body about the hip)
+  const boost=r.boost>0?1:0,sp=Math.min(1,r.spd/MAX);f.bt=(f.bt||0)+(boost-(f.bt||0))*Math.min(1,dt*8);
+  const P={steer:s,lean:(d.ln||0)*1.3+Math.sin(t*2.3+r.id)*.01*sp,pitch:.1-.2*f.bt-.2*cheer*0-.12*fin+.1*flinch,twist:-s*.12,hx:v.hd.rotation.y,hy:v.hd.rotation.x+.04*f.bt,hz:v.hd.rotation.z,
+    up:Math.max(cheer*.8,fin),throw:th,tuck:flinch,gas:r.gas?1:0};
+  AYR.pose(rg,P);AYR.face(rg,f.ex,dt,f.sp)}
 // ---------- v20.6 living face: ONE decal patch on the front of a split rider's head (SKINS[name].face = config, see AyVe) ----------
 // The patch is a small grid projected onto the head surface once at load; its texture is ONE atlas (all expressions, drawn once with canvasTex,
 // opaque skin + eyes/brows/mouth, so the painted Meshy face below it is covered, not doubled). Per frame only 5 uniform numbers change:
@@ -2047,8 +2160,9 @@ function faceAnim(d,r,dt,t){const v=d.dv,f=v.fc,go=RACE.go;f.hold-=dt;
   if(go&&!r.fin&&f.pl&&r.place<f.pl)faceSet(f,'grin',1.1,2);f.pl=go?r.place:0;
   if(r.fin&&!f.fin)faceSet(f,r.place===1?'cheer':r.place<4?'grin':'frown',4.5,5,7);f.fin=r.fin;
   if(f.hold<=0){f.pri=0;f.bl-=dt;if(f.bl<0){f.bl=2.2+Math.random()*3.8;faceSet(f,'blink',.1,1,16)}else{const a=Math.abs(d.hd);f.gz=a>.5?Math.sign(d.hd):a<.25?0:f.gz;const g=f.gz>0?'lookB':f.gz<0?'lookA':'neutral';if(g!==f.ex)faceSet(f,g,0,0,6)}}
+  if(f.mm){}else{
   if(f.ex!==f.cur){f.prv=f.k<.5?f.prv:f.cur;f.cur=f.ex;f.k=0}
-  if(f.k<1){f.k=Math.min(1,f.k+dt*f.sp);const a=f.cell(f.prv),b=f.cell(f.cur);f.u.uFc.value.set(a[0],a[1],b[0],b[1]);f.u.uFk.value=f.k}
+  if(f.k<1){f.k=Math.min(1,f.k+dt*f.sp);const a=f.cell(f.prv),b=f.cell(f.cur);f.u.uFc.value.set(a[0],a[1],b[0],b[1]);f.u.uFk.value=f.k}}
   // finish: winner bounces and tilts back, the frustrated rider shakes his head
   if(r.fin&&f.hold>0){const q=Math.min(1,f.hold*3);if(f.ex==='cheer'){v.dr.position.y+=Math.abs(Math.sin(t*9))*.05*q;v.hd.rotation.x=-.18*q;v.dr.rotation.z+=Math.sin(t*9)*.05*q}else if(f.ex==='frown')v.hd.rotation.y+=Math.sin(t*8)*.35*q}}
 // ---------- racers: Kaito (player) + eleven rivals, all with the same driving values ----------
@@ -2067,7 +2181,7 @@ const GRIPS={Kobalt:1.15,Basalt:1.25,Knospa:.85,Nori:.9,Zapp:.92,Miso:.95,Vela:.
 racers.forEach(r=>{r.hamMesh=mkHammer();r.arm=r.me?{bar:kArmBar,hold:kHold}:{bar:r.model.armBar,hold:r.model.hold};r.arm.hold.anchor.add(r.hamMesh);r.hamMesh.position.set(0,-.42,0);r.hands={};r.arm.hold.anchor.scale.setScalar((GRIPS[r.name]||1)*2.1)});
 // v13: rider + vehicle models made with Meshy and finished in Blender (assets/models/<file>_lod0.glb for the player, _lod1.glb for rivals).
 // A model replaces the built-in figure of that rider as soon as it has loaded; without the file the built-in figure stays.
-const SKINS={AyVe:{f:'ayve',car:1,s:1.2,grip:[-1.15,1.9,-.1],split:1,face:{w:.27,y:[.08,.56],rad:.06,pad:.03,skin:'#f4b27c',hair:'#16110f',line:'#2a1812',iris:'#1f7a58',iris2:'#5fc79a',ex:.22,ey:.45,ew:.14,eh:.11,ir:.1,by:.19,bw:.055,ny:.6,my:.7,mw:.24}},Fenn:{f:'fenn',car:1,s:1.16,grip:[-1.15,1.9,-.1],sway:[.84,1]},Orbi:{f:'orbi',car:1,s:1.085,grip:[-1.45,2,-.1],sway:[.9,.7]},Basalt:{f:'basalt',car:1,s:1.2,grip:[-1.25,1.9,-.1]},
+const SKINS={AyVe:{f:'ayve',car:1,s:1.2,grip:[-1.15,1.9,-.1],split:1,rig:1,face:{w:.27,y:[.08,.56],rad:.06,pad:.03,skin:'#f4b27c',hair:'#16110f',line:'#2a1812',iris:'#1f7a58',iris2:'#5fc79a',ex:.22,ey:.45,ew:.14,eh:.11,ir:.1,by:.19,bw:.055,ny:.6,my:.7,mw:.24}},Fenn:{f:'fenn',car:1,s:1.16,grip:[-1.15,1.9,-.1],sway:[.84,1]},Orbi:{f:'orbi',car:1,s:1.085,grip:[-1.45,2,-.1],sway:[.9,.7]},Basalt:{f:'basalt',car:1,s:1.2,grip:[-1.25,1.9,-.1]},
   'Queen Sirin':{f:'sirin',car:1,s:1.14,grip:[-1.25,1.9,-.1],sway:[.72,.5]},Nori:{f:'nori',car:1,s:1.11,grip:[-1.15,1.9,-.1],sway:[.76,.8]},Vela:{f:'vela',s:1.26,grip:[-.9,2.1,-.2],sway:[.86,1.5],flap:[.36,.16,9]},Kobalt:{f:'kobalt',s:1.36,grip:[-.9,2.1,-.2]},
   Knospa:{f:'knospa',s:1.29,grip:[-.9,2.1,-.2],sway:[.84,.6]},Riff:{f:'riff',s:1.33,grip:[-1.1,2.1,-.2],flap:[.3,.12,7]},Miso:{f:'miso',s:1.35,grip:[-.9,2.1,-.2],sway:[.88,.6]},Zapp:{f:'zapp',s:1.28,grip:[-.9,2.1,-.2],sway:[.88,2.2]}};
 const SKIN_LOG=[];
@@ -2131,7 +2245,7 @@ function riderAnim(r,m,dt,t){const d=m.rd,u=d.u,cfg=m.skin,sc=cfg.s||1,TAU=6.283
   // A flinch always wins over a cheer; both end with the hand back at the grip.
   const q=r.react,hg=r.arm&&r.arm.hold&&r.arm.hold.g;let up=0;
   if(q&&q.t>0){q.t-=dt;if(q.k==='cheer'){const k=Math.sin(Math.min(1,1-q.t/.9)*Math.PI);u.uRid.value.w-=.16*k;u.uRid.value.z+=Math.sin(t*16)*.09*k;up=.45*k}else{const k=Math.min(1,q.t/.5);u.uRid.value.w+=.18*k;u.uRid.value.z+=Math.sin(t*42)*.06*k}if(q.t<=0)r.react=null}
-  if(d.dv){drvAnim(d,u);if(d.dv.fc)faceAnim(d,r,dt,t)}
+  if(d.dv){drvAnim(d,u);if(d.dv.fc)faceAnim(d,r,dt,t);if(d.dv.rg)ayvePose(d,r,dt,t)}
   if(hg&&cfg.grip)hg.position.y=cfg.grip[1]+up}
 // v20.4 split rider (AyVe): body, driver (hip pivot) and head (neck pivot) are separate nodes of the GLB (tools/wheels.py split_driver); arms and steering wheel are built here.
 // Everything below is in the driver's local space (origin = hip). Two-bone arms reach from the shoulders to the wheel rim, the wheel turns with the front wheels.
@@ -2145,14 +2259,14 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
   // held item: floats beside the rider's right shoulder on a small glove (the model itself is one piece)
   const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);const gl=add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);gl.visible=false;m.B.add(hg);
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
-  m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});if(cfg.split&&m.rd){drvRig(m.rd,root);if(cfg.face&&m.rd.dv)faceRig(m.rd,cfg.face)}SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
+  m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.car?.95:.75;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});if(cfg.split&&m.rd){drvRig(m.rd,root);if(cfg.face&&m.rd.dv&&!(cfg.rig&&r.me))faceRig(m.rd,cfg.face);if(cfg.rig&&r.me&&m.rd.dv){m.rd.dv.root=root;ayveAttach(m.rd,root)}}SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
 
 // ---------- v21.8 rider choice: the chosen rider and the player swap looks (name, model, hands ...); everything else (grid slot, AI, physics state) stays ----------
 const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
 function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
   for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='21.9.1',BOOT={ready:false,left:0,tot:0};
+const BUILD='22.0',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2169,6 +2283,8 @@ function loadSkins(){const L=hardy(new GLTFLoader());const one=()=>{BOOT.last=pe
     // a failed download is tried once more (every one of the 12 riders up to five times, a request that hangs is asked again after 30 s under a new URL (the loader merges identical requests); the countdown waits for all 12 riders, see step()), so nobody races as a placeholder
     const ok=g=>{try{applySkin(r,g.scene,cfg);if(BOOT.ready){clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];try{mkHeads()}catch(e){}},300)}}catch(e){console.warn('skin',r.name,e)}one()};
     let fin=false;const done1=g=>{if(fin)return;fin=true;g?ok(g):one()},tryLoad=n=>{if(fin)return;L.load(cfg.file+(n?'&r='+n:''),g=>done1(g),undefined,()=>{if(n<5)setTimeout(()=>tryLoad(n+1),1500);else done1(null)});setTimeout(()=>{if(!fin&&n<5)tryLoad(n+1)},n?20000:30000)};tryLoad(0)}
+  // v22: AyVe's rigged driver (skeleton + 25 face morphs); the car stays the old one. Attached as soon as both files are there.
+  BOOT.left++;BOOT.tot++;L.load('assets/models/ayve2/ayve_game.glb?v='+BUILD,g=>{try{AYG=g;for(const r of racers){const rd=r.model.rd;if(rd&&rd.dv&&r.me&&r.model.skin===SKINS.AyVe)ayveAttach(rd,rd.dv.root)}if(BOOT.ready){clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];try{mkHeads()}catch(e){}},300)}}catch(e){console.warn('ayve rig',e)}one()},undefined,()=>one());
   BOOT.left++;BOOT.tot++;L.load('assets/models/veg/bande_seg.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});bandeBuild(geo)}catch(e){console.warn('bande',e)}one()},undefined,()=>one());
   // only the Kronenwächter is needed for the countdown; every other Meshy model streams in after the start screen is ready (one after
   // the other, texture uploaded at once), so the riders get all the bandwidth and a model that is not there yet just uses its code shape
@@ -2280,7 +2396,8 @@ function mkHeads(){const sz=72,rt=new T.WebGLRenderTarget(sz,sz);rt.texture.colo
   for(const r of racers){const m=r.model,K=m.K,par=K.parent,pos=K.position.clone(),ry=K.rotation.y,src=m.skinRoot||m.B;K.position.set(0,0,0);K.rotation.y=0;sc.add(K);K.updateMatrixWorld(true);
     let y1=-1e9,y0=1e9;src.traverse(o=>{if(o.isMesh&&o.visible){const p=o.geometry.attributes.position;for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.y>y1)y1=v.y;if(v.y<y0)y0=v.y}}});
     const hh=y1-y0,cut=y1-hh*.2;let sx=0,sz2=0,sy=0,n=0;src.traverse(o=>{if(o.isMesh&&o.visible){const p=o.geometry.attributes.position;for(let i=0;i<p.count;i+=2){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.y>cut){sx+=v.x;sy+=v.y;sz2+=v.z;n++}}}});
-    const hx=sx/n,hy=sy/n,hz=sz2/n,d=hh*.62;hc.position.set(hx+d*.18,hy+d*.12,hz+d);hc.lookAt(hx,hy-hh*.02,hz);
+    let hx=sx/n,hy=sy/n,hz=sz2/n,d=hh*.62;const rgh=m.rd&&m.rd.dv&&m.rd.dv.rg;if(rgh){const hp=rgh.bones.Head.getWorldPosition(new T.Vector3());hx=hp.x;hy=hp.y+.1;hz=hp.z+.03;d=.95}   // v22: AyVe's icon looks at his real head (bone), not at the top of the car
+    hc.position.set(hx+d*.18,hy+d*.12,hz+d);hc.lookAt(hx,hy-hh*.02,hz);
     R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(sc,hc);R.readRenderTargetPixels(rt,0,0,sz,sz,px);R.setRenderTarget(null);
     for(let y=0;y<sz;y++)id.data.set(px.subarray((sz-1-y)*sz*4,(sz-y)*sz*4),y*sz*4);c2.clearRect(0,0,sz,sz);c2.putImageData(id,0,0);MM.url.push(cv.toDataURL());
     sc.remove(K);par.add(K);K.position.copy(pos);K.rotation.y=ry}
@@ -2885,7 +3002,7 @@ function poseRider(r,dt,t){const m=r.model;
   for(const k in r.hands)r.hands[k].visible=k===hk;if(r.arm.hold.gl)r.arm.hold.gl.visible=!!hand;if(hk){const hm=r.hands[hk];hm.rotation.y=Math.sin(t*2+r.id)*.4;hm.position.y=Math.sin(t*4+r.id)*.02}
   if(r.hamMesh){const on=r.ham>=0;r.hamMesh.visible=on||r.item==='hammer';const k=on?Math.min(1,r.ham/.18):0;r.hamMesh.rotation.x=on?(-1.2+k*2.6):-.25;r.hamMesh.scale.setScalar(on?1:.62)}
   hangTick(r,dt,t);orbTick(r,dt,t);
-  if(r.decoy>0){if(!r.holo){r.holo=m.skinRoot?m.skinRoot.clone():new T.Group();r.holo.traverse(o=>{if(o.isMesh)o.material=fxM.holo});S.add(r.holo)}const n=NL[r.idx],f=1-Math.exp(-Math.min(dt,.05)*10),H=r.holo;r.hs=(r.hs||0)+((latOf(r)>0?-1:1)-(r.hs||0))*(1-Math.exp(-Math.min(dt,.05)*3));const tx=r.x+n.x*r.hs*2.6,tz=r.z+n.z*r.hs*2.6,ty=r.ey+r.y;if(!H.userData.in||H.userData.in<t-.5){H.position.set(tx,ty,tz);H.rotation.y=r.h}H.userData.in=t;H.visible=true;fxM.holo.opacity=.3+Math.sin(t*3)*.06;H.position.x+=(tx-H.position.x)*f;H.position.y+=(ty-H.position.y)*f;H.position.z+=(tz-H.position.z)*f;H.rotation.y+=wrap(r.h-H.rotation.y)*f;H.scale.setScalar(m.skin&&m.skin.s||1)}else if(r.holo)r.holo.visible=false;
+  if(r.decoy>0){if(!r.holo){r.holo=m.skinRoot?m.skinRoot.clone():new T.Group();r.holo.traverse(o=>{if(o.isMesh){o.material=fxM.holo;if(o.isSkinnedMesh)o.visible=false}});S.add(r.holo)}const n=NL[r.idx],f=1-Math.exp(-Math.min(dt,.05)*10),H=r.holo;r.hs=(r.hs||0)+((latOf(r)>0?-1:1)-(r.hs||0))*(1-Math.exp(-Math.min(dt,.05)*3));const tx=r.x+n.x*r.hs*2.6,tz=r.z+n.z*r.hs*2.6,ty=r.ey+r.y;if(!H.userData.in||H.userData.in<t-.5){H.position.set(tx,ty,tz);H.rotation.y=r.h}H.userData.in=t;H.visible=true;fxM.holo.opacity=.3+Math.sin(t*3)*.06;H.position.x+=(tx-H.position.x)*f;H.position.y+=(ty-H.position.y)*f;H.position.z+=(tz-H.position.z)*f;H.rotation.y+=wrap(r.h-H.rotation.y)*f;H.scale.setScalar(m.skin&&m.skin.s||1)}else if(r.holo)r.holo.visible=false;
   if(r.cap>0&&r.comet){r.comet.position.set(r.x,r.ey+r.y,r.z);r.comet.rotation.y=r.vh;r.comet.userData.fl.scale.set(1,.8+Math.random()*.5,1)}}
 // v19.3 turbo flame: small exhaust flames (two pipes on cars, one on bikes) instead of one hard cone. One shared shader:
 // a tapered tube whose radius bulges just behind the nozzle and wobbles along its length; the colour runs white-hot core ->

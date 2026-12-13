@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><title>AyVe in the kart (rig test)</title>
+<style>html,body{margin:0;background:#8fa3b8;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/examples/jsm/"}}</script></head><body><script type="module">
+// Isolated test of src/21_ayve_rig.js: old car (ayve_lod0.glb, driver/head emptied) + rigged AyVe. Params: cam=side|front|three|face|top  steer lean pitch twist hx hy hz up throw tuck  exp=neutral|joy|...
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search),num=(k,d)=>q.has(k)?+q.get(k):d;
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(num('w',900),num('h',600));document.body.appendChild(R.domElement);R.outputColorSpace=T.SRGBColorSpace;
+const S=new T.Scene();S.background=new T.Color('#8fa3b8');S.add(new T.HemisphereLight('#fff','#7a6a5a',1.5));const sun=new T.DirectionalLight('#fff',2.4);sun.position.set(2,3,4);S.add(sun);
+const L=new GLTFLoader();
+const car=await L.loadAsync('../assets/models/ayve_lod0.glb'),rig=await L.loadAsync('../assets/models/ayve2/ayve_game.glb');
+S.add(car.scene);const dr=car.scene.getObjectByName('driver'),hd=car.scene.getObjectByName('head');dr.geometry=new T.BufferGeometry();hd.geometry=new T.BufferGeometry();
+if(q.get('cull')){const [xa,ya,za,zb]=q.get('cull').split(',').map(Number);const bm=car.scene.getObjectByName('body'),g=bm.geometry,P=g.attributes.position,ix=g.index.array,out=[];let rm=0;
+  for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2];const cx=(P.getX(a)+P.getX(b)+P.getX(c))/3,cy=(P.getY(a)+P.getY(b)+P.getY(c))/3,cz=(P.getZ(a)+P.getZ(b)+P.getZ(c))/3;
+    if(Math.abs(cx)<xa&&cy>ya&&cz>za&&cz<zb){rm++;continue}out.push(a,b,c)}g.setIndex(out);console.log('culled',rm,'of',ix.length/3)}
+const src=await (await fetch('../src/21_ayve_rig.js')).text();const AYR=new Function('T',src+';return AYR')(T);
+const rg=AYR.attach(dr,rig);window.rg=rg;window.AYR=AYR;
+const P={};for(const k of['steer','lean','pitch','twist','hx','hy','hz','up','throw','tuck'])P[k]=num(k,0);
+AYR.pose(rg,P);AYR.face(rg,q.get('exp')||'neutral',1,1000);
+const cam=new T.PerspectiveCamera(30,R.domElement.width/R.domElement.height,.05,50);
+const C={side:[[4.2,1.3,-.3],[0,1.1,-.1]],front:[[0,1.5,5],[0,1.2,0]],three:[[3.2,2.0,3.0],[0,1.1,-.2]],face:[[.9,1.62,1.3],[0,1.55,-.35]],top:[[0,5,.5],[0,1,-.2]],rear:[[0,1.8,-4.5],[0,1.2,0]]}[q.get('cam')||'side'];
+cam.position.set(...C[0]);cam.lookAt(...C[1]);R.render(S,cam);window.done=1;
+</script></body></html>

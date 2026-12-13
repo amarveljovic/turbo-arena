@@ -32,6 +32,7 @@ zusätzlichen `rnd()`-Aufruf machen, sondern nimmt `rnd4` (Datei 06).
 | 18_sound_engine | Motor, Audio-Kontext, geladene Klänge (`elPlay`) |
 | 19_sound_items | synthetisierte Item-Klänge `SFX` (groß, reine Daten) |
 | 20_items | die 14 Items `ITEMS`, Gewichte `WT`, Gruppen `IG`, Hänger `HANG`, Ziehung `drawItem`, Item-Boxen |
+| 21_ayve_rig | AyVe-Skelettfahrer (v22.0): `ayve_game.glb` (10k Tris, 25 Morphs) im alten `driver`-Knoten, Lenkrad, Zwei-Knochen-IK für Arme/Beine, Gesichts-Morphs (`AYR.pose/face`, `ayveAttach/ayvePose`); Bau des GLB: `tools/ayve_game.py` |
 | 21_face | lebendiges Gesicht (v20.6): ein Decal auf dem Kopf geteilter Fahrer (`SKINS[..].face`), ein Atlas mit allen Ausdrücken, `faceRig/faceAnim`; Ereignisse aus `r.react/boost/place/item/fin` |
 | 21_racers | `racers`, Startaufstellung, Skins, Fahrer-Rig/Animation |
 | 22_loading | `BUILD`, Ladetor `loadSkins/warmUp/bootDone`, `RACE` |
