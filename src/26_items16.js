@@ -54,7 +54,7 @@ function step16(dt){for(let i=X16.length-1;i>=0;i--){const o=X16[i];o.t+=dt;let 
   if(dead){S.remove(o.m);X16.splice(i,1)}}
   // v21.2 trails: comet rainbow, Spürkugel red sparks, drone blue glints
   for(const r of racers)if(r.cap>0&&Math.random()<.8)emit(v3(r.x-Math.sin(r.h)*2,r.ey+r.y+1.2,r.z-Math.cos(r.h)*2),['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff','#b98cff'][Math.random()*5|0],v3((Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2),.5,.4,0,true);
-  for(const b of balls)if(b.type==='rball'&&dist2(b.m.position,st)<3600)emit(b.m.position.clone(),'#ff6a5a',v3(0,.5,0),.3,.3,0,true);
+  for(const b of balls)if(dist2(b.m.position,st)<3600){const g=b.type==='gball';emit(b.m.position.clone(),g?'#5cf07a':'#ff6a5a',v3(0,.5,0),.3,.3,0,true);if(g||b.phase==='fly')emit(v3(b.m.position.x,b.m.position.y-.35,b.m.position.z),g?'#c8ffd4':'#ffc0b0',v3(0,.2,0),.45,.22,0,true)}   // v21.6 ground trail
   for(const d of drones)if(dist2(d.mesh.position,st)<3600&&Math.random()<.6)emit(d.mesh.position.clone(),'#7fd0ff',v3(0,-.5,0),.35,.25,0,true);
   // the curse jumps to whoever the cursed rider bumps (crown follows: the ride object reads the new target)
   if(RACE.rain>0){RACE.rain-=dt;if(RACE.rain<=0)RACE.rainBy=null}if(RACE.srBusy>0&&RACE.srBusy<900)RACE.srBusy-=dt}
