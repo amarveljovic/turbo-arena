@@ -50,7 +50,8 @@ function faceAnim(d,r,dt,t){const v=d.dv,f=v.fc,go=RACE.go;f.hold-=dt;
   if(go&&!r.fin&&f.pl&&r.place<f.pl)faceSet(f,'grin',1.1,2);f.pl=go?r.place:0;
   if(r.fin&&!f.fin)faceSet(f,r.place===1?'cheer':r.place<4?'grin':'frown',4.5,5,7);f.fin=r.fin;
   if(f.hold<=0){f.pri=0;f.bl-=dt;if(f.bl<0){f.bl=2.2+Math.random()*3.8;faceSet(f,'blink',.1,1,16)}else{const a=Math.abs(d.hd);f.gz=a>.5?Math.sign(d.hd):a<.25?0:f.gz;const g=f.gz>0?'lookB':f.gz<0?'lookA':'neutral';if(g!==f.ex)faceSet(f,g,0,0,6)}}
+  if(f.mm){}else{
   if(f.ex!==f.cur){f.prv=f.k<.5?f.prv:f.cur;f.cur=f.ex;f.k=0}
-  if(f.k<1){f.k=Math.min(1,f.k+dt*f.sp);const a=f.cell(f.prv),b=f.cell(f.cur);f.u.uFc.value.set(a[0],a[1],b[0],b[1]);f.u.uFk.value=f.k}
+  if(f.k<1){f.k=Math.min(1,f.k+dt*f.sp);const a=f.cell(f.prv),b=f.cell(f.cur);f.u.uFc.value.set(a[0],a[1],b[0],b[1]);f.u.uFk.value=f.k}}
   // finish: winner bounces and tilts back, the frustrated rider shakes his head
   if(r.fin&&f.hold>0){const q=Math.min(1,f.hold*3);if(f.ex==='cheer'){v.dr.position.y+=Math.abs(Math.sin(t*9))*.05*q;v.hd.rotation.x=-.18*q;v.dr.rotation.z+=Math.sin(t*9)*.05*q}else if(f.ex==='frown')v.hd.rotation.y+=Math.sin(t*8)*.35*q}}

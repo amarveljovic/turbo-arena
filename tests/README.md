@@ -98,3 +98,8 @@ node tests/walls.js 1      # an JEDEM Streckenpunkt links/rechts gegen die Wand 
 ```
 Neue Deko an der Strecke → diesen Test laufen lassen. Ragt etwas in die Fahrbahn, Deko zurücksetzen oder die Wandlinie dort in der
 Tabelle unter `WF` (src/02_track.js, v20.6) eintragen.
+
+## AyVe-Skelettfahrer (v22.0)
+- `tests/ayve_play.js`: Autopilot-Rennen, Bilder bei Start/Boost/Drift, meldet Fehler, Rig-Flag, Dreiecke.
+- `tests/ayve_screens.js`: AyVe in Fahrerwahl und auf dem Podest.
+- `tests/ayve_rigtest.html`: Einzelansicht Auto + Rig mit Pose-Parametern (steer, lean, throw, exp ...).
