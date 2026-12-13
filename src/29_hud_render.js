@@ -200,6 +200,7 @@ $('startBtn').addEventListener('click',()=>{if(!BOOT.ready)return;audio();askMot
 const setPause=on=>{PAUSED=on;$('pause').classList.toggle('on',on);if(on){clearTouch();if(PERF.on)$('perfRep').textContent=perfReport()}};
 $('pauseBtn').addEventListener('click',()=>{if(!RACE.wait)setPause(true)});$('pResume').addEventListener('click',()=>setPause(false));$('pRestart').addEventListener('click',()=>{restart();audio()});
 $('pSound').addEventListener('click',()=>{muted=!muted;$('pSound').textContent=muted?'Ton: aus':'Ton: an';$('mute').textContent=muted?'AUS':'TON';audio()});
+for(const[id,k]of[['vMus','mus'],['vEng','eng']]){const el=$(id);el.value=VOL[k];el.addEventListener('input',()=>{VOL[k]=+el.value;try{localStorage.setItem('turboArenaVol',JSON.stringify(VOL))}catch(e){}})}
 addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&!RACE.wait)setPause(!PAUSED)});
 document.addEventListener('visibilitychange',()=>{clearTouch();if(document.hidden&&!RACE.wait&&!RACE.fin)setPause(true);last=performance.now()});addEventListener('pagehide',clearTouch);
 let last=performance.now();

@@ -33,7 +33,7 @@ function makeEngine(ctx,out){
         const w=[cl(1-(r-.12)/.3),cl(Math.min((r-.1)/.3,1-(r-.62)/.3)),cl((r-.55)/.35)],n=Math.hypot(...w)||1;
         const rate=[.9+r*.8,.78+r*.5,.72+r*.38];
         src.forEach((o,i)=>{o.s.playbackRate.setTargetAtTime(rate[i],t,tc);o.g.gain.setTargetAtTime(w[i]/n,t,tc)});
-        lp.frequency.setTargetAtTime(900+2600*load+f*14,t,.05);vg.gain.setTargetAtTime(gain*1.25,t,.07)}}}
+        lp.frequency.setTargetAtTime(900+2600*load+f*14,t,.05);vg.gain.setTargetAtTime(gain*.8*VOL.eng,t,.07)}}}
   let me=voice(master);
   const rp=ctx.createStereoPanner?ctx.createStereoPanner():null,rg=ctx.createGain();rg.gain.value=1;if(rp){rg.connect(rp);rp.connect(master)}else rg.connect(master);let riv=voice(rg);
   // one-shot whoosh source buffer (made once)
@@ -58,14 +58,17 @@ function makeEngine(ctx,out){
     beep(t,f,d=.12,v=.05){const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setTargetAtTime(0,t+d*.5,d*.3);o.connect(g);g.connect(out);o.start(t);o.stop(t+d*3)}}}
 
 let AC=null,ENG=null,muted=false;
+// v21.6: separate volume for music and engine (pause menu sliders), saved
+const VOL={mus:1,eng:1};try{Object.assign(VOL,JSON.parse(localStorage.getItem('turboArenaVol')||'{}'))}catch(e){}
 function audio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});ENG=makeEngine(AC,AC.destination);SFX=makeSfx(AC,AC.destination);loadEL()}catch(e){AC=null}}
 // ---------- recorded sounds made with ElevenLabs (files in assets/sfx, see AUDIO_QUELLEN.md); the synth above stays as fallback ----------
-const ELS={},MUS={g:null,s:null};
+const ELS={},MUS={g:null,s:null,mg:null,ms:null};
 const elGet=(n,ext='mp3')=>fetch('assets/sfx/'+n+'.'+ext+'?v='+BUILD).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)));
 function loadEL(){
-  Promise.all(['idle2','mid2','high2'].map(n=>elGet('engine_'+n,'wav'))).then(([idle,mid,high])=>ENG.useSamples({idle,mid,high})).catch(()=>{});
+  Promise.all(['idle','mid','high'].map(n=>elGet('engine_'+n))).then(([idle,mid,high])=>ENG.useSamples({idle,mid,high})).catch(()=>{});
   ['turbo','pickup','lock','tick','pad','boom','hit','throw','splat','zap','clang','land','shield','launch','pop','bump','finish','cd3','cd2','cd1','cdgo'].forEach(n=>elGet(n).then(b=>{ELS[n]=b;if(SFX)SFX.SB[n]=b}).catch(()=>{}));
-  elGet('music_race').then(b=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=0;s.buffer=b;s.loop=true;s.connect(g);g.connect(AC.destination);s.start();MUS.g=g;MUS.s=s}).catch(()=>{})}
+  const loop=(n,k)=>elGet(n).then(b=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=0;s.buffer=b;s.loop=true;s.connect(g);g.connect(AC.destination);s.start();MUS[k+'g']=g;MUS[k+'s']=s}).catch(()=>{});
+  loop('music_race','');loop('music_menu','m')}
 // plays a recorded one-shot; false if it is not loaded (yet)
 function elPlay(n,v=.7){if(!AC||muted||!ELS[n])return false;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=ELS[n];g.gain.value=v;s.connect(g);g.connect(AC.destination);s.start();return true}
 const beep=(f,d,v)=>{if(AC&&!muted)ENG.beep(AC.currentTime,f,d,v)};

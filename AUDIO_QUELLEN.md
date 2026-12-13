@@ -18,6 +18,14 @@ Erzeugt am 10.12.2026 mit **ElevenLabs** (https://elevenlabs.io), kostenloser Pl
 
 Wenn eine Datei fehlt oder nicht lädt, nimmt das Spiel automatisch die älteren Sounds unten bzw. den synthetischen Motor.
 
+## v21.6 (13.12.2026): neuer Motor und neue Musik (ElevenLabs, Sound-Modell, Free-Plan, Namensnennung wie oben)
+
+| Datei | Was |
+|---|---|
+| engine_idle / mid / high (.mp3) | Go-Kart-Motor, hell und surrend, 3 Drehzahlen, je 4-s-Schleife |
+| music_race.mp3 | Funk-Pop-Rennmusik, 30-s-Schleife (letzte Runde 7 % schneller) |
+| music_menu.mp3 | ruhigere Funk-Version für Ergebnis und Menü |
+
 ## Ältere Aufnahmen (Ersatz, falls eine ElevenLabs-Datei fehlt)
 
 Alle Klangdateien stammen aus dem **SFX Kit by Wyzowl** (https://github.com/wyzowl/sfx-kit, Commit 92780e7ab0cdfb557497a988089c47f46e8c7412).
