@@ -7,7 +7,7 @@ const AYR=(()=>{
   const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),QT=()=>new T.Quaternion(),AX=V3(1,0,0),AY_=V3(0,1,0),AZ=V3(0,0,1);
   const D2R=Math.PI/180;
   // everything in the units of the DRIVER NODE (hip = origin, +z forward, +x = the driver's left), before the rig scale
-  const CFG={scale:1.25,seatZ:-.02,wheel:{c:V3(0,.35,.34),R:.19,tilt:28*D2R,grip:84*D2R},foot:{x:.12,y:-.34,z:.40},pole:{arm:.75,leg:V3(0,1,.25)}};
+  const CFG={scale:1.4,seatZ:-.02,wheel:{c:V3(0,.35,.34),R:.19,tilt:28*D2R,grip:84*D2R},foot:{x:.12,y:-.34,z:.40},pole:{arm:.75,leg:V3(0,1,.25)}};
   // morph presets: expression -> {morph:weight}; 'drive' is what he wears while driving (a little focus)
   const E={
     neutral:{Brow_L_Inner_Down:.2,Brow_R_Inner_Down:.2},

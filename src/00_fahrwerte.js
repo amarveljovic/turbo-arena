@@ -5,8 +5,8 @@
 // --- Tempo und Antritt ---
 const MAX=37.7;              // Höchsttempo
 const FAHR={
-  antritt:44,                // Schub aus dem Stand (m/s²): höher = spritzigerer Antritt
-  antrittRest:20,            // Schub kurz vor dem Höchsttempo: kleiner = weicheres Einlaufen (heute: 90 % nach 1,1 s, voll nach 2 s)
+  antritt:36,                // Schub aus dem Stand (m/s²): höher = spritzigerer Antritt
+  antrittRest:15,            // Schub kurz vor dem Höchsttempo: kleiner = weicheres Einlaufen (heute: 90 % nach 1,1 s, voll nach 2 s)
   ausrollen:6,               // ohne Gas: so stark rollt es aus (m/s²); klein = rollt lange weiter
   bremse:34,                 // Bremse (Pfeil runter oder S) in m/s²
   ueberTempo:26,             // nach einem Turbo: so schnell fällt das Tempo wieder aufs Höchsttempo (m/s²)
@@ -18,20 +18,20 @@ const FAHR={
   lenkKraft:1.65,            // Drehrate bei voll eingeschlagen (rad/s): höher = engere Kurven
   lenkTempo:.2,              // bei Höchsttempo lenkt es um diesen Anteil ruhiger (0,2 = 20 % weniger)
   lenkFolgt:15,              // wie schnell das Fahrzeug der Lenkung folgt
-  rutschen:.08,              // seitliches Rutschen ohne Drift (Nase dreht minimal mehr als die Fahrtrichtung); 0 = gar keins
+  rutschen:.03,              // seitliches Rutschen ohne Drift (Nase dreht minimal mehr als die Fahrtrichtung); 0 = gar keins
   rutschFolgt:6,
-  kurvenBremse:7,            // Grip-Kurven (ohne Drift) kosten etwas Tempo: so lohnt sich Driften mit Mini-Turbo mehr (m/s² bei voll eingeschlagen)
+  kurvenBremse:5,            // Grip-Kurven (ohne Drift) kosten etwas Tempo: so lohnt sich Driften mit Mini-Turbo mehr (m/s² bei voll eingeschlagen)
 // --- Bodenhaftung und Sprünge ---
   schwerkraft:27,            // m/s² (echte Erde 9,8): hoch = kurze, satte Sprünge. Rampen über Lücken sind darauf abgestimmt
   kleben:.45,                // Kuppen und Kanten bis zu dieser Höhe (m): bleibt am Boden statt abzuheben (Rampen ausgenommen)
   neigungFolgt:10,           // wie schnell sich das Fahrzeug sichtbar an Steigung und Gefälle ausrichtet
   neigungMax:.3,             // größte sichtbare Neigung nach vorn/hinten (rad)
 // --- Drift (Werte seit v13.1, von dir als „top“ bewertet) ---
-  hop:3.2,                   // Hüpfer beim Driftstart (m/s nach oben, ≈ 19 cm, 0,24 s wie MK8)
+  hop:2.6,                   // Hüpfer beim Driftstart (m/s nach oben, ≈ 19 cm, 0,24 s wie MK8)
   driftFolgt:10,             // wie schnell der Drift dem Stick folgt
   driftWinkel:.56,           // Schräglage des Fahrzeugs im Drift (rad, ≈ 32°)
-  driftWinkelLenk:.16,       // so viel mehr/weniger Schräglage, wenn du enger/weiter lenkst
-  driftRutschFolgt:5,
+  driftWinkelLenk:.05,       // so viel mehr/weniger Schräglage, wenn du enger/weiter lenkst
+  driftRutschFolgt:3.5,
 // --- Windschatten: dicht hinter einem Gegner herfahren lädt einen kleinen Schub ---
   windAbstand:16,            // höchstens so weit hinter dem Gegner (m)
   windBreite:1.7,            // seitlich höchstens so weit daneben (m)
@@ -46,7 +46,7 @@ const FAHR={
 };
 // Drift-Kurven: der Stick stellt den Radius ein (eng = in die Kurve gedrückt, mittel = Stick neutral, weit = dagegen), in Metern;
 // kick = wie stark eine Stickbewegung die Richtung sofort mitnimmt
-const DR={tight:36,mid:80,wide:220,kick:.16};
+const DR={tight:36,mid:80,wide:220,kick:.06};
 const LV=[1.4,2.8,4.2];                                   // Ladezeit bis Stufe 1/2/3 (blau, orange, lila), Sekunden Drift
 const LVC=['#3fa9ff','#ff8a1f','#c04dff'], LVN=['Blauer','Oranger','Lila'];   // Funkenfarben und Namen der Stufen
 const BOOST=[[.65,1.2],[1.6,1.28],[2.6,1.36]];        // Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor]
@@ -62,7 +62,7 @@ const GEWICHT={auto:1.2,bike:.9,Basalt:1.45};         // schwer schiebt leicht: 
 // tempo = Höchsttempo, antritt = Beschleunigung, lenk = Handling, gewicht = schiebt/wird geschoben, traktion = Halt auf Gras (weniger Tempoverlust), mini = Länge des Drift-Turbos, erholung = Dauer der Benommenheit nach Treffer (kleiner = robuster)
 // Später: Fahrzeug- und Reifen-Tabellen werden in statsOf() einfach dazu multipliziert.
 const STATS={
-  AyVe:{tempo:1,antritt:1,lenk:1,gewicht:1.2,mini:1,traktion:1,erholung:1,txt:'Allrounder: nichts schlecht, nichts extrem'},
+  AyVe:{tempo:1,antritt:1,lenk:1,gewicht:1.4,mini:1,traktion:1.1,erholung:1,txt:'Schwerer Allrounder: liegt satt auf der Straße'},
   Fenn:{tempo:.99,antritt:1.05,lenk:1.02,gewicht:1.15,mini:1,traktion:1.05,erholung:1,txt:'Flink aus jeder Kurve'},
   Orbi:{tempo:1,antritt:1.02,lenk:1.03,gewicht:1.2,mini:1,traktion:1.08,erholung:.95,txt:'Sicher und stabil'},
   Basalt:{tempo:1.02,antritt:.9,lenk:.94,gewicht:1.45,mini:.97,traktion:1.1,erholung:.92,txt:'Schwerer Brocken: träge beim Anfahren, schiebt alle weg'},
@@ -90,11 +90,11 @@ const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Kaross
   spuren:900,                                                     // Anzahl Reifenspur-Stücke auf der Strecke
 // v19.1 mehr Leben (alles nur Zeichnung):
   radLenk:.42, radLenkBike:.2,              // so weit schlagen die Vorderräder sichtbar ein (rad)
-  fahrerFeder:70, fahrerDaempf:9,           // Fahrer lehnt sich leicht verzögert rein und schwingt kurz nach (Feder / Dämpfung)
+  fahrerFeder:70, fahrerDaempf:14,           // Fahrer lehnt sich leicht verzögert rein und schwingt kurz nach (Feder / Dämpfung)
   rollDaempf:12,                            // Karosserie-Roll federt nach (kleiner = schwingt mehr)
-  driftExtra:.06, driftExtraLenk:.07,       // im Drift zeigt das Modell stärker in die Kurve als die echte Fahrtrichtung (rad)
-  driftFeder:90, driftDaempf:9,             // Heck schwingt beim Driftstart erst mit Ruck raus, dann ruhiges Gleiten
-  wippen:.006, wippenLenk:.02, wippenHz:7,  // Wippen im Drift, mehr je stärker gelenkt
+  driftExtra:.06, driftExtraLenk:.02,       // im Drift zeigt das Modell stärker in die Kurve als die echte Fahrtrichtung (rad)
+  driftFeder:90, driftDaempf:16,             // Heck schwingt beim Driftstart erst mit Ruck raus, dann ruhiges Gleiten
+  wippen:0, wippenLenk:0, wippenHz:7,  // Wippen im Drift, mehr je stärker gelenkt
   nickAcc:.0035,                            // Nase hebt beim Antritt, taucht beim Bremsen
   turboNicken:.9, turboSitz:.12,            // Mini-Turbo: Nase hebt sich, Fahrer wird in den Sitz gedrückt
   vibAsphalt:.002, vibStein:.01, vibGras:.016, // Fahrbahn-Vibration bei Tempo je Untergrund

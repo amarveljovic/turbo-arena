@@ -87,9 +87,11 @@ def part(name, tri_mask, wheel=None):
 # merge body + 4 wheels into ONE mesh (one draw call); wheel vertices are duplicated so they never share with the body
 pos, nrm, uv, idx, wh = [], [], [], [], []
 base = 0
-for k in [-1, 0, 1, 2, 3]:
-    p = part('x', (own == k) & ~srt)
-    pos.append(p['pos']); nrm.append(p['nrm']); uv.append(p['uv']); idx.append(p['idx'] + base); wh.append(np.full(len(p['pos']), 0. if k < 0 else k + 1., np.float32)); base += len(p['pos'])
+# wheels: the rim (hub plate with slots, inside .6 R) keeps its texture, the tyre (outside) is tagged _WHEEL = k+1.5 so the game paints it black with tread lugs
+groups = [(own == -1, 0.)] + [(own == k, k + 1.5) for k in range(4)]   # the shader paints everything outside .66 R black (smooth circle, no jagged triangle edge)
+for m_, tag in groups:
+    p = part('x', m_ & ~srt)
+    pos.append(p['pos']); nrm.append(p['nrm']); uv.append(p['uv']); idx.append(p['idx'] + base); wh.append(np.full(len(p['pos']), tag, np.float32)); base += len(p['pos'])
 HIP = (0., .62, -.22)                                  # driver node: where the rider's hip sits (seat)
 car = dict(name='body', pos=np.vstack(pos) * K, nrm=np.vstack(nrm), uv=np.vstack(uv), idx=np.vstack(idx), attrs={'_WHEEL': np.concatenate(wh)},
            extras=dict(car=1, wheels=[dict(n=w['name'], c=[round(float(x) * K, 4) for x in w['c']], r=round(float(w['R']) * K, 4), front=w['front'], tyre=[.09, .09, .09],
