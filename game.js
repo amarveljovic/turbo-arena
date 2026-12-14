@@ -262,6 +262,15 @@ const yawAt=i=>{const t=TG[idw(Math.round(i))];return Math.atan2(t.x,t.z)};
 const overStraight=i=>i>=SEC.bridge0&&i<=SEC.bridge1&&Math.abs(P[i].x)<30;
 // Phase 0: the middle of the bell bridge has an open edge (low kerb + lantern posts, no parapet): whoever leaves the deck there falls
 const openEdge=i=>{i=idw(i);return i>=SEC.bridge0+12&&i<=SEC.bridge1-12};const RESPAWN_T=2.0;
+// v24.9: what stands at the open edge is solid (physics/walls_respawn.js edgePush): the gold posts (drawn by world/rampart.js from
+// this list), the stone pillars, the ends of the parapet where the open part begins and ends, and the two bell towers (bell_tower.js, 4.2 m square).
+// Boxes in track coordinates: point i, side offset o, half length hs / half width hl, height above the deck y0..y1.
+// pw = deck edge (parapet inner face), post = post line (a vehicle whose middle passes it between two posts falls),
+// face = outer side of the deck (a falling vehicle stays on it until it is clear of it)
+const EDGE={pw:W+KB+.7,obs:[]};EDGE.post=EDGE.pw+.2;EDGE.face=EDGE.pw+.7;EDGE.tow=W+KB+3.2;
+for(let i=SEC.bridge0+12;i<=SEC.bridge1-12;i+=16)for(const s of[1,-1])EDGE.obs.push({i,o:s*EDGE.post,hs:.3,hl:.3,y0:-1.5,y1:1.8,post:1});
+for(let i=0;i<N;i+=12)if(openEdge(i))for(const s of[1,-1])EDGE.obs.push({i,o:s*(EDGE.pw+.35),hs:.42,hl:.42,y0:-1.5,y1:4.9});   // stone pillars with lanterns (rampart.js, every 12th point)
+for(const [i,d] of[[SEC.bridge0+11,-1],[SEC.bridge1-11,1]])for(const s of[1,-1])EDGE.obs.push({i,ds:d*5,o:s*(EDGE.pw+.35),hs:5,hl:.35,y0:-9,y1:1.05});
 // upper level on the rampart: incline, plateau, kicker, a jumpable gap (moat), plateau, slope back down
 const DK=SEC.deck;
 function deckH(i,lat){const d=idw(i-DK.i0);if(d>=DK.tot||lat<=DK.o0||lat>=DK.o1)return 0;
@@ -276,6 +285,14 @@ function rampH(i,lat){i=idw(i);for(const r of SEC.ramps){const d=idw(i-r.i0);if(
 // v18: c is the lateral rest position of the bell (driver's left = +). Up to v17.2 the visible bell hung mirrored to its hit area; now pivot,
 // swing, shadow, zone, sound and hit circle all come from the same BELL.lat
 const BELL={i:SEC.bellI,c:2.2,len:12.4,piv:15.2,amp:.62,per:5.6,r:2.45,vs:1.22,ang:0,lat:0,h:0,prev:0,pfq:0};
+// v24.9 the bell towers with their brackets, the block and bay before the left one, the round gate towers at both ends of the arch
+// (measured from the drawn scene: tests/edge_fall.js); cr = round tower radius
+for(const s of[1,-1])EDGE.obs.push({i:SEC.bellI,o:s*(EDGE.tow-.3),hs:4.4,hl:2.1,y0:-9,y1:BELL.piv+6});
+EDGE.obs.push({i:SEC.bellI-20,ds:.3,o:15.55,hs:1.3,hl:.85,y0:-9,y1:9},{i:SEC.bellI-20,ds:.3,o:17.7,hs:5.4,hl:1.2,y0:-9,y1:9},
+  {i:SEC.bridge0+14,o:-19.2,cr:4.3,y0:-30,y1:30},{i:SEC.bridge0+101,o:-18.9,cr:4,y0:-30,y1:30},{i:SEC.bridge0+107,o:20.9,cr:6.1,y0:-30,y1:30});
+// a gap shorter than a vehicle between two things at the edge is closed (no wedging between them, nobody fits through anyway)
+for(const sg of[1,-1]){const e=EDGE.obs.filter(o=>!o.cr&&Math.sign(o.o)===sg&&Math.abs(o.o)-o.hl<EDGE.post).map(o=>({o,a:L[o.i]+(o.ds||0)-o.hs,b:L[o.i]+(o.ds||0)+o.hs})).sort((x,y)=>x.a-y.a);
+  for(let k=1;k<e.length;k++){const g0=e[k-1].b,g1=e[k].a;if(g1>g0&&g1-g0<3.8){const c=(g0+g1)/2,i=e[k-1].o.i;EDGE.obs.push({i,ds:c-L[i],o:sg*EDGE.post,hs:(g1-g0)/2+.05,hl:.3,y0:-1.5,y1:1.8})}}}
 // v16 danger zone of the bell: a soft red patch on the road that follows the bell and glows strongest at the bottom of its swing
 function bellZone(){const m=new T.Mesh(new T.CircleGeometry(BELL.r*1.25,28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:softT,color:'#ff3b30',transparent:true,opacity:.1,blending:T.AdditiveBlending,depthWrite:false}));m.renderOrder=3;S.add(m);BELL.zone=m
   // v18: a dark, soft shadow straight under the bell. Its dark core is exactly the hit circle of step() (BELL.r + .55 m), so what the
@@ -532,9 +549,9 @@ function kitFlush(){for(const tag in KIT.veg){const m=new T.Mesh(mergeGeometries
      dm.position.copy(at(i,po+(E?s:-s)*.85,7.05+yb));dm.rotation.set(0,yw,Math.PI/2);dm.updateMatrix();arm.setMatrixAt(q++,dm.matrix);
      dm.position.copy(at(i,po+(E?s:-s)*.95,4.95+yb));dm.rotation.set(0,yw,0);dm.updateMatrix();ban[c].setMatrixAt(bq[c]++,dm.matrix)}}
  pil.count=cap.count=k;lan.count=glass.count=l;bp.count=arm.count=q;ban[0].count=bq[0];ban[1].count=bq[1];S.add(pil,cap,lan,glass,bp,arm,ban[0],ban[1]);
- // flower boxes between the pillars: stone troughs with pink and white blossoms
+ // flower boxes between the pillars: stone troughs with pink and white blossoms (v24.9: none floating over the open edge of the bell bridge)
  const PLANT=[[],[],[],[],[],[]],nF=Math.ceil(N/24)*2,fbox=new T.InstancedMesh(new T.BoxGeometry(2.1,.36,.62),stoneD,nF),flo=new T.InstancedMesh(new T.SphereGeometry(.26,5,2),selfLit(mat('#fff',{roughness:.8}),.22),nF*7),FC=['#e8508f','#f48ab4','#fff0e4','#d63a78','#ff9ec4','#f6c85a'];let f=0,g=0;
- for(const s of[1,-1])for(let i=6;i<N;i+=24){const e=edgeAt(i,s);if(!e||!edgeAt(i-6,s)||!edgeAt(i+6,s))continue;const yw=yawAt(i),t=TG[idw(i)],p=at(i,e[0],(e[1]>0?1.05:.98)+.17);
+ for(const s of[1,-1])for(let i=6;i<N;i+=24){const e=edgeAt(i,s);if(!e||!edgeAt(i-6,s)||!edgeAt(i+6,s)||openEdge(i-6)||openEdge(i+6))continue;const yw=yawAt(i),t=TG[idw(i)],p=at(i,e[0],(e[1]>0?1.05:.98)+.17);
    dm.position.copy(p);dm.rotation.set(0,yw+Math.PI/2,0);dm.scale.set(1,1,1);dm.updateMatrix();fbox.setMatrixAt(f++,dm.matrix);PLANT[i/N*6|0].push([p.x,p.y-.2,p.z,yw+Math.PI/2+(f%2?Math.PI:0),4.5,2.7,3.6]);
    for(let b=0;b<7;b++){const u=(b-3)*.29,gr=b%2===1,sc=gr?1:.85+rnd()*.5;dm.position.set(p.x+t.x*u,p.y+(gr?.2:.3+rnd()*.08),p.z+t.z*u);dm.rotation.set(rnd()*3,rnd()*3,0);dm.scale.set(gr?1.5*sc:sc,gr?.8:sc,gr?1.3:sc);dm.updateMatrix();flo.setMatrixAt(g,dm.matrix);flo.setColorAt(g++,col.set(gr?'#3f8f30':FC[(g*5+f)%6]))}}
  fbox.count=f;flo.count=g;fbox.castShadow=true;S.add(fbox,flo);dm.scale.set(1,1,1);dm.rotation.set(0,0,0);
@@ -548,7 +565,7 @@ function kitFlush(){for(const tag in KIT.veg){const m=new T.Mesh(mergeGeometries
  // Phase 0: open edge in the middle of the bell bridge: only a low kerb with gold-capped posts, so a fall is possible (and visible)
  ribbon([[PW-.2,0],[PW-.2,.28],[PW+.6,.28],[PW+.6,-.6]],6,stoneD,1,0,N,oe,true);ribbon([[-PW-.6,-.6],[-PW-.6,.28],[-PW+.2,.28],[-PW+.2,0]],6,stoneD,1,0,N,oe,true);
  {const pg=mergeGeometries([new T.BoxGeometry(.55,1.3,.55).translate(0,.65,0),new T.SphereGeometry(.34,10,6).translate(0,1.45,0)]),pm=new T.InstancedMesh(pg,mat('#d9b25a',{roughness:.35,metalness:.6}),80),dq=new T.Object3D();let c=0;
-  for(let i=SEC.bridge0+12;i<=SEC.bridge1-12&&c<78;i+=16)for(const s of[1,-1]){dq.position.copy(at(i,s*(PW+.2)));dq.rotation.set(0,yawAt(i),0);dq.updateMatrix();pm.setMatrixAt(c++,dq.matrix)}pm.count=c;pm.castShadow=true;S.add(pm)}
+  for(const q of EDGE.obs){if(!q.post||c>=78)continue;const i=q.i;dq.position.copy(at(i,q.o));dq.rotation.set(0,yawAt(i),0);dq.updateMatrix();pm.setMatrixAt(c++,dq.matrix)}pm.count=c;pm.castShadow=true;S.add(pm)}
  // retaining walls down to the courtyard; the girder over the straight stays open
  const wallOk=k=>ELV[k]&&!TUN[k]&&!overStraight(k),dn=-.3;
  ribbon([[PW+.7,0],[PW+.7,dn,1]],6,stoneD,1,0,N,wallOk);ribbon([[-PW-.7,dn,1],[-PW-.7,0]],6,stoneD.clone(),1,0,N,wallOk);
@@ -588,11 +605,11 @@ function kitFlush(){for(const tag in KIT.veg){const m=new T.Mesh(mergeGeometries
    for(const [f,sg] of[[fS,1],[fN,-1]])for(const sx of[-1,1]){const p=f(sx*(A+3.2));kitLamp(TAG,sx*(A+3.2)+p.nx*sg*.4,5.4,p.z+p.nz*sg*.4,p.nx*sg,p.nz*sg,{s:1.4,pool:[.07,8],wall:4.6})}
    for(const oo of[7.8,2.6,-2.6,-7.8])for(const sx of[-1,1]){const p=face(oo)(sx*A);kitLamp(TAG,sx*(A-.02),4.7,p.z,-sx,0,{s:1.35,pool:[.07,10],wall:5.2});
      kitLit(TAG,sx*(A-3.4),aY(sx*(A-3.4))-.56,p.z,sx*.75,-1,0,9.5,'#ffb866',.5)}
-   // garlands under the parapet, flower boxes on corbels
-   {const drape=(x0,x1,sag)=>{const pos=[],pg=[],ix=[],n=14;for(let k=0;k<=n;k++){const u=k/n,x=x0+(x1-x0)*u,q=fS(x),y=EL[SEC.bellI]+.72-sag*4*u*(1-u),h=.5+.5*Math.sin(Math.PI*u),X=x+q.nx*.3,Z=q.z+q.nz*.3;
+   // garlands under the parapet (v24.9: hung from under the deck edge, so a fall over the open edge does not pass through them), flower boxes on corbels
+   {const drape=(x0,x1,sag)=>{const pos=[],pg=[],ix=[],n=14;for(let k=0;k<=n;k++){const u=k/n,x=x0+(x1-x0)*u,q=fS(x),y=EL[SEC.bellI]-.12-sag*4*u*(1-u),h=.5+.5*Math.sin(Math.PI*u),X=x+q.nx*.3,Z=q.z+q.nz*.3;
         pos.push(X,y,Z,X,y-h,Z);pg.push(X+q.nx*.02,y-h+.1,Z+q.nz*.02,X+q.nx*.02,y-h-.07,Z+q.nz*.02);if(k<n){const a=k*2;ix.push(a,a+1,a+2,a+2,a+1,a+3)}}
       for(const [pp,m] of[[pos,KIT.clothM],[pg,KIT.trimM]]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pp,3));g.setIndex(ix);g.computeVertexNormals();add(g,m,S,0,0,0,false)}
-      for(const x of[x0,x1]){const q=fS(x);add(new T.SphereGeometry(.3,8,6),aGoldM,S,x+q.nx*.34,EL[SEC.bellI]+.72,q.z+q.nz*.34,false)}};
+      for(const x of[x0,x1]){const q=fS(x);add(new T.SphereGeometry(.3,8,6),aGoldM,S,x+q.nx*.34,EL[SEC.bellI]-.12,q.z+q.nz*.34,false)}};
     for(const sx of[-1,1]){drape(sx*2.3,sx*12.6,1.5);drape(sx*12.6,sx*23.4,1.5)}
     for(const x of[-17.6,-7.4,7.4,17.6]){const q=fS(x),X=x+q.nx*.55,Z=q.z+q.nz*.55,yb=EL[SEC.bellI]-1.55;kitBlock(X,yb,Z,2.7,.5,.9,Math.atan2(q.nx,q.nz),stoneD);kitBlock(x+q.nx*.3,yb-.5,q.z+q.nz*.3,.5,.5,.6,Math.atan2(q.nx,q.nz),stoneW);
       for(const d of[-.8,0,.8])kitFlowers(TAG,X-q.nz*d,yb+.42,Z+q.nx*d,.5,6,['#e8508f','#f48ab4','#fff0e4','#f6c531'],.42)}}}
@@ -1010,7 +1027,7 @@ for(const [i,dir] of[[SEC.gate,1],[b+2,-1]]){const g=new T.Group();g.position.co
 
 // bell tower over the bridge: two stone towers, an oak yoke, a big copper bell in an open pendulum frame
 const BELLG=new T.Group();
-{const i=SEC.bellI,g=new T.Group();g.position.copy(at(i,0));g.rotation.y=yawAt(i);S.add(g);const ox=W+KB+3.2;
+{const i=SEC.bellI,g=new T.Group();g.position.copy(at(i,0));g.rotation.y=yawAt(i);S.add(g);const ox=EDGE.tow;
  for(const s of[1,-1]){add(RB(4.2,BELL.piv+6,4.2,.3,2),stoneM,g,s*ox,(BELL.piv+6)/2-1.6,0);add(new T.ConeGeometry(3.9,6.5,4),patM,g,s*ox,BELL.piv+7.6,0).rotation.y=Math.PI/4}
  {const fM=mat('#fff',{map:canvasTex(128,64,(q,w,h)=>{q.fillStyle='#1b2a4a';q.fillRect(0,0,w,h);q.fillStyle='#ffd23a';q.fillRect(0,h*.4,w,h*.2);q.beginPath();q.moveTo(w*.3,h*.72);q.lineTo(w*.34,h*.28);q.lineTo(w*.42,h*.5);q.lineTo(w*.5,h*.22);q.lineTo(w*.58,h*.5);q.lineTo(w*.66,h*.28);q.lineTo(w*.7,h*.72);q.closePath();q.fill()}),side:T.DoubleSide,roughness:.7});
   fM.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.z+=sin(uT*5.5-uv.x*7.)*.38*uv.x;transformed.y+=sin(uT*3.1-uv.x*5.)*.12*uv.x;')};fM.customProgramCacheKey=()=>'flag16';
@@ -2333,7 +2350,7 @@ const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
 function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
   for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='24.8',BOOT={ready:false,left:0,tot:0};
+const BUILD='24.9',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2727,7 +2744,9 @@ function mkGuard(){const g=new T.Group(),b=new T.Group();g.add(b);
   [pan,...lamps].forEach(o=>o.visible=false);g.visible=false;S.add(g);return {g,b,rot,claws,lamps,pan,r:null,rel:-1,from:new T.Vector3(),to:new T.Vector3()}}
 function guardInit(){if(!GUARD.list.length)for(let k=0;k<3;k++)GUARD.list.push(mkGuard());GUARD.cdG=GUARD.list[0]}
 // where the rider is set down: the last safe track point (right level: bridge or road below), a little back, towards the middle
-function rsTarget(r){let i=r.safeI??r.idx;if(i>=8)i-=6;const lat=Math.max(-7,Math.min(7,(r.safeLat??0)*.6));return {i,lat,p:at(i,lat),y:rampH(i,lat)}}
+function rsTarget(r){let i=r.safeI??r.idx;if(i>=8)i-=6;
+  if(r.fside){const b=SEC.bellI,f=r.idx;if((f-b)*(i-b)<=0||Math.abs(i-b)<7)i=f>b?b+7:b-7}   // v24.9: the carry never crosses a bell tower
+  const lat=Math.max(-7,Math.min(7,(r.safeLat??0)*.6));return {i,lat,p:at(i,lat),y:rampH(i,lat)}}
 function guardTick(dt,t){if(!GUARD.list.length)return;
   // countdown: hovers over the grid in front of the last rows, numbers on its lamps come from RACE.cd
   const G=GUARD.cdG,gi=GRID[PLAYER_SLOT][0]+14;if(!RACE.wait&&(!RACE.go||RACE.t<2.2)){const g=G.g,base=at(gi,0,4.4),yw=yawAt(gi)+Math.PI;G.r=G.r||'cd';g.scale.setScalar(1.35);
@@ -2745,24 +2764,59 @@ function guardCall(r){const q=GUARD.list.find(x=>!x.r)||GUARD.list.find(x=>x.r&&
 // it (upper rampart line, side of a ramp) counts as a wall for the vehicle's SIDE, not only for its middle
 const WLIM=[0,0],stepUp=(i,j,l,y)=>rampH(i,l)>y||rampH(j,l)>y;
 function wallLim(r,i,lat){const hw=r.hw||.95,lim=WF[i]-hw;let hi=lim,lo=-lim;
+  if(openEdge(i)){WLIM[0]=-EDGE.face-3;WLIM[1]=EDGE.face+3;return WLIM}   // v24.9 open edge: no wall line, the posts are solid (edgePush) and the middle past the post line falls
   const j=idw(i+1),y=r.y+.6; // this and the next point: the nose reaches past the point's border
   if(rampH(i,lat)<=y)for(const s of[1,-1]){const e=lat+s*hw;if(stepUp(i,j,e,y)){let a=lat,b=e;for(let k=0;k<7;k++){const m=(a+b)/2;if(stepUp(i,j,m,y))b=m;else a=m}
     if(s>0)hi=Math.min(hi,a-hw);else lo=Math.max(lo,a+hw)}}
   WLIM[0]=lo;WLIM[1]=hi;return WLIM}
 // after a shove from another rider: back inside the walls at once (the bridge's open edge stays open)
-function wallKeep(r){if(r.fall||r.fin)return;const i=r.idx=nearest(r);if(openEdge(i))return;const p=P[i],n=NL[i],lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z,lo=wallLim(r,i,lat)[0],hi=WLIM[1],t=lat>hi?hi:lat<lo?lo:lat;
+function wallKeep(r){if(r.fall||r.fin)return;const i=r.idx=nearest(r);if(openEdge(i)){edgePush(r);return}const p=P[i],n=NL[i],lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z,lo=wallLim(r,i,lat)[0],hi=WLIM[1],t=lat>hi?hi:lat<lo?lo:lat;
   if(t!==lat){r.x+=n.x*(t-lat);r.z+=n.z*(t-lat)}}
 function startFall(r){if(r.fall||r.fin)return;
-  r.fall=true;r.fallT=0;r.fvx=Math.sin(r.vh)*r.spd;r.fvz=Math.cos(r.vh)*r.spd;r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;r.cap=0;r.falls=(r.falls||0)+1;r.resc=null;guardCall(r);
+  r.fall=true;r.fallT=0;r.fvx=Math.sin(r.vh)*r.spd;r.fvz=Math.cos(r.vh)*r.spd;r.fside=0;
+  // v24.9 over the open edge: it leaves the deck sideways (4-6 m/s outwards, less along the bridge: it tips over the edge, it does not fly into the towers), so it never slides along the posts
+  if(openEdge(r.idx)){const n=NL[r.idx],t=TG[r.idx],sd=Math.sign(latOf(r))||1,a=(r.fvx*t.x+r.fvz*t.z)*.6,l=sd*Math.max(4,Math.min(6,sd*(r.fvx*n.x+r.fvz*n.z)));r.fvx=t.x*a+n.x*l;r.fvz=t.z*a+n.z*l;r.fside=sd}r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;r.cap=0;r.falls=(r.falls||0)+1;r.resc=null;guardCall(r);
   if(r.me){flash('Absturz!','#ff9a7a');if(window.__fallLog)window.__fallLog.push(['fall',RACE.t,r.idx])}}
 function respawn(r){if(!r.fall)return;const tg=r.resc||rsTarget(r),i=tg.i,lat=tg.lat,p=tg.p;r.resc=null;
   Object.assign(r,{fall:false,fallT:0,x:p.x,z:p.z,idx:i,ey:EL[i],y:rampH(i,lat),vy:0,ground:true,air:false,slip:0,yr:0,steer:0,spd:6,dDir:0,dT:0,pick:false,stun:0,spinA:0,recover:1.6,pLat:undefined,rampV:0,trick:false,prevDrift:true,land:.22,landK:.11});
-  r.vh=r.h=yawAt(i);r.respawns=(r.respawns||0)+1;if(r.me||dist2(r,st)<900)sfx('land');if(r.me){flash('Kronenwächter: zurück auf der Strecke!','#9ff3ff');if(window.__fallLog)window.__fallLog.push(['respawn',RACE.t,i,+lat.toFixed(2)])}}
+  r.fside=0;r.vh=r.h=yawAt(i);r.respawns=(r.respawns||0)+1;if(r.me||dist2(r,st)<900)sfx('land');if(r.me){flash('Kronenwächter: zurück auf der Strecke!','#9ff3ff');if(window.__fallLog)window.__fallLog.push(['respawn',RACE.t,i,+lat.toFixed(2)])}}
+// v24.9: solid things at the open edge of the bell bridge (EDGE.obs: posts, parapet ends, bell towers). The vehicle is two circles
+// (nose and tail, CONT) against boxes (and round towers) in track coordinates. It is pushed out along the nearest face in small steps (no snap); the part
+// of the motion into the face is taken away: while driving the travel direction turns along it (like the wall), while falling the
+// fall velocity loses that part. Returns true when it touched something.
+function edgePush(r){const i=r.idx;if(idw(i-SEC.bridge0+20)>SEC.bridge1-SEC.bridge0+40)return false;
+  const p=P[i],n=NL[i],t=TG[i],dx=r.x-p.x,dz=r.z-p.z,sK=dx*t.x+dz*t.z,lat=dx*n.x+dz*n.z,hx=Math.sin(r.h),hz=Math.cos(r.h),fa=hx*t.x+hz*t.z,fl=hx*n.x+hz*n.z;
+  let ps=0,pl=0,hit=false,fw=0,bw=0,lq=0,sg=0;
+  for(const o of EDGE.obs){const sd=L[o.i]+(o.ds||0)-L[i];if(Math.abs(sd)>(o.cr?o.cr+3:14)||r.y+1.3<o.y0||r.y>o.y1)continue;
+    for(const c of[-1,1]){const cs=sK+ps+c*CONT.o*fa-sd,cl=lat+pl+c*CONT.o*fl;let es,el,d;
+      if(o.cr){const b=cl-o.o,dd=Math.hypot(cs,b)||1e-4;es=cs/dd;el=b/dd;d=dd-o.cr}   // round tower: distance to its wall
+      else{const qs=Math.max(-o.hs,Math.min(o.hs,cs)),ql=Math.max(o.o-o.hl,Math.min(o.o+o.hl,cl));es=cs-qs;el=cl-ql;d=Math.hypot(es,el);
+        if(d<1e-4){es=0;el=Math.abs(o.o)>Math.abs(cl)?-Math.sign(o.o):Math.sign(o.o)}else{es/=d;el/=d}}   // middle inside a box: out to the nearer side
+      if(d>=CONT.r)continue;
+      const k=CONT.r-d;ps+=es*k;pl+=el*k;hit=true;if(es>.3)fw=1;if(es<-.3)bw=1;
+      if(!o.cr){const g=Math.sign(o.o),ao=Math.max(0,Math.abs(cs)-o.hs);lq=Math.max(lq,g*cl-(Math.abs(o.o)-o.hl-Math.sqrt(Math.max(0,CONT.r*CONT.r-ao*ao))));sg=g}}}
+  if(!hit)return false;
+  if(fw&&bw&&sg){ps=0;pl=-sg*lq}   // wedged between two posts (the gap is shorter than the vehicle): out sideways onto the deck
+  const L2=Math.hypot(ps,pl),ns=ps/L2,nl=pl/L2,wx=t.x*ns+n.x*nl,wz=t.z*ns+n.z*nl;const px=t.x*ps+n.x*pl,pz=t.z*ps+n.z*pl;r.x+=px;r.z+=pz;r.postHit=1;
+  if(!r.fall){r.vox=(r.vox||0)-px;r.voz=(r.voz||0)-pz}   // the drawn vehicle glides out (like a contact push), no snap
+  if(r.fall){const vn=r.fvx*wx+r.fvz*wz;if(vn<0){r.fvx-=vn*wx;r.fvz-=vn*wz}return true}
+  const vx=Math.sin(r.vh),vz=Math.cos(r.vh),vn=vx*wx+vz*wz;
+  if(vn<0){// along the face (the side nearer to the way it was going; head-on: the way of the track), turned off it a little like the wall
+    let tx=vx-vn*wx,tz=vz-vn*wz;const tl=Math.hypot(tx,tz);if(tl<.2){const sg=Math.sign(t.x*-wz+t.z*wx)||1;tx=-wz*sg;tz=wx*sg}else{tx/=tl;tz/=tl}
+    const dfl=Math.min(WAND.abprall,Math.asin(Math.min(1,-vn))*.2),nx=tx*Math.cos(dfl)+wx*Math.sin(dfl),nz=tz*Math.cos(dfl)+wz*Math.sin(dfl),dv=wrap(Math.atan2(nx,nz)-r.vh);r.vh+=dv;r.h+=dv;r.voh=(r.voh||0)-dv*.85;
+    if(r.hit<=0){const loss=Math.min(.45,WAND.verlust+WAND.verlustWinkel*-vn);r.spd*=1-loss;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.1&&r.me)sfx('bump')}}
+  return true}
 function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(r);let mulTop=rs.tempo;const hadBoost=r.boost>0;
   if(r.fall){r.fallT+=dt;
-    if(r.fallT<GUARD.catchT){r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;r.x+=r.fvx*dt;r.z+=r.fvz*dt;r.fvx*=1-dt*5;r.fvz*=1-dt*5;r.spinA+=dt*4}
+    if(r.fallT<GUARD.catchT){r.x+=r.fvx*dt;r.z+=r.fvz*dt;
+      if(r.fside){// v24.9 off the open edge: along the bridge it slows fast, sideways only a little; it stays on the deck (tipping over
+        // its side) until its middle is clear of the deck's outer face, then drops; posts and towers stay solid
+        r.idx=nearest(r);const n=NL[r.idx],l=r.fvx*n.x+r.fvz*n.z,ax=r.fvx-n.x*l,az=r.fvz-n.z*l,kl=1-dt*2,ka=1-dt*5;r.fvx=ax*ka+n.x*l*kl;r.fvz=az*ka+n.z*l*kl;
+        edgePush(r);const fl=Math.abs(Math.sin(r.h)*n.x+Math.cos(r.h)*n.z),inR=(CONT.o+CONT.r)*fl+(r.hw||.95)*Math.sqrt(1-fl*fl);   // how far the body reaches back towards the deck
+        r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;if(Math.abs(latOf(r))-inR<EDGE.face&&r.y>-.3&&r.y<0){r.vy=0;r.y=0}else if(r.y<0)r.spinA+=dt*4}
+      else{r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;r.fvx*=1-dt*5;r.fvz*=1-dt*5;r.spinA+=dt*4}}
     else{if(!r.resc){const tg=rsTarget(r);r.resc=Object.assign(tg,{x0:r.x,z0:r.z,y0:r.ey+r.y,h0:r.h+r.spinA,h1:yawAt(tg.i)});r.spinA=0}
-      const q=r.resc,k=Math.min(1,(r.fallT-GUARD.catchT)/(RESPAWN_T-GUARD.catchT)),e0=Math.max(0,Math.min(1,(k-.3)/.7)),e=e0*e0*(3-2*e0),gy=EL[q.i]+q.y,lift=Math.sin(Math.min(1,k*3.3)*Math.PI*.5)*(Math.max(q.y0,gy)+3.2-q.y0);   // v24.7: first up (clear of parapets and towers), then across to the rescue point
+      const q=r.resc,k=Math.min(1,(r.fallT-GUARD.catchT)/(RESPAWN_T-GUARD.catchT)),e0=Math.max(0,Math.min(1,(k-.3)/.7)),e=e0*e0*(3-2*e0),gy=EL[q.i]+q.y,lift=Math.sin(Math.min(1,k*3.3)*Math.PI*.5)*(Math.max(q.y0,gy)+(r.fside?5.2:3.2)-q.y0);   // v24.7: first up (clear of parapets and towers), then across to the rescue point; v24.9 off the open edge higher, over the lanterns
       r.x=q.x0+(q.p.x-q.x0)*e;r.z=q.z0+(q.p.z-q.z0)*e;r.y=(k<.8?q.y0+lift:(q.y0+lift)+((gy+.05)-(q.y0+lift))*((k-.8)/.2))-r.ey;r.h=r.vh=q.h0+wrap(q.h1-q.h0)*e;r.vy=0}if(!r.fin){r.lapT+=dt;r.tot+=dt}if(r.fallT>=RESPAWN_T)respawn(r);return}
   if(r.stun>0){r.stun-=dt;sIn=0;drift=false;gas=false;const ty=r.stunType;
     if(ty==='slip'){r.spinA+=dt*13;r.spd=Math.max(9,r.spd-26*dt);const n=NL[r.idx];r.x+=n.x*r.slideDir*3.2*dt;r.z+=n.z*r.slideDir*3.2*dt}
@@ -2851,9 +2905,10 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   // v20.6: the wall is checked at the point we moved to (in bends and where the road narrows the old point let the side through)
   {const ni=nearest(r);if(ni!==r.idx){r.idx=ni;p=P[ni];n=NL[ni];r.ey=EL[ni];th=Math.atan2(TG[ni].x,TG[ni].z);lim=WF[ni]-(r.hw||.95)}}
   lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z;
+  if(edgePush(r))lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z;   // v24.9 posts, parapet ends and bell towers at the open edge are solid
   const lo=wallLim(r,r.idx,lat)[0],hi=WLIM[1];
-  if(Math.abs(lat)>lim&&openEdge(r.idx)&&r.y<.5){startFall(r);return}
-  if(Math.abs(lat)>lim+3||!isFinite(r.x+r.z)){r.safeI=r.safeI??r.idx;const v=r.spd;startFall(r);respawn(r);r.spd=Math.max(r.spd,Math.min(v*.5,20));return} // v20.6 safety net: anything outside the world is put back on the track at once (no fall)
+  if(openEdge(r.idx)&&Math.abs(lat)>EDGE.post&&(r.y<.5||Math.abs(lat)>EDGE.face)){startFall(r);return}   // v24.9: falls when its middle passes the post line (between two posts; in the air: once past the deck), not when its side touches the kerb
+  if(Math.abs(lat)>(openEdge(r.idx)?EDGE.face+3:lim+3)||!isFinite(r.x+r.z)){r.safeI=r.safeI??r.idx;const v=r.spd;startFall(r);respawn(r);r.spd=Math.max(r.spd,Math.min(v*.5,20));return} // v20.6 safety net: anything outside the world is put back on the track at once (no fall)
   if(lat>hi||lat<lo){const sd=lat>hi?1:-1,cc=(sd>0?hi:lo)-lat;r.x+=n.x*cc;r.z+=n.z*cc;
     // v15.1 wall contact: the travel direction turns along the wall with a small bounce away (the shown body follows within
     // ~0.1 s, so nothing snaps); speed loss grows with the angle of the hit; the player can steer away at once

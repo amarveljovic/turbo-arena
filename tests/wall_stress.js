@@ -19,7 +19,7 @@ const res=await p.evaluate(([A,B,STP])=>{const G=window.__G,dt=1/60,N=G.N,idw=G.
       if(st.fall){fell=true;fi=st.idx;break}
       if(Math.hypot(st.x-px,st.z-pz)>4)tele=true;px=st.x;pz=st.z;
       let ti=st.idx,bd=1e9;for(let j=-40;j<=40;j++){const i=idw(st.idx+j),pp=G.P[i],d=(pp.x-st.x)**2+(pp.z-st.z)**2;if(d<bd){bd=d;ti=i}}
-      worst=Math.max(worst,Math.abs(latAt(ti,st.x,st.z))+.95-G.WF[ti]);if(st.y<-.6&&st.ground&&!inMoat(ti))sunk=true}
+      const oe=ti>=G.SEC.bridge0+12&&ti<=G.SEC.bridge1-12;worst=Math.max(worst,oe?Math.abs(latAt(ti,st.x,st.z))-(G.W+G.KB+.9):Math.abs(latAt(ti,st.x,st.z))+.95-G.WF[ti]); /* v24.9 open edge: up to the post line */if(st.y<-.6&&st.ground&&!inMoat(ti))sunk=true}
     if(fell)falls++;const near=i0>=b0&&i0<=b1;
     const why=tele&&!inMoat(i0)?'teleport':sunk?'sunk':fell&&!(fi>=b0&&fi<=b1)&&!inMoat(fi)?'fall @'+fi:!fell&&worst>.3&&!near&&!inMoat(i0)?'over '+worst.toFixed(2):'';
     if(why)bad.push({i0,side,mode:m.a+'/'+m.v+(m.air?'/air':'')+(m.stun?'/stun':''),why})}

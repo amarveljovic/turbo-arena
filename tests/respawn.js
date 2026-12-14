@@ -17,7 +17,8 @@ const res=await p.evaluate(()=>{const G=window.__G,dt=1/60,out=[];const ok=(name
   for(const side of [1,-1]){fresh();const st=G.st;window.__fallLog=[];const mid=Math.round((S.bridge0+S.bridge1)/2);place(st,mid-40,side*6,30);
     const lap0=st.lap,place0=st.place;let t=0,falls0=st.falls||0,resp0=st.respawns||0,tFall=null,tResp=null,minY=0,landedLow=false;
     let snap=null;
-    for(let k=0;k<6*60;k++){G.inp.steer=st.fall||tResp!==null?hold(st,0):(t<1.6?side:0);G.inp.gas=true;G.inp.drift=false;quiet();const wasFall=st.fall;G.step(dt);t+=dt;
+    for(let k=0;k<6*60;k++){G.inp.steer=st.fall||tResp!==null?hold(st,0):(t<1.6||tFall===null&&t<3.5?side:0);   // v24.9: posts and towers are solid, so it keeps pushing outwards along them until a gap
+      G.inp.gas=true;G.inp.drift=false;quiet();const wasFall=st.fall;G.step(dt);t+=dt;
       if(!wasFall&&st.fall&&tFall===null)tFall=t;if(wasFall&&!st.fall&&tResp===null){tResp=t;snap={idx:st.idx,el:+G.EL[st.idx].toFixed(1),lat:+G.latOf(st).toFixed(1),heading:+Math.abs(wrap(st.vh-G.yawAt(st.idx))).toFixed(2),y:+st.y.toFixed(2),ground:st.ground}}if(st.fall)minY=Math.min(minY,st.y)}
     ok((side>0?'links':'rechts')+': genau ein Respawn nach ~2 s',(st.falls||0)-falls0===1&&(st.respawns||0)-resp0===1&&tResp-tFall>1.8&&tResp-tFall<2.3,{falls:(st.falls||0)-falls0,respawns:(st.respawns||0)-resp0,secs:tResp&&+(tResp-tFall).toFixed(2)});
     ok((side>0?'links':'rechts')+': auf der Brücke (richtige Ebene), in Fahrtrichtung',snap&&snap.el>10&&Math.abs(snap.lat)<G.W&&snap.heading<.05&&snap.ground,snap);

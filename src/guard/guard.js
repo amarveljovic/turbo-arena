@@ -16,7 +16,9 @@ function mkGuard(){const g=new T.Group(),b=new T.Group();g.add(b);
   [pan,...lamps].forEach(o=>o.visible=false);g.visible=false;S.add(g);return {g,b,rot,claws,lamps,pan,r:null,rel:-1,from:new T.Vector3(),to:new T.Vector3()}}
 function guardInit(){if(!GUARD.list.length)for(let k=0;k<3;k++)GUARD.list.push(mkGuard());GUARD.cdG=GUARD.list[0]}
 // where the rider is set down: the last safe track point (right level: bridge or road below), a little back, towards the middle
-function rsTarget(r){let i=r.safeI??r.idx;if(i>=8)i-=6;const lat=Math.max(-7,Math.min(7,(r.safeLat??0)*.6));return {i,lat,p:at(i,lat),y:rampH(i,lat)}}
+function rsTarget(r){let i=r.safeI??r.idx;if(i>=8)i-=6;
+  if(r.fside){const b=SEC.bellI,f=r.idx;if((f-b)*(i-b)<=0||Math.abs(i-b)<7)i=f>b?b+7:b-7}   // v24.9: the carry never crosses a bell tower
+  const lat=Math.max(-7,Math.min(7,(r.safeLat??0)*.6));return {i,lat,p:at(i,lat),y:rampH(i,lat)}}
 function guardTick(dt,t){if(!GUARD.list.length)return;
   // countdown: hovers over the grid in front of the last rows, numbers on its lamps come from RACE.cd
   const G=GUARD.cdG,gi=GRID[PLAYER_SLOT][0]+14;if(!RACE.wait&&(!RACE.go||RACE.t<2.2)){const g=G.g,base=at(gi,0,4.4),yw=yawAt(gi)+Math.PI;G.r=G.r||'cd';g.scale.setScalar(1.35);

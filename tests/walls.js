@@ -26,7 +26,7 @@ const res=await p.evaluate(STEP=>{const G=window.__G,dt=1/60,N=G.N,D=G.SEC.deck,
     place(st,i0,side*1,G.MAX,G.yawAt(i0)+side*mode.a);runs++;const f0=st.falls||0;
     for(let k=0;k<70;k++){G.inp.steer=side*(k%40<30?1:.4);G.inp.gas=true;G.inp.drift=!!mode.dr&&k>3;
       G.step(dt);if(st.fall)break;
-      const ti=trueNear(st.x,st.z,st.idx),lt=latAt(ti,st.x,st.z),over=Math.abs(lt)+hw-G.WF[ti];
+      const ti=trueNear(st.x,st.z,st.idx),lt=latAt(ti,st.x,st.z),oe=ti>=G.SEC.bridge0+12&&ti<=G.SEC.bridge1-12,over=oe?Math.abs(lt)-(G.W+G.KB+.9):Math.abs(lt)+hw-G.WF[ti]; // v24.9 open edge: up to the post line (then it falls)
       if(over>.12)worst.push({i0,side,mode:mode.dr?'drift':'steil',ti,over:+over.toFixed(2),y:+st.y.toFixed(1)});
       if(Math.abs(lt)>G.WF[ti]+1)esc.push({i0,side,ti,lat:+lt.toFixed(1)});
       // lower line beside the upper rampart line: the vehicle's left side must stay out of the step

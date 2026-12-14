@@ -118,6 +118,7 @@ Tabelle unter `WF` (src/track/track.js, v20.6) eintragen.
 ## v24.7 Nachtlauf
 - `tests/aim.js`: Daumenstick zielt (Bombe vor/zurück, Spürkugel zurück), Käfer/Kugel starten nie hinter dem Fahrzeug, Krone schwebt, Itembox-Trefferradius und Nachladezeit.
 - `tests/wall_stress.js [von] [bis] [schritt]`: Rammen mit Boost-Tempo (bis 1,9x), Luft, Betäubung; Soll `nbad:0` (zwei bekannte Rücksetzer: Graben ~1392-1404 rechts, Stadionrand ~2238-2250 links).
+- `tests/edge_fall.js [schritt]` (v24.9): offene Kante der Glockenbrücke. Fährt an jedem n-ten Punkt beidseitig in die Kante (flach/steil, langsam/schnell/Boost, Drift) und verfolgt Sturz, Bergung und Respawn; jede Bewegung des Fahrzeugs (Nase/Mitte/Heck, drei Höhen), die eine gezeichnete Wand kreuzt (Pfeiler, Pfosten, Bordstein, Türme), ist ein Durchrutscher. Soll: `KANTE DICHT`, dabei weiterhin Stürze zwischen den Pfeilern.
 - `tests/fall_floor.js`: Sturz von der offenen Glockenbrücke (Strahl-Test, nur Anhaltspunkt: trifft den Kronenwächter).
 
 ## Gleichheits-Prüfung (seit v24.8)
