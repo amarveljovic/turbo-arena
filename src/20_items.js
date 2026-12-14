@@ -34,7 +34,7 @@ function drawItem(place,held=[],rnd=Math.random,real=place,gap=0,lap=2){if(place
     if(x>0&&!(k==='beetle'&&place===1)&&!(k==='drone'&&(place<6||(RACE.droneN|0)>=(RACE.droneMax||2)||(lap<2&&gap<250)))&&!hf.includes(fam(k))&&!(IG[k]==='S'&&!srOk)){w.push([k,x]);tot+=x}}
   if(!tot)return 'turbo';let x=rnd()*tot;for(const [k,v] of w){x-=v;if(x<=0)return k}return w[w.length-1][0]}
 // homing projectiles: a fixed, learnable final approach. HW = hammer window before impact
-const PRJ={drone:{fin:3,hw:.9,rad:7,coins:5,name:'Jäger-Drohne',col:'#3a8bff'},rball:{fin:1.15,hw:.7,name:'Spürkugel',col:'#ff4a3a'},beetle:{fin:1,hw:0,name:'Spiegelkäfer'},hook:{fin:.6,hw:0,name:'Greifarm'},curse:{fin:1.2,hw:0,name:'Königsfluch'}};
+const PRJ={drone:{fin:3,hw:.9,rad:7,coins:5,name:'Jäger-Drohne',col:'#3a8bff'},rball:{fin:.5,hw:.25,name:'Spürkugel',col:'#ff4a3a'},beetle:{fin:1,hw:0,name:'Spiegelkäfer'},hook:{fin:.6,hw:0,name:'Greifarm'},curse:{fin:.3,hw:0,name:'Königsfluch'}};
 const HWIN=PRJ.drone.hw, DUR={slip:.8,mine:2,drone:1.2,tumble:1.2,ball:1.2};   // v21.2 hit levels: light .8 s, medium 1.2 s, heavy 2 s (ITEMS.md)
 
 // ---------- item boxes: three rows of seven across the road, own crystal-star symbol ----------
@@ -52,7 +52,7 @@ const boxFM=mat('#e2b64e',{metalness:.9,roughness:.24,emissive:'#7a4a08',emissiv
 const coreG=crownGeo().scale(1.05,1.05,1.25);
 const coreM=mat('#ffc400',{emissive:'#e08400',emissiveIntensity:1.15,roughness:.3,metalness:.3});
 const coreO=mat('#7d1730',{roughness:.5,emissive:'#3a0a14',emissiveIntensity:.4});
-const ROWS=[420,1092,1880], BOX_O=[-9,-6,-3,0,3,6,9], BOXO={420:[2.5,5.5,8.5,11.2]}, BOX_APPEAR=1.2, BOX_BACK=1.0;
+const ROWS=[420,1092,1880], BOX_O=[-9,-6,-3,0,3,6,9], BOXO={420:[2.5,5.5,8.5,11.2]}, BOX_APPEAR=1.2, BOX_BACK=.3, BOX_R2=5.2;   // v24.7: box is back after .3 s (was 1.0), pick-up radius 2.3 m (was 1.6)
 const BOX_DBL={420:[5.5]},BOX_DBL_O=[-6,6]; // stacked pairs: lane offsets whose box has a twin 1.55 m above (one pickup = two items)
 const boxes=[];ROWS.forEach(i=>(BOXO[i]||BOX_O).forEach(o=>{const m=new T.Object3D();const c=new T.Object3D();m.add(c);const co=new T.Object3D();co.scale.setScalar(1.14);co.position.z=-.03;m.add(co);m.userData.core=c;m.userData.coreO=co;const p=at(i,o,1.3+rampH(i,o));m.position.copy(p);m.scale.setScalar(.01);const pb={m,i,o,p,t:0,ph:Math.random()*6,glint:0};boxes.push(pb);
  if((BOX_DBL[i]||BOX_DBL_O).includes(o)){pb.dbl=true;const m2=m.clone(false);m2.userData={};const c2=new T.Object3D();m2.add(c2);const co2=new T.Object3D();co2.scale.setScalar(1.14);co2.position.z=-.03;m2.add(co2);m2.userData.core=c2;m2.userData.coreO=co2;const p2=p.clone();p2.y+=1.55;m2.position.copy(p2);m2.scale.setScalar(.01);boxes.push({m:m2,i,o,p:p2,t:0,ph:Math.random()*6,glint:0,tw:pb})}}));

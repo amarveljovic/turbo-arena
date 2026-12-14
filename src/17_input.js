@@ -1,6 +1,8 @@
 // ---------- input ----------
-const inp={steer:0,gas:false,drift:false,back:false};
-const lookBack=()=>inp.back||!!keys.KeyQ;   // v20: look-back button held (touch) or Q
+const inp={steer:0,gas:false,drift:false,back:false,aimY:0};
+const lookBack=()=>inp.back||!!keys.KeyQ;
+// v24.7 aim with the thumb stick: pulled down = backwards (-> 1), pushed up = forwards (-> -1); read when an item is used (keyboard: Q = back)
+const aimY=()=>inp.aimY;
 const pad=$('pad');let padId=null;
 // v15.1 steering: an analog thumb stick. Only the sideways travel of the thumb counts (up/down does nothing), the value is stepless:
 // a small push = a small correction, half way = a medium bend, full travel (about 84 % of the stick radius) = full lock.
@@ -20,9 +22,9 @@ function padSet(e){const F=PADK.full,R=F/.84;let dx=e.clientX-PADK.ox,dy=e.clien
   if(dx>F)PADK.ox+=dx-F;else if(dx<-F)PADK.ox+=dx+F;if(dy>R*.75)PADK.oy+=dy-R*.75;else if(dy<-R*.75)PADK.oy+=dy+R*.75;
   // the stick stays on screen and inside the left half; a thumb further out simply holds full lock
   PADK.ox=Math.max(R+4,Math.min(innerWidth*.46-R,PADK.ox));PADK.oy=Math.max(innerHeight*.34+R,Math.min(innerHeight-R-4,PADK.oy));
-  dx=e.clientX-PADK.ox;dy=e.clientY-PADK.oy;const raw=Math.max(-1,Math.min(1,-dx/F));PADK.raw=raw;const s=padCurve(raw);inp.steer=s;
+  dx=e.clientX-PADK.ox;dy=e.clientY-PADK.oy;inp.aimY=dy>R*.3?1:dy<-R*.3?-1:0;const raw=Math.max(-1,Math.min(1,-dx/F));PADK.raw=raw;const s=padCurve(raw);inp.steer=s;
   PADK.bx=PADK.ox-PADK.hx;PADK.by=PADK.oy-PADK.hy;stickShow(dx,dy);if(window.__tlog)window.__tlog.push(['steer',performance.now(),e.pointerId,e.clientX,s])}
-function padReset(){padId=null;inp.steer=0;PADK.raw=0;PADK.bx=PADK.by=0;pad.classList.remove('act');stickShow(0,0,0,0)}
+function padReset(){padId=null;inp.steer=0;inp.aimY=0;PADK.raw=0;PADK.bx=PADK.by=0;pad.classList.remove('act');stickShow(0,0,0,0)}
 // v20.1 look-back button sits on the left (above the stick): a finger that lands on it holds it and never steers
 let bbId=null;const bbEl=$('bb'),onBb=e=>{const r=bbEl.getBoundingClientRect();return Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<r.width*.8};
 function bbSet(on){inp.back=on;bbEl.classList.toggle('on',on)}

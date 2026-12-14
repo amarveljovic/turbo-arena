@@ -302,12 +302,7 @@ body.touch #bb{display:grid}
 #cerBtn{position:fixed;right:calc(3*var(--u));bottom:calc(3*var(--u));z-index:7;display:none;font:inherit;font-size:calc(4*var(--u));padding:calc(1*var(--u)) calc(4*var(--u));min-height:44px;border-radius:999px;border:calc(.5*var(--u)) solid var(--gold2,#ffd23a);background:linear-gradient(var(--royal,#2b4fd8),var(--royal2,#16257a));color:#fff;cursor:pointer}#cerBtn.on{display:block}
 
 body:has(#pick.on) #start{display:none}
-/* v21.7: lap banner */
-#lapB{position:fixed;left:0;right:0;top:19%;z-index:6;display:none;flex-direction:column;align-items:center;pointer-events:none;font-family:inherit;text-align:center}
-#lapB.on{display:flex;animation:lapIn 2.3s cubic-bezier(.2,.9,.3,1) both}
-#lapB small{font-size:calc(5.2*var(--u));letter-spacing:.35em;color:#fff;text-shadow:0 3px 0 var(--ink,#16102a);padding:.2em 1.6em;background:linear-gradient(90deg,transparent,rgba(22,16,42,.72) 25%,rgba(22,16,42,.72) 75%,transparent)}
-#lapB b{font-size:calc(17*var(--u));line-height:1;letter-spacing:.04em}
-#lapB em{font-style:normal;font-size:calc(7*var(--u));color:#fff;margin-top:.3em;padding:.15em .9em;border-radius:99px;background:linear-gradient(#ff7a5a,#e02f3f);border:3px solid var(--ink,#16102a);box-shadow:0 4px 0 var(--ink,#16102a)}
-#lapB.last b{filter:hue-rotate(-18deg) saturate(1.3)}
-@keyframes lapIn{0%{opacity:0;transform:translateX(-45%) skewX(-10deg) scale(.9)}12%{opacity:1;transform:translateX(3%) skewX(-4deg) scale(1.04)}20%{transform:translateX(0) skewX(0) scale(1)}78%{opacity:1;transform:none}100%{opacity:0;transform:translateX(30%) scale(.97)}}
-@media (prefers-reduced-motion:reduce){#lapB.on{animation:lapFade 2.3s both}@keyframes lapFade{0%,100%{opacity:0}12%,78%{opacity:1}}}
+/* v24.7: small "Letzte Runde" tag at the top edge, fades in and out */
+#lapB{position:fixed;left:50%;top:2.5%;transform:translateX(-50%);z-index:6;display:none;pointer-events:none;font-size:calc(4.4*var(--u));color:#fff;letter-spacing:.08em;padding:.1em .9em;border-radius:99px;background:linear-gradient(#ff7a5a,#e02f3f);border:2px solid var(--ink,#16102a);box-shadow:0 3px 0 var(--ink,#16102a);white-space:nowrap}
+#lapB.on{display:block;animation:lapFade 2.6s both}
+@keyframes lapFade{0%,100%{opacity:0}12%,80%{opacity:1}}

@@ -20,5 +20,5 @@ const res=await p.evaluate(([A,B])=>{const G=window.__G,dt=1/60,N=G.N,idw=G.idw,
       const over=Math.abs(latAt(ti,st.x,st.z))+hw-G.WF[ti];worst=Math.max(worst,over);if((ti>=G.SEC.bridge0+12&&ti<=G.SEC.bridge1-12)&&over>0)safe=true}
     if(fell)falls++;else walls++;
     if(tele)bad.push({i0,side,tele:1,mode:mode.dr?'drift':'steil',v:mode.v,hw:hw2});else if(!fell&&worst>.12&&!safe)bad.push({i0,side,mode:mode.dr?'drift':mode.a>.5?'steil':'flach',over:+worst.toFixed(2)})}
-  return {runs,falls,walls,bad:bad.slice(0,40),nbad:bad.length}},[A,B]);
+  return {runs,falls,walls,bad:bad.slice(0,6),nbad:bad.length,cl:(()=>{const c=[];for(const x of bad){const l=c[c.length-1];if(l&&x.i0-l.i1<=3&&l.side===x.side)l.i1=x.i0,l.n++;else c.push({i0:x.i0,i1:x.i0,side:x.side,n:1,mode:x.mode,tele:x.tele})}return c})()}},[A,B]);
 console.log(JSON.stringify(res));await b.close()})();
