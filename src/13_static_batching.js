@@ -59,3 +59,16 @@ if(MECH.bake)MECH.bake();if(BELLG.userData.piv){BELLG.userData.piv.userData.keep
 // raised arm that holds the current item beside the upper body (the other hand stays on the bar)
 function holdArm(UB,armM,handM,s=-1,w=1){const g=new T.Group();g.userData.keep=true;UB.add(g);const sh=v3(s*.36*w,.6,.46),el=v3(s*.74*w,.44,.58),hd=v3(s*.84*w,.98,.74);limb(sh,el,.12,armM,g);limb(el,hd,.105,armM,g);add(new T.SphereGeometry(.15,14,10),handM,g,hd.x,hd.y,hd.z);
   const anchor=new T.Group();anchor.position.set(hd.x+s*.03,hd.y+.2,hd.z+.04);g.add(anchor);g.visible=false;return {g,anchor}}
+// ---------- v24.5 fewer shader switches per frame, same picture ----------
+// three.js looks up a new shader each time one material is drawn on another mesh kind (instanced / plain, skinned, morphs),
+// and draws see-through two-sided parts twice with a material rebuild in between. That cost about 40 look-ups per frame.
+const DEPTHK={};
+function depthKind(o){if(!o.isMesh||!o.castShadow||o.customDepthMaterial)return;const n=(o.geometry.morphAttributes.position||[]).length;
+  const k=(o.isInstancedMesh?'i'+(o.instanceColor?'c':''):'')+(o.isSkinnedMesh?'s':'')+(n?'m'+n:'');if(k)o.customDepthMaterial=DEPTHK[k]||(DEPTHK[k]=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))}
+// riders: culled like everything else, with room for the rig's moving parts (rivals behind the camera are not drawn)
+function cullPad(g){if(g.userData.pad)return;g.computeBoundingSphere();g.boundingSphere.radius*=1.5;g.userData.pad=1}
+function drawTidy(root){const twin=new Map([stoneM,stoneD,copperM,ironM,woodM].map(m=>[m,null]));   // static materials (textures set before the start, never changed later)
+  root.traverse(o=>{if(!o.isMesh)return;depthKind(o);const m=o.material;if(Array.isArray(m))return;
+    if(o.isInstancedMesh&&twin.has(m)){let t=twin.get(m);if(!t){t=m.clone();t.onBeforeCompile=m.onBeforeCompile;t.customProgramCacheKey=m.customProgramCacheKey;twin.set(m,t)}o.material=t}
+    // two-sided see-through parts whose drawing order cannot change the picture (adding light, or one flat colour) are drawn in one pass
+    if(m.transparent&&m.side===T.DoubleSide&&!m.depthWrite&&!m.forceSinglePass&&(m.blending===T.AdditiveBlending||(m.isMeshBasicMaterial&&m.blending===T.NormalBlending&&!m.map&&!m.alphaMap&&!m.vertexColors)))m.forceSinglePass=true})}

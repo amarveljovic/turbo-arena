@@ -1445,6 +1445,19 @@ if(MECH.bake)MECH.bake();if(BELLG.userData.piv){BELLG.userData.piv.userData.keep
 // raised arm that holds the current item beside the upper body (the other hand stays on the bar)
 function holdArm(UB,armM,handM,s=-1,w=1){const g=new T.Group();g.userData.keep=true;UB.add(g);const sh=v3(s*.36*w,.6,.46),el=v3(s*.74*w,.44,.58),hd=v3(s*.84*w,.98,.74);limb(sh,el,.12,armM,g);limb(el,hd,.105,armM,g);add(new T.SphereGeometry(.15,14,10),handM,g,hd.x,hd.y,hd.z);
   const anchor=new T.Group();anchor.position.set(hd.x+s*.03,hd.y+.2,hd.z+.04);g.add(anchor);g.visible=false;return {g,anchor}}
+// ---------- v24.5 fewer shader switches per frame, same picture ----------
+// three.js looks up a new shader each time one material is drawn on another mesh kind (instanced / plain, skinned, morphs),
+// and draws see-through two-sided parts twice with a material rebuild in between. That cost about 40 look-ups per frame.
+const DEPTHK={};
+function depthKind(o){if(!o.isMesh||!o.castShadow||o.customDepthMaterial)return;const n=(o.geometry.morphAttributes.position||[]).length;
+  const k=(o.isInstancedMesh?'i'+(o.instanceColor?'c':''):'')+(o.isSkinnedMesh?'s':'')+(n?'m'+n:'');if(k)o.customDepthMaterial=DEPTHK[k]||(DEPTHK[k]=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))}
+// riders: culled like everything else, with room for the rig's moving parts (rivals behind the camera are not drawn)
+function cullPad(g){if(g.userData.pad)return;g.computeBoundingSphere();g.boundingSphere.radius*=1.5;g.userData.pad=1}
+function drawTidy(root){const twin=new Map([stoneM,stoneD,copperM,ironM,woodM].map(m=>[m,null]));   // static materials (textures set before the start, never changed later)
+  root.traverse(o=>{if(!o.isMesh)return;depthKind(o);const m=o.material;if(Array.isArray(m))return;
+    if(o.isInstancedMesh&&twin.has(m)){let t=twin.get(m);if(!t){t=m.clone();t.onBeforeCompile=m.onBeforeCompile;t.customProgramCacheKey=m.customProgramCacheKey;twin.set(m,t)}o.material=t}
+    // two-sided see-through parts whose drawing order cannot change the picture (adding light, or one flat colour) are drawn in one pass
+    if(m.transparent&&m.side===T.DoubleSide&&!m.depthWrite&&!m.forceSinglePass&&(m.blending===T.AdditiveBlending||(m.isMeshBasicMaterial&&m.blending===T.NormalBlending&&!m.map&&!m.alphaMap&&!m.vertexColors)))m.forceSinglePass=true})}
 // ---------- Kaito's sport bike ----------
 const K=new T.Group(), B=new T.Group();K.add(B);S.add(K);
 const paint=rim(phys('#7b3cff',{roughness:.22,metalness:.05,clearcoat:1,clearcoatRoughness:.04}),'#e2d4ff',.35);
@@ -2083,7 +2096,7 @@ const AYR=(()=>{
   function attach(dr,gltf,car,over){   // over: per-character {scale,seatZ} (Sirin is another body than AyVe)
     const root=gltf.scene,g=new T.Group();g.add(root);const S=(over&&over.scale)||CFG.scale,SZ=over&&over.seatZ!==undefined?over.seatZ:CFG.seatZ,SY=(over&&over.seatY)||0;g.scale.setScalar(S);
     const bones={},morph=[],skinned=[];root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){skinned.push(o);o.frustumCulled=false;o.castShadow=true;o.receiveShadow=false;o.userData.noHolo=1;
-      const M=o.material;if(M&&M.map)M.map.anisotropy=4;if(M){M.envMapIntensity=.7;if(M.isMeshStandardMaterial&&!o.name.endsWith('_2')){M.roughness=1;M.metalness=1}}   // skin: ORM texture decides
+      const M=o.material;if(M&&M.map)M.map.anisotropy=4;if(M){M.envMapIntensity=.7;if(M.isMeshStandardMaterial&&!o.name.endsWith('_2')){M.roughness=1;M.metalness=1}if(o.morphTargetDictionary)o.material=M.clone()}depthKind(o)   // skin: ORM texture decides; the morph face gets its own copy (no shader switch per frame)
       if(o.morphTargetDictionary)morph.push(o)}});
     dr.add(g);root.updateWorldMatrix(true,true);
     const hp=V3();bones.Hips.getWorldPosition(hp);
@@ -2309,7 +2322,7 @@ function drvAnim(d,u){const v=d.dv,Z=u.uRid.value,B=u.uBody.value;
   // arms and wheel turn about the wheel axis in the vertex shader (uArm, weighted per vertex by tools/wheels.py), the shoulders turn a little with it
   v.dr.position.y=v.hip-B.x-.46*B.z;v.dr.rotation.set(-B.z+Z.w,-d.st*.18,B.y-Z.z);v.hd.rotation.set(0,d.hd*.5+d.st*.18,-(d.ln||0)*.8);Z.z=Z.w=0;u.uHd.value.z=0;u.uArm.value=-d.st*2.2}
 function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o.material&&o.material.isMeshBasicMaterial&&o.material.map===softT)){o.visible=false;o.userData.dead=true}});const g=new T.Group();g.add(root);if(cfg.s)g.scale.setScalar(cfg.s);if(cfg.y)g.position.y=cfg.y;m.B.add(g);
-  let tris=0;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;if(o.material){const M=o.material;M.normalMap=M.roughnessMap=M.metalnessMap=null;M.roughness=.62;M.metalness=0;M.envMapIntensity=.7;if(o.material.map)o.material.map.anisotropy=4}tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});
+  let tris=0;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;cullPad(o.geometry);if(o.material){const M=o.material;M.normalMap=M.roughnessMap=M.metalnessMap=null;M.roughness=.62;M.metalness=0;M.envMapIntensity=.7;if(o.material.map)o.material.map.anisotropy=4}tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});
   // held item: floats beside the rider's right shoulder on a small glove (the model itself is one piece)
   const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);const gl=add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);gl.visible=false;m.B.add(hg);
   const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
@@ -2320,7 +2333,7 @@ const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
 function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
   for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='24.4',BOOT={ready:false,left:0,tot:0};
+const BUILD='24.5',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2361,7 +2374,7 @@ const skinsReady=()=>racers.every(r=>r.model.skin||!SKINS[r.name]);
 function warmUp(){const G=new T.Group(),mk=f=>{try{const o=f();if(o)G.add(o)}catch(e){}};
   for(const k in HANDMK)mk(HANDMK[k]);[mkDrone,()=>mkBall('gball'),()=>mkBall('rball'),mkMine,mkOil,mkHammer,mkBug,mkFake,()=>mkCrownM(1),()=>typeof mkComet==='function'?mkComet():null,()=>typeof mkCaps==='function'?mkCaps(1):null].forEach(mk);
   for(const k in fxM)for(const sh of [false,true]){const m=new T.Mesh(PG,fxM[k]);m.castShadow=m.receiveShadow=sh;G.add(m)}
-  G.position.copy(cam.position);S.add(G);
+  G.position.copy(cam.position);S.add(G);drawTidy(S);
   const hid=[],unc=[];(function walk(o){if(o.userData&&o.userData.dead)return;if(!o.visible){hid.push(o);o.visible=true}if(o.frustumCulled){unc.push(o);o.frustumCulled=false}for(const c of o.children)walk(c)})(S);
   try{comp.render()}catch(e){}
   hid.forEach(o=>o.visible=false);unc.forEach(o=>o.frustumCulled=true);S.remove(G);
@@ -3239,14 +3252,16 @@ let last=performance.now();
 // Phase 0: three steps the player can pick (Hoch / Mittel / Niedrig). Only picture work changes (resolution, edge smoothing, glow,
 // shadow refresh, number of particles); physics, input, AI and every obstacle are the same on all steps.
 const TIERS=[{pr:1.6,ms:4,bloom:1,sh:1,fx:1},{pr:1.3,ms:2,bloom:1,sh:1,fx:.75},{pr:1.05,ms:0,bloom:0,sh:2,fx:.5}];
-let SHN=1;const QA={n:0,sum:0,slow:0,lvl:0,wait:0,before:0,done:false,cap:false};
+let SHN=1;const QA={n:0,sum:0,slow:0,lvl:0,wait:0,before:0,base:0,done:false,cap:false};
 function setTier(k){k=Math.max(0,Math.min(TIERS.length-1,k));QA.lvl=k;const q=TIERS[k];CROWD.near=[46,30,0][k];CROWD.mid=[100,80,55][k];GARD.near=[125,100,75][k];GARD.fade.value.set([88,70,52][k],[116,94,72][k]);PR=Math.min(devicePixelRatio,q.pr);R.setPixelRatio(PR);bloom.enabled=!!q.bloom;
   const t2=comp.renderTarget2;if(t2.samples!==q.ms){t2.samples=q.ms;t2.dispose()}SHN=q.sh;FX=q.fx;R.shadowMap.autoUpdate=q.sh===1;R.shadowMap.needsUpdate=true;resize();try{localStorage.setItem('ta_tier',String(k))}catch(e){}}
 function quality(raw){if(QA.done||window.__noqa||!BOOT.ready||document.hidden||PAUSED||PERF.skip>0)return;QA.sum+=Math.min(raw,.05);QA.n++;if(raw>.0205)QA.slow++;if(QA.n<50)return;
   const avg=QA.sum/QA.n,slow=QA.slow;QA.n=0;QA.sum=0;QA.slow=0; // single long frames do not count: at least 6 of 10 frames must be slow
   if(QA.wait){QA.wait=0; // did the last step down help at all? if not, the limit is elsewhere (e.g. the phone's 30-fps battery saver): go back up and stop
-    if(avg>QA.before*.93&&avg>.028&&avg<.04){QA.cap=true;QA.done=true;setTier(QA.lvl-1);PERF.skip=30;return}}
-  if(slow>=30&&QA.lvl<TIERS.length-1){QA.before=avg;QA.wait=1;setTier(QA.lvl+1);PERF.skip=30}}
+    // v24.5: at 30 Hz a lighter step only shows once the whole frame fits into 16.7 ms, so one step without gain proves nothing: try the next one
+    if(avg>QA.before*.93&&avg>.028&&avg<.04){if(QA.lvl<TIERS.length-1){QA.wait=1;setTier(QA.lvl+1);PERF.skip=30;return}
+      QA.cap=true;QA.done=true;setTier(QA.base);PERF.skip=30;return}}   // not even the lightest step helps: a 30-fps limit (battery saver), keep the sharp picture
+  if(slow>=30&&QA.lvl<TIERS.length-1){QA.before=avg;QA.base=QA.lvl;QA.wait=1;setTier(QA.lvl+1);PERF.skip=30}}
 const PERF={on:false,skip:0,ema:.017,ms:new Float32Array(24000),n:0,hit:[],acc:0,cnt:0,worst:0,fps:0,js:0,jsAcc:0,el:$('fps')};
 try{PERF.on=localStorage.getItem('ta_fps')==='1';const k=Math.min(TIERS.length-1,+localStorage.getItem('ta_tier')||0);if(k>1)setTier(k-1)}catch(e){}
 const secName=i=>i>=SEC.tun0&&i<SEC.tun1?'Tunnel':i>=SEC.tun1&&i<SEC.bridge0?'Wall':i>=SEC.bridge0&&i<SEC.bridge1?'Glockenbrücke':i>=SEC.bridge1&&i<N-320?'Rückweg':i>=SEC.gate-60&&i<SEC.tun0?'Tor':'Stadion';
@@ -3341,7 +3356,8 @@ function pace(raw){const b=PACE.buf;b.push(raw);if(b.length>45)b.shift();
   if(++PACE.n%15===0&&b.length>=15){const s=b.slice().sort((x,y)=>x-y),med=s[s.length>>1];let best=60,bd=1;for(const hz of [144,120,90,75,60,50,48,40,30,24,20]){const d=Math.abs(med*hz-1);if(d<bd){bd=d;best=hz}}PACE.p=bd<.08?1/best:med}
   const k=Math.max(1,Math.round(raw/PACE.p));return Math.abs(raw-k*PACE.p)<PACE.p*.3?k*PACE.p:raw}
 const CAP30={t:0,shown:false};
-function cap30(dt){if(CAP30.shown||!RACE.go||PAUSED||st.fin)return;if(PACE.p>1/40&&PACE.p<1/25){CAP30.t+=dt;if(CAP30.t>3){CAP30.shown=true;note('Nur 30 FPS: Stromsparmodus an? Für 60 FPS ausschalten','#ffd27a');const m=$('msg');clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),4500)}}else CAP30.t=0}
+function cap30(dt){if(CAP30.shown||!RACE.go||PAUSED||st.fin||!QA.done)return;   // v24.5: only once the automatic picture steps are settled (while it still tries lighter steps, 30 fps is not the battery saver)
+if(PACE.p>1/40&&PACE.p<1/25){CAP30.t+=dt;if(CAP30.t>3){CAP30.shown=true;note('Nur 30 FPS: Stromsparmodus an? Für 60 FPS ausschalten','#ffd27a');const m=$('msg');clearTimeout(flash.t);flash.t=setTimeout(()=>m.classList.remove('on'),4500)}}else CAP30.t=0}
 function loop(now){const raw=(now-last)/1000,dt=raw<.25?Math.min(.05,pace(raw)):.05;last=now;if(raw<.25)quality(raw);if(resize.h>resize.w){requestAnimationFrame(loop);return}const j0=performance.now();if(!PAUSED){if(HSTOP>0)HSTOP-=dt;else step(dt)}
   if(AC&&ENG){sndAcc+=dt;if(++sndN%3===0){sound(sndAcc);sndAcc=0}}
   physLerp(true);render(PAUSED?0:dt,now/1000);physLerp(false);perfFrame(raw,performance.now()-j0);cap30(dt);requestAnimationFrame(loop)}
