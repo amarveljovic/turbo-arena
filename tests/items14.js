@@ -8,7 +8,7 @@ await p.goto('http://localhost:8765/'+(process.argv[2]||''),{waitUntil:'load'});
 let fails=0;const ok=(c,m)=>{console.log((c?'OK   ':'FEHL ')+m);if(!c)fails++};
 // 1 catalogue and weights
 const cat=await p.evaluate(()=>{const G=window.__G,sums=[0,0,0,0];for(const k of G.IKEYS)G.WT[k].forEach((w,i)=>sums[i]+=w);
-  const c={},M=6000;for(let i=0;i<M;i++){const k=G.drawItemT(12,[]);c[k]=(c[k]||0)+1}
+  G.RACE.droneN=1;const c={},M=6000;for(let i=0;i<M;i++){const k=G.drawItemT(12,[]);c[k]=(c[k]||0)+1}
   let dup=0,sr=0,p1=0;for(let i=0;i<3000;i++){if(G.drawItemT(5,['turbo'])==='turbo3'||G.drawItemT(5,['turbo'])==='turbo')dup++;G.RACE.srBusy=0;if(['curse','weather'].includes(G.drawItemT(12,['curse'])))sr++;const k=G.drawItemT(1,[]);if(['rball','drone','hook','comet','curse','weather'].includes(k))p1++}
   G.RACE.srBusy=30;let busy=0;for(let i=0;i<2000;i++)if(['curse','weather'].includes(G.drawItemT(12,[])))busy++;G.RACE.srBusy=0;
   return {keys:G.IKEYS.slice().sort(),sums,dup,sr,p1,busy,last:Object.keys(c).length}});
