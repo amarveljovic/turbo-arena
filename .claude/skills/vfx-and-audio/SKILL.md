@@ -9,8 +9,8 @@ description: Turbo Arena effects and sound (drift sparks, turbo flame, hit feedb
 **Wann:** Partikel, Funken, Flamme, Treffer-Effekte, Wetter, Motor, Quietschen, Musik, Lautstärken.
 
 ## Wo
-Partikel und Spuren `src/16_particles_fireworks.js` (`FX`, `SKID`), Flamme `FLAMME` in 00 und `flameTick` in 29,
-Motor und Musik `src/18_sound_engine.js` (`VOL`, `elPlay`), Synth-Klänge `src/19_sound_items.js` (`SFX`, u. a. `skid`),
+Partikel und Spuren `src/fx/particles_fireworks.js` (`FX`, `SKID`), Flamme `FLAMME` in `config/fahrwerte.js` und `flameTick` in `render/racer_frame.js`,
+Motor und Musik `src/audio/sound_engine.js` (`VOL`, `elPlay`), Synth-Klänge `src/audio/sfx_synth.js` (`SFX`, u. a. `skid`),
 Dateien `assets/sfx/`, Quellen `AUDIO_QUELLEN.md`.
 
 ## Standards

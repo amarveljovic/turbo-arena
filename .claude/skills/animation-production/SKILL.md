@@ -11,9 +11,9 @@ ohne die Steuerung zu verzögern.
 
 ## Stand (ehrlich)
 Es gibt **keine Skelett-Animation und keinen AnimationMixer.** Alles läuft prozedural:
-- `riderAnim()` in `src/21_racers.js`: Fahrer lehnt sich rein, Zwei-Knochen-Arme greifen das Lenkrad, Räder lenken und federn.
-- Drift- und Turbo-Optik in `src/29_hud_render.js` (Federn `OPT.*` in `00_fahrwerte`).
-- Gesicht: Decal-Atlas mit Ausdrücken, Auslöser über `r.react/boost/place/item/fin` (`src/21_face.js`).
+- `riderAnim()` in `src/vehicles/rider_rig.js`: Fahrer lehnt sich rein, Zwei-Knochen-Arme greifen das Lenkrad, Räder lenken und federn.
+- Drift- und Turbo-Optik in `src/render/racer_frame.js` und `src/render/render.js` (Federn `OPT.*` in `config/fahrwerte.js`).
+- Gesicht: Decal-Atlas mit Ausdrücken, Auslöser über `r.react/boost/place/item/fin` (`src/characters/face.js`).
 - Zuschauer: Vertex-Gewichte im Shader (`tools/fans.py`).
 
 ## Wann Skelett statt prozedural

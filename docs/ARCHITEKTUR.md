@@ -7,21 +7,21 @@ Kurzfassung für alle Fachbereiche. Wo genau etwas im Code steht, sagt `CODEMAP.
   (`examples/jsm`) werden genutzt: EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass (+ ihre Shader),
   GLTFLoader, BufferGeometryUtils, RoundedBoxGeometry.
 - **WebGL 2** in der Praxis (r158 fällt nur auf alten Geräten auf WebGL 1 zurück). Es gibt keinen eigenen WebGL-Code.
-- **JavaScript** als Browser-Modul, kein TypeScript, kein npm, kein Bundler. Die Dateien `src/NN_*.js` teilen sich einen
+- **JavaScript** als Browser-Modul, kein TypeScript, kein npm, kein Bundler. Die Bausteine `src/<paket>/*.js` (Übersicht `CODEMAP.md`) teilen sich einen
   gemeinsamen Bereich, `tools/build.py` hängt sie hintereinander zu `game.js`.
 - **Eigene Physik**, keine Physik-Engine. **Web Audio API** für Synth-Klänge und MP3s.
 - PWA: `sw.js` (Cache-Version kommt aus dem Build), `manifest.webmanifest`, GitHub Pages aus `main`.
 - **Nur Werkzeuge, nicht im Spiel:** `tests/*` (Playwright aus der Test-Umgebung, headless Chromium), `tools/*.py`
   (Build, GLB-Bearbeitung, teils mit `bpy`). Es gibt kein `package.json`.
 
-## Spielschleife (`src/31_loop.js`, `step()` in `src/28_physics_guard.js`)
+## Spielschleife (`src/game/loop.js`, `step()` in `src/physics/step.js`)
 `requestAnimationFrame` → `loop()`: Die Frame-Zeit wird auf den echten Bildschirmtakt eingerastet (`pace()`) und auf höchstens
 0,05 s begrenzt. `step(dt)` holt Eingabe und KI einmal pro Frame. Seit v23 rechnet es `drive()` mit **festem Zeitschritt**
 (`PHYS.h` = 1/120 s, Zeitspeicher `PHYS.acc`): bei 30/60/120 FPS sind es genau 4/2/1 Schritte, bei 90/144 FPS wechselnd. Die Physik
-darf dabei höchstens einen Schritt vorlaufen; `render()` zeichnet Position und Ausrichtung dazwischen (`physLerp` in 28, nur für
+darf dabei höchstens einen Schritt vorlaufen; `render()` zeichnet Position und Ausrichtung dazwischen (`physLerp` in `physics/step.js`, nur für
 das Zeichnen, danach wird der echte Zustand zurückgesetzt). Glättungen rechnen exakt mit `ek(k,dt) = 1 − e^(−k·dt)`.
 
-## Fahrphysik (`drive()` in 28, Werte in `src/00_fahrwerte.js`)
+## Fahrphysik (`drive()` in `src/physics/drive.js`, Werte in `src/config/fahrwerte.js`)
 Fahrer-Zustand: `spd` (Tempo), `vh` (Fahrtrichtung = wohin es wirklich fährt), `h` (Nase = `vh` + `slip`), `yr` (Drehrate),
 `y/vy` (Höhe), `dDir` und `dT` (Driftrichtung und -ladung in Einheiten). `slip` = `gsl` (Haftungs-Nachlauf) + `dsl` (Driftwinkel).
 Fahrerwerte = Fahrer × Fahrzeug × Reifen (`statsOf`, Tabellen `STATS`, `FAHRZEUGE`, `REIFEN`, `SET`).
@@ -42,35 +42,35 @@ Fahrerwerte = Fahrer × Fahrzeug × Reifen (`statsOf`, Tabellen `STATS`, `FAHRZE
   seitlicher Abstand `lat`). Wände, Gras, Rampen, Brücken und Sprünge sind eigene Rechnungen. Rempler zwischen Fahrern:
   je zwei Kreise (`CONT`), gewichtet mit `GEWICHT`/`STATS`.
 - **Optik getrennt von Physik:** Rollen, Neigen, Fahrer-Lehnen, Wippen und Räder entstehen nur beim Zeichnen
-  (`riderAnim()` in 21, Kamera und Drift-Optik in 29). Sie verzögern die Steuerung nie.
+  (`riderAnim()` in `vehicles/rider_rig.js`, Kamera und Drift-Optik in `render/`). Sie verzögern die Steuerung nie.
 
 ## Rendering
-- WebGLRenderer ohne MSAA, Pixelratio höchstens 1,6 (Stufen `TIERS` in 30), ACES-Tonemapping, PCF-Schatten von einer Sonne,
+- WebGLRenderer ohne MSAA, Pixelratio höchstens 1,6 (Stufen `TIERS` in `render/quality_perf.js`), ACES-Tonemapping, PCF-Schatten von einer Sonne,
   Bloom über EffectComposer, Nebel, Umgebungs-Map über PMREMGenerator.
 - Materialien: meist MeshStandard/MeshBasic (wenige Physical), viele per `onBeforeCompile` erweitert (Wind, Zuschauer,
   Fahrer-Kontur), dazu wenige eigene ShaderMaterials (z. B. Turbo-Flamme). **Regel:** In eigenen Shadern jede `pow()`-Basis
   und jede Ausgabe begrenzen, sonst gibt es NaN und schwarze Bilder auf iPhone/Metal (v19.3).
 - Modelle: GLB (Meshy oder Blender) über GLTFLoader. `*_lod0.glb` für den Spieler, `*_lod1.glb` für Gegner. Deko läuft viel
-  über InstancedMesh, Statisches wird zusammengefasst (13). Shader werden vor dem Start vorgewärmt (`warmUp`), nach dem Start
+  über InstancedMesh, Statisches wird zusammengefasst (`render/static_batching.js`). Shader werden vor dem Start vorgewärmt (`warmUp`), nach dem Start
   dürfen keine neuen Programme entstehen (`tests/hitch.js`).
 - Animation: **keine Skelette, kein AnimationMixer.** Alles ist prozedural: Räder, Lenken, Fahrer-Rig mit Zwei-Knochen-Armen,
-  Gesicht als Decal-Atlas (`21_face`), Zuschauer über Vertex-Gewichte im Shader.
+  Gesicht als Decal-Atlas (`characters/face.js`), Zuschauer über Vertex-Gewichte im Shader.
 
 ## Asset-Pipeline
 Meshy oder Blender (über Blender-MCP auf dem Rechner des Owners) → GLB → `tools/glb_slim.py` (nur Grundfarbe, kleinere
 Texturen) → teils `tools/wheels.py` / `glbio.py` (Teile trennen: Karosserie, Fahrer, Kopf, Räder) → `assets/models/`.
 Originale: `assets/models/map/src/`, `.blend`-Dateien bleiben beim Owner gesichert.
-Klänge: ElevenLabs-MP3s in `assets/sfx/` plus Synth-Klänge in `src/19`. Quellen und Lizenzen stehen in `AUDIO_QUELLEN.md`.
+Klänge: ElevenLabs-MP3s in `assets/sfx/` plus Synth-Klänge in `src/audio/sfx_synth.js`. Quellen und Lizenzen stehen in `AUDIO_QUELLEN.md`.
 
 ## Engine-Portabilität (falls später Unity)
 | Teil | Bei Unity wiederverwendbar? |
 |---|---|
 | GLB-Modelle, Texturen, `.blend`-Originale, MP3s | ja, direkt importierbar |
-| Fahrwerte `00_fahrwerte.js`, `STATS`, `ITEMS.md`-Tabellen, Streckenpunkte `PTS` | ja als Daten (nach C#/JSON übertragen) |
+| Fahrwerte `config/fahrwerte.js`, `STATS`, `ITEMS.md`-Tabellen, Streckenpunkte `PTS` | ja als Daten (nach C#/JSON übertragen) |
 | Physik-Formeln (`drive()`), KI-Logik, Item-Regeln | Logik übertragbar, Code muss neu geschrieben werden (JS → C#) |
 | Rendering, eigene Shader, `onBeforeCompile`-Tricks, prozedurale Animation, HUD/Menüs (HTML/CSS), Touch-Stick, PWA | neu bauen |
 
-Grundregel ab jetzt: Spielregeln und Werte als **Daten** halten (Tabellen in `00_fahrwerte.js` und `.md`) und nicht in
+Grundregel ab jetzt: Spielregeln und Werte als **Daten** halten (Tabellen in `config/fahrwerte.js` und `.md`) und nicht in
 Zeichencode verstecken. Neue Animationen nach Möglichkeit als exportierbare glTF-Clips planen.
 
 ## Werkzeug-Grenzen (Stand 2026-12-13, veränderliche Punkte vor Nutzung neu prüfen)

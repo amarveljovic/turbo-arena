@@ -106,7 +106,7 @@ node tests/walls.js 1      # an JEDEM Streckenpunkt links/rechts gegen die Wand 
                            # alles Gezeichnete: nichts darf in ein Fahrzeug am Kollisionsrand ragen. Soll: "ALLE WÄNDE DICHT"
 ```
 Neue Deko an der Strecke → diesen Test laufen lassen. Ragt etwas in die Fahrbahn, Deko zurücksetzen oder die Wandlinie dort in der
-Tabelle unter `WF` (src/02_track.js, v20.6) eintragen.
+Tabelle unter `WF` (src/track/track.js, v20.6) eintragen.
 
 ## AyVe-Skelettfahrer (v22.0)
 - `tests/ayve_play.js`: Autopilot-Rennen, Bilder bei Start/Boost/Drift, meldet Fehler, Rig-Flag, Dreiecke.
@@ -120,3 +120,10 @@ Tabelle unter `WF` (src/02_track.js, v20.6) eintragen.
 - `tests/wall_stress.js [von] [bis] [schritt]`: Rammen mit Boost-Tempo (bis 1,9x), Luft, Betäubung; Soll `nbad:0` (zwei bekannte Rücksetzer: Graben ~1392-1404 rechts, Stadionrand ~2238-2250 links).
 - `tests/fall_floor.js`: Sturz von der offenen Glockenbrücke (Strahl-Test, nur Anhaltspunkt: trifft den Kronenwächter).
 
+## Gleichheits-Prüfung (seit v24.8)
+
+```
+node tests/same.js [port]   # eine Zeile: Szene (Objekte, Dreiecke, Hash) + Hash von zwei Rennsimulationen mit festem Zufall
+```
+Für Umbauten ohne Spieländerung: Testseite vom alten und vom neuen Stand auf zwei Ports bauen (`tests/mk.py`), beide Zeilen müssen gleich sein.
+(`tests/gems.js` meldet seit v23 7 veraltete Prüfungen zu Tempo-Bonus/Schutz, unabhängig vom Code-Umbau.)

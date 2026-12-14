@@ -9,8 +9,8 @@ description: Turbo Arena driving feel and balancing (acceleration, steering, dri
 **Wann:** Fahrwerte, Drift, Lenkung, Antritt, Gewicht, Kollisionen, Trefferreaktionen, Fahrerwerte, Balance.
 
 ## Wo
-Werte: **nur** `src/00_fahrwerte.js` (`MAX`, `FAHR`, `DR`, `LV`, `BOOST`, `WAND`, `CONT`, `GEWICHT`, `STATS`, `CAM`, `OPT`).
-Logik: `drive()` und `step()` in `src/28_physics_guard.js`. Modell und Formeln: `docs/ARCHITEKTUR.md`. Keine Zahlen im Code verstecken.
+Werte: **nur** `src/config/fahrwerte.js` (`MAX`, `FAHR`, `DR`, `LV`, `BOOST`, `WAND`, `CONT`, `GEWICHT`, `STATS`, `CAM`, `OPT`).
+Logik: `drive()` und `step()` in `src/physics/drive.js` und `src/physics/step.js`. Modell und Formeln: `docs/ARCHITEKTUR.md`. Keine Zahlen im Code verstecken.
 
 ## Standards
 - Eingabe wirkt sofort, die Optik folgt gedämpft. Die Steuerung wird nie durch Animation verzögert.

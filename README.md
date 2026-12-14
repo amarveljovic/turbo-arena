@@ -33,7 +33,7 @@ Auf Android (Chrome): Menü ⋮ → **App installieren** bzw. **Zum Startbildsch
 
 ```
 index.html, style.css      Seite und Gestaltung
-src/NN_*.js                der Spielcode in 32 Teilen (Übersicht: CODEMAP.md); tools/build.py baut daraus game.js
+src/<paket>/*.js           der Spielcode in 19 Paketen / 65 Dateien (Übersicht: CODEMAP.md); tools/build.py baut daraus game.js
 game.js                    gebauter Spielcode (mit committen)
 assets/models/             die zwölf Fahrer als GLB (Meshy + Blender), tools/ baut Räder und Texturen dafür um
 bench.js                   Selbsttest: Spiel mit ?bench=1&runs=3 öffnen, die KI fährt, Bildzeiten werden pro Abschnitt angezeigt
@@ -62,7 +62,7 @@ Dann http://localhost:8000 öffnen.
 
 ## Neue Version veröffentlichen
 
-1. In `src/` ändern, `const BUILD` in `src/22_loading.js` hochzählen, `python3 tools/build.py` ausführen (baut `game.js`, zieht die Version in `index.html` und `sw.js` nach).
+1. In `src/` ändern, `const BUILD` in `src/game/loading.js` hochzählen, `python3 tools/build.py` ausführen (baut `game.js`, zieht die Version in `index.html` und `sw.js` nach).
 2. Committen und pushen. GitHub Pages ist nach ein bis zwei Minuten aktualisiert.
 
 ## Lizenzen

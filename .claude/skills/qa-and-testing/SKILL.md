@@ -35,7 +35,7 @@ Ein gemeldeter Fehler, der nicht sofort behoben wird, bekommt eine Datei `design
 # BUG-### Titel
 Status: offen · Schwere: S1/S2/S3 · Version: BUILD · Gerät · Häufigkeit: immer/manchmal/einmal
 Schritte: 1. … · Erwartet: … · Tatsächlich: …
-Vermutete Stelle: src/NN_datei.js:Zeile (Funktion), als Vermutung gekennzeichnet
+Vermutete Stelle: src/<paket>/<datei>.js:Zeile (Funktion), als Vermutung gekennzeichnet
 Test, der es künftig fängt: vorhandener Test oder Idee
 ```
 Höchstens 3 Rückfragen (Gerät, Version, passiert es immer?). Geschlossen wird nur mit nachvollziehbarer Behebung (Commit)
@@ -51,7 +51,7 @@ Notizen vom iPhone (Stichpunkte, Sprachnotiz-Text) werden zu einer sortierten Li
 Ablage nur bei Bedarf: `design/studio/playtests/datum.md`.
 
 ## Release-Checkliste
-Build-Version erhöht (`BUILD` in 22, `build.py` zieht `sw.js` nach) · kurzer Test pro Änderung grün · volles KI-Rennen alle im Ziel ·
+Build-Version erhöht (`BUILD` in `src/game/loading.js`, `build.py` zieht `sw.js` nach) · kurzer Test pro Änderung grün · volles KI-Rennen alle im Ziel ·
 `hitch.js` 0 neue Programme · Konsole ohne Fehler · PR mit Beschreibung · **Merge erst nach Freigabe des Owners** · Pages-Deploy über Actions-Run prüfen.
 
 ## Rückmeldung an den Owner

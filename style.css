@@ -156,7 +156,6 @@ body.touch .tz{display:block}
 #auto.on{color:#06210c;background:#5be36a;border-color:#eaffea;box-shadow:0 0 12px rgba(91,227,106,.8)}
 #auto i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#59606e;margin-right:5px}#auto.on i{background:#0b5d1a}
 body:not(.touch) #auto{display:none}
-.icnt{position:absolute;right:2px;bottom:0;font:900 15px/1 sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 0 #000}
 #tint{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;z-index:1}
 #tint.on{opacity:1}#tint.blue{background:radial-gradient(ellipse at center,rgba(90,160,255,.05),rgba(60,120,255,.32))}
 #tint.rain{background:linear-gradient(rgba(30,40,60,.28),rgba(30,40,60,.28)),repeating-linear-gradient(103deg,transparent 0 34px,rgba(210,225,255,.33) 34px 36px,transparent 36px 71px);background-size:auto,140px 140px;animation:rain .28s linear infinite}
