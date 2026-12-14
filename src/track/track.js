@@ -56,6 +56,15 @@ const yawAt=i=>{const t=TG[idw(Math.round(i))];return Math.atan2(t.x,t.z)};
 const overStraight=i=>i>=SEC.bridge0&&i<=SEC.bridge1&&Math.abs(P[i].x)<30;
 // Phase 0: the middle of the bell bridge has an open edge (low kerb + lantern posts, no parapet): whoever leaves the deck there falls
 const openEdge=i=>{i=idw(i);return i>=SEC.bridge0+12&&i<=SEC.bridge1-12};const RESPAWN_T=2.0;
+// v24.9: what stands at the open edge is solid (physics/walls_respawn.js edgePush): the gold posts (drawn by world/rampart.js from
+// this list), the stone pillars, the ends of the parapet where the open part begins and ends, and the two bell towers (bell_tower.js, 4.2 m square).
+// Boxes in track coordinates: point i, side offset o, half length hs / half width hl, height above the deck y0..y1.
+// pw = deck edge (parapet inner face), post = post line (a vehicle whose middle passes it between two posts falls),
+// face = outer side of the deck (a falling vehicle stays on it until it is clear of it)
+const EDGE={pw:W+KB+.7,obs:[]};EDGE.post=EDGE.pw+.2;EDGE.face=EDGE.pw+.7;EDGE.tow=W+KB+3.2;
+for(let i=SEC.bridge0+12;i<=SEC.bridge1-12;i+=16)for(const s of[1,-1])EDGE.obs.push({i,o:s*EDGE.post,hs:.3,hl:.3,y0:-1.5,y1:1.8,post:1});
+for(let i=0;i<N;i+=12)if(openEdge(i))for(const s of[1,-1])EDGE.obs.push({i,o:s*(EDGE.pw+.35),hs:.42,hl:.42,y0:-1.5,y1:4.9});   // stone pillars with lanterns (rampart.js, every 12th point)
+for(const [i,d] of[[SEC.bridge0+11,-1],[SEC.bridge1-11,1]])for(const s of[1,-1])EDGE.obs.push({i,ds:d*5,o:s*(EDGE.pw+.35),hs:5,hl:.35,y0:-9,y1:1.05});
 // upper level on the rampart: incline, plateau, kicker, a jumpable gap (moat), plateau, slope back down
 const DK=SEC.deck;
 function deckH(i,lat){const d=idw(i-DK.i0);if(d>=DK.tot||lat<=DK.o0||lat>=DK.o1)return 0;
@@ -70,6 +79,14 @@ function rampH(i,lat){i=idw(i);for(const r of SEC.ramps){const d=idw(i-r.i0);if(
 // v18: c is the lateral rest position of the bell (driver's left = +). Up to v17.2 the visible bell hung mirrored to its hit area; now pivot,
 // swing, shadow, zone, sound and hit circle all come from the same BELL.lat
 const BELL={i:SEC.bellI,c:2.2,len:12.4,piv:15.2,amp:.62,per:5.6,r:2.45,vs:1.22,ang:0,lat:0,h:0,prev:0,pfq:0};
+// v24.9 the bell towers with their brackets, the block and bay before the left one, the round gate towers at both ends of the arch
+// (measured from the drawn scene: tests/edge_fall.js); cr = round tower radius
+for(const s of[1,-1])EDGE.obs.push({i:SEC.bellI,o:s*(EDGE.tow-.3),hs:4.4,hl:2.1,y0:-9,y1:BELL.piv+6});
+EDGE.obs.push({i:SEC.bellI-20,ds:.3,o:15.55,hs:1.3,hl:.85,y0:-9,y1:9},{i:SEC.bellI-20,ds:.3,o:17.7,hs:5.4,hl:1.2,y0:-9,y1:9},
+  {i:SEC.bridge0+14,o:-19.2,cr:4.3,y0:-30,y1:30},{i:SEC.bridge0+101,o:-18.9,cr:4,y0:-30,y1:30},{i:SEC.bridge0+107,o:20.9,cr:6.1,y0:-30,y1:30});
+// a gap shorter than a vehicle between two things at the edge is closed (no wedging between them, nobody fits through anyway)
+for(const sg of[1,-1]){const e=EDGE.obs.filter(o=>!o.cr&&Math.sign(o.o)===sg&&Math.abs(o.o)-o.hl<EDGE.post).map(o=>({o,a:L[o.i]+(o.ds||0)-o.hs,b:L[o.i]+(o.ds||0)+o.hs})).sort((x,y)=>x.a-y.a);
+  for(let k=1;k<e.length;k++){const g0=e[k-1].b,g1=e[k].a;if(g1>g0&&g1-g0<3.8){const c=(g0+g1)/2,i=e[k-1].o.i;EDGE.obs.push({i,ds:c-L[i],o:sg*EDGE.post,hs:(g1-g0)/2+.05,hl:.3,y0:-1.5,y1:1.8})}}}
 // v16 danger zone of the bell: a soft red patch on the road that follows the bell and glows strongest at the bottom of its swing
 function bellZone(){const m=new T.Mesh(new T.CircleGeometry(BELL.r*1.25,28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:softT,color:'#ff3b30',transparent:true,opacity:.1,blending:T.AdditiveBlending,depthWrite:false}));m.renderOrder=3;S.add(m);BELL.zone=m
   // v18: a dark, soft shadow straight under the bell. Its dark core is exactly the hit circle of step() (BELL.r + .55 m), so what the

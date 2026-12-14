@@ -1,6 +1,6 @@
 // bell tower over the bridge: two stone towers, an oak yoke, a big copper bell in an open pendulum frame
 const BELLG=new T.Group();
-{const i=SEC.bellI,g=new T.Group();g.position.copy(at(i,0));g.rotation.y=yawAt(i);S.add(g);const ox=W+KB+3.2;
+{const i=SEC.bellI,g=new T.Group();g.position.copy(at(i,0));g.rotation.y=yawAt(i);S.add(g);const ox=EDGE.tow;
  for(const s of[1,-1]){add(RB(4.2,BELL.piv+6,4.2,.3,2),stoneM,g,s*ox,(BELL.piv+6)/2-1.6,0);add(new T.ConeGeometry(3.9,6.5,4),patM,g,s*ox,BELL.piv+7.6,0).rotation.y=Math.PI/4}
  {const fM=mat('#fff',{map:canvasTex(128,64,(q,w,h)=>{q.fillStyle='#1b2a4a';q.fillRect(0,0,w,h);q.fillStyle='#ffd23a';q.fillRect(0,h*.4,w,h*.2);q.beginPath();q.moveTo(w*.3,h*.72);q.lineTo(w*.34,h*.28);q.lineTo(w*.42,h*.5);q.lineTo(w*.5,h*.22);q.lineTo(w*.58,h*.5);q.lineTo(w*.66,h*.28);q.lineTo(w*.7,h*.72);q.closePath();q.fill()}),side:T.DoubleSide,roughness:.7});
   fM.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.z+=sin(uT*5.5-uv.x*7.)*.38*uv.x;transformed.y+=sin(uT*3.1-uv.x*5.)*.12*uv.x;')};fM.customProgramCacheKey=()=>'flag16';

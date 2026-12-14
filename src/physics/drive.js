@@ -1,8 +1,14 @@
 function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(r);let mulTop=rs.tempo;const hadBoost=r.boost>0;
   if(r.fall){r.fallT+=dt;
-    if(r.fallT<GUARD.catchT){r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;r.x+=r.fvx*dt;r.z+=r.fvz*dt;r.fvx*=1-dt*5;r.fvz*=1-dt*5;r.spinA+=dt*4}
+    if(r.fallT<GUARD.catchT){r.x+=r.fvx*dt;r.z+=r.fvz*dt;
+      if(r.fside){// v24.9 off the open edge: along the bridge it slows fast, sideways only a little; it stays on the deck (tipping over
+        // its side) until its middle is clear of the deck's outer face, then drops; posts and towers stay solid
+        r.idx=nearest(r);const n=NL[r.idx],l=r.fvx*n.x+r.fvz*n.z,ax=r.fvx-n.x*l,az=r.fvz-n.z*l,kl=1-dt*2,ka=1-dt*5;r.fvx=ax*ka+n.x*l*kl;r.fvz=az*ka+n.z*l*kl;
+        edgePush(r);const fl=Math.abs(Math.sin(r.h)*n.x+Math.cos(r.h)*n.z),inR=(CONT.o+CONT.r)*fl+(r.hw||.95)*Math.sqrt(1-fl*fl);   // how far the body reaches back towards the deck
+        r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;if(Math.abs(latOf(r))-inR<EDGE.face&&r.y>-.3&&r.y<0){r.vy=0;r.y=0}else if(r.y<0)r.spinA+=dt*4}
+      else{r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;r.fvx*=1-dt*5;r.fvz*=1-dt*5;r.spinA+=dt*4}}
     else{if(!r.resc){const tg=rsTarget(r);r.resc=Object.assign(tg,{x0:r.x,z0:r.z,y0:r.ey+r.y,h0:r.h+r.spinA,h1:yawAt(tg.i)});r.spinA=0}
-      const q=r.resc,k=Math.min(1,(r.fallT-GUARD.catchT)/(RESPAWN_T-GUARD.catchT)),e0=Math.max(0,Math.min(1,(k-.3)/.7)),e=e0*e0*(3-2*e0),gy=EL[q.i]+q.y,lift=Math.sin(Math.min(1,k*3.3)*Math.PI*.5)*(Math.max(q.y0,gy)+3.2-q.y0);   // v24.7: first up (clear of parapets and towers), then across to the rescue point
+      const q=r.resc,k=Math.min(1,(r.fallT-GUARD.catchT)/(RESPAWN_T-GUARD.catchT)),e0=Math.max(0,Math.min(1,(k-.3)/.7)),e=e0*e0*(3-2*e0),gy=EL[q.i]+q.y,lift=Math.sin(Math.min(1,k*3.3)*Math.PI*.5)*(Math.max(q.y0,gy)+(r.fside?5.2:3.2)-q.y0);   // v24.7: first up (clear of parapets and towers), then across to the rescue point; v24.9 off the open edge higher, over the lanterns
       r.x=q.x0+(q.p.x-q.x0)*e;r.z=q.z0+(q.p.z-q.z0)*e;r.y=(k<.8?q.y0+lift:(q.y0+lift)+((gy+.05)-(q.y0+lift))*((k-.8)/.2))-r.ey;r.h=r.vh=q.h0+wrap(q.h1-q.h0)*e;r.vy=0}if(!r.fin){r.lapT+=dt;r.tot+=dt}if(r.fallT>=RESPAWN_T)respawn(r);return}
   if(r.stun>0){r.stun-=dt;sIn=0;drift=false;gas=false;const ty=r.stunType;
     if(ty==='slip'){r.spinA+=dt*13;r.spd=Math.max(9,r.spd-26*dt);const n=NL[r.idx];r.x+=n.x*r.slideDir*3.2*dt;r.z+=n.z*r.slideDir*3.2*dt}
@@ -91,9 +97,10 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   // v20.6: the wall is checked at the point we moved to (in bends and where the road narrows the old point let the side through)
   {const ni=nearest(r);if(ni!==r.idx){r.idx=ni;p=P[ni];n=NL[ni];r.ey=EL[ni];th=Math.atan2(TG[ni].x,TG[ni].z);lim=WF[ni]-(r.hw||.95)}}
   lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z;
+  if(edgePush(r))lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z;   // v24.9 posts, parapet ends and bell towers at the open edge are solid
   const lo=wallLim(r,r.idx,lat)[0],hi=WLIM[1];
-  if(Math.abs(lat)>lim&&openEdge(r.idx)&&r.y<.5){startFall(r);return}
-  if(Math.abs(lat)>lim+3||!isFinite(r.x+r.z)){r.safeI=r.safeI??r.idx;const v=r.spd;startFall(r);respawn(r);r.spd=Math.max(r.spd,Math.min(v*.5,20));return} // v20.6 safety net: anything outside the world is put back on the track at once (no fall)
+  if(openEdge(r.idx)&&Math.abs(lat)>EDGE.post&&(r.y<.5||Math.abs(lat)>EDGE.face)){startFall(r);return}   // v24.9: falls when its middle passes the post line (between two posts; in the air: once past the deck), not when its side touches the kerb
+  if(Math.abs(lat)>(openEdge(r.idx)?EDGE.face+3:lim+3)||!isFinite(r.x+r.z)){r.safeI=r.safeI??r.idx;const v=r.spd;startFall(r);respawn(r);r.spd=Math.max(r.spd,Math.min(v*.5,20));return} // v20.6 safety net: anything outside the world is put back on the track at once (no fall)
   if(lat>hi||lat<lo){const sd=lat>hi?1:-1,cc=(sd>0?hi:lo)-lat;r.x+=n.x*cc;r.z+=n.z*cc;
     // v15.1 wall contact: the travel direction turns along the wall with a small bounce away (the shown body follows within
     // ~0.1 s, so nothing snaps); speed loss grows with the angle of the hit; the player can steer away at once

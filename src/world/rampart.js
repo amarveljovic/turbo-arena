@@ -19,9 +19,9 @@
      dm.position.copy(at(i,po+(E?s:-s)*.85,7.05+yb));dm.rotation.set(0,yw,Math.PI/2);dm.updateMatrix();arm.setMatrixAt(q++,dm.matrix);
      dm.position.copy(at(i,po+(E?s:-s)*.95,4.95+yb));dm.rotation.set(0,yw,0);dm.updateMatrix();ban[c].setMatrixAt(bq[c]++,dm.matrix)}}
  pil.count=cap.count=k;lan.count=glass.count=l;bp.count=arm.count=q;ban[0].count=bq[0];ban[1].count=bq[1];S.add(pil,cap,lan,glass,bp,arm,ban[0],ban[1]);
- // flower boxes between the pillars: stone troughs with pink and white blossoms
+ // flower boxes between the pillars: stone troughs with pink and white blossoms (v24.9: none floating over the open edge of the bell bridge)
  const PLANT=[[],[],[],[],[],[]],nF=Math.ceil(N/24)*2,fbox=new T.InstancedMesh(new T.BoxGeometry(2.1,.36,.62),stoneD,nF),flo=new T.InstancedMesh(new T.SphereGeometry(.26,5,2),selfLit(mat('#fff',{roughness:.8}),.22),nF*7),FC=['#e8508f','#f48ab4','#fff0e4','#d63a78','#ff9ec4','#f6c85a'];let f=0,g=0;
- for(const s of[1,-1])for(let i=6;i<N;i+=24){const e=edgeAt(i,s);if(!e||!edgeAt(i-6,s)||!edgeAt(i+6,s))continue;const yw=yawAt(i),t=TG[idw(i)],p=at(i,e[0],(e[1]>0?1.05:.98)+.17);
+ for(const s of[1,-1])for(let i=6;i<N;i+=24){const e=edgeAt(i,s);if(!e||!edgeAt(i-6,s)||!edgeAt(i+6,s)||openEdge(i-6)||openEdge(i+6))continue;const yw=yawAt(i),t=TG[idw(i)],p=at(i,e[0],(e[1]>0?1.05:.98)+.17);
    dm.position.copy(p);dm.rotation.set(0,yw+Math.PI/2,0);dm.scale.set(1,1,1);dm.updateMatrix();fbox.setMatrixAt(f++,dm.matrix);PLANT[i/N*6|0].push([p.x,p.y-.2,p.z,yw+Math.PI/2+(f%2?Math.PI:0),4.5,2.7,3.6]);
    for(let b=0;b<7;b++){const u=(b-3)*.29,gr=b%2===1,sc=gr?1:.85+rnd()*.5;dm.position.set(p.x+t.x*u,p.y+(gr?.2:.3+rnd()*.08),p.z+t.z*u);dm.rotation.set(rnd()*3,rnd()*3,0);dm.scale.set(gr?1.5*sc:sc,gr?.8:sc,gr?1.3:sc);dm.updateMatrix();flo.setMatrixAt(g,dm.matrix);flo.setColorAt(g++,col.set(gr?'#3f8f30':FC[(g*5+f)%6]))}}
  fbox.count=f;flo.count=g;fbox.castShadow=true;S.add(fbox,flo);dm.scale.set(1,1,1);dm.rotation.set(0,0,0);
@@ -35,7 +35,7 @@
  // Phase 0: open edge in the middle of the bell bridge: only a low kerb with gold-capped posts, so a fall is possible (and visible)
  ribbon([[PW-.2,0],[PW-.2,.28],[PW+.6,.28],[PW+.6,-.6]],6,stoneD,1,0,N,oe,true);ribbon([[-PW-.6,-.6],[-PW-.6,.28],[-PW+.2,.28],[-PW+.2,0]],6,stoneD,1,0,N,oe,true);
  {const pg=mergeGeometries([new T.BoxGeometry(.55,1.3,.55).translate(0,.65,0),new T.SphereGeometry(.34,10,6).translate(0,1.45,0)]),pm=new T.InstancedMesh(pg,mat('#d9b25a',{roughness:.35,metalness:.6}),80),dq=new T.Object3D();let c=0;
-  for(let i=SEC.bridge0+12;i<=SEC.bridge1-12&&c<78;i+=16)for(const s of[1,-1]){dq.position.copy(at(i,s*(PW+.2)));dq.rotation.set(0,yawAt(i),0);dq.updateMatrix();pm.setMatrixAt(c++,dq.matrix)}pm.count=c;pm.castShadow=true;S.add(pm)}
+  for(const q of EDGE.obs){if(!q.post||c>=78)continue;const i=q.i;dq.position.copy(at(i,q.o));dq.rotation.set(0,yawAt(i),0);dq.updateMatrix();pm.setMatrixAt(c++,dq.matrix)}pm.count=c;pm.castShadow=true;S.add(pm)}
  // retaining walls down to the courtyard; the girder over the straight stays open
  const wallOk=k=>ELV[k]&&!TUN[k]&&!overStraight(k),dn=-.3;
  ribbon([[PW+.7,0],[PW+.7,dn,1]],6,stoneD,1,0,N,wallOk);ribbon([[-PW-.7,dn,1],[-PW-.7,0]],6,stoneD.clone(),1,0,N,wallOk);
@@ -75,11 +75,11 @@
    for(const [f,sg] of[[fS,1],[fN,-1]])for(const sx of[-1,1]){const p=f(sx*(A+3.2));kitLamp(TAG,sx*(A+3.2)+p.nx*sg*.4,5.4,p.z+p.nz*sg*.4,p.nx*sg,p.nz*sg,{s:1.4,pool:[.07,8],wall:4.6})}
    for(const oo of[7.8,2.6,-2.6,-7.8])for(const sx of[-1,1]){const p=face(oo)(sx*A);kitLamp(TAG,sx*(A-.02),4.7,p.z,-sx,0,{s:1.35,pool:[.07,10],wall:5.2});
      kitLit(TAG,sx*(A-3.4),aY(sx*(A-3.4))-.56,p.z,sx*.75,-1,0,9.5,'#ffb866',.5)}
-   // garlands under the parapet, flower boxes on corbels
-   {const drape=(x0,x1,sag)=>{const pos=[],pg=[],ix=[],n=14;for(let k=0;k<=n;k++){const u=k/n,x=x0+(x1-x0)*u,q=fS(x),y=EL[SEC.bellI]+.72-sag*4*u*(1-u),h=.5+.5*Math.sin(Math.PI*u),X=x+q.nx*.3,Z=q.z+q.nz*.3;
+   // garlands under the parapet (v24.9: hung from under the deck edge, so a fall over the open edge does not pass through them), flower boxes on corbels
+   {const drape=(x0,x1,sag)=>{const pos=[],pg=[],ix=[],n=14;for(let k=0;k<=n;k++){const u=k/n,x=x0+(x1-x0)*u,q=fS(x),y=EL[SEC.bellI]-.12-sag*4*u*(1-u),h=.5+.5*Math.sin(Math.PI*u),X=x+q.nx*.3,Z=q.z+q.nz*.3;
         pos.push(X,y,Z,X,y-h,Z);pg.push(X+q.nx*.02,y-h+.1,Z+q.nz*.02,X+q.nx*.02,y-h-.07,Z+q.nz*.02);if(k<n){const a=k*2;ix.push(a,a+1,a+2,a+2,a+1,a+3)}}
       for(const [pp,m] of[[pos,KIT.clothM],[pg,KIT.trimM]]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pp,3));g.setIndex(ix);g.computeVertexNormals();add(g,m,S,0,0,0,false)}
-      for(const x of[x0,x1]){const q=fS(x);add(new T.SphereGeometry(.3,8,6),aGoldM,S,x+q.nx*.34,EL[SEC.bellI]+.72,q.z+q.nz*.34,false)}};
+      for(const x of[x0,x1]){const q=fS(x);add(new T.SphereGeometry(.3,8,6),aGoldM,S,x+q.nx*.34,EL[SEC.bellI]-.12,q.z+q.nz*.34,false)}};
     for(const sx of[-1,1]){drape(sx*2.3,sx*12.6,1.5);drape(sx*12.6,sx*23.4,1.5)}
     for(const x of[-17.6,-7.4,7.4,17.6]){const q=fS(x),X=x+q.nx*.55,Z=q.z+q.nz*.55,yb=EL[SEC.bellI]-1.55;kitBlock(X,yb,Z,2.7,.5,.9,Math.atan2(q.nx,q.nz),stoneD);kitBlock(x+q.nx*.3,yb-.5,q.z+q.nz*.3,.5,.5,.6,Math.atan2(q.nx,q.nz),stoneW);
       for(const d of[-.8,0,.8])kitFlowers(TAG,X-q.nz*d,yb+.42,Z+q.nx*d,.5,6,['#e8508f','#f48ab4','#fff0e4','#f6c531'],.42)}}}
