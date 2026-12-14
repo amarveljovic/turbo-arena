@@ -52,7 +52,7 @@ Gruppen: T = Tempo, V = Verteidigung, N = Nervig/Falle, A = Angriff, L = Lustig,
 | Jäger-Drohne | A | – | – | 4 | 6 |
 | Kronen-Bumerang (neu) | A | 5 | 6 | 4 | 3 |
 | Rollfass (neu) | A | 4 | 5 | 3 | – |
-| Greifhaken (neu) | A | – | 3 | 3 | 5 |
+| Greifarm (neu) | A | – | 3 | 3 | 5 |
 | Party-Tröte (neu) | L | 4 | 5 | 5 | 3 |
 | Quietsche-Ente (neu) | L | 5 | 5 | 4 | – |
 | Glücksrad (neu) | L | 1 | 5 | 6 | 7 |
@@ -110,7 +110,7 @@ Steckbrief pro Item: **Aussehen · Wirkung · Wann man es bekommt · Animationen
 - Vorwarnung: Rumpel-Geräusch, Fass-Symbol am Rand
 - Gegenmittel: ausweichen, Schild, darüber springen (Rampe oder Federsprung)
 
-**Greifhaken**
+**Greifarm**
 - Aussehen: Magnet-Haken an einem leuchtenden Seil
 - Wirkung: schießt auf den nächsten Fahrer vor dir (bis 35 m) und **klaut sein Item**. Du wirst dabei ein Stück zu ihm hingezogen
 - Wann: Platz 4–12
@@ -244,7 +244,7 @@ Alle 25 Items sind spielbar (Spieler und KI), mit eigenem 3D-Objekt in der Hand 
 | Spiegelkäfer | fliegt zum Fahrer vor dir (Warnung 1 s), 3 s Lenkung vertauscht, 4 kräftige Lenkwechsel schütteln ihn ab |
 | Kronen-Bumerang | 40 m Bogen nach vorne und zurück, bis zu 2 Treffer, nie der Werfer |
 | Rollfass | rollt 140 m die Strecke entlang, zerbricht in Bretter |
-| Greifhaken | Fahrer vor dir bis 35 m, rote Warnlinie 0,6 s, klaut sein Item und zieht dich ran |
+| Greifarm | Fahrer vor dir bis 35 m, rote Warnlinie 0,6 s, klaut sein Item und zieht dich ran |
 | Party-Tröte | Schallstoß schubst alle im Umkreis von 8 m zur Seite |
 | Quietsche-Ente | Falle: Hüpfer, Item weg, Ente ploppt wieder auf |
 | Glücksrad | Tröte (Witz) 35 %, normales Item 53 %, superselten 12 % |

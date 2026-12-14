@@ -33,7 +33,7 @@ function behindOf(r){const q=standings()[r.place];return q&&!q.fin?q:null}
 // the front slot; with the look-back button held (player only) a Ringkugel flies backwards and a Spürkugel hunts the rider behind
 function useItem(r){if(!r.item||r.stun>0||!RACE.go||r.fin)return;const back=r.me&&lookBack();
   if(r.item==='rball'||r.item==='beetle'||r.item==='hook'){const t=r.item==='rball'&&back?behindOf(r):aheadOf(r);if(!t){if(r.me)flash(back&&r.item==='rball'?'Niemand hinter dir: Item bleibt in der Hand':'Niemand vor dir: Item bleibt in der Hand','#ffd0c8');return}}
-  if(r.item==='hook'&&aheadOf(r).prog-r.prog>35){if(r.me)flash('Greifhaken: zu weit weg (bis 35 m)','#ffd0c8');return}
+  if(r.item==='hook'&&aheadOf(r).prog-r.prog>35){if(r.me)flash('Greifarm: zu weit weg (bis 35 m)','#ffd0c8');return}
   const it=r.item;r.item=null;
   if(it==='turbo'){r.boost=Math.max(r.boost,1.05);r.bMul=1.38;r.bCol='#2fe0c8';r.kick=.35;if(r.me)sfx('turbo','item')}
   else if(it==='oil'||it==='mine')throwTrap(r,it);
