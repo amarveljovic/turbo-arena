@@ -8,7 +8,7 @@ const out=await p.evaluate(()=>{const G=window.__G,st=G.st,R=[];document.getElem
  const ok=(n,c)=>R.push((c?'OK   ':'FAIL ')+n),fwd=o=>(o.x-st.x)*Math.sin(st.vh)+(o.z-st.z)*Math.cos(st.vh);
  const tr=(aim)=>{G.traps.length=0;st.item=null;st.item2=null;G.grant(st,'mine');G.inp.aimY=aim;G.useItem(st);G.inp.aimY=0;const t=G.traps[G.traps.length-1];return t&&fwd(t.to)};
  const f=tr(-1),k=tr(0),oil=(G.traps.length=0,st.item=null,G.grant(st,'oil'),G.inp.aimY=0,G.useItem(st),fwd(G.traps[G.traps.length-1].to));
- ok('Bombe, Stick hoch: vorne ('+f.toFixed(1)+' m)',f>10);ok('Bombe neutral: nur abgelegt hinten ('+k.toFixed(1)+' m)',k<0&&k>-5);ok('Öl neutral wie bisher hinten ('+oil.toFixed(1)+')',oil<-5);
+ ok('Bombe, Stick hoch: vorne ('+f.toFixed(1)+' m)',f>10);ok('Bombe neutral: nur abgelegt hinten ('+k.toFixed(1)+' m)',k<-4&&k>-7);ok('Öl neutral wie bisher hinten ('+oil.toFixed(1)+')',oil<-5);
  for(const it of ['beetle','rball']){st.item=null;st.item2=null;G.grant(st,it);const n=G.X16.length+G.balls.length;G.useItem(st);const o=it==='beetle'?G.X16[G.X16.length-1]:G.balls[G.balls.length-1];if(!o){ok(it+' gestartet',false);continue}
   let minF=9;const tl=[];for(let i=0;i<30;i++){G.inp.gas=true;G.step(1/60);const q=fwd(o.m.position);if(i<12)tl.push(q.toFixed(1)+(o.phase||'')+'|'+(o.t??o.age).toFixed(2));if(i<6)minF=Math.min(minF,q)}ok(it+' fliegt nie hinter das Fahrzeug (min '+minF.toFixed(1)+' m)',minF>-.6)}
  st.item=null;G.grant(st,'rball');G.inp.aimY=1;G.balls.length=0;G.useItem(st);G.inp.aimY=0;const bb=G.balls[0];ok('Spürkugel, Stick runter: geradeaus nach hinten, ohne Zielsuche',!!bb&&bb.str&&bb.dx*Math.sin(st.h)+bb.dz*Math.cos(st.h)<-.9);
