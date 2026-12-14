@@ -13,9 +13,9 @@ function shout(t){big.textContent=t;big.classList.remove('on');void big.offsetWi
 // v19.5: no feedback texts during the race ("Getroffen!", "Blauer Drift-Turbo!" ...): like MK8 the game speaks through sparks,
 // sounds and animations. Only note() still shows text (lap number, 30-FPS hint). Calls to flash() stay as markers, show nothing.
 function flash(){}
-// v21.7: lap banner (lap 2 and 3 only), slides in, holds, fades; CSS .lapB at the end of style.css
+// v24.7: only the small "Letzte Runde" tag at the top edge (the lap counter is the one at the left); CSS #lapB at the end of style.css
 const lapB=document.createElement('div');lapB.id='lapB';document.body.appendChild(lapB);
-function lapBanner(n){lapB.className='';lapB.innerHTML='<small>RUNDE</small><b class="gold">'+n+' / '+LAPS+'</b>'+(n>=LAPS?'<em>Letzte Runde!</em>':'');void lapB.offsetWidth;lapB.className=n>=LAPS?'on last':'on'}
+function lapBanner(n){if(n<LAPS)return;lapB.className='';lapB.textContent='Letzte Runde';void lapB.offsetWidth;lapB.className='on'}
 function note(t,c){const m=$('msg');m.textContent=t;m.style.color=c||'#fff';m.classList.add('on');clearTimeout(note.t);note.t=setTimeout(()=>m.classList.remove('on'),1500)}
 function nearestXZ(x,z,h){let bi=h,bd=1e9;for(let d=-40;d<=40;d++){const i=(h+d+N)%N,dx=P[i].x-x,dz=P[i].z-z,q=dx*dx+dz*dz;if(q<bd){bd=q;bi=i}}return bi}
 const nearest=r=>nearestXZ(r.x,r.z,r.idx);

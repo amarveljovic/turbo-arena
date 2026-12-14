@@ -27,6 +27,8 @@ function curseEyes(root){const eye=new T.Group(),ge=new T.SphereGeometry(1,16,10
   const e1=new T.Mesh(ge,a);e1.scale.set(.3,.15,.06);const e2=new T.Mesh(ge,c);e2.scale.set(.22,.1,.07);const e3=new T.Mesh(ge,k);e3.scale.set(.045,.1,.08);eye.add(e1,e2,e3);
   for(const z of[1,-1]){const q=eye.clone();q.position.set(0,CURSE_EYE_Y,z*CURSE_EYE_Z);if(z<0)q.rotation.y=Math.PI;root.add(q)}}
 const CURSE_EYE_Y=-.2,CURSE_EYE_Z=1.0;
+// v24.7 final approach of the homing items: straight at the target at constant speed (always faster than the kart, never trailing behind it); o.t / o.ft = time to impact
+function homeTo(p,to,v,dt,o,key='t'){const dx=to.x-p.x,dy=to.y-p.y,dz=to.z-p.z,L=Math.hypot(dx,dy,dz),s=v*dt;if(L<=s+.9){p.copy(to);o[key]=0}else{p.x+=dx/L*s;p.y+=dy/L*s;p.z+=dz/L*s;o[key]=(L-.9)/v}}
 const X16=[];  // flying v16 items: boomerang, barrel, beetle, hook, curse
 const IDUR={double:7,beetle:5,curse:8,weather:5};
 // one hit event for pose, minimap, sound and gems (gems are inside hitRacer); blocked hits give no reaction at all
@@ -41,9 +43,9 @@ function use16(r,it){const me=r.me,near=me||dist2(r,st)<900,hx=Math.sin(r.h),hz=
   case 'turbo3':r.boost=Math.max(r.boost,1.05);r.bMul=1.38;r.bCol='#2fe0c8';r.kick=.35;if(me)sfx('turbo','item');r.icount=(r.icount||3)-1;if(r.icount>0){r.item='turbo3';if(me)hudItem();else r.ai.useT=1+Math.random()*1.5}break;
   case 'double':r.decoy=IDUR.double;if(near)sfx('shield');break;
   case 'fakebox':throwTrap(r,it);break;
-  case 'beetle':{const tg=aheadOf(r);if(!tg)break;const m=mkBug();S.add(m);m.position.set(r.x,r.ey+r.y+1.6,r.z);X16.push({k:'beetle',owner:r,target:tg,m,prog:r.prog+2,lat:latOf(r),phase:'fly',t:0,from:new T.Vector3()});if(near||tg.me)sfx('use_beetle');if(me)flash('Spiegelkäfer auf '+tg.name+'!','#9ff3e0');break}
+  case 'beetle':{const tg=aheadOf(r);if(!tg)break;const m=mkBug();S.add(m);m.position.set(r.x,r.ey+r.y+1.6,r.z);X16.push({k:'beetle',owner:r,target:tg,m,prog:r.prog+5,lat:latOf(r),phase:'fly',t:0,from:new T.Vector3(),s0:m.position.clone(),v:Math.max(72,r.spd+24)});if(near||tg.me)sfx('use_beetle');if(me)flash('Spiegelkäfer auf '+tg.name+'!','#9ff3e0');break}
   case 'hook':{const tg=aheadOf(r);if(!tg)break;const m=new T.Mesh(fxG.rope,fxM.rope.clone());m.frustumCulled=false;S.add(m);X16.push({k:'hook',owner:r,target:tg,m,phase:'final',t:0});if(near||tg.me)sfx('use_hook');break}
-  case 'curse':{const tg=standings().find(q=>q!==r&&!q.fin);if(!tg)break;const m=MSH.curse?mshFit('curse',2.4,false):mkCrownM(2.2,fxM.curse);m.userData.s0=m.scale.x;S.add(m);m.position.set(r.x,r.ey+r.y+2,r.z);RACE.cChain=new Set([r.id,tg.id]);X16.push({k:'curse',owner:r,target:tg,m,phase:'final',t:PRJ.curse.fin,from:m.position.clone()});RACE.srBusy=999;sfx('use_curse');flash('Königsfluch auf '+tg.name+'!','#e0b3ff');break}
+  case 'curse':{const tg=standings().find(q=>q!==r&&!q.fin);if(!tg)break;const m=MSH.curse?mshFit('curse',2.4,false):mkCrownM(2.2,fxM.curse);m.userData.s0=m.scale.x;S.add(m);m.position.set(tg.x,tg.ey+tg.y+CURSE_HEAD,tg.z);m.scale.setScalar(.01);RACE.cChain=new Set([r.id,tg.id]);X16.push({k:'curse',owner:r,target:tg,m,phase:'final',t:PRJ.curse.fin});RACE.srBusy=999;sfx('use_curse');flash('Königsfluch auf '+tg.name+'!','#e0b3ff');break}
   case 'weather':RACE.rain=IDUR.weather;RACE.rainBy=r;srDone(IDUR.weather);sfx('use_weather');flash(me?'Wetterumschwung: nur du hast Grip!':'Regen! Weniger Grip','#9fb8ff');break
   }}
 // flights of the new items; called once per step after the other projectiles
@@ -51,22 +53,23 @@ function step16(dt){for(let i=X16.length-1;i>=0;i--){const o=X16[i];o.t+=dt;let 
   if(o.k==='beetle'){const tg=o.target;o.m.userData.w.forEach((w,j)=>w.rotation.x=Math.sin(o.t*60+j)*.6);
     if(o.phase==='ride'){if(!(tg.invert>0)||tg.fall||tg.fin){dead=true;if(dist2(tg,st)<2500)burst(o.m.position,'#2a8f86')}else{bugRear(o.m.position,tg);o.m.rotation.y=tg.h;o.m.position.y+=Math.sin(o.t*9)*.04}}
     else if(!tg||tg.fin)dead=true;
-    else if(o.phase==='fly'){o.prog+=72*dt;const gap=tg.prog-o.prog;o.lat+=(latOf(tg)-o.lat)*Math.min(1,dt*3);const fi=((o.prog%LEN)+LEN)%LEN/LEN*N,j=Math.floor(fi);o.m.position.copy(at(j,o.lat,1.8));o.m.rotation.y=yawAt(j);if(gap<26){o.phase='final';o.t=0;o.ft=PRJ.beetle.fin;o.from.copy(o.m.position)}}
-    else{o.ft-=dt;const k=1-Math.max(0,o.ft)/PRJ.beetle.fin,e=k*k*(3-2*k);bugRear(BR,tg);o.m.position.set(o.from.x+(BR.x-o.from.x)*e,o.from.y+(BR.y-o.from.y)*e,o.from.z+(BR.z-o.from.z)*e);o.m.rotation.y+=(tg.h-o.m.rotation.y)*Math.min(1,dt*6);
+    else if(o.phase==='fly'){o.prog+=o.v*dt;const gap=tg.prog-o.prog;o.lat+=(latOf(tg)-o.lat)*Math.min(1,dt*3);const fi=((o.prog%LEN)+LEN)%LEN/LEN*N,j=Math.floor(fi);o.m.position.copy(at(j,o.lat,1.8));if(o.t<.2)o.m.position.lerpVectors(o.s0,o.m.position,o.t/.2);   // v24.7 leaves the kart straight ahead, never behind it
+o.m.rotation.y=yawAt(j);if(gap<26){o.phase='final';o.t=0;o.ft=PRJ.beetle.fin;o.from.copy(o.m.position)}}
+    else{bugRear(BR,tg);homeTo(o.m.position,BR,o.v,dt,o,'ft');o.m.rotation.y+=(tg.h-o.m.rotation.y)*Math.min(1,dt*6);
       if(o.ft<=0){if(!decoyHit(tg)&&affect(tg,o.owner)){tg.invert=IDUR.beetle;tg.invN=0;tg.invS=0;o.phase='ride';o.t=0;if(tg.me){sfx('hit');flash('Spiegelkäfer! Lenkung vertauscht: schnell hin und her schütteln','#9ff3e0')}}else{dead=true;if(dist2(tg,st)<2500)burst(o.m.position,'#2a8f86')}}}}
   else if(o.k==='hook'){const w=o.owner,tg=o.target;if(tg.fin||w.fin||w.fall||tg.fall){dead=true}else{const tl=PRJ.hook.fin-o.t,sx=Math.sin(w.vh),cz=Math.cos(w.vh);
-    // v24.6 Greifarm: the arm leaves the kart rear, the hose grows towards the rider ahead (claw head at its tip), the claw closes, hose and claw are pulled back
-    const a=v3(w.x-sx*1.6,w.ey+w.y+1,w.z-cz*1.6),b=v3(tg.x,tg.ey+tg.y+1.2,tg.z);if(tl>0)o.b=b;else b.copy(o.b||b);
+    // v24.6 Greifarm (v24.7: from the kart front): the arm leaves the kart, the hose grows towards the rider ahead (claw head at its tip), the claw closes, hose and claw are pulled back
+    const a=v3(w.x+sx*1.7,w.ey+w.y+1,w.z+cz*1.7),b=v3(tg.x,tg.ey+tg.y+1.2,tg.z);if(tl>0)o.b=b;else b.copy(o.b||b);
     const d=a.distanceTo(b),u=-tl,ez=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},ext=tl>0?ez(o.t/.45):1-ez((u-.15)/.3),len=Math.max(.1,d*ext);
-    if(!o.h){o.h=mshFit('hook',2.2,false);o.h.traverse(x=>{if(x.isMesh)o.mesh=x});o.h.children[0].position.z-=.35;S.add(o.h)}
+    if(!o.h){if(MSH.hook){o.h=mshFit('hook',2.2,false);o.h.traverse(x=>{if(x.isMesh)o.mesh=x});o.h.children[0].position.z-=.35}else o.h=new T.Group();S.add(o.h)}   // v24.7: empty group while the model is still streaming in
     o.m.position.copy(a);o.m.lookAt(b);o.m.scale.set(2.4,2.4,Math.max(.1,len-.5));
     o.h.position.copy(a).lerp(b,len/d);o.h.lookAt(b);if(o.mesh){o.mesh.morphTargetInfluences[0]=1;o.mesh.morphTargetInfluences[1]=u>0?Math.min(1,u/.12):0}
     o.m.material.color.set('#5e5232');
     o.left=tl;if(tl<=0&&!o.done){o.done=true;if(!decoyHit(tg)&&affect(tg,w)){const k=tg.item&&tg.roll<=0?tg.item:null;if(k){const n=tg.icount;tg.item=null;tg.icount=0;if(tg.me){hudItem();flash(w.name+' hat dein Item geklaut!','#ff9a8a')}if(w.roll<=0&&grant(w,k,k==='turbo3'?Math.max(1,n):0)&&w.me){hudItem();sfx('lock')}}w.spd=Math.min(w.spd+6,MAX*1.15);
       if(dist2(w,st)<2500){sfx('clang');for(let q=0;q<6;q++)emit(a.clone().lerp(b,q/6),'#7fffd0',v3(0,1,0),.4,.35,0,true)}}}if(u>.45)dead=true}}
-  else if(o.k==='curse'){const tg=o.target;if(o.phase==='ride'){if(!(tg.curse>0)||tg.fin){dead=true;srDone(0)}else{if(o.on!==tg){o.on=tg}o.m.scale.setScalar(o.m.userData.s0*.55);o.m.position.set(tg.x,tg.ey+tg.y+CURSE_HEAD,tg.z);o.m.rotation.y=tg.h}}
+  else if(o.k==='curse'){const tg=o.target;if(o.phase==='ride'){if(!(tg.curse>0)||tg.fin){dead=true;srDone(0)}else{if(o.on!==tg){o.on=tg}o.m.scale.setScalar(o.m.userData.s0*.55);o.m.position.set(tg.x,tg.ey+tg.y+CURSE_HEAD+Math.sin(o.t*3)*.18,tg.z);o.m.rotation.y+=dt*2}}
     else if(tg.fin){dead=true;srDone(0)}
-    else{o.ft=(o.ft??PRJ.curse.fin)-dt;o.left=o.ft;const k=1-Math.max(0,o.ft)/PRJ.curse.fin,e=k*k*(3-2*k);o.m.position.set(o.from.x+(tg.x-o.from.x)*e,o.from.y+(tg.ey+tg.y+2.6-o.from.y)*e+Math.sin(k*Math.PI)*14,o.from.z+(tg.z-o.from.z)*e);o.m.rotation.y+=dt*6;
+    else{o.ft=(o.ft??PRJ.curse.fin)-dt;o.left=o.ft;const k=1-Math.max(0,o.ft)/PRJ.curse.fin,e=k*k*(3-2*k);o.m.position.set(tg.x,tg.ey+tg.y+CURSE_HEAD,tg.z);o.m.scale.setScalar(o.m.userData.s0*(.2+.35*e));o.m.rotation.y+=dt*6;   // v24.7 teleport: pops up above the target at once
       if(o.ft<=0){if(affect(tg,o.owner)){tg.curse=IDUR.curse;o.phase='ride';o.target=tg;sfx('boom');if(tg.me)flash('Königsfluch: schwer und langsamer. Ramm jemanden, um ihn loszuwerden!','#e0b3ff')}else{dead=true;srDone(0);if(dist2(tg,st)<2500)shatter(o.m.position,'#b34dff')}}}}
   if(dead){S.remove(o.m);if(o.h)S.remove(o.h);X16.splice(i,1)}}
   // v21.2 trails: comet rainbow, Spürkugel red sparks, drone blue glints
@@ -75,7 +78,7 @@ function step16(dt){for(let i=X16.length-1;i>=0;i--){const o=X16[i];o.t+=dt;let 
   for(const d of drones)if(dist2(d.mesh.position,st)<3600&&Math.random()<.6)emit(d.mesh.position.clone(),'#7fd0ff',v3(0,-.5,0),.35,.25,0,true);
   // the curse jumps to whoever the cursed rider bumps (crown follows: the ride object reads the new target)
   if(RACE.rain>0){RACE.rain-=dt;if(RACE.rain<=0)RACE.rainBy=null}if(RACE.srBusy>0&&RACE.srBusy<900)RACE.srBusy-=dt}
-const CURSE_HEAD=1.8;  // crown height above the rider's ground point
+const CURSE_HEAD=3.3;  // v24.7 crown floats above rider and vehicle (height above the ground point)
 function passCurse(a,b){if(!(a.curse>0)||b.curse>0||a.cCd>RACE.t||b.fin||RACE.cChain?.has(b.id))return;RACE.cChain?.add(b.id);b.curse=a.curse;a.curse=0;b.cCd=RACE.t+1;const o=X16.find(x=>x.k==='curse'&&x.target===a);if(o)o.target=b;if(a.me||b.me){sfx('clang');flash(a.me?'Fluch weitergegeben!':'Du hast den Königsfluch!','#e0b3ff')}}
 // ---------- two item slots: front = used by the button, back = moves up as soon as the front is free ----------
 // a bot gets its own wait before it uses the item (its "plan"); the hammer is used by the hammer logic itself (a.hamAt)

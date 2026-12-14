@@ -114,3 +114,9 @@ Tabelle unter `WF` (src/02_track.js, v20.6) eintragen.
 - `tests/ayve_rigtest.html`: Einzelansicht Auto + Rig mit Pose-Parametern (steer, lean, throw, exp ...).
 - `tests/bell_edge.js [von] [bis]`: rammt den Rand der Glockenbrücke an jedem Index (beide Seiten, steil/Drift/flach, mehrere Tempi und Breiten); meldet Durchkommen oder Teleport. Soll: `nbad:0`.
 - `tests/lineup.js out.png [back|front|side|top]`: alle 12 Fahrer in zwei Reihen aus einer Kamera (Größenvergleich, braucht Harness auf :8765).
+
+## v24.7 Nachtlauf
+- `tests/aim.js`: Daumenstick zielt (Bombe vor/zurück, Spürkugel zurück), Käfer/Kugel starten nie hinter dem Fahrzeug, Krone schwebt, Itembox-Trefferradius und Nachladezeit.
+- `tests/wall_stress.js [von] [bis] [schritt]`: Rammen mit Boost-Tempo (bis 1,9x), Luft, Betäubung; Soll `nbad:0` (zwei bekannte Rücksetzer: Graben ~1392-1404 rechts, Stadionrand ~2238-2250 links).
+- `tests/fall_floor.js`: Sturz von der offenen Glockenbrücke (Strahl-Test, nur Anhaltspunkt: trifft den Kronenwächter).
+
