@@ -1968,7 +1968,7 @@ function drawItem(place,held=[],rnd=Math.random,real=place,gap=0,lap=2){if(place
     if(x>0&&!(k==='beetle'&&place===1)&&!(k==='drone'&&(place<6||(RACE.droneN|0)>=(RACE.droneMax||2)||(lap<2&&gap<250)))&&!hf.includes(fam(k))&&!(IG[k]==='S'&&!srOk)){w.push([k,x]);tot+=x}}
   if(!tot)return 'turbo';let x=rnd()*tot;for(const [k,v] of w){x-=v;if(x<=0)return k}return w[w.length-1][0]}
 // homing projectiles: a fixed, learnable final approach. HW = hammer window before impact
-const PRJ={drone:{fin:3,hw:.9,rad:7,coins:5,name:'Jäger-Drohne',col:'#3a8bff'},rball:{fin:.5,hw:.25,name:'Spürkugel',col:'#ff4a3a'},beetle:{fin:1,hw:0,name:'Spiegelkäfer'},hook:{fin:.6,hw:0,name:'Greifarm'},curse:{fin:.3,hw:0,name:'Königsfluch'}};
+const PRJ={ballR2:5.2,drone:{fin:3,hw:.9,rad:7,coins:5,name:'Jäger-Drohne',col:'#3a8bff'},rball:{fin:.5,hw:.25,name:'Spürkugel',col:'#ff4a3a'},beetle:{fin:1,hw:0,name:'Spiegelkäfer'},hook:{fin:.6,hw:0,name:'Greifarm'},curse:{fin:.3,hw:0,name:'Königsfluch'}};
 const DUR={slip:.8,mine:2,drone:1.2,tumble:1.2,ball:1.2};   // v21.2 hit levels: light .8 s, medium 1.2 s, heavy 2 s (ITEMS.md)
 
 // ---------- item boxes: three rows of seven across the road, own crystal-star symbol ----------
@@ -2010,7 +2010,7 @@ const MSH={};
 // v21 "knallig": every item model gets more saturated colours and a little self-light (looks bright even in shade)
 function knall(m,sat=1.55){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float lq=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=clamp(mix(vec3(lq),diffuseColor.rgb,'+sat.toFixed(2)+')*1.1,0.,1.);}')};m.customProgramCacheKey=()=>'knall'+sat;if(m.map){m.emissive.set('#ffffff');m.emissiveMap=m.map;m.emissiveIntensity=.2}m.needsUpdate=true}
 function mshFit(k,size,base=true,ry=0,rx=0){const o=MSH[k].clone();o.rotation.set(rx,ry,0);o.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(o),sz=bb.getSize(new T.Vector3()),c=bb.getCenter(new T.Vector3()),s=size/Math.max(sz.x,sz.y,sz.z);o.scale.setScalar(s);o.position.set(-c.x*s,(base?-bb.min.y:-c.y)*s,-c.z*s);const g=new T.Group();g.add(o);return g}
-const MSH_HAND={hook:.8,comet:.91,beetle:.7,rball:.77,double:.6,curse:.7,weather:.7};
+const MSH_HAND={hook:.8,comet:.91,beetle:.7,rball:1.22,double:.6,curse:.7,weather:.7};
 function mshLoaded(k){if(k==='worker'){critterSwap();return}if(ITEMS[k])ICQ.push(k);if(MSH_HAND[k]&&HANDMK[k])HANDMK[k]=()=>mshFit(k,MSH_HAND[k],false);if(k==='hammer')racers.forEach(r=>{const h=r.hamMesh;if(!h)return;h.children.forEach(o=>o.visible=false);h.add(mshFit('hammer',1.75))});
   else if(k==='keep'&&CASTLE.keep){const g=CASTLE.keep;g.children.forEach(o=>{if(!KEEPFLAG.includes(o)&&!(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.position.y>50))o.visible=false});const m=mshFit('keep',50);m.rotation.y=Math.PI*.25;g.add(m)}
   else if(k==='bell'){const b=BELLG.userData.body;if(b){b.visible=false;const m=mshFit('bell',3.9*BELL.vs);bell18(m);m.position.copy(b.position);b.parent.add(m)}}}
@@ -2058,7 +2058,7 @@ Object.assign(fxG,{ball:new T.SphereGeometry(.5,24,16),ring:new T.TorusGeometry(
 // Turbo-Kapsel: teal booster capsule with the gold zigzag band, a small nozzle and a flame
 function mkCaps(s=1){const g=new T.Group(),q=new T.Group();g.add(q);if(MSH.turbo){q.add(mshFit('turbo',1.3*s));q.rotation.z=-.45;return g}add(new T.CapsuleGeometry(.2*s,.34*s,6,16),fxM.cap,q,0,.44*s,0);
   add(new T.CylinderGeometry(.11*s,.16*s,.1*s,12),fxM.stem,q,0,.1*s,0);const f=add(new T.ConeGeometry(.09*s,.24*s,10),fxM.bolt,q,0,-.06*s,0,false);f.rotation.x=Math.PI;q.rotation.z=-.45;q.position.y=.02*s;return g}
-function mkBall(type,s=1){const g=new T.Group();if(type==='rball'&&MSH.rball){const m=mshFit('rball',1.6*s,false);g.add(m);g.userData.ball=m;return g}if(type==='gball'&&MSH.gball){const m=mshFit('gball',1.75*s,false);g.add(m);g.userData.ball=m;return g}const b=add(fxG.ball,type==='gball'?fxM.gball:fxM.rball,g);b.scale.setScalar(s);
+function mkBall(type,s=1){const g=new T.Group();if(type==='rball'&&MSH.rball){const m=mshFit('rball',2.2*s,false);g.add(m);g.userData.ball=m;return g}if(type==='gball'&&MSH.gball){const m=mshFit('gball',2.2*s,false);g.add(m);g.userData.ball=m;return g}const b=add(fxG.ball,type==='gball'?fxM.gball:fxM.rball,g);b.scale.setScalar(s);
   if(type==='gball'){const r=add(fxG.ring,fxM.ring,g,0,0,0,false);r.rotation.x=Math.PI/2;r.scale.setScalar(s);g.userData.spin=r}
   else{[-1,1].forEach(k=>{const f=add(fxG.fin,fxM.rfin,g,k*.42*s,0,-.25*s);f.rotation.x=-Math.PI/2;f.scale.setScalar(s)});const f=add(fxG.fin,fxM.rfin,g,0,.42*s,-.25*s);f.rotation.x=-Math.PI/2;f.scale.setScalar(s)}
   g.userData.ball=b;return g}
@@ -2069,7 +2069,7 @@ const HANDMK={
  mine:()=>{if(MSH.mine)return mshFit('mine',.55,false);const g=new T.Group();add(fxG.mine,fxM.mine,g,0,0,0).scale.setScalar(.48);add(fxG.mineTop,fxM.mineTop,g,0,.08,0).scale.setScalar(.48);const l=add(fxG.led,fxM.mineLed,g,0,.08,0,false);l.rotation.x=Math.PI/2;l.scale.setScalar(.48);return g},
  drone:()=>{if(MSH.drone)return mshFit('drone',.85,false);const g=new T.Group();add(fxG.droneB,fxM.drone,g).scale.set(.38,.24,.46);[[.24,.24],[-.24,.24],[.24,-.24],[-.24,-.24]].forEach(([x,z])=>add(fxG.rotor,fxM.rotor,g,x,.08,z,false).scale.setScalar(.4));const a=add(fxG.arm,fxM.drone,g,0,.04,0);a.scale.set(.4,1,1);a.rotation.y=Math.PI/4;const b=add(fxG.arm,fxM.drone,g,0,.04,0);b.scale.set(.4,1,1);b.rotation.y=-Math.PI/4;return g},
  comet:()=>{const g=new T.Group();const b=add(new T.CapsuleGeometry(.13,.36,8,14),fxM.cometW,g);b.rotation.x=Math.PI/2;add(new T.ConeGeometry(.13,.2,14),fxM.cometR,g,0,0,.34).rotation.x=Math.PI/2;[0,1,2].forEach(k=>{add(RB(.03,.16,.14,.01,1),fxM.cometR,g,Math.sin(k*2.1)*.13,Math.cos(k*2.1)*.13,-.2)});return g},
- gball:()=>mkBall('gball',.7),
+ gball:()=>mkBall('gball',.55),
  rball:()=>mkBall('rball',.7)};
 const balls=[];
 // ---------- v22 AyVe: the rigged driver (assets/models/ayve2/ayve_game.glb, made by tools/ayve_game.py from the validated master) ----------
@@ -2350,7 +2350,7 @@ const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
 function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
   for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='24.9',BOOT={ready:false,left:0,tot:0};
+const BUILD='25.0',BOOT={ready:false,left:0,tot:0};
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
@@ -2541,6 +2541,14 @@ function hangBlock(r,type,from){if(!from||!HANG.includes(r.item)||!['ball','mine
   if(r.item==='mine'){bombBlow(v3(r.x-Math.sin(r.vh)*1.9,r.ey+r.y+.7,r.z-Math.cos(r.vh)*1.9),r,r);r.item=null;r.icount=0;r.hitProt=Math.max(r.hitProt,.6);if(r.me){promote(r);hudItem()}return true}
   r.item=null;r.icount=0;r.hitProt=Math.max(r.hitProt,.6);if(r.me||dist2(r,st)<900){burst(v3(r.x-Math.sin(r.vh)*2,r.ey+r.y+.8,r.z-Math.cos(r.vh)*2),'#ffd23a');sfx('clang')}
   if(r.me){promote(r);hudItem();flash('Anhänger hat den Treffer abgefangen','#ffe9a8')}return true}
+// v25: Ringkugel/Spürkugel hang low behind the kart (ground level, towards the road); hangPos() is used for drawing and for the ram check
+function hangPos(r,t=0){const k=r.item,ball=k==='gball'||k==='rball',car=!!(r.model.skin&&r.model.skin.car),d=(car?1.9:1.65)+(ball?.4:0);
+  return v3(r.x-Math.sin(r.vh)*d,r.ey+r.y+(ball?.8:.7)+Math.sin(t*9+r.id)*.03,r.z-Math.cos(r.vh)*d)}
+// driving into a hanging ball sets it off as if it was thrown at the one who rammed it
+function hangRam(){for(const r of racers){if((r.item!=='gball'&&r.item!=='rball')||r.fall||r.fin)continue;const p=hangPos(r);
+  for(const q of racers){if(q===r||q.fin||q.fall||Math.abs(q.y-r.y)>1.3)continue;
+    if((q.x+Math.sin(q.h)*CONT.o-p.x)**2+(q.z+Math.cos(q.h)*CONT.o-p.z)**2>2.9)continue;   // nose circle vs ball radius ~.8 + 0.6
+    if(hitRacer(q,'ball','item',r,p)){const k=r.item;r.item=null;r.icount=0;burst(p,k==='gball'?'#5cf07a':'#ff6a5a');if(r.me||q.me||dist2(r,st)<900)sfx('pop');promote(r);if(r.me)hudItem();break}}}}
 function hitRacer(r,type,src='item',by=null,from=null,coins=null){if(prot(r)||r.stun>0||r.recover>0||r.fin||r.fall)return false;if(src==='item'){if(r.hitProt>0)return false;if(hangBlock(r,type,from))return false;r.hitProt=GEM.prot}gemLoss(r,coins??(type==='drone'?PRJ.drone.coins:GEM.loss));hitEv(r,by);r.stun=DUR[type]*statsOf(r).erholung;r.stunType=type;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;
   if(type==='mine'||type==='drone'){r.vy=5.5;r.ground=false;r.air=false}if(type==='ball'){r.vy=3.2;r.ground=false;r.air=false}if(type==='slip')r.slideDir=Math.random()<.5?-1:1;
   hitFx(r,type);if(r.me){flash({slip:'Ausgerutscht!',mine:'Bumm!',drone:'Getroffen!',tumble:'Gerammt!',ball:'Getroffen!'}[type],'#ffd23a')}return true}
@@ -2567,7 +2575,7 @@ function aheadOf(r){const s=standings();const q=s[r.place-2];return q&&!q.fin?q:
 function behindOf(r){const q=standings()[r.place];return q&&!q.fin?q:null}
 // the front slot; with the look-back button held (player only) a Ringkugel flies backwards and a Spürkugel hunts the rider behind
 function useItem(r){if(!r.item||r.stun>0||!RACE.go||r.fin)return;const back=r.me&&(lookBack()||aimY()>0),fwd=r.me&&aimY()<0;
-  if(r.item==='rball'||r.item==='beetle'||r.item==='hook'){const t=r.item==='rball'&&back?behindOf(r):aheadOf(r);if(!t){if(r.me)flash(back&&r.item==='rball'?'Niemand hinter dir: Item bleibt in der Hand':'Niemand vor dir: Item bleibt in der Hand','#ffd0c8');return}}
+  if((r.item==='rball'&&!back)||r.item==='beetle'||r.item==='hook'){if(!aheadOf(r)){if(r.me)flash('Niemand vor dir: Item bleibt in der Hand','#ffd0c8');return}}
   if(r.item==='hook'&&aheadOf(r).prog-r.prog>35){if(r.me)flash('Greifarm: zu weit weg (bis 35 m)','#ffd0c8');return}
   const it=r.item;r.item=null;
   if(it==='turbo'){r.boost=Math.max(r.boost,1.05);r.bMul=1.38;r.bCol='#2fe0c8';r.kick=.35;if(r.me)sfx('turbo','item')}
@@ -2575,13 +2583,14 @@ function useItem(r){if(!r.item||r.stun>0||!RACE.go||r.fin)return;const back=r.me
   else if(it==='drone'){const lead=standings().find(q=>q!==r&&!q.fin);if(lead){const m=mkDrone();m.position.set(r.x,r.ey+2.2,r.z);drones.push({type:'drone',owner:r,target:lead,prog:r.prog+2,mesh:m,phase:'fly',t:0,from:new T.Vector3(),lat:latOf(r)});if(r.me||lead.me||dist2(r,st)<900)sfx('use_drone');if(r.me)flash('Jäger-Drohne auf '+lead.name+'!','#7fd0ff')}}
   else if(it==='hammer'){r.ham=0;if(r.me||dist2(r,st)<900)sfx('swing')}
   else if(it==='comet'){r.cap=3.2;r.dDir=0;r.pick=false;r.stun=0;if(!r.comet)r.comet=mkComet();r.comet.visible=true;r.model.B.visible=false;if(r.me||dist2(r,st)<900)sfx('use_comet')}
-  else if(it==='gball'){const d=back?-1:1,hx=Math.sin(r.h)*d,hz=Math.cos(r.h)*d,m=mkBall('gball');S.add(m);balls.push({type:'gball',owner:r,m,x:r.x+hx*1.9,z:r.z+hz*1.9,dx:hx,dz:hz,v:Math.max(48,r.spd+18),idx:r.idx,age:0,bn:0});if(r.me||dist2(r,st)<900)sfx('use_gball')}
-  else if(it==='rball'){const d=back?-1:1,tg=back?behindOf(r):aheadOf(r),m=mkBall('rball');S.add(m);m.position.set(r.x,r.ey+.6,r.z);balls.push({type:'rball',owner:r,target:tg,m,dir:d,prog:r.prog+5*d,lat:latOf(r),phase:'fly',t:0,from:new T.Vector3(),idx:r.idx,age:0,s0:m.position.clone(),v:Math.max(66,r.spd+22)});if(r.me||tg.me||dist2(r,st)<900)sfx('use_rball');if(r.me)flash('Spürkugel auf '+tg.name+'!','#ff9a8a')}
+  else if(it==='gball'||(it==='rball'&&back)){const d=back?-1:1,hx=Math.sin(r.h)*d,hz=Math.cos(r.h)*d,m=mkBall(it);S.add(m);balls.push({type:it,str:true,owner:r,m,x:r.x+hx*1.9,z:r.z+hz*1.9,dx:hx,dz:hz,v:Math.max(48,r.spd+18),idx:r.idx,age:0,bn:0});if(r.me||dist2(r,st)<900)sfx('use_'+it)}   // v25: Ringkugel and backwards Spürkugel fly straight (no aiming), bounce off the walls, break on the 4th contact
+  else if(it==='rball'){const d=back?-1:1,tg=aheadOf(r),m=mkBall('rball');S.add(m);m.position.set(r.x,r.ey+.6,r.z);balls.push({type:'rball',owner:r,target:tg,m,dir:d,prog:r.prog+5*d,lat:latOf(r),phase:'fly',t:0,from:new T.Vector3(),idx:r.idx,age:0,s0:m.position.clone(),v:Math.max(66,r.spd+22)});if(r.me||tg.me||dist2(r,st)<900)sfx('use_rball');if(r.me)flash('Spürkugel auf '+tg.name+'!','#ff9a8a')}
   else use16(r,it);
   promote(r);if(r.me)hudItem()}
 
 // v24 Bombe: explosion with a small smoke cloud and sparks; hits everyone within ~3 m (the carrier is spared when it was carrying it)
-function bombBlow(p,owner,skip){for(const q of racers)if(q!==skip&&dist2(q,p)<31&&Math.abs(q.ey+q.y-p.y)<3)hitRacer(q,'mine','item',owner,p);
+function bombBlow(p,owner,skip){for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.type==='rball'&&!b.str&&dist2(b.m.position,p)<31&&Math.abs(b.m.position.y-p.y)<3){shatter(b.m.position,'#ff4a3a');if(b.target&&b.target.me)flash('Abgewehrt!','#9ff3ff');S.remove(b.m);balls.splice(i,1)}}
+  for(const q of racers)if(q!==skip&&dist2(q,p)<31&&Math.abs(q.ey+q.y-p.y)<3)hitRacer(q,'mine','item',owner,p);
   if(dist2(p,st)<2500){boom(p,'#ffb020');for(let k=0;k<30;k++)emit(v3(p.x,p.y+.4,p.z),k%2?'#6b6f7a':'#3a3d46',v3((Math.random()-.5)*8,1.5+Math.random()*3.5,(Math.random()-.5)*8),1.8,1.8+Math.random()*1.2,-1.2,false);sfx('boom')}}
 // ---------- v16: the 16 new items (meshes, use, flight, effect, clean-up) ----------
 Object.assign(fxM,{gold:phys('#ffc21a',{roughness:.22,metalness:.7}),goldD:phys('#e09a00',{roughness:.3,metalness:.6}),gemR:glow('#ff3b6b',1.2),gemB:glow('#3aa8ff',1.2),gemG:glow('#3ce6a0',1.2),
@@ -2659,7 +2668,7 @@ o.m.rotation.y=yawAt(j);if(gap<26){o.phase='final';o.t=0;o.ft=PRJ.beetle.fin;o.f
   if(dead){S.remove(o.m);if(o.h)S.remove(o.h);X16.splice(i,1)}}
   // v21.2 trails: comet rainbow, Spürkugel red sparks, drone blue glints
   for(const r of racers)if(r.cap>0&&Math.random()<.8)emit(v3(r.x-Math.sin(r.h)*2,r.ey+r.y+1.2,r.z-Math.cos(r.h)*2),['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff','#b98cff'][Math.random()*5|0],v3((Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2),.5,.4,0,true);
-  for(const b of balls)if(dist2(b.m.position,st)<3600){const g=b.type==='gball';emit(b.m.position.clone(),g?'#5cf07a':'#ff6a5a',v3(0,.5,0),.3,.3,0,true);if(g||b.phase==='fly')emit(v3(b.m.position.x,b.m.position.y-.35,b.m.position.z),g?'#c8ffd4':'#ffc0b0',v3(0,.2,0),.45,.22,0,true)}   // v21.6 ground trail
+  for(const b of balls)if(dist2(b.m.position,st)<3600){const g=b.type==='gball';emit(b.m.position.clone(),g?'#5cf07a':'#ff6a5a',v3(0,.5,0),.3,.3,0,true);if(g||b.str||b.phase==='fly')emit(v3(b.m.position.x,b.m.position.y-.35,b.m.position.z),g?'#c8ffd4':'#ffc0b0',v3(0,.2,0),.45,.22,0,true)}   // v21.6 ground trail
   for(const d of drones)if(dist2(d.mesh.position,st)<3600&&Math.random()<.6)emit(d.mesh.position.clone(),'#7fd0ff',v3(0,-.5,0),.35,.25,0,true);
   // the curse jumps to whoever the cursed rider bumps (crown follows: the ride object reads the new target)
   if(RACE.rain>0){RACE.rain-=dt;if(RACE.rain<=0)RACE.rainBy=null}if(RACE.srBusy>0&&RACE.srBusy<900)RACE.srBusy-=dt}
@@ -3004,6 +3013,7 @@ function step(dt){const pc=playerCtl();
         for(const [s,o] of [[a,b],[b,a]]){if(prot(s)&&!prot(o)&&!s.hitBy.has(o.id)){s.hitBy.add(o.id);hitRacer(o,'tumble','item',s,s)}passCurse(s,o)}}}
     else if(d2>25){a.hitBy.delete(b.id);b.hitBy.delete(a.id)}}
   for(const r of racers)if(r.ct>0)r.ct-=dt;
+  hangRam();
   // v19 slipstream: staying close behind a rival (straight ahead, at speed) charges a small push; everyone gets it, AI too
   for(const r of racers){if(r.wsCd>0){r.wsCd-=dt;continue}const ok=r.ground&&r.stun<=0&&!r.fall&&!r.fin&&r.boost<=0&&r.cap<=0&&!r.dDir&&r.spd>MAX*FAHR.windMinTempo;let hit=false;
     if(ok){const fx=Math.sin(r.vh),fz=Math.cos(r.vh);for(const o of racers){if(o===r||o.fall||o.spd<MAX*.5)continue;const dx=o.x-r.x,dz=o.z-r.z,al=dx*fx+dz*fz;if(al<2.5||al>FAHR.windAbstand||Math.abs(dx*fz-dz*fx)>FAHR.windBreite||Math.abs(o.y-r.y)>1)continue;hit=true;break}}
@@ -3035,7 +3045,8 @@ function step(dt){const pc=playerCtl();
     if(t.age>28){S.remove(t.mesh);traps.splice(i,1);continue}
     if(t.type==='fakebox')t.mesh.rotation.y+=dt*1.2;
     const R2=t.type==='oil'?1.7:2.1;let gone=false;
-    for(const r of racers){if(r===t.owner&&t.safe>0)continue;if(dist2(r,t.mesh.position)<R2&&r.y<1){gone=true;
+    if(t.type==='mine')for(const b of balls)if(b.type==='rball'&&!b.str&&b.m.position.distanceToSquared(t.mesh.position)<7){gone=true;bombBlow(t.mesh.position.clone(),t.owner,null);break}   // v25: a homing Spürkugel flying into a laid bomb sets it off (and is destroyed by it)
+    if(!gone)for(const r of racers){if(r===t.owner&&t.safe>0)continue;if(dist2(r,t.mesh.position)<R2&&r.y<1){gone=true;
       if(t.type==='fakebox'){hitRacer(r,'tumble','item',t.owner,null,5);if(dist2(t.mesh.position,st)<2500){for(let k=0;k<16;k++)emit(t.mesh.position.clone().add(v3(0,1,0)),['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff'][k%4],v3((Math.random()-.5)*10,3+Math.random()*5,(Math.random()-.5)*10),.9,.3,8,false);sfx('pop')}break}
       if(t.type==='oil'){hitRacer(r,'slip','item',t.owner)}else{bombBlow(t.mesh.position.clone(),t.owner,null)}break}}
     if(gone){S.remove(t.mesh);traps.splice(i,1)}}
@@ -3054,13 +3065,13 @@ function step(dt){const pc=playerCtl();
         boom(bp,'#3a8bff');boom(bp,'#ff9a30');if(tg.me||dist2(tg,st)<2500)sfx('boom');S.remove(d.mesh);drones.splice(i,1)}}}
   // balls: Ringkugel flies straight (nose direction), Spürkugel follows the track to the rider ahead
   for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.age+=dt;let dead=null;
-    if(b.type==='gball'){const n0=Math.max(1,Math.ceil(dt*b.v/1.2));let lat=0;
+    if(b.str){const n0=Math.max(1,Math.ceil(dt*b.v/1.2));let lat=0;
       for(let s=0;s<n0&&!dead;s++){b.x+=b.dx*b.v*dt/n0;b.z+=b.dz*b.v*dt/n0;b.idx=nearestXZ(b.x,b.z,b.idx);const p=P[b.idx],n=NL[b.idx];lat=(b.x-p.x)*n.x+(b.z-p.z)*n.z;
         if(b.age>8){dead='wall';break}
         if(Math.abs(lat)>WL[b.idx]-.5){if(++b.bn>3){dead='wall';break}   // v21.2: Ringkugel bounces off the walls three times
           const over=lat-Math.sign(lat)*(WL[b.idx]-.7),dp=b.dx*n.x+b.dz*n.z;b.x-=n.x*over;b.z-=n.z*over;b.dx-=2*dp*n.x;b.dz-=2*dp*n.z;const hl=Math.hypot(b.dx,b.dz)||1;b.dx/=hl;b.dz/=hl;
           if(dist2(b,st)<2500){sfx('bounce');burst(v3(b.x,EL[b.idx]+.6,b.z),'#5cf07a')}}
-        for(const q of racers){if((q===b.owner&&b.age<.6)||q.fin)continue;if((q.x-b.x)**2+(q.z-b.z)**2<2.6&&q.y<1.6){hitRacer(q,'ball','item',b.owner,b);dead='hit';break}}}
+        for(const q of racers){if((q===b.owner&&b.age<.6)||q.fin)continue;if((q.x-b.x)**2+(q.z-b.z)**2<PRJ.ballR2&&q.y<1.6){hitRacer(q,'ball','item',b.owner,b);dead='hit';break}}}
       const ty=EL[b.idx]+rampH(b.idx,lat)+.5+Math.sin(b.age*6)*.05;b.gy=b.gy===undefined?ty:b.gy+(ty-b.gy)*Math.min(1,dt*14);   // v21.6: glides (smoothed height, light hover), no rolling
       b.m.position.set(b.x,b.gy,b.z);b.m.rotation.y=Math.atan2(b.dx,b.dz);b.m.userData.ball.rotation.y+=dt*10}
     else{const tg=b.target;if(!tg||tg.fin)dead='lost';
@@ -3073,7 +3084,7 @@ function step(dt){const pc=playerCtl();
   // hammer swings: the shock wave is live for .3 s; it only breaks a homing projectile in its final approach inside the window
   for(const r of racers){if(r.ham<0)continue;r.ham+=dt;
     if(r.ham>.08&&r.ham<.38){for(let i=drones.length-1;i>=0;i--){const d=drones[i];if(d.target===r&&d.phase==='final'&&d.t<=PRJ.drone.hw){shatter(d.mesh.position,'#3a8bff');if(r.me||dist2(r,st)<2500)sfx('clang');if(r.me)flash('Abgewehrt!','#9ff3ff');S.remove(d.mesh);drones.splice(i,1)}}
-      for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.type==='rball'&&b.target===r&&b.phase==='final'&&b.t<=PRJ.rball.hw){shatter(b.m.position,'#ff4a3a');if(r.me||dist2(r,st)<2500)sfx('clang');if(r.me)flash('Abgewehrt!','#9ff3ff');S.remove(b.m);balls.splice(i,1)}}
+      for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.type==='rball'&&!b.str&&b.target===r&&b.phase==='final'){shatter(b.m.position,'#ff4a3a');if(r.me||dist2(r,st)<2500)sfx('clang');if(r.me)flash('Abgewehrt!','#9ff3ff');S.remove(b.m);balls.splice(i,1)}}
       incoming()}
     if(r.ham>.08&&!r.hamWave){r.hamWave=true;const w=new T.Mesh(fxG.wave,fxM.wave.clone());w.rotation.x=Math.PI/2;w.position.set(r.x,r.ey+r.y+1,r.z);S.add(w);waves.push({m:w,t:0,r})}
     if(r.ham>.18&&!r.hamHit){r.hamHit=true;const gp=v3(r.x,r.ey+r.y+.3,r.z);   // v24.4: the hammer hits the ground: everyone within HAM_R is hit (4 coins + normal item damage)
@@ -3147,9 +3158,9 @@ const camPos=new T.Vector3(),look=new T.Vector3(),want=new T.Vector3();const cam
 // hangBlock() (items/hits.js) breaks it off when a hit comes from behind
 function hangTick(r,dt,t){const k=HANGV.includes(r.item)&&!r.fall&&!r.fin?r.item:null,h=r.hangM;
   if(!k){if(h){h.visible=false;h.userData.rope.visible=false}return}
-  if(!h||h.userData.k!==k){if(h){S.remove(h);S.remove(h.userData.rope)}const g=new T.Group(),m=HANDMK[k]();m.scale.setScalar(k==='hook'?2.8:1.8);g.add(m);const rp=new T.Mesh(fxG.rope,fxM.rope);rp.frustumCulled=false;g.userData={k,rope:rp,item:g.children[0]};S.add(g);S.add(rp);r.hangM=g;g.userData.fresh=true;return}
-  const u=h.userData,sx=Math.sin(r.vh),cz=Math.cos(r.vh),car=!!(r.model.skin&&r.model.skin.car),d=car?1.9:1.65,y=r.ey+r.y+.7+Math.sin(t*9+r.id)*.03;
-  u.rope.visible=false;h.position.set(r.x-sx*d,y,r.z-cz*d);h.visible=true;h.rotation.y=r.vh;u.item.rotation.y+=dt*(k==='gball'||k==='rball'?3:0);if(k==='hook'){if(!u.mesh)u.item.traverse(x=>{if(x.isMesh)u.mesh=x});if(u.mesh)u.mesh.morphTargetInfluences[1]=.5+Math.sin(t*3+r.id)*.5}}
+  if(!h||h.userData.k!==k){if(h){S.remove(h);S.remove(h.userData.rope)}const g=new T.Group(),m=HANDMK[k]();m.scale.setScalar(k==='hook'?2.8:k==='gball'||k==='rball'?1.25:1.8);g.add(m);const rp=new T.Mesh(fxG.rope,fxM.rope);rp.frustumCulled=false;g.userData={k,rope:rp,item:g.children[0]};S.add(g);S.add(rp);r.hangM=g;g.userData.fresh=true;return}
+  const u=h.userData;
+  u.rope.visible=false;h.position.copy(hangPos(r,t));h.visible=true;h.rotation.y=r.vh;u.item.rotation.y+=dt*(k==='gball'||k==='rball'?3:0);if(k==='hook'){if(!u.mesh)u.item.traverse(x=>{if(x.isMesh)u.mesh=x});if(u.mesh)u.mesh.morphTargetInfluences[1]=.5+Math.sin(t*3+r.id)*.5}}
 // v20.4 Dreifach-Turbo: the capsules circle the car (one per charge left, evenly spaced); each use makes one disappear
 function orbTick(r,dt,t){const n=(r.item==='turbo3'||r.item==='turbo')&&!r.fall&&!r.fin&&(r.me||dist2(r,st)<3600)?r.item==='turbo'?1:r.icount||3:0;let o=r.orb;
   if(!n){if(o)o.visible=false;return}

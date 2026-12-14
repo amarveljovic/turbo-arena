@@ -43,9 +43,9 @@ ok(hg.noHang===true,'ohne Hänger trifft ein Treffer von hinten normal');ok(hg.d
 // 4 look-back throw
 const lb=await p.evaluate(()=>{const G=window.__G,st=G.st,o={};const rv=G.racers.filter(r=>!r.me);for(const r of G.racers){r.hitProt=0;r.stun=0;r.recover=0}
   G.inp.back=true;st.item='gball';const n0=G.balls.length;G.useItem(st);const b=G.balls[G.balls.length-1];o.gball=G.balls.length===n0+1&&(b.dx*Math.sin(st.h)+b.dz*Math.cos(st.h))<-.9;
-  st.item='rball';G.standings();const bh=G.behindOf(st),n1=G.balls.length;G.useItem(st);const c=G.balls[G.balls.length-1];o.rball=bh?(G.balls.length===n1+1&&c.dir===-1&&c.target===bh):'nobody behind';o.me=st.place;
+  st.item='rball';G.standings();const bh=G.behindOf(st),n1=G.balls.length;G.useItem(st);const c=G.balls[G.balls.length-1];o.rball=G.balls.length===n1+1&&!!c.str&&c.type==='rball';o.me=st.place;
   G.inp.back=false;st.item='gball';G.useItem(st);const d=G.balls[G.balls.length-1];o.fwd=(d.dx*Math.sin(st.h)+d.dz*Math.cos(st.h))>.9;return o});
-ok(lb.gball,'Rückblick gehalten: Ringkugel fliegt nach hinten');ok(lb.rball===true||lb.rball==='nobody behind','Rückblick gehalten: Spürkugel jagt den Fahrer hinter dir ('+lb.rball+')');ok(lb.fwd,'ohne Rückblick fliegt sie wieder nach vorn');
+ok(lb.gball,'Rückblick gehalten: Ringkugel fliegt nach hinten');ok(lb.rball===true||lb.rball==='nobody behind','Rückblick gehalten: Spürkugel fliegt gerade nach hinten, ohne Zielsuche ('+lb.rball+')');ok(lb.fwd,'ohne Rückblick fliegt sie wieder nach vorn');
 // 5 every item usable in a running race (player and a bot), no errors
 const all=await p.evaluate(()=>{const G=window.__G,st=G.st,bad=[];const run=s=>{for(let i=0;i<s*60;i++)G.step(1/60)};
   for(const k of G.IKEYS){for(const r of G.racers){r.item=r.item2=null;r.roll=0;r.hitProt=0;r.stun=0}G.standings();st.item=k;st.icount=k==='turbo3'?3:0;const rv=G.racers.find(r=>!r.me&&r.place<st.place)||G.racers.find(r=>!r.me);rv.item=k;
