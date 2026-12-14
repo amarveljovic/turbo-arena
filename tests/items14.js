@@ -33,7 +33,7 @@ const hg=await p.evaluate(()=>{const G=window.__G,st=G.st,o={},rv=G.racers.find(
   const from=(d)=>({x:st.x+Math.sin(st.vh)*d,z:st.z+Math.cos(st.vh)*d});
   for(const r of G.racers){r.hitProt=0;r.stun=0;r.recover=0}st.item=st.item2=null;st.item='gball';st.hitProt=0;
   o.ahead=G.hitRacer(st,'ball','item',rv,from(6));o.aheadStun=st.stun>0;
-  for(const r of G.racers){r.hitProt=0;r.stun=0;r.recover=0}st.item='rball';st.item2='turbo';
+  for(const r of G.racers){r.hitProt=0;r.stun=0;r.recover=0}st.item='oil';st.item2='turbo';
   const gems0=st.gems;o.behind=G.hitRacer(st,'ball','item',rv,from(-6));o.behindStun=st.stun>0;o.itemGone=[st.item,st.item2];o.gems=st.gems===gems0;
   for(const r of G.racers){r.hitProt=0;r.stun=0;r.recover=0}st.item='turbo';o.noHang=G.hitRacer(st,'ball','item',rv,from(-6));
   for(const r of G.racers){r.hitProt=0;r.stun=0;r.recover=0}st.item='mine';o.drone=G.hitRacer(st,'drone','item',rv,from(-6));o.hangs=G.HANG.join(',');return o});
