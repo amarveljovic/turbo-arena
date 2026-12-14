@@ -6,7 +6,7 @@ const GUARD={list:[],cdG:null,catchT:.5};
 function mkGuard(){const g=new T.Group(),b=new T.Group();g.add(b);
   const body=add(new T.SphereGeometry(.8,24,16),phys('#f4efe4',{roughness:.35}),b,0,0,0);body.scale.set(1,.86,.95);
   add(new T.TorusGeometry(.8,.09,8,28),fxM.gold,b,0,-.05,0).rotation.x=Math.PI/2;
-  const vis=add(new T.SphereGeometry(.62,20,12,-1.1,2.2,.7,1.2),mat('#1b2a4a',{roughness:.15,metalness:.3}),b,0,.05,.22,false);
+  add(new T.SphereGeometry(.62,20,12,-1.1,2.2,.7,1.2),mat('#1b2a4a',{roughness:.15,metalness:.3}),b,0,.05,.22,false);
   [-.2,.2].forEach(x=>add(new T.SphereGeometry(.09,10,8),glow('#7ff6ff',2),b,x,.12,.8,false));
   const cr=mkCrownM(1.15);cr.position.set(0,.8,0);b.add(cr);if(MSH.guard){b.children.forEach(o=>o.visible=false);b.add(mshFit('guard',2.1,false))}
   const rot=[];[-1,1].forEach(s=>{add(new T.CylinderGeometry(.06,.06,1,8),fxM.iron,b,s*1.15,.25,0).rotation.z=Math.PI/2;add(new T.CylinderGeometry(.14,.18,.3,12),fxM.iron,b,s*1.7,.35,0);

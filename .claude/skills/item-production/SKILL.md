@@ -10,9 +10,9 @@ einem Thread. Sie läuft aber in sechs kleinen Phasen, jede mit eigenem Ergebnis
 **Wann:** neues Item, Item überarbeiten, Verteilung oder Stärke ändern (dann nur die betroffenen Phasen).
 
 ## Wo
-Katalog, Regeln und Verteilung je Platz: `ITEMS.md` (die Quelle). Code: `src/20_items.js` (`ITEMS`, `WT`, `IG`, `HANG`, `drawItem`),
-`src/26_items16.js` (Meshes, Wirkung, Flug, Plätze `grant/promote`, KI `aiArm`), `src/25_hits_gems.js` (`hitRacer`, `useItem`, `hangBlock`),
-Klänge `src/19_sound_items.js`, Modelle `assets/models/items/`.
+Katalog, Regeln und Verteilung je Platz: `ITEMS.md` (die Quelle). Code: Paket `src/items/` (`catalog.js`: `ITEMS`, `WT`, `IG`, `HANG`, `drawItem`),
+`effects.js` (Wirkung, Flug), `meshes.js`, `slots.js` (Plätze `grant/promote`, KI `aiArm`), `hits.js` (`hitRacer`, `hangBlock`), `use.js` (`useItem`),
+Klänge `src/audio/sfx_synth.js`, Modelle `assets/models/items/`.
 
 ## Die sechs Phasen
 | Phase | Ergebnis | Fertig, wenn |

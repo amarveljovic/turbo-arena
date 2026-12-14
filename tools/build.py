@@ -18,7 +18,7 @@ input/input audio/sound_engine audio/sfx_synth
 items/catalog items/boxes items/meshes
 characters/ayve_rig characters/face racers/racers vehicles/rider_rig characters/driver_split
 racers/skin_apply racers/rider_choice game/loading game/state
-input/item_button game/rules game/save world/critters hud/setup_map world/critters_model
+input/item_button game/rules game/save world/critters hud/setup_map
 hud/minimap game/raceflow items/hits gems/gems items/use items/effects items/slots ai/ai
 guard/guard physics/walls_respawn physics/drive physics/step fx/hit_effects audio/engine_drive
 hud/items_hud render/racer_frame render/render ui/screen_pause render/quality_perf

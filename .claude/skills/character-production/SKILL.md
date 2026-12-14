@@ -9,9 +9,9 @@ description: Turbo Arena rider/character design and model quality (12 riders, Ay
 **Wann:** neuer Fahrer, Fahrer überarbeiten (Modell, Gesicht, Farben, Material), Fahrer-Bewertung.
 
 ## Stand
-12 Fahrer (Liste und Werte in `src/00_fahrwerte.js` → `STATS`, Referenzbilder in `design/board/`). Die Modelle sind Meshy-GLBs
+12 Fahrer (Liste und Werte in `src/config/fahrwerte.js` → `STATS`, Referenzbilder in `design/board/`). Die Modelle sind Meshy-GLBs
 in `assets/models/<name>_lod0/1.glb`. **AyVe ist der Vorreiter:** getrennt in Karosserie, Fahrer und Kopf, mit Gesicht als Decal
-(`src/21_face.js`). Alles, was bei AyVe klappt, wird danach auf die anderen 11 übertragen.
+(`src/characters/face.js`). Alles, was bei AyVe klappt, wird danach auf die anderen 11 übertragen.
 
 ## Standards
 - Eigene Silhouette: Man erkennt den Fahrer auch klein auf der Minikarte oder 30 m voraus. Nichts aus anderen Spielen nachbauen.
@@ -22,7 +22,7 @@ in `assets/models/<name>_lod0/1.glb`. **AyVe ist der Vorreiter:** getrennt in Ka
 
 ## Ablauf
 Referenz und Brief → Modell (Blender oder Meshy, siehe `blender-and-technical-art`) → schlank machen und Teile trennen →
-in `SKINS` (21) eintragen → intern aus der Rennkamera prüfen → Gesicht und Animation (`animation-production`) → QA.
+in `SKINS` (`racers/racers.js`) eintragen → intern aus der Rennkamera prüfen → Gesicht und Animation (`animation-production`) → QA.
 
 ## Qualitätskriterien
 Kein Z-Fighting oder Löcher aus der Rennkamera, Lesbarkeit bei lod1, Ladezeit gleich oder besser (`tests/loadsize.js`),

@@ -38,7 +38,7 @@ function hitEv(v,by){v.mmWob=.6;v.react={k:'flinch',t:.5};if(by&&by!==v&&!by.fin
 function affect(v,by){if(prot(v)||v.fin||v.fall)return false;hitEv(v,by);return true}
 function decoyHit(r){if(!(r.decoy>0)||Math.random()>=.3)return false;r.decoy=0;if(r.me||dist2(r,st)<2500){shatter(v3(r.x+1.6,r.ey+r.y+1,r.z),'#5ff2ff');sfx('pop')}if(r.me)flash('Doppel-Ich hat es abgefangen!','#9ff3ff');return true}
 function srDone(d){RACE.srBusy=d+20}
-function use16(r,it){const me=r.me,near=me||dist2(r,st)<900,hx=Math.sin(r.h),hz=Math.cos(r.h);
+function use16(r,it){const me=r.me,near=me||dist2(r,st)<900;
   switch(it){
   case 'turbo3':r.boost=Math.max(r.boost,1.05);r.bMul=1.38;r.bCol='#2fe0c8';r.kick=.35;if(me)sfx('turbo','item');r.icount=(r.icount||3)-1;if(r.icount>0){r.item='turbo3';if(me)hudItem();else r.ai.useT=1+Math.random()*1.5}break;
   case 'double':r.decoy=IDUR.double;if(near)sfx('shield');break;

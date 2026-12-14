@@ -61,7 +61,7 @@ Dem Owner werden Vorschauen nur gezeigt, wenn er darum bittet oder eine wichtige
     Shader mit Geräteproblemen, kritische Architektur-Reviews. Eine Physik-Werteänderung nach fertigem Plan ist keine Opus-Aufgabe.
   - **Fable** nur auf Wunsch des Owners.
   Kann die Sitzung das Modell nicht selbst wechseln, gibt sie eine Empfehlung mit einem Satz Begründung und behauptet nie einen Wechsel.
-- **Kontext:** gezielt greppen statt ganze Dateien lesen; `game.js` nie lesen (ist nur `src/` hintereinander); dokumentiertes
+- **Kontext:** gezielt greppen statt ganze Dateien lesen; `game.js` nie lesen (ist nur `src/` hintereinander); **zuerst `CODEMAP.md`, dann nur das README und die Dateien des einen Pakets**; dokumentiertes
   Wissen nutzen statt neu analysieren; Antworten kurz.
 - **Subagenten** nur mit klarem Gewinn: unabhängige Prüfung einer kritischen Physik-/Rendering-Änderung, echte Parallelarbeit
   in getrennten Bereichen, separate Recherche. Nie für Kleinkram, nie zwei Agenten auf dieselben Dateien. Brief = nur das Nötige,
@@ -83,10 +83,10 @@ Docs sind **Stand-Angaben mit Datum**. Vor einer Planung, die davon abhängt, ne
 - Persönliche Arbeitsvorlieben und Geräte-Details gehören nicht in dieses öffentliche Repo, sondern in den privaten Projektspeicher.
 
 ## Wo steht was (jede Info nur an einer Stelle)
-- `CODEMAP.md`: welche `src/`-Datei was enthält, Build-Ablauf. **Immer in `src/` ändern, dann `python3 tools/build.py`.**
+- `CODEMAP.md`: Paket-Karte (19 Pakete in `src/<paket>/`, je mit `README.md`), Lade-Reihenfolge, Build-Ablauf. **Immer in `src/` ändern, dann `python3 tools/build.py`.**
 - `docs/ARCHITEKTUR.md`: Technik, Spielschleife, Physikmodell, Rendering, Engine-Portabilität (Unity), Werkzeug-Grenzen.
 - Skill `rendering-and-performance`: **alle Budgets** (Polygone, Texturen, Speicher, Ladegröße, Frame-Zeit). Andere Skills verweisen nur darauf.
-- `src/00_fahrwerte.js`: alle Fahr-, Drift-, Kamera- und Fahrerwerte.
+- `src/config/fahrwerte.js`: alle Fahr-, Drift-, Kamera- und Fahrerwerte.
 - `ROADMAP.md`: Plan und Häkchen. `ITEMS.md`: Item-Katalog und Verteilung. `AUDIO_QUELLEN.md`: Klangquellen/Lizenzen.
 - `tests/README.md`: alle Tests und Befehle.
 - `design/studio/`: dauerhafte Berichte aus Skills (Balance, QA, Perf), nur wenn sie bleiben sollen.

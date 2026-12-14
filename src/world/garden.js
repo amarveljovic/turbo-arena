@@ -29,7 +29,7 @@ const gBed=(i,d)=>.68*sm(Math.min(i-GARD.i0,GARD.i1-i)/16)*(1-sm((d-1.9)/2.6));
  // a few plants under the big trees
  for(const t of GARD.list.filter(e=>/oak|hero|maple/.test(e.k))){const j=t.i;put('fern',j+5,(gr()*3)+5.2,1.8+gr()*.5);if(gr()<.6)put('grass',j-5,5+gr()*3,2.6)}}
 // the raised bed itself: lawn up to the top of the border, falling to the garden lawn behind the blossoms
-{const y=d=>k=>gBed(k,d)-.02,b=ribbon([[-(WALL+6.1),y(4.6)],[-(WALL+4.8),y(3.3)],[-(WALL+3.6),y(2.1)],[-(WALL+1.02),y(0)]],9,grassM,3,GARD.i0,GARD.i1)}
+{const y=d=>k=>gBed(k,d)-.02;ribbon([[-(WALL+6.1),y(4.6)],[-(WALL+4.8),y(3.3)],[-(WALL+3.6),y(2.1)],[-(WALL+1.02),y(0)]],9,grassM,3,GARD.i0,GARD.i1)}
 const GARDM=new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,alphaTest:.5,side:T.DoubleSide,roughness:.86,metalness:0,envMapIntensity:.3});
 GARDM.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.uniforms.uFade=GARD.fade;sh.uniforms.uBark=GARD.bark;sh.uniforms.uSun=GARD.sun;
  // aW: sway in metres, start of the sway, kind (0 leaf card, 1 bark, 2 ground plant). Ground plants sink into the lawn towards uFade.y metres.

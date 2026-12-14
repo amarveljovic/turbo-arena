@@ -1,5 +1,5 @@
 // ---------- v21.8 rider choice (start screen) and podium ceremony (after the finish) ----------
-// Choice: the picked rider takes the player's place (riderSet, 21_racers); the camera circles him on the grid, drag to turn. Saved in SAVE.d.rider.
+// Choice: the picked rider takes the player's place (riderSet, racers/rider_choice.js); the camera circles him on the grid, drag to turn. Saved in SAVE.d.rider.
 // Ceremony: three podium blocks stand on the track; for the whole render() the three best riders are shown on them (state saved and restored, the race physics goes on unchanged).
 const RIDERS=['AyVe','Fenn','Orbi','Basalt','Queen Sirin','Nori','Vela','Kobalt','Knospa','Riff','Miso','Zapp'];
 const BARS=[['Tempo','tempo',.95,.1],['Beschleunigung','antritt',.88,.24],['Gewicht','gewicht',.7,.85],['Handling','lenk',.92,.16],['Traktion','traktion',.85,.3],['Mini-Turbo','mini',.94,.14]];   // Erholung (erholung) stays hidden

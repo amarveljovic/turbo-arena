@@ -9,7 +9,7 @@ description: Turbo Arena rendering quality, speed and all asset budgets (polygon
 **Wann:** neue Grafik oder Assets, Shader, Licht, Schatten, Post-Effekte, Ruckeln, Ladezeit, Qualitätsstufen.
 
 ## Wo
-Renderer und Helfer `src/00_core.js`, Licht `01`, Batching `13`, Qualitätsstufen `TIERS` und FPS in `src/30_perf.js`,
+Renderer und Helfer `src/core/base.js`, Licht `src/world/sky_light.js`, Batching `src/render/static_batching.js`, Qualitätsstufen `TIERS` und FPS in `src/render/quality_perf.js`,
 Vorwärmen `warmUp` in `22`, Messwerkzeuge in `tests/README.md`.
 
 ## Budgets (messbare Zielwerte)

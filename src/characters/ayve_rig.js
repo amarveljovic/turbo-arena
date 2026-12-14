@@ -2,9 +2,9 @@
 // The car keeps its old vertex-shader animation (wheels, springs, roll); only the driver is new: a skinned mesh with the master's 24 bones and 25 face morphs.
 // It sits in the old 'driver' node (hip = origin of that node), so every spring/lean/cheer of drvAnim carries it along.
 // No baked clips: the pose is built per frame in code from the rest skeleton (cheap, 24 bones): the spine leans/twists, two-bone IK puts the hands on a
-// steering wheel (built here, NOT part of the character) and the feet on the pedals. Face = morph targets chosen by the game state (faceAnim in 21_face).
+// steering wheel (built here, NOT part of the character) and the feet on the pedals. Face = morph targets chosen by the game state (faceAnim in characters/face.js).
 const AYR=(()=>{
-  const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),QT=()=>new T.Quaternion(),AX=V3(1,0,0),AY_=V3(0,1,0),AZ=V3(0,0,1);
+  const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),QT=()=>new T.Quaternion(),AX=V3(1,0,0);
   const D2R=Math.PI/180;
   // everything in the units of the DRIVER NODE (hip = origin, +z forward, +x = the driver's left), before the rig scale
   const CFG={scale:1.4,seatZ:-.02,wheel:{c:V3(0,.35,.34),R:.19,tilt:28*D2R,grip:84*D2R},foot:{x:.12,y:-.34,z:.40},pole:{arm:.75,leg:V3(0,1,.25)}};
@@ -69,7 +69,7 @@ const AYR=(()=>{
     for(const n of MORPHS){let t=tgt[n]||0;if(extra&&extra[n]!==undefined)t=Math.max(t,extra[n]);const c=rg.mv[n]+(t-rg.mv[n])*k;if(Math.abs(c-rg.mv[n])>1e-4||c!==rg.mv[n]){rg.mv[n]=c;setMorph(rg,n,c)}}}
   // the pose. P: steer (-1..1, + = left), lean (rad, + = into a left bend), pitch (forward), twist, hx/hy/hz head yaw/pitch/roll (rad), arms: 0 = on the wheel,
   // up = 0..1 raise both arms (cheer), throw = 0..1 right arm swing, tuck = 0..1 arms pulled in (hit)
-  function pose(rg,P){const B=rg.bones,s=rg.S,W=rg.W;
+  function pose(rg,P){const B=rg.bones,W=rg.W;
     for(const n in B)B[n].quaternion.copy(rg.rest[n]);
     rg.g.updateWorldMatrix(true,true);
     const lean=P.lean||0,pit=P.pitch||0,tw=P.twist||0;
@@ -85,7 +85,7 @@ const AYR=(()=>{
     const arm=(sd,U,Lo,H)=>ik(B[U],B[Lo],B[H],tgt(sd),V3(sd*.7,-.55,-.25).transformDirection(dr.matrixWorld));
     arm(1,'LeftArm','LeftForeArm','LeftHand');arm(-1,'RightArm','RightForeArm','RightHand');
     // legs: feet on the pedals, knees up and a bit out
-    const F=rg.foot;for(const [sd,U,Lo,Fo,To] of[[1,'LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase'],[-1,'RightUpLeg','RightLeg','RightFoot','RightToeBase']]){
+    const F=rg.foot;for(const [sd,U,Lo,Fo] of[[1,'LeftUpLeg','LeftLeg','LeftFoot'],[-1,'RightUpLeg','RightLeg','RightFoot']]){
       const p=V3(sd*F.x,F.y+(sd<0?(P.gas||0)*-.03:(P.brake||0)*-.03),F.z);const pole=V3(sd*.25,1,.3).transformDirection(dr.matrixWorld);ik(B[U],B[Lo],B[Fo],dr.localToWorld(p),pole);
       // keep the foot flat on the pedal: its world rotation = rest rotation of the standing foot, tilted toes-down a little (in the driver node's frame)
       const want=dr.getWorldQuaternion(QT()).multiply(QT().setFromAxisAngle(AX,.35)).multiply(rg.restW[Fo]);
@@ -95,7 +95,7 @@ const AYR=(()=>{
   return {CFG,OVER,E,MORPHS,attach,pose,face,setMorph,rotW}
 })();
 // ---------- glue to the racer system ----------
-const AYG={};   // loaded rig GLBs by key (SKINS[x].rig): 22_loading fills them, each is used once (a GLB scene can only hang under one racer)
+const AYG={};   // loaded rig GLBs by key (SKINS[x].rig): game/loading.js fills them, each is used once (a GLB scene can only hang under one racer)
 const AYV={cull:null};   // the old Meshy car has torn flaps where its first driver was cut out: triangles in this box (|x|<, y>, z from..to) are dropped
 function ayveAttach(rd,skinRoot,key){const v=rd.dv;if(!v||v.rg||!AYG[key])return;
   const none=()=>new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([],3));v.dr.geometry=none();v.hd.geometry=none();   // the old chibi driver and head stay as (invisible) pivots
@@ -105,7 +105,7 @@ function ayveAttach(rd,skinRoot,key){const v=rd.dv;if(!v||v.rg||!AYG[key])return
     for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2],cx=(P.getX(a)+P.getX(b)+P.getX(c))/3,cy=(P.getY(a)+P.getY(b)+P.getY(c))/3,cz=(P.getZ(a)+P.getZ(b)+P.getZ(c))/3;
       if(Math.abs(cx)<xa&&cy>ya&&cz>za&&cz<zb)continue;out.push(a,b,c)}g.setIndex(out)}}
 // every frame (after drvAnim and faceAnim): game state -> pose numbers. d = rider rig, r = racer
-function ayvePose(d,r,dt,t){const v=d.dv,rg=v.rg,f=v.fc,B=d.u.uBody.value,mx=d.mx||.6,s=Math.max(-1,Math.min(1,d.st/mx));
+function ayvePose(d,r,dt,t){const v=d.dv,rg=v.rg,f=v.fc,mx=d.mx||.6,s=Math.max(-1,Math.min(1,d.st/mx));
   const q=r.react,cheer=q&&q.k==='cheer'&&q.t>0?Math.sin(Math.min(1,1-q.t/.9)*Math.PI):0,flinch=q&&q.k!=='cheer'&&q.t>0?Math.min(1,q.t/.5):0;
   const fin=r.fin&&f.ex==='cheer'&&f.hold>0?Math.min(1,f.hold*2):0;
   // item use: the right arm swings once when the item is gone (thrown or used)

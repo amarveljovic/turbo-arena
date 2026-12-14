@@ -29,7 +29,7 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
   const wheel=(r,x,y,m,teeth)=>{const w=new T.Group();w.position.set(x,y,0);g.add(w);add(new T.TorusGeometry(r,r*.11,10,36),m,w);add(new T.CylinderGeometry(r*.17,r*.17,.7,14),m,w).rotation.x=Math.PI/2;for(let k=0;k<(teeth?4:6);k++){const s=add(new T.BoxGeometry(r*1.9,r*.1,.16),m,w);s.rotation.z=k/(teeth?4:6)*Math.PI}
     if(teeth)for(let k=0;k<teeth;k++){const an=k/teeth*Math.PI*2,t=add(new T.BoxGeometry(r*.2,r*.2,.3),m,w,Math.cos(an)*r*1.1,Math.sin(an)*r*1.1,0);t.rotation.z=an}return w};
   // further in: a brass gear train on the right wall behind the window bay and a second copper wheel on the left
-  MECH.more=[];{const main=g;for(const [fi2,side,list] of[[a+178,-1,[[2.7,0,3.4,brassM,18,1.1],[1.3,3.9,2.0,copperM,12,-2.3],[1.0,-3.6,5.2,brassM,10,2.97]]],[a+116,1,[[2.9,0,3.5,copperM,0,-.8],[1.2,4.2,5.4,brassM,12,2.1]]]]){
+  MECH.more=[];{for(const [fi2,side,list] of[[a+178,-1,[[2.7,0,3.4,brassM,18,1.1],[1.3,3.9,2.0,copperM,12,-2.3],[1.0,-3.6,5.2,brassM,10,2.97]]],[a+116,1,[[2.9,0,3.5,copperM,0,-.8],[1.2,4.2,5.4,brassM,12,2.1]]]]){
     const g2=new T.Group();g2.position.copy(at(fi2,side*(TWo-.7),0));g2.rotation.y=yawAt(fi2)+side*Math.PI/2;S.add(g2);add(RB(1.4,1.5,1.0,.1,1),ironM,g2,0,.55,0);
     for(const [r,x,y,m,teeth,sp] of list){const w=wheel(r,x,y,m,teeth);g.remove(w);g2.add(w);MECH.more.push([w,sp])}}}
   // v18: the big wheel, its gears, the rope winch and the counterweight are built further down ("v18 tunnel"); they are baked into one mesh each
@@ -158,8 +158,7 @@ const TH=8.4,TWo=W+KB+.9,MECH={},CASTLE={},NEART=[];
    else{const q=at(i,s*(TWo-.45),.2);bm.push([q.x,q.y,q.z,yw+(s>0?-Math.PI/2:Math.PI/2)-.4*s,1.45])}}
   mapAdd('clockwork_machine_m',mc,null,.5);mapAdd('brass_mechanic_m',bm,null,.55)}
  // gate: two round towers with copper roofs, a stone arch with a raised portcullis and banners
- const tower=(x,z,r,h,rm=patM)=>{add(new T.CylinderGeometry(r,r*1.06,h,16),stoneM,S,x,h/2-.25,z);add(new T.ConeGeometry(r*1.25,r*1.6,16),rm,S,x,h+r*.8-.25,z);const mr=new T.InstancedMesh(new T.BoxGeometry(r*.45,1,r*.3),stoneM,10);for(let k=0;k<10;k++){const an=k/10*Math.PI*2;dm.position.set(x+Math.cos(an)*r*.98,h+.2,z+Math.sin(an)*r*.98);dm.rotation.set(0,-an,0);dm.updateMatrix();mr.setMatrixAt(k,dm.matrix)}S.add(mr);FREE.push([x,z,r+2])};
- for(const [i,dir] of[[SEC.gate,1],[b+2,-1]]){const g=new T.Group();g.position.copy(at(i,0));g.rotation.y=yawAt(i);S.add(g);
+for(const [i,dir] of[[SEC.gate,1],[b+2,-1]]){const g=new T.Group();g.position.copy(at(i,0));g.rotation.y=yawAt(i);S.add(g);
   add(archGeo(2*TWo+9,TH+9.5,2*TWo-.2,6.2,TH+4.4,7.2),stoneM,g,0,0,0);for(const z of dir>0?[3.75]:[-3.75,3.75])add(archGeo(2*TWo+.9,TH+5.2,2*TWo-.2,6.2,TH+4.4,.7),stoneD,g,0,0,z);// v16: deeper gate with a darker voussoir ring at the facefor(const s of[1,-1]){add(RB(3.4,TH+9.5,5.2,.3,2),stoneM,g,s*(TWo+3.2),(TH+9.5)/2-.3,0);add(new T.ConeGeometry(2.9,3.4,4),patM,g,s*(TWo+3.2),TH+10.8,0).rotation.y=Math.PI/4}
   const port=new T.InstancedMesh(new T.BoxGeometry(.22,1.6,.22),ironM,Math.floor(2*TWo/1.2));let k2=0;for(let x=-TWo+.6;x<TWo;x+=1.2){dm.position.set(x,TH+.9,1.4*dir);dm.rotation.set(0,0,0);dm.updateMatrix();port.setMatrixAt(k2++,dm.matrix)}port.count=k2;g.add(port);
   const bulbs=glow('#ffcf6b',3);if(dir<0)for(let x=-TWo+1;x<=TWo;x+=3.4)add(new T.SphereGeometry(.28,10,8),bulbs,g,x,TH+1.9,dir*2.1,false);

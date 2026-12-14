@@ -1,8 +1,8 @@
 // ---------- sky + light: dusk over the castle; low warm sun from the west, cool floodlights, warm workshop lamps ----------
-const SKY=(()=>{const g=new T.SphereGeometry(1400,48,32),c=[],p=g.attributes.position,A=new T.Color(),B=new T.Color();
+{const g=new T.SphereGeometry(1400,48,32),c=[],p=g.attributes.position,A=new T.Color(),B=new T.Color();
   const stops=[[-1,'#54447a'],[0,'#f6b892'],[.04,'#f9c7a0'],[.1,'#f3a3b0'],[.2,'#cf8fc6'],[.34,'#9879cc'],[.52,'#6462b8'],[.75,'#3f4899'],[1,'#27337a']],GL=new T.Color('#ffe2a6'),CO=new T.Color('#8c7ccc'),sa=Math.atan2(-.32,-.8);
   for(let i=0;i<p.count;i++){const y=p.getY(i)/1400;let k=0;while(k<stops.length-2&&y>stops[k+1][0])k++;const [y0,c0]=stops[k],[y1,c1]=stops[k+1],f=Math.max(0,Math.min(1,(y-y0)/(y1-y0)));A.set(c0).lerp(B.set(c1),f);const sd=Math.cos(Math.atan2(p.getZ(i),p.getX(i))-sa),yy=Math.max(0,Math.min(1,y));A.lerp(GL,Math.pow(Math.max(0,sd),3)*Math.pow(1-yy,5)*.8).lerp(CO,Math.pow(Math.max(0,-sd),2)*Math.pow(1-yy,3)*.3);c.push(A.r,A.g,A.b)}
-  g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false}));m.renderOrder=-1;S.add(m);return m})();
+  g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false}));m.renderOrder=-1;S.add(m)}
 S.background=new T.Color('#27397a');
 const hemi=new T.HemisphereLight('#c6b6f2','#a3876c',1.15);S.add(hemi);
 const sun=new T.DirectionalLight('#ffd7a8',3.0);sun.castShadow=true;

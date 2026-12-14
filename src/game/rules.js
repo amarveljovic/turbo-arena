@@ -1,5 +1,5 @@
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS=3;   // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in 00_fahrwerte.js
+const LAPS=3;   // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in config/fahrwerte.js
 const big=$('big');let camInit=false,resT=0,PAUSED=false;
 const fmt=t=>{const m=t/60|0,s=t%60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function shout(t){big.textContent=t;big.classList.remove('on');void big.offsetWidth;big.classList.add('on')}

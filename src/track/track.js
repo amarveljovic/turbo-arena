@@ -45,13 +45,12 @@ for(let i=0;i<N;i++){TUN.push(inTun(i));ELV.push(EL[i]>.55);WL.push(TUN[i]?W+KB+
 {const TW=W+KB+.9,FUN=46;for(let d=1;d<=FUN+20;d++){const i=SEC.tun0-d;WL[i]=d<=20?TW:TW+(WALL-TW)*sm((d-20)/FUN)}for(let i=SEC.tun1+1;i<N&&!ELV[i];i++)WL[i]=TW}
 // v15.1: WF = inner face of the wall as it is drawn (ground: the stone balustrade stands just outside WL; rampart, bridges and
 // tunnel: the wall is at WL). GRASS = there is grass beside the road (ground only, wide shoulders)
-const WF=[],GRASS=[];{const okW=j=>!TUN[idw(j)]&&!TUN[idw(j-6)]&&!TUN[idw(j+6)]&&!ELV[idw(j)]&&!ELV[idw(j+4)]&&!ELV[idw(j-4)];
- for(let i=0;i<N;i++){WF.push(okW(i)?WL[i]+.38:TUN[i]?WL[i]-1.2*sm(Math.min(i-SEC.tun0,SEC.tun1-i)/12):WL[i]);GRASS.push(!TUN[i]&&!ELV[i]&&WL[i]>W+KB+1.5)}}
+const WF=[],GRASS=[];const okR=j=>!TUN[idw(j)]&&!TUN[idw(j-6)]&&!TUN[idw(j+6)]&&!ELV[idw(j)]&&!ELV[idw(j+4)]&&!ELV[idw(j-4)];   // "open ground": no tunnel / elevated part nearby
+for(let i=0;i<N;i++){WF.push(okR(i)?WL[i]+.38:TUN[i]?WL[i]-1.2*sm(Math.min(i-SEC.tun0,SEC.tun1-i)/12):WL[i]);GRASS.push(!TUN[i]&&!ELV[i]&&WL[i]>W+KB+1.5)}
 // v20.6 (tests/walls.js): where something drawn stands inside the usual wall line, the wall is where it is: castle gate piers,
 // the iron threshold and the first (thicker) tunnel beams, the exit piers, a pier where the rampart starts, the bell bridge parapet
 for(const [i0,i1,f] of[[SEC.tun0-43,SEC.tun0-39,W+KB+2.83],[SEC.tun0-28,SEC.tun0-17,W+KB+.77],[SEC.tun0-16,SEC.tun0+12,W+KB-.1],[SEC.tun1+1,SEC.tun1+14,W+KB+.77],[SEC.tun1+54,SEC.tun1+58,W+KB+.6],[SEC.deck.i0-9,SEC.deck.i0-3,W+KB-.25],[SEC.bellI-22,SEC.bellI-16,W+KB+.48]])for(let i=i0;i<=i1;i++)WF[idw(i)]=Math.min(WF[idw(i)],f); // tunnel: the kerb of the raised walkway
 const at=(i,o,y=0)=>{i=idw(Math.round(i));const p=P[i],n=NL[i];return v3(p.x+n.x*o,y+EL[i],p.z+n.z*o)}; // o>0 = driver's left
-const START_I=N-57, START_P=at(START_I,2.8);
 const yawAt=i=>{const t=TG[idw(Math.round(i))];return Math.atan2(t.x,t.z)};
 // the bridge passes over the straight here: no retaining wall, an open girder instead
 const overStraight=i=>i>=SEC.bridge0&&i<=SEC.bridge1&&Math.abs(P[i].x)<30;

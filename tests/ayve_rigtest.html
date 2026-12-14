@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><title>AyVe in the kart (rig test)</title>
 <style>html,body{margin:0;background:#8fa3b8;overflow:hidden}</style>
 <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/examples/jsm/"}}</script></head><body><script type="module">
-// Isolated test of src/21_ayve_rig.js: car (default ayve_lod0.glb, driver/head emptied) + rigged character. Params: car=path rig=path scale=n cam=side|front|three|face|top  steer lean pitch twist hx hy hz up throw tuck  exp=neutral|joy|...
+// Isolated test of src/characters/ayve_rig.js: car (default ayve_lod0.glb, driver/head emptied) + rigged character. Params: car=path rig=path scale=n cam=side|front|three|face|top  steer lean pitch twist hx hy hz up throw tuck  exp=neutral|joy|...
 import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const q=new URLSearchParams(location.search),num=(k,d)=>q.has(k)?+q.get(k):d;
 const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(num('w',900),num('h',600));document.body.appendChild(R.domElement);R.outputColorSpace=T.SRGBColorSpace;
@@ -12,7 +12,7 @@ S.add(car.scene);const dr=car.scene.getObjectByName('driver'),hd=car.scene.getOb
 if(q.get('cull')){const [xa,ya,za,zb]=q.get('cull').split(',').map(Number);const bm=car.scene.getObjectByName('body'),g=bm.geometry,P=g.attributes.position,ix=g.index.array,out=[];let rm=0;
   for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2];const cx=(P.getX(a)+P.getX(b)+P.getX(c))/3,cy=(P.getY(a)+P.getY(b)+P.getY(c))/3,cz=(P.getZ(a)+P.getZ(b)+P.getZ(c))/3;
     if(Math.abs(cx)<xa&&cy>ya&&cz>za&&cz<zb){rm++;continue}out.push(a,b,c)}g.setIndex(out);console.log('culled',rm,'of',ix.length/3)}
-const src=await (await fetch('../src/21_ayve_rig.js')).text();const AYR=new Function('T',src+';return AYR')(T);
+const src=await (await fetch('../src/characters/ayve_rig.js')).text();const AYR=new Function('T',src+';return AYR')(T);
 if(q.has('scale'))AYR.CFG.scale=+q.get('scale');const rg=AYR.attach(dr,rig,car.scene);window.rg=rg;window.AYR=AYR;
 const P={};for(const k of['steer','lean','pitch','twist','hx','hy','hz','up','throw','tuck'])P[k]=num(k,0);
 AYR.pose(rg,P);AYR.face(rg,q.get('exp')||'neutral',1,1000);

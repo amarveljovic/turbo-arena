@@ -9,8 +9,8 @@ description: Turbo Arena tracks and surroundings (Kronenring layout, readability
 **Wann:** Streckenverlauf, Wände, Rampen, Abkürzungen, Hindernisse, Deko, Vegetation, Licht und Stimmung, neue Strecke.
 
 ## Wo
-Strecke `src/02_track.js` (`PTS`, `at()`, `SEC`, Höhen `EL`), Bereiche 05–12 (Kit, Wehrgang, Tribünen, Tunnel, Glocke, Außenmauer,
-Garten, Szenerie), Batching `src/13`. Vorlagen: `design/kronenring_raster.jpg`.
+Strecke `src/track/track.js` (`PTS`, `at()`, `SEC`, Höhen `EL`), Paket `src/world/` (Kit, Wehrgang, Tribünen, Tunnel, Glocke, Außenmauer,
+Garten, Szenerie), Batching `src/render/static_batching.js`. Vorlagen: `design/kronenring_raster.jpg`.
 
 ## Standards
 - **Lesbarkeit vor Deko:** Kurven früh erkennbar, Hindernisse sichtbar, kein Deko-Teil auf der Ideallinie.

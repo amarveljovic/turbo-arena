@@ -9,7 +9,7 @@ description: Turbo Arena cars and bikes (look, wheels, suspension feel, rider fi
 **Wann:** neues Fahrzeug, Räder, Federung oder Neigung, Fahrer im Fahrzeug, später der Kart-Baukasten (Fahrer, Fahrzeug, Räder getrennt wählbar).
 
 ## Stand
-6 Autos und 6 Bikes, je ein Fahrer pro Fahrzeug (Meshy-Modelle). Gewicht `GEWICHT`, Fahrerwerte `STATS` in `00_fahrwerte.js`.
+6 Autos und 6 Bikes, je ein Fahrer pro Fahrzeug (Meshy-Modelle). Gewicht `GEWICHT`, Fahrerwerte `STATS` in `src/config/fahrwerte.js`.
 Sichtbare Reaktionen (Rollen, Nicken, Räder einschlagen, Vibration, Turbo-Nicken) kommen aus `OPT` und sind nur Zeichnung.
 
 ## Standards
