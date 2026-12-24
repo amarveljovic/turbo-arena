@@ -18,7 +18,7 @@ HEAD = 'core/imports'  # die import-Zeilen; danach öffnet build.py den gemeinsa
 
 # Paket/Datei. "@name" = Platz für die Dateien, die das Streckenpaket unter diesem Namen liefert (siehe TRACKS).
 ORDER = '''
-core/imports core/version core/base core/palette core/forge config/fahrwerte
+core/imports core/version core/base core/palette core/forge config/fahrwerte config/strecken
 track/track_api track/spline @sky @points track/core @layout track/surface track/walkers
 world/surfaces world/model_stream world/emblems world/soft_lights world/crowd_fans world/bande track/ramps_pads @world
 gems/gem_meshes render/static_batching @finish
@@ -31,7 +31,7 @@ input/item_button game/rules game/save hud/setup_map
 hud/minimap game/raceflow items/hits gems/gems items/use items/effects items/slots ai/ai
 guard/guard physics/walls_respawn physics/drive physics/step fx/hit_effects audio/engine_drive
 hud/items_hud render/racer_frame render/render ui/screen_pause render/quality_perf
-ui/rider_select ui/podium game/loop
+ui/garage ui/podium game/loop
 '''.split()
 
 # Streckenpakete: Ausgabedatei und welche Dateien an welchen Platz gehören: ein Name ohne "/" liegt in src/tracks/<strecke>/,
@@ -109,7 +109,7 @@ def bundle(files):
 
 def write_version(version):
     """Version in die Seite und in den Offline-Cache eintragen, damit Handys die neuen Dateien holen."""
-    asset = r'((?:style\.css|game(?:-[a-z]+)?\.js))\?v=[\d.]+'
+    asset = r'((?:style\.css|game(?:-[a-z]+)?\.js|\.webp))\?v=[\d.]+'
     for path in ('index.html', 'sw.js'):
         with open(path, encoding='utf-8') as f:
             text = f.read()

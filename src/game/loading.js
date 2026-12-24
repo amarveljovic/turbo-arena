@@ -26,6 +26,7 @@ const firstGeometry=gltf=>{let geo=null;gltf.scene.traverse(o=>{if(o.isMesh&&!ge
 function bootStep(){
   BOOT.last=performance.now();BOOT.left--;
   const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;
+  $('travelBar').style.width=Math.round((BOOT.tot-BOOT.left)/BOOT.tot*100)+'%';
   if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone));
 }
 function bootJob(run){BOOT.left++;BOOT.tot++;run(bootStep)}
@@ -136,7 +137,7 @@ function bootDone(){
   IKEYS.forEach(bakeIcon);safely('heads',mkHeads);
   if(MSH.next)setTimeout(MSH.next,200);
   setTimeout(mapNext,60);
-  const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40;
+  const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40;safely('menu',menuReady);
 }
 
 // v21.8: the saved rider takes the player's place BEFORE the models load (he gets the detailed lod0 file)

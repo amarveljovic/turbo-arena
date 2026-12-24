@@ -268,6 +268,7 @@ const CAM={d:6.6,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt
   landeDip:.32,                                       // Kamera federt bei der Landung nach unten (m bei harter Landung)
   driftDreh:.5,                                       // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
   vorausschau:.36,                                    // Kamera schwenkt schon vor der Kurve mit (Anteil; 0,3 = vorher)
+  kurvenNeigung:.5,                                   // in Steilkurven neigt sich das Bild mit (Anteil der Straßenneigung)
   turboRuck:.12};                                     // kleines Wackeln beim Turbo-Start (s)
 // --- Gewicht durch Optik (nur Zeichnung, die Steuerung wird nie verzögert) ---
 const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Karosserie neigt sich mit der Fliehkraft, im Drift etwas mehr
@@ -290,6 +291,11 @@ const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Kaross
 
 // Turbo-Flamme hinten (dezent, damit die Driftfunken das Auffälligste bleiben)
 const FLAMME={laenge:1.3, breite:.15, kick:.7, hell:1.3, hoch:0, glut:1, funken:.35};   // Länge m, Radius m, Extra-Länge beim Turbo-Start, Helligkeit, Neigung nach oben (rad), Glut-Größe an der Düse, Funken-Anteil pro Bild
+// ---------- Strecken für die Auswahl im Menü. Neue Strecke: Paket in src/tracks/<id>/, Eintrag in tools/build.py (TRACKS), im Startskript
+// der index.html und hier. Bild: assets/tex/strecken/<id>.webp (640 × 300) ----------
+const STRECKEN=[
+  {id:'kronenring',name:'Kronenring',txt:'Burgring am Tag: volles Stadion, Werkstatt-Tunnel und die schwingende Glocke auf der Brücke.',km:'2,2 km',runden:3,stufe:1,marken:['Burg','Tunnel','Glockenbrücke']},
+  {id:'traumgipfel',name:'Traumgipfel',txt:'Märchennacht im Gebirge: Leuchtwald, Kristallhöhle, Mondsprung über die Schlucht und die Spirale um den Traumbaum.',km:'3,2 km',runden:2,stufe:2,marken:['Nacht','Mondsprung','Steilkurven']}];
 // ---------- the contract between the shared game and one race track ----------
 // The shared packages (physics, ai, hud, render, game ...) never name a building of one particular track. They read
 //   - the geometry arrays from track/core.js (P, TG, NL, L, EL, CURV, at(), yawAt() ...),
@@ -2641,6 +2647,7 @@ const firstGeometry=gltf=>{let geo=null;gltf.scene.traverse(o=>{if(o.isMesh&&!ge
 function bootStep(){
   BOOT.last=performance.now();BOOT.left--;
   const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;
+  $('travelBar').style.width=Math.round((BOOT.tot-BOOT.left)/BOOT.tot*100)+'%';
   if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone));
 }
 function bootJob(run){BOOT.left++;BOOT.tot++;run(bootStep)}
@@ -2751,7 +2758,7 @@ function bootDone(){
   IKEYS.forEach(bakeIcon);safely('heads',mkHeads);
   if(MSH.next)setTimeout(MSH.next,200);
   setTimeout(mapNext,60);
-  const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40;
+  const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40;safely('menu',menuReady);
 }
 
 // v21.8: the saved rider takes the player's place BEFORE the models load (he gets the detailed lod0 file)
@@ -3505,15 +3512,17 @@ function poseRider(r,dt,t){const m=r.model;
   const wantLean=-Math.max(-OPT.bikeMax,Math.min(OPT.bikeMax,r.yr*OPT.bikeKurve+r.dDir*OPT.bikeDrift));
   // v19: the whole vehicle tilts with uphill/downhill (ground height of the track 2 points ahead and behind, along the nose); level in the air
   {let tg=0;if(r.ground&&!r.fall){const lat=latOf(r),i0=idw(r.idx-2),i1=idw(r.idx+2),ds=((L[i1]-L[i0])%LEN+LEN)%LEN||1;tg=-Math.atan((EL[i1]+rampH(i1,lat)-EL[i0]-rampH(i0,lat))/ds)*Math.cos(r.h-yawAt(r.idx))}
-   r.gp=(r.gp||0)+(Math.max(-FAHR.neigungMax,Math.min(FAHR.neigungMax,tg))-(r.gp||0))*Math.min(1,dt*FAHR.neigungFolgt);if(m.K.rotation.order!=='YXZ')m.K.rotation.order='YXZ';m.K.rotation.x=r.gp}
+   r.gp=(r.gp||0)+(Math.max(-FAHR.neigungMax,Math.min(FAHR.neigungMax,tg))-(r.gp||0))*Math.min(1,dt*FAHR.neigungFolgt);if(m.K.rotation.order!=='YXZ')m.K.rotation.order='YXZ';m.K.rotation.x=r.gp;
+   // banked bend: the vehicle lies on the slope (in the air it keeps the lean it had)
+   if(r.ground)r.gz=(r.gz||0)+(Math.atan(TRACK.bank(r.idx))*Math.cos(r.h-yawAt(r.idx))-(r.gz||0))*Math.min(1,dt*7)}
   // v19 tyre marks while drifting: rear wheel(s), near the camera only
   if(r.dDir&&r.ground&&!r.fall&&(r.me||dist2(r,st)<900)){const car=!!(m.skin&&m.skin.car),hx=Math.sin(r.hv),hz=Math.cos(r.hv),rr=car?1.25:1.05,y=r.ey+r.y+.03,ws=car?[-.74,.74]:[0];r.skP=r.skP||[];
     ws.forEach((o,k)=>{const p={x:r.x-hx*rr+hz*o,y,z:r.z-hz*rr-hx*o},q=r.skP[k],d2=q?(p.x-q.x)**2+(p.z-q.z)**2:99;if(d2<9){if(d2>.25){SKID.add(q,p,hz,-hx,car?.13:.11);r.skP[k]=p}}else r.skP[k]=p})}else r.skP=null;r.lv=(r.lv||0)+((wantLean-r.lean)*OPT.fahrerFeder*.7-(r.lv||0)*OPT.fahrerDaempf)*ds;r.lean+=r.lv*ds;   // v19.1: a spring, leans in a touch late and swings back once
  r.ub+=(wantLean*.35-r.ub)*Math.min(1,dt*6);
   if(r.land>0)r.land-=dt;const sq=r.land>0?Math.sin(Math.max(0,r.land)/(.16+.12*((r.landK||.05)-.05)/.09)*Math.PI)*(r.landK||.06):0;if(r.bump>0)r.bump-=dt;
   // item-hit protection: a calm, soft light along the outline of vehicle and rider; fades out in the last half second
-  if(m.rd){m.rd.u.uProt.value.w=r.hitProt>0?Math.min(1,r.hitProt/.5)*(.85+.12*Math.sin(t*3.1)):0;m.B.position.y=r.y;m.B.rotation.z=(m.skin.car?0:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.08:0);m.B.rotation.x=r.air?Math.max(-.2,Math.min(.16,-r.vy*.022)):0;riderAnim(r,m,dt,t)}
-  else{m.B.position.y=r.y+(r.go?Math.sin(t*38+r.id)*.008*Math.min(1,r.spd/10):0);m.B.rotation.z=(m.skin&&m.skin.car?-r.lean*.22:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.12:0);m.B.rotation.x=(r.boost>0?-.03:0)+(r.air?Math.max(-.25,Math.min(.2,-r.vy*.03)):0);m.B.scale.set(1+sq,1-sq,1+sq)}
+  if(m.rd){m.rd.u.uProt.value.w=r.hitProt>0?Math.min(1,r.hitProt/.5)*(.85+.12*Math.sin(t*3.1)):0;m.B.position.y=r.y;m.B.rotation.z=(r.gz||0)+(m.skin.car?0:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.08:0);m.B.rotation.x=r.air?Math.max(-.2,Math.min(.16,-r.vy*.022)):0;riderAnim(r,m,dt,t)}
+  else{m.B.position.y=r.y+(r.go?Math.sin(t*38+r.id)*.008*Math.min(1,r.spd/10):0);m.B.rotation.z=(r.gz||0)+(m.skin&&m.skin.car?-r.lean*.22:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.12:0);m.B.rotation.x=(r.boost>0?-.03:0)+(r.air?Math.max(-.25,Math.min(.2,-r.vy*.03)):0);m.B.scale.set(1+sq,1-sq,1+sq)}
   if(r.trick&&r.air)r.trickT=(r.trickT||0)+dt;const tk=r.trick&&r.air?Math.min(1,r.trickT/.42):0;m.B.rotation.y=tk*Math.PI*2*(r.id%2?1:-1);
   m.UB.rotation.z=r.ub+(r.trick&&r.air?Math.sin(tk*Math.PI)*.35*(r.id%2?1:-1):0);m.UB.rotation.x=(r.boost>0?.12:0)-(r.trick&&r.air?Math.sin(tk*Math.PI)*.4:0);
   // item in hand: visible once the roulette has locked, gone the moment it is used
@@ -3604,7 +3613,7 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(
   {const ci=nearestXZ(camPos.x,camPos.z,st.idx),n=NL[ci],cl=(camPos.x-P[ci].x)*n.x+(camPos.z-P[ci].z)*n.z,lm=WF[ci]-.2;if(TUN[ci]&&Math.abs(cl)>lm){const cc=Math.sign(cl)*lm-cl;camPos.x+=n.x*cc;camPos.z+=n.z*cc}}
   cam.position.copy(camPos);
   if(st.boostEdge)shake=Math.max(shake,CAM.turboRuck);if(st.stun>0&&(st.stunType==='mine'||st.stunType==='drone'||st.stunType==='ball'))shake=.25;shake=Math.max(0,shake-dt);if(shake>0)cam.position.y+=(Math.random()-.5)*shake;
-  look.set(sx+Math.sin(cy)*CAM.la,camEl+CAM.ly+camAir*.3+camV.dip*.5,sz+Math.cos(cy)*CAM.la);cam.lookAt(look);if(window.__camHook)window.__camHook(cam,st);
+  look.set(sx+Math.sin(cy)*CAM.la,camEl+CAM.ly+camAir*.3+camV.dip*.5,sz+Math.cos(cy)*CAM.la);cam.lookAt(look);if(st.gz)cam.rotateZ(-st.gz*CAM.kurvenNeigung*Math.cos(camBk*Math.PI));if(window.__camHook)window.__camHook(cam,st);
   if(st.boostEdge)fovKick=1;fovKick*=Math.exp(-dt*2.4);fovB+=((st.boost>0?CAM.fovTurbo:0)+(st.cap>0?CAM.fovKapsel:0)+CAM.fovKick*fovKick-fovB)*Math.min(1,dt*7);
   const asp=cam.aspect,baseF=asp>=16/9?CAM.fov:2*Math.atan(Math.tan(CAM.fov*Math.PI/360)*(16/9)/asp)*180/Math.PI;const tf=baseF+(st.spd/MAX)*CAM.fovTempo+fovB;if(!RACE.go&&!fovB)cam.fov=tf;cam.fov+=(tf-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();if(SHOW.cam)SHOW.cam(dt,t);
   // the light follows the rider in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while driving
@@ -3678,27 +3687,57 @@ function gfxApply(user){$('pGfx').textContent='Grafik: '+GFX.names[GFX.v];$('sGf
 $('pGfx').addEventListener('click',()=>{GFX.v=(GFX.v+1)%4;gfxApply(true)});$('sGfx').addEventListener('click',e=>{e.stopPropagation();GFX.v=(GFX.v+1)%4;gfxApply(true)});gfxApply(false);saveHud();
 // item mode (start screen): Rotation = 12 per lap (4 fixed + 8 drawn), Klassisch = all 25 with the place weights, Chaos = all 25, every item at its strongest weight
 $('pFps').addEventListener('click',()=>{PERF.on=!PERF.on;try{localStorage.setItem('ta_fps',PERF.on?'1':'0')}catch(e){}perfUI()});perfUI();$('ver').textContent='Version '+BUILD;
-// ---------- v21.8 rider choice (start screen) and podium ceremony (after the finish) ----------
-// Choice: the picked rider takes the player's place (riderSet, racers/rider_choice.js); the camera circles him on the grid, drag to turn. Saved in SAVE.d.rider.
-// Ceremony: three podium blocks stand on the track; for the whole render() the three best riders are shown on them (state saved and restored, the race physics goes on unchanged).
+// ---------- garage: rider, vehicle, wheels and track are chosen on tabs before the race ----------
+// Every tab is one entry of TABS: what there is to choose, what is chosen now, what a tap does. The middle of the screen shows the real
+// rider on the grid (camera: ui/podium.js, PICK), the bars show the values of the whole set (statsOf, config/fahrwerte.js).
 const RIDERS=['AyVe','Fenn','Orbi','Basalt','Queen Sirin','Nori','Vela','Kobalt','Knospa','Riff','Miso','Zapp'];
-const BARS=[['Tempo','tempo',.95,.1],['Beschleunigung','antritt',.88,.24],['Gewicht','gewicht',.7,.85],['Handling','lenk',.92,.16],['Traktion','traktion',.85,.3],['Mini-Turbo','mini',.94,.14]];   // Erholung (erholung) stays hidden
-// ----- choice -----
-const PK={heads:{}};
-function pkHeads(){if(Object.keys(PK.heads).length||!MM.url.length)return;racers.forEach((r,k)=>{if(MM.url[k])PK.heads[r.name]=MM.url[k]})}
-function pkSel(name){if(name!==racers[0].name)riderSet(name);SAVE.d.rider=name;SAVE.save();const s=statsOf(name);
-  $('pkName').textContent=name;$('pkTxt').textContent=s.txt;
-  $('pkBars').innerHTML=BARS.map(([l,k,lo,sp])=>'<div><span>'+l+'</span><i><b style="width:'+Math.round(Math.max(.08,Math.min(1,(s[k]-lo)/sp))*100)+'%"></b></i></div>').join('');
-  [...$('pkGrid').children].forEach(b=>b.classList.toggle('on',b.dataset.n===name))}
-function pkOpen(){if(!BOOT.ready)return;pkHeads();PICK.on=true;PICK.a=Math.PI;
-  if(!$('pkGrid').children.length)$('pkGrid').innerHTML=RIDERS.map(n=>'<button data-n="'+n+'" aria-label="'+n+'">'+(PK.heads[n]?'<img alt="" src="'+PK.heads[n]+'">':'')+'<span>'+n.replace('Queen ','')+'</span></button>').join('');
-  $('pick').classList.add('on');pkSel(racers[0].name)}
-function pkClose(){PICK.on=false;$('pick').classList.remove('on');MM.url=[];try{mkHeads()}catch(e){}$('sPick').textContent='Fahrer: '+racers[0].name}
-$('sPick').addEventListener('click',e=>{e.stopPropagation();pkOpen()});$('pkOk').addEventListener('click',pkClose);
-$('pkGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pkSel(b.dataset.n)});
-{const p=$('pick');let x=null;p.addEventListener('pointerdown',e=>{if(!e.target.closest('.pkp')){x=e.clientX;PICK.dn=true}});addEventListener('pointerup',()=>{x=null;PICK.dn=false});
+const BARS=[['Tempo','tempo',.95,.1],['Beschleunigung','antritt',.88,.24],['Gewicht','gewicht',.7,.85],['Handling','lenk',.92,.16],['Traktion','traktion',.85,.3],['Mini-Turbo','mini',.94,.14]];   // name, value, empty at, range (Erholung stays hidden)
+const GARAGE={tab:'fahrer',heads:{},bars:{}};
+const TABS={
+  fahrer:{label:'Fahrer',cols:4,
+    list:()=>RIDERS.map(n=>({id:n,name:n.replace('Queen ',''),img:GARAGE.heads[n]})),
+    now:()=>racers[0].name,
+    pick(name){if(name!==racers[0].name)riderSet(name);SAVE.d.rider=name;SAVE.save()},
+    head:()=>[racers[0].name,statsOf(racers[0].name).txt]},
+  strecke:{label:'Strecke',cols:2,wide:true,
+    list:()=>STRECKEN.map(s=>({id:s.id,html:trackCard(s)})),
+    now:()=>TRACK.id,
+    pick:travelTo,
+    head:()=>['','']}};
+const trackCard=s=>{const b=SAVE.d.best[s.id];return '<span class="gPic" style="background-image:url('+fileUrl('tex/strecken/'+s.id+'.webp')+')"></span><strong>'+s.name+'</strong><em>'+s.txt+'</em><span class="gFacts"><b>'+s.km+'</b><b>'+s.runden+' Runden</b><b class="gStars">'+'✦'.repeat(s.stufe)+'<i>'+'✦'.repeat(3-s.stufe)+'</i></b>'+(b?'<b>Rekord '+fmt(b)+'</b>':'')+'</span>'};
+
+function garageShow(tab){const T0=TABS[tab];GARAGE.tab=tab;const now=T0.now(),[title,text]=T0.head(),p=$('pick');p.classList.toggle('wide',!!T0.wide);
+  $('gTabs').innerHTML=Object.entries(TABS).map(([id,t])=>'<button data-tab="'+id+'" class="'+(id===tab?'on':'')+'"><i class="gi gi-'+id+'"></i>'+t.label+'</button>').join('');
+  const g=$('pkGrid');g.style.setProperty('--cols',T0.cols);
+  g.innerHTML=T0.list().map(e=>'<button data-id="'+e.id+'" class="'+(e.id===now?'on':'')+'" aria-label="'+(e.name||e.id)+'">'+(e.html||(e.img?'<img alt="" src="'+e.img+'">':'')+'<span>'+e.name+'</span>')+'</button>').join('');
+  $('pkName').textContent=title;$('pkTxt').textContent=text;garageBars()}
+// the six values of rider x vehicle x wheels; a short green or red tail shows what the last tap changed
+function garageBars(){const s=statsOf(racers[0]);
+  $('pkBars').innerHTML=BARS.map(([label,key,lo,range])=>{const v=Math.max(.06,Math.min(1,(s[key]-lo)/range))*100,old=GARAGE.bars[key]??v,d=v-old;GARAGE.bars[key]=v;
+    return '<div><span>'+label+'</span><i><b style="width:'+Math.min(v,old).toFixed(1)+'%"></b>'+(Math.abs(d)>1?'<u class="'+(d>0?'up':'down')+'" style="width:'+Math.abs(d).toFixed(1)+'%"></u>':'')+'</i></div>'}).join('')}
+function garagePick(tab,id){TABS[tab].pick(id);if(tab!=='strecke'){sfx('tick');garageShow(tab)}}
+function garageOpen(tab=GARAGE.tab){if(!BOOT.ready)return;
+  if(!Object.keys(GARAGE.heads).length&&MM.url.length)racers.forEach((r,k)=>{if(MM.url[k])GARAGE.heads[r.name]=MM.url[k]});
+  PICK.on=true;PICK.a=Math.PI;$('pick').classList.add('on');garageShow(tab)}
+function garageClose(){PICK.on=false;$('pick').classList.remove('on');MM.url=[];safely('heads',mkHeads);menuLabels()}
+function menuLabels(){$('sPick').textContent='Fahrer: '+racers[0].name;$('sTrack').textContent='Strecke: '+TRACK.name;const l=$('trackLine');if(l)l.textContent=TRACK.name+' · '+LAPS+' Runden'}
+
+// ---------- another track is another game file: remember the choice, show the travel picture, load the page again ----------
+function travelTo(id){const s=STRECKEN.find(q=>q.id===id);if(!s||id===TRACK.id)return;
+  try{localStorage.setItem('ta_track',id);sessionStorage.setItem('ta_travel',id)}catch(e){}
+  travelShow(s);setTimeout(()=>location.reload(),420)}
+function travelShow(s){const e=$('travel');e.style.backgroundImage='url('+fileUrl('tex/strecken/'+s.id+'.webp')+')';$('travelName').textContent=s.name;e.classList.add('on')}
+// called once when everything is loaded: after a journey the menu opens where it was left
+function menuReady(){menuLabels();let t=null;try{t=sessionStorage.getItem('ta_travel');sessionStorage.removeItem('ta_travel')}catch(e){}
+  $('travel').classList.remove('on');if(t)garageOpen('strecke')}
+
+$('sPick').addEventListener('click',e=>{e.stopPropagation();garageOpen('fahrer')});$('sTrack').addEventListener('click',e=>{e.stopPropagation();garageOpen('strecke')});$('pkOk').addEventListener('click',garageClose);
+$('gTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)garageShow(b.dataset.tab)});
+$('pkGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(b)garagePick(GARAGE.tab,b.dataset.id)});
+// drag beside the panels to turn the vehicle
+{const p=$('pick');let x=null;p.addEventListener('pointerdown',e=>{if(!e.target.closest('.gBox')){x=e.clientX;PICK.dn=true}});addEventListener('pointerup',()=>{x=null;PICK.dn=false});
  p.addEventListener('pointermove',e=>{if(x!==null){PICK.a-=(e.clientX-x)*.012;x=e.clientX}})}
-$('sPick').textContent='Fahrer: '+racers[0].name;
+menuLabels();
 // ----- podium -----
 const PODH=[0,1.5,1.05,.75];
 {const g=new T.Group(),cols=['','#f2c230','#c9d3e0','#cf8a4a'];CER.g=g;g.visible=false;S.add(g);

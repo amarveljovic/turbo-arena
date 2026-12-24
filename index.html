@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Turbo Arena</title>
-<meta name="claude:search" content="Turbo Arena: ein spielbares 3D-Rennspiel im Querformat für Handy und Laptop. Man fährt mit AyVe im cremefarbenen Coupé drei Runden gegen elf Computergegner (sechs Autos, sechs Bikes) auf dem Kronenring: Stadion, Burgtor, Werkstatt-Tunnel, Wehrmauer, Glockenbrücke und Schlussrampe. Zehn eigene Items: Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Blitz, Ringkugel und Spürkugel. Kristalle sammeln, Außen-Drift mit dreistufigem Drift-Turbo, Sprünge mit Landeschub, Minikarte, Platzierung, Rundenzeiten und Zielscreen.">
+<meta name="claude:search" content="Turbo Arena: ein spielbares 3D-Rennspiel im Querformat für Handy und Laptop. Man fährt mit AyVe im cremefarbenen Coupé drei Runden gegen elf Computergegner (sechs Autos, sechs Bikes) auf zwei Strecken: Kronenring und Traumgipfel. Stadion, Burgtor, Werkstatt-Tunnel, Wehrmauer, Glockenbrücke und Schlussrampe. Zehn eigene Items: Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Blitz, Ringkugel und Spürkugel. Kristalle sammeln, Außen-Drift mit dreistufigem Drift-Turbo, Sprünge mit Landeschub, Minikarte, Platzierung, Rundenzeiten und Zielscreen.">
 <link rel="stylesheet" href="assets/fonts/lilita-one.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#05070f">
@@ -54,17 +54,22 @@
   <div id="auto" aria-label="Automatisch Gas geben an oder aus"><span><i></i>AUTO</span></div>
 </div>
 <div id="res"><div class="card"><div class="rl"><div id="zbanner" class="gold">ZIEL!</div><div id="podium"></div><div class="tot" id="rTot"></div><p id="rBest"></p><p id="rGems" class="gemline"></p><div class="rbtn"><button id="again">Nochmal</button><button id="rMenu">Menü</button></div><div id="rRec">REKORD!</div></div><ol id="rLaps"></ol></div><div id="rConf"></div></div>
-<div id="start" class="on"><div id="gemPl"><svg viewBox="0 0 24 24"><path d="M12 1.5 20 9l-8 13.5L4 9z" fill="#5ff2ff" stroke="#1b2a4a" stroke-width="2" stroke-linejoin="round"/><path d="M12 1.5 9 9h6zM4 9h16" fill="#c9fbff" stroke="#1b2a4a" stroke-width="1.2" stroke-linejoin="round"/></svg><b id="bank">0</b><i></i></div><div class="in"><div class="logo"><h1 class="gold">Turbo Arena</h1></div><p>Strecke: Kronenring</p><button id="startBtn" disabled>Lädt …</button><div class="srow"><button id="sPick" class="small">Fahrer</button><button id="sGfx" class="small">Grafik: Automatisch</button></div><p class="ver">Sounds: elevenlabs.io · <span id="ver"></span></p></div></div>
-<div id="pick"><div class="pkp"><h2 class="gold">Fahrer wählen</h2><div id="pkName"></div><p id="pkTxt"></p><div id="pkBars"></div><div id="pkGrid"></div><button id="pkOk" class="main">Fertig</button></div></div>
+<div id="start" class="on"><div id="gemPl"><svg viewBox="0 0 24 24"><path d="M12 1.5 20 9l-8 13.5L4 9z" fill="#5ff2ff" stroke="#1b2a4a" stroke-width="2" stroke-linejoin="round"/><path d="M12 1.5 9 9h6zM4 9h16" fill="#c9fbff" stroke="#1b2a4a" stroke-width="1.2" stroke-linejoin="round"/></svg><b id="bank">0</b><i></i></div><div class="in"><div class="logo"><h1 class="gold">Turbo Arena</h1></div><p id="trackLine"></p><button id="startBtn" disabled>Lädt …</button><div class="srow"><button id="sPick" class="small">Fahrer</button><button id="sTrack" class="small">Strecke</button><button id="sGfx" class="small">Grafik: Automatisch</button></div><p class="ver">Sounds: elevenlabs.io · <span id="ver"></span></p></div></div>
+<div id="pick"><div id="gTabs" class="gBox"></div><div class="gHead gBox"><div id="pkName"></div><p id="pkTxt"></p><div id="pkBars"></div></div><div id="pkGrid" class="gBox"></div><button id="pkOk" class="gBox">Fertig</button></div>
+<div id="travel"><div><span>Auf zum</span><b id="travelName"></b><i><u id="travelBar"></u></i></div></div>
 <button id="cerBtn">Weiter ▸</button>
 <div id="pause"><div class="card"><h2 class="gold">Pause</h2><button id="pResume" class="main">Weiter</button><button id="pRestart">Rennen neu starten</button><button id="pSound">Ton: an</button><label class="vol">Musik <input id="vMus" type="range" min="0" max="1" step=".05"></label><label class="vol">Motor <input id="vEng" type="range" min="0" max="1" step=".05"></label><button id="pGfx">Grafik: Automatisch</button><button id="pFps">FPS-Anzeige: aus</button><p id="pHelp"></p><pre id="perfRep"></pre></div></div>
 <div id="fps"></div>
 <div id="rot"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="44" rx="6" fill="#2b4fd8" stroke="#ffd23a" stroke-width="4"/><rect x="25" y="12" width="14" height="28" rx="2" fill="#16257a"/><circle cx="32" cy="45" r="2.5" fill="#ffd23a"/><path d="M50 58a22 22 0 0 0 10-14M60 44l-1-6M60 44l-6 1" fill="none" stroke="#ff2fa0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="gold">Handy drehen</span></div>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 <script id="boot">
-// Jede Strecke ist eine eigene Spieldatei (tools/build.py). Welche geladen wird, merkt sich das Menü unter "ta_track".
-(function(){var t=null;try{t=localStorage.getItem('ta_track')}catch(e){}
-  var s=document.createElement('script');s.type='module';s.src=t==='traumgipfel'?'game-traumgipfel.js?v=25.1':'game.js?v=25.1';document.body.appendChild(s)})();
+// Jede Strecke ist eine eigene Spieldatei (tools/build.py). Welche geladen wird, merkt sich das Menü unter "ta_track"; nach einem
+// Streckenwechsel (ta_travel) deckt das Reisebild das Laden zu, bis das Menü bereit ist (ui/garage.js).
+(function(){var FILE={kronenring:'game.js?v=25.1',traumgipfel:'game-traumgipfel.js?v=25.1'},t=null,on=null;
+  try{t=localStorage.getItem('ta_track');on=sessionStorage.getItem('ta_travel')}catch(e){}
+  if(!FILE[t])t='kronenring';
+  if(on===t){var v=document.getElementById('travel');v.style.backgroundImage='url(assets/tex/strecken/'+t+'.webp?v=25.1)';v.className='on'}
+  var s=document.createElement('script');s.type='module';s.src=FILE[t];document.body.appendChild(s)})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>

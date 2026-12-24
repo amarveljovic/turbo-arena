@@ -41,6 +41,9 @@ for(let i=PLACE.bruecke.from+34;i<PLACE.baum.to-20;i+=i<3560?62:78){if(Math.abs(
 // ---------- observatory tunnel: lanterns on the walls ----------
 for(let i=PLACE.warte.from+8;i<PLACE.warte.to-4;i+=24)for(const s of[1,-1]){const p=at(i,s*(WL[i]+.3),4.4);PROPS.put('wandlaterne',p.x,p.y,p.z,faceRoad(i,s),1.5)}
 
+// ---------- canyon: a field of crystals lights the gap from below ----------
+for(let k=0;k<26;k++){const p=at(Math.round(deco.in(CANYON.from+7,CANYON.to-7)),deco.in(-34,34));PROPS.put(k%2?'kristalle':'kristallviolett',p.x,LAND.h(p.x,p.z)-1,p.z,deco()*6,2.4+deco()*4)}
+
 // ---------- crystal cave: crystals along the walls, more hanging from the vault ----------
 for(let i=PLACE.hoehle.from+5;i<PLACE.hoehle.to-3;i+=5)for(const s of[1,-1]){if(deco()<.62){const o=s*(WL[i]+.35+deco()*.9),p=at(i,o,-.1);PROPS.put(deco()<.5?'kristalle':'kristallviolett',p.x,p.y,p.z,deco()*6,.75+deco()*.85)}
   if(deco()<.4){const o=s*deco.in(3,12),p=at(i,o,11.7-Math.abs(o)*.02);PROPS.put('zapfen',p.x,p.y,p.z,deco()*6,1.2+deco()*1.3)}}
