@@ -1,5 +1,6 @@
 // ---------- every frame: put each racer where the physics has him, then let vehicle and rider move ----------
-const RFR={near:17,far:19.5,shade:34};      // metres from the camera: fine model up to near (back to the light one beyond far), shadow up to shade
+// metres from the camera: fine model up to near (back to the light one beyond far), shadow up to shade; the fine one only for the `fine` nearest rivals
+const RFR={near:17,far:19.5,shade:34,fine:5,last:99};
 
 // place on the track: heading, slope, banked road, lean of a bike, stunt spin (drawing only, the physics never waits for it)
 function placeRacer(r,dt){const m=r.model,h=Math.min(dt,.05);
@@ -46,18 +47,19 @@ function spotTick(r,k){const m=r.model,air=Math.max(0,1-r.y*.22),on=m.K.visible&
 function racerFrameTick(r,dt,t){const m=r.model,d=m.d;placeRacer(r,dt);
   if(r.kick>0)r.kick-=dt;m.wait=(m.wait||0)+dt;
   if(!m.built||!m.K.visible){hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);return}
-  const dist=r.me?0:Math.hypot(r.x-cam.position.x,r.z-cam.position.z);detail(r,r.me||dist<(m.near?RFR.far:RFR.near));
+  const dist=r.me?0:Math.hypot(r.x-cam.position.x,r.z-cam.position.z);detail(r,r.me||dist<(m.near?Math.min(RFR.far,RFR.last*1.12):Math.min(RFR.near,RFR.last)));
   const every=dist<30?1:dist<65?2:4;
   if((FRAME+r.id)%every===0){handTick(r,t);poseRacer(r,Math.min(.1,m.wait),t);m.wait=0}
   // protected after a hit: a calm, soft light along the outline that fades out in the last half second
   const u=m.paint.u;u.uProt.value.w=r.hitProt>0?Math.min(1,r.hitProt/.5)*(.85+.12*Math.sin(t*3.1)):0;
   // a rival between the camera and your own vehicle turns see-through, so he never blocks the view of the road (his item goes with him)
   u.uFade.value=r.me||dist>6?1:Math.max(.2,(dist-2.6)/3.4);if(!r.me&&dist<4.4)m.hold.visible=false;
-  if(m.shade!==dist<RFR.shade){m.shade=dist<RFR.shade;for(const o of [m.chassis,m.chassisFar,m.wheels,...m.rider.near,...(m.rider.far?[m.rider.far]:[])])o.castShadow=m.shade}
+  if(m.shade!==dist<RFR.shade){m.shade=dist<RFR.shade;for(const o of m.casts)o.castShadow=m.shade}
   skidTick(r);hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);rocketTick(r,t);if(r.lvl&&r.dDir&&r.ground&&(r.me||dist<30))chargeFx(r,t);if(r.stun>0&&(r.me||dist<40))dizzyFx(r,t)}
 // after the camera has moved: who is in the picture? (behind the camera or beyond 200 m nobody is drawn)
 const CVW=new T.Vector3();
 function racersCull(){cam.getWorldDirection(CVW);const wide=Math.tan(cam.fov*Math.PI/360)*cam.aspect*1.1,len=Math.hypot(CVW.x,CVW.z)||1,fx=CVW.x/len,fz=CVW.z/len;
   if(!CER.on)for(const r of racers){const x=r.x-cam.position.x,z=r.z-cam.position.z,ahead=x*fx+z*fz;
     r.model.K.visible=r.me||(!PICK.on&&ahead>-3&&ahead<200&&Math.abs(x*fz-z*fx)<Math.max(0,ahead)*wide+5)}
+  RFR.last=racers.filter(r=>!r.me&&r.model.K.visible).map(r=>Math.hypot(r.x-cam.position.x,r.z-cam.position.z)).sort((a,b)=>a-b)[RFR.fine-1]??99;
   racers.forEach(spotTick);SPOTS.instanceMatrix.needsUpdate=true}

@@ -90,7 +90,7 @@ function warmUp(){
 }
 function bootDone(){
   if(BOOT.ready)return;BOOT.ready=true;
-  safely('track',TRACK.ready);safely('guard',guardInit);safely('podium',podiumBuild);safely('warm-up',warmUp);
+  safely('track',TRACK.ready);safely('sets',setsBuild);safely('guard',guardInit);safely('podium',podiumBuild);safely('warm-up',warmUp);
   IKEYS.forEach(k=>safely('picture '+k,()=>{ITEM_PIC[k]=itemPicture(k)}));safely('heads',mkHeads);
   setTimeout(mapNext,60);
   const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40;safely('menu',menuReady);

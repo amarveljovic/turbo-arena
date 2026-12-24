@@ -16,6 +16,10 @@ function cameraWalls(){const i=nearestXZ(camPos.x,camPos.z,st.idx);if(!TUN[i])re
   const n=NL[i],side=(camPos.x-P[i].x)*n.x+(camPos.z-P[i].z)*n.z,lim=WF[i]-.2;
   if(Math.abs(side)>lim){const push=Math.sign(side)*lim-side;camPos.x+=n.x*push;camPos.z+=n.z*push}}
 
+// a knock: quick smooth swings to the side, up and around the view axis that die away (no random jumps from picture to picture)
+function cameraShake(t){if(shake<=0)return;const a=Math.min(1,shake*3.2),k=a*a*CAM.wackeln;
+  cam.translateX(k*Math.sin(t*53));cam.translateY(k*Math.sin(t*67+1));cam.rotateZ(k*.09*Math.sin(t*41+2))}
+
 function raceCamera(dt,t){
   const x=st.x+(st.vox||0),z=st.z+(st.voz||0);                                             // the shown vehicle: a push from a rival glides, the camera too
   camDK+=((st.dDir?1:0)-camDK)*Math.min(1,dt*5);                                            // drift on/off blends in: no kink in the turn rate
@@ -32,8 +36,9 @@ function raceCamera(dt,t){
   const dx=camPos.x-x,dz=camPos.z-z,far=Math.hypot(dx,dz),most=dist*1.22;if(far>most){camPos.x=x+dx/far*most;camPos.z=z+dz/far*most}
   cameraWalls();cam.position.copy(camPos);
   if(st.boostEdge){shake=Math.max(shake,CAM.turboRuck);fovKick=1}
-  if(st.stun>0&&['mine','drone','ball'].includes(st.stunType))shake=.25;shake=Math.max(0,shake-dt);if(shake>0)cam.position.y+=(Math.random()-.5)*shake;
+  if(st.stun>0&&['mine','drone','ball'].includes(st.stunType))shake=.25;shake=Math.max(0,shake-dt);
   look.set(x+sin*CAM.la,camEl+CAM.ly+camAir*.3+camV.dip*.5,z+cos*CAM.la);cam.lookAt(look);if(st.gz)cam.rotateZ(-st.gz*CAM.kurvenNeigung*Math.cos(camBk*Math.PI));
+  cameraShake(t);
   if(window.__camHook)window.__camHook(cam,st);                                              // tests look from somewhere else
   // field of view: wider with speed and in a turbo; on narrow screens the width of a 16:9 picture is kept
   fovKick*=Math.exp(-dt*2.4);fovB+=((st.boost>0?CAM.fovTurbo:0)+(st.cap>0?CAM.fovKapsel:0)+CAM.fovKick*fovKick-fovB)*Math.min(1,dt*7);

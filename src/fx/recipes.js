@@ -1,4 +1,4 @@
-// ---------- recipes: what a moment of the race looks like. Physics and items only say what happened, never which particles fly. ----------
+// ---------- recipes: what a moment of the race looks like, and what the player's hand feels. Physics and items only say what happened. ----------
 const SMOKE=['#ffe9b8','#ff9d6b','#ff6fa8','#8a5cff','#4d3fa8'],      // an explosion cools down through the colours of the night sky
       PARTY=['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff','#b98cff'],
       HIT_COLOUR={slip:'#b98cff',mine:'#ffb020',drone:'#3a8bff',tumble:'#ff5fa2',ball:'#5cf07a'},
@@ -23,7 +23,7 @@ function shatter(p,c='#3a8bff'){emit(GLOW,p,c,STILL,.2,1.5);spray(SHARD,11,p,[c,
 function hammerFx(r,p){const v=riding(r,.9);emit(RING,p,'#6fc4ff',v,.42,HAM_R/RING.grow);emit(RING,p,'#bfe6ff',v,.3,HAM_R/RING.grow*.6);emit(GLOW,p,'#7fd0ff',v,.22,2.4);
   spray(SPARK,14,p,['#ffffff','#7fd0ff'],16,7,.45,.07,v);spray(PUFF,10,p,[GROUND.dust],11,1.5,.5,.4,v);spray(STAR,7,p,['#7fd0ff','#fff1c0'],8,8,.6,.36,v)}
 function hitBurst(r,type,level){const p=spot(r,0,1),c=HIT_COLOUR[type],v=riding(r,.5);emit(GLOW,p,c,v,.22,1.6+level*.5);emit(STAR,p,'#ffffff',v,.18,1.6+level*.6);
-  spray(STAR,5+level*3,p,[c,'#ffffff','#ffd23a'],6+level*2,5+level*2,.7,.36,v);spray(SPARK,6+level*3,p,['#ffffff',c],11,6,.4,.06,v);if(level)spray(PUFF,3+level,p,['#ffffff',c],8,2,.5,.3,v)}
+  spray(STAR,5+level*3,p,[c,'#ffffff','#ffd23a'],6+level*2,5+level*2,.7,.36,v);spray(SPARK,6+level*3,p,['#ffffff',c],11,6,.4,.06,v);if(level)spray(PUFF,3+level,p,['#ffffff',c],8,2,.5,.3,v);if(r.me)buzz(['light','medium','heavy'][level])}
 function firework(x,y,z,n=36){const p=v3(x,y,z),c=PARTY[dice()*5|0],c2=PARTY[dice()*5|0];emit(GLOW,p,c,STILL,.35,9);
   for(let k=0;k<n;k++){const a=dice()*6.283,u=2*dice()-1,w=Math.sqrt(1-u*u),s=15+dice()*5;emit(k%4?SPARK:STAR,p,k%3?c:c2,FXV.set(Math.cos(a)*w*s,u*s,Math.sin(a)*w*s),1.2+dice()*.4,k%4?.16:.8,4)}}
 
@@ -36,11 +36,11 @@ function driftFx(r,lvl,charge){const c=lvl?LVC[lvl-1]:'#fff3cf',s=r.spd*OPT.funk
     else if(dice()<.3)emit(PUFF,p,GROUND.dust,FXV.set(hx*(s-2)+spread(2),1+dice(),hz*(s-2)+spread(2)),.4,OPT.rauch*(.4+dice()*.3))}}
 // charge glow at the rear wheels, drawn anew for every picture
 function chargeFx(r,t){const c=LVC[r.lvl-1];for(const w of rearWheels(r)){const y=r.ey+r.y+.16,s=.34+r.lvl*.13+spread(.12);glint(GLOW,w.x,y,w.z,c,s*2,.75);glint(STAR,w.x,y,w.z,c,s*1.5,.9,t*9+w.x);glint(STAR,w.x,y,w.z,'#ffffff',s*.7,.9,-t*7)}}
-function turboFx(r,c){const p=spot(r,1.2,.4),v=riding(r,.8);emit(GLOW,p,c,v,.2,1.25);jet(SPARK,14,r,p,[c,'#ffffff'],9-r.spd*.5,7,.35,.055);jet(STAR,6,r,p,[c,'#ffffff'],7-r.spd*.5,6,.5,.34);emit(RING,spot(r,.8,.08),c,v,.35,.35)}
-function trickFx(r){const p=spot(r,0,.8),v=riding(r,.9);emit(GLOW,p,'#9ff3ff',v,.2,1.6);spray(STAR,9,p,['#9ff3ff','#ffffff','#ffd23a'],6,3,.5,.34,v)}
-function wallFx(p){spray(SPARK,8,p,['#ffe9a0','#ffffff'],9,5,.35,.05);emit(STAR,p,'#fff1c0',STILL,.14,.8)}
+function turboFx(r,c){const p=spot(r,1.2,.4),v=riding(r,.8);emit(GLOW,p,c,v,.2,1.25);jet(SPARK,14,r,p,[c,'#ffffff'],9-r.spd*.5,7,.35,.055);jet(STAR,6,r,p,[c,'#ffffff'],7-r.spd*.5,6,.5,.34);emit(RING,spot(r,.8,.08),c,v,.35,.35);if(r.me)buzz('turbo')}
+function trickFx(r){const p=spot(r,0,.8),v=riding(r,.9);emit(GLOW,p,'#9ff3ff',v,.2,1.6);spray(STAR,9,p,['#9ff3ff','#ffffff','#ffd23a'],6,3,.5,.34,v);if(r.me)buzz('trick')}
+function wallFx(r,p){if(r.me)buzz('wall');spray(SPARK,8,p,['#ffe9a0','#ffffff'],9,5,.35,.05);emit(STAR,p,'#fff1c0',STILL,.14,.8)}
 function landFx(r,hard){const p=spot(r,0,.12),v=riding(r,.55),n=r.me?7+Math.round(hard*6):4;for(let k=0;k<n;k++){const a=k/n*6.283+dice()*.5,s=4+hard*4;emit(PUFF,p,GROUND.dust,FXV.set(v.x+Math.sin(a)*s,.6+dice(),v.z+Math.cos(a)*s),.45+hard*.25,.3+hard*.2)}
-  if(hard>.5)emit(RING,p,'#ffffff',v,.3,.35)}
+  if(hard>.5)emit(RING,p,'#ffffff',v,.3,.35);if(r.me)buzz('land')}
 function dirtFx(r){const p=spot(r,1.4,.25);emit(PUFF,p,GROUND.dust,FXV.set(spread(2)-Math.sin(r.vh)*2,1+dice(),spread(2)-Math.cos(r.vh)*2),.7,.26+dice()*.2)}
 function grassFx(r){emit(SHARD,spot(r,1.2,.2),GROUND.grass[dice()*2|0],FXV.set(spread(4),2+dice()*3,spread(4)),.5,.13)}
 function slipstreamFx(r){const p=spot(r,-2,.6+dice()*.8),s=dice()<.5?-1.3:1.3,hx=Math.sin(r.h),hz=Math.cos(r.h);p.x+=hz*s;p.z-=hx*s;emit(SPARK,p,'#e8f6ff',FXV.set(-hx*26,0,-hz*26),.18,.05,0)}

@@ -25,7 +25,7 @@ outgoingLight=mix(rainbow,vec3(1.),graze*graze*.5)*diffuseColor.rgb*1.15;diffuse
 const boxGlass=glassMat('#ffffff'),fakeGlass=glassMat('#ff8fb8');   // the fake box: the same glass, a touch too pink
 
 const boxI={},BOX_SEE=170,BOXM={star:new T.Matrix4(),out:new T.Matrix4()};
-const manyOf=(geometry,material,n)=>{const q=new T.InstancedMesh(geometry,material,n);q.frustumCulled=false;S.add(q);return q};
+const manyOf=(geometry,material,n)=>{const q=new T.InstancedMesh(geometry,material,n);q.frustumCulled=false;q.instanceMatrix.setUsage(T.DynamicDrawUsage);S.add(q);return q};
 function boxesBuild(){boxI.frame=manyOf(ITEM_PARTS.box_rahmen.geometry,itemMany,boxes.length);boxI.star=manyOf(ITEM_PARTS.box_stern.geometry,itemMany,boxes.length);
   boxI.glass=manyOf(boxG,boxGlass,boxes.length);boxI.glass.renderOrder=3}
 // each frame: pop up or shrink away, float, sparkle; only boxes near the camera and in front of it are handed to the graphics chip

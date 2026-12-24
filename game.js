@@ -10,7 +10,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 {
 // ---------- version of the game and the address of its files ----------
 // Raise BUILD for every version that goes live (phones keep old files otherwise); tools/build.py writes it into index.html and sw.js.
-const BUILD='26.1';
+const BUILD='26.2';
 const fileUrl=path=>'assets/'+path+'?v='+BUILD;
 const T=THREE, $=id=>document.getElementById(id);
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});
@@ -240,7 +240,7 @@ const CAM={d:6.6,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt
   driftDreh:.5,                                       // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
   vorausschau:.36,                                    // Kamera schwenkt schon vor der Kurve mit (Anteil; 0,3 = vorher)
   kurvenNeigung:.5,                                   // in Steilkurven neigt sich das Bild mit (Anteil der Straßenneigung)
-  turboRuck:.12};                                     // kleines Wackeln beim Turbo-Start (s)
+  turboRuck:.12, wackeln:.2};                         // kleines Wackeln beim Turbo-Start (s); Ausschlag bei einem harten Treffer (m)
 // --- Gewicht durch Optik (nur Zeichnung, die Steuerung wird nie verzögert) ---
 const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Karosserie neigt sich mit der Fliehkraft, im Drift etwas mehr
   fahrerKurve:.09, fahrerLenk:.05, fahrerDrift:.1, fahrerMax:.26, // Fahrer im Auto lehnt sich in die Kurve
@@ -1661,6 +1661,30 @@ function drawTidy(root){const twin=new Map(TRACK.sharedMats.map(m=>[m,null]));  
     if(o.isInstancedMesh&&twin.has(m)){let t=twin.get(m);if(!t){t=m.clone();t.onBeforeCompile=m.onBeforeCompile;t.customProgramCacheKey=m.customProgramCacheKey;twin.set(m,t)}o.material=t}
     // two-sided see-through parts whose drawing order cannot change the picture (adding light, or one flat colour) are drawn in one pass
     if(m.transparent&&m.side===T.DoubleSide&&!m.depthWrite&&!m.forceSinglePass&&(m.blending===T.AdditiveBlending||(m.isMeshBasicMaterial&&m.blending===T.NormalBlending&&!m.map&&!m.alphaMap&&!m.vertexColors)))m.forceSinglePass=true})}
+// ---------- what the camera sees ----------
+// the camera's place if it has moved or turned since `last` (metres, share of a turn), otherwise null: lists are only made again when needed
+function camMoved(last,metres,turn){cam.updateMatrixWorld();const c=cam.position,e=cam.matrixWorldInverse.elements;
+  if(last&&Math.abs(last[0]-c.x)+Math.abs(last[1]-c.y)+Math.abs(last[2]-c.z)<metres&&Math.abs(last[3]-e[2])+Math.abs(last[4]-e[6])+Math.abs(last[5]-e[10])<turn)return null;
+  return [c.x,c.y,c.z,e[2],e[6],e[10]]}
+// the picture as a frustum, wider by a margin, so nothing pops up at the edge between two lists
+const SEEN={f:new T.Frustum(),m:new T.Matrix4(),ball:new T.Sphere()};
+function camSees(margin){SEEN.f.setFromProjectionMatrix(SEEN.m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const p of SEEN.f.planes)p.constant+=margin;return SEEN.f}
+
+// ---------- big sets of equal things that never move (panels, merlons, trees): only the pieces in sight are drawn ----------
+// three.js can only leave out an instanced mesh as a whole. Every set here keeps the places of all its pieces and copies the ones that the camera
+// can see, or whose shadow could reach the picture, to the front. Meshes the game moves say so with DynamicDrawUsage and stay as they are.
+const SETS={list:[],last:null};
+function setsBuild(){const m=new T.Matrix4(),v=new T.Vector3();
+  for(const o of S.children){const M=o.instanceMatrix;if(!M||M.usage!==T.StaticDrawUsage||o.userData.keep||o.instanceColor||!o.visible||o.count<20)continue;
+    const g=o.geometry,all=M.array.slice(0,o.count*16),balls=new Float32Array(o.count*4);if(!g.boundingSphere)g.computeBoundingSphere();o.updateMatrixWorld();
+    for(let k=0;k<o.count;k++){m.fromArray(all,k*16).premultiply(o.matrixWorld);v.copy(g.boundingSphere.center).applyMatrix4(m).toArray(balls,k*4);balls[k*4+3]=g.boundingSphere.radius*m.getMaxScaleOnAxis()}
+    o.frustumCulled=false;M.setUsage(T.DynamicDrawUsage);SETS.list.push({o,all,balls})}}
+function setsTick(){if(!SETS.list.length)return;const now=camMoved(SETS.last,3,.05);if(!now)return;SETS.last=now;
+  const seen=camSees(10),ball=SEEN.ball,near=(sun.shadow.camera.right*1.4)**2;
+  for(const {o,all,balls} of SETS.list){const M=o.instanceMatrix;let n=0;
+    for(let k=0;k<balls.length;k+=4){ball.center.fromArray(balls,k);ball.radius=balls[k+3];
+      if(seen.intersectsSphere(ball)||o.castShadow&&dist2(ball.center,st)<near){const from=k*4;for(let e=0;e<16;e++)M.array[n+e]=all[from+e];n+=16}}
+    o.count=n/16;M.updateRange.count=n;M.needsUpdate=true}}
 // ---------- Kronenring: last step of building the scenery: shared stone, photo textures, merging what never moves ----------
 // v17: every copy of the two stone materials becomes the one shared material again (they only differed by being a copy), then the
 // photo textures are queued for them
@@ -2105,7 +2129,7 @@ outgoingLight=mix(rainbow,vec3(1.),graze*graze*.5)*diffuseColor.rgb*1.15;diffuse
 const boxGlass=glassMat('#ffffff'),fakeGlass=glassMat('#ff8fb8');   // the fake box: the same glass, a touch too pink
 
 const boxI={},BOX_SEE=170,BOXM={star:new T.Matrix4(),out:new T.Matrix4()};
-const manyOf=(geometry,material,n)=>{const q=new T.InstancedMesh(geometry,material,n);q.frustumCulled=false;S.add(q);return q};
+const manyOf=(geometry,material,n)=>{const q=new T.InstancedMesh(geometry,material,n);q.frustumCulled=false;q.instanceMatrix.setUsage(T.DynamicDrawUsage);S.add(q);return q};
 function boxesBuild(){boxI.frame=manyOf(ITEM_PARTS.box_rahmen.geometry,itemMany,boxes.length);boxI.star=manyOf(ITEM_PARTS.box_stern.geometry,itemMany,boxes.length);
   boxI.glass=manyOf(boxG,boxGlass,boxes.length);boxI.glass.renderOrder=3}
 // each frame: pop up or shrink away, float, sparkle; only boxes near the camera and in front of it are handed to the graphics chip
@@ -2393,11 +2417,17 @@ function assemble(r){
   const count=V.mount.achsen.reduce((n,a)=>n+(a[0]?2:1),0);m.wheels=new T.InstancedMesh(W.near.geometry,W.near.material,count);m.wheelSet=W;m.B.add(m.wheels);
   m.rider=F;m.seat.add(F.group);m.own=[m.chassis,m.chassisFar,pivot];
   for(const o of [m.chassis,m.chassisFar,m.bar,m.wheels,...F.near,...(F.far?[F.far]:[])])paint(o);
+  // the shadow is always thrown by the light version (eyes and mouth of the two scanned riders throw none)
+  m.casts=[m.chassisFar,m.wheels,...(F.far?[F.far]:F.near.filter(o=>!F.faces.includes(o)))];for(const o of [m.chassis,m.bar,...F.near])o.castShadow=m.casts.includes(o);m.shade=true;
   m.near=null;detail(r,true);m.built=true;poseRacer(r,0,0)}
 // fine or light version
-function detail(r,near){const m=r.model;if(m.near===near)return;m.near=near;const F=m.rider,W=m.wheelSet[near?'near':'far'];
+function detail(r,near){const m=r.model;if(m.near===near)return;m.near=near;m.wheels.userData.unit=m.wheelSet[near?'near':'far'].matrix;showVersion(m,near)}
+function showVersion(m,near){const F=m.rider;
   m.chassis.visible=m.bar.visible=near;m.chassisFar.visible=!near;for(const o of F.near)o.visible=near||!F.far;if(F.far)F.far.visible=!near;
-  m.wheels.geometry=W.geometry;m.wheels.userData.unit=W.matrix}
+  m.wheels.geometry=m.wheelSet[near?'near':'far'].geometry}
+// while the shadow map is drawn everybody wears the light version: the same outline with a third of the triangles
+{const map=R.shadowMap,draw=map.render,wear=near=>{for(const r of racers){const m=r.model;if(m.near&&m.K.visible)showVersion(m,near)}};
+  map.render=(lights,...rest)=>{if(!lights.length||!(map.autoUpdate||map.needsUpdate))return;wear(false);draw.call(map,lights,...rest);wear(true)}}
 
 // ---------- choosing in the garage ----------
 // the player takes a rider: whoever had him before gets the player's old one, with the vehicle and wheels that belong to him
@@ -2670,7 +2700,7 @@ function warmUp(){
 }
 function bootDone(){
   if(BOOT.ready)return;BOOT.ready=true;
-  safely('track',TRACK.ready);safely('guard',guardInit);safely('podium',podiumBuild);safely('warm-up',warmUp);
+  safely('track',TRACK.ready);safely('sets',setsBuild);safely('guard',guardInit);safely('podium',podiumBuild);safely('warm-up',warmUp);
   IKEYS.forEach(k=>safely('picture '+k,()=>{ITEM_PIC[k]=itemPicture(k)}));safely('heads',mkHeads);
   setTimeout(mapNext,60);
   const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40;safely('menu',menuReady);
@@ -3107,12 +3137,12 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   if(r.trickBuf>0&&r.air&&!r.trick&&r.airT<.6){r.trick=true;r.trickT=0;r.trickBuf=0;if(r.me||inView(r,30))trickFx(r);if(r.me)sfx('swing')}
   if(r.pick){if(!drift)r.pick=false;else{r.pickA=(r.pickA||0)+dt;if(r.ground)r.pickT+=dt;if(Math.abs(r.steer)>.25&&r.spd>8&&r.pickA>.07){r.dDir=Math.sign(r.steer);r.dk=null;r.pick=false;r.lvlPrev=0;r.pickA=0}else if(r.pickT>.28){r.pick=false;r.pickA=0}}}
   const lvl=r.dT>=LV[2]?3:r.dT>=LV[1]?2:r.dT>=LV[0]?1:0;r.lvl=r.dDir?lvl:0;
-  if(r.dDir&&lvl>r.lvlPrev){if(r.me)beep([0,660,880,1175][lvl],.12,.05);r.lvlPrev=lvl}
+  if(r.dDir&&lvl>r.lvlPrev){if(r.me){beep([0,660,880,1175][lvl],.12,.05);buzz('level')}r.lvlPrev=lvl}
   if(r.dDir&&(!drift||r.spd<6)){if(lvl&&!drift){const b=BOOST[lvl-1];r.boost=Math.max(r.boost,b[0]*rs.mini);r.bMul=b[1];r.bPush=b[2];r.bSoft=false;r.bCol=LVC[lvl-1];r.kick=Math.max(r.kick||0,.2+lvl*.06);if(r.me||inView(r,30))turboFx(r,LVC[lvl-1]);if(r.me){flash(LVN[lvl-1]+' Drift-Turbo!',LVC[lvl-1]);sfx('turbo','d'+lvl)}}r.dDir=0;r.dT=0;r.ndT=FAHR.nachDriftZeit}
   if(!r.dDir)r.dT=0;if(r.ndT>0)r.ndT-=dt;
   r.prevDrift=drift;
   // boost pads
-  if(r.padT>0)r.padT-=dt;else if(r.ground)for(const pd of SEC.pads){const d=idw(r.idx-pd.i+5);if(d<10&&Math.abs(lat-pd.o)<(pd.w||3.2)/2+.3&&Math.abs(r.y-rampH(pd.i,pd.o))<.5){if(r.boost<=.42){r.boost=.42;r.bMul=1.2;r.bSoft=true}r.bCol='#ff9a2f';r.padT=.6;r.kick=.15;if(r.me)sfx('pad');break}}
+  if(r.padT>0)r.padT-=dt;else if(r.ground)for(const pd of SEC.pads){const d=idw(r.idx-pd.i+5);if(d<10&&Math.abs(lat-pd.o)<(pd.w||3.2)/2+.3&&Math.abs(r.y-rampH(pd.i,pd.o))<.5){if(r.boost<=.42){r.boost=.42;r.bMul=1.2;r.bSoft=true}r.bCol='#ff9a2f';r.padT=.6;r.kick=.15;if(r.me){sfx('pad');buzz('pad')}break}}
   // v15.1 grass: only where grass really lies (beside the road on the ground, not on the rampart, the bridges or in the tunnel);
   // the outer wheels touch it first, so the slowdown blends in over 1.6 m instead of starting at a hard line
   const gk=GRASS[r.idx]&&r.ground&&r.y<TRACK.floor(r.idx,lat)+.05?Math.max(0,Math.min(1,(Math.abs(lat)-(W+KB-1))/FAHR.grasRand)):0,onGrass=gk>.5;r.grass=onGrass;r.gk=gk;
@@ -3174,7 +3204,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
     const lv=Math.sin(r.vh-th); // sideways part of the travel direction (+ = left); into the wall when it points to the wall's side
     if(lv*sd>0){const a=Math.asin(Math.min(1,Math.abs(lv))),dfl=Math.min(WAND.abprall,a*.2)*(GEWICHT.ref/m)**GEWICHT.wand,nv=Math.cos(r.vh-th)>=0?th-sd*dfl:th+Math.PI+sd*dfl,dv=wrap(nv-r.vh);r.vh+=dv;r.h+=dv;r.voh=(r.voh||0)-dv*.85;if(r.yr*Math.cos(r.vh-th)*sd>0)r.yr*=.5;
       if(r.hit<=0){const sa=Math.sin(Math.min(a,1.2)),loss=r.dDir?Math.min(.3,WAND.driftVerlust+WAND.driftWinkel*sa):Math.min(.45,WAND.verlust+WAND.verlustWinkel*sa);r.spd*=1-loss;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
-        if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){r.sparkCd=RACE.t+.45;if(r.me)sfx('bump');wallFx(v3(r.x+n.x*sd*(r.hw||.95),r.ey+.7,r.z+n.z*sd*(r.hw||.95)))}}
+        if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){r.sparkCd=RACE.t+.45;if(r.me)sfx('bump');wallFx(r,v3(r.x+n.x*sd*(r.hw||.95),r.ey+.7,r.z+n.z*sd*(r.hw||.95)))}}
       else r.spd=Math.max(0,r.spd-WAND.schleifen*dt)}}  // scraping along it costs a little more
   // a step up you can't drive onto is a wall (side of the upper line, far face of the gap)
   let fl=rampH(r.idx,lat);if(r.pLat===undefined){r.pLat=lat;r.px=r.x;r.pz=r.z;r.pIdx=r.idx}
@@ -3235,7 +3265,7 @@ function step(dt){const pc=playerCtl();
     // rocket start: press gas when the "2" appears and hold it; a near miss is just a normal start
     RACE.charge=pc.gas&&RACE.gasAt!==null&&RACE.gasAt<=2.02&&RACE.gasAt>=1.35;
     if(RACE.charge){const k=Math.min(1,(RACE.gasAt-RACE.cd)/1.4);if(dice()<.5+k)revFx(st,k)}
-    if(RACE.cd<=0){RACE.go=true;racers.forEach(r=>r.go=true);setLamps(3,true);shout('LOS!');if(!elPlay('cdgo',.9))beep(880,.3);setTimeout(()=>{if(RACE.go&&!st.fin)big.classList.remove('on')},700);
+    if(RACE.cd<=0){RACE.go=true;racers.forEach(r=>r.go=true);setLamps(3,true);shout('LOS!');buzz('go');if(!elPlay('cdgo',.9))beep(880,.3);setTimeout(()=>{if(RACE.go&&!st.fin)big.classList.remove('on')},700);
       if(RACE.charge){st.spd=FAHR.startTempo;st.boost=FAHR.startDauer;st.bMul=FAHR.startMul;st.bSoft=true;st.bCol='#ffb020';st.kick=.35;st.boostEdge=true;sfx('turbo','start');flash('Raketenstart!')}
       racers.forEach(r=>{if(!r.me&&Math.random()<.4){r.spd=FAHR.startTempo;r.boost=FAHR.startDauer;r.bMul=FAHR.startMul;r.bSoft=true;r.bCol='#ffb020'}})}
     return}
@@ -3273,7 +3303,7 @@ function step(dt){const pc=playerCtl();
   for(let k=order.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[order[k],order[j]]=[order[j],order[k]]}
   for(const b of boxes){if(b.t>0){b.t-=dt;continue}if(RACE.t<BOX_APPEAR||b.tw)continue;
     for(const k of order){const r=racers[k];if(r.fin)continue;const dx=r.x-b.p.x,dz=r.z-b.p.z,d2=dx*dx+dz*dz;if(r===b.who&&d2<BOX_R2*1.6)continue;if(d2<BOX_R2&&r.y<2.8){b.t=BOX_BACK;b.who=r;const full=r.item2||r.roll>0;if(full){if(r.me){flash('Box weggeschnappt!','#ffe9a8');sfx('pop')}}else{if(r.place===1&&NOUSE1.includes(r.item)){r.item=null;r.icount=0;if(r.me){hudItem();flash('Item weggeworfen: neue Chance','#ffe9a8')}}giveItem(r,b.dbl)}if(b.dbl)boxes.find(q=>q.tw===b).t=BOX_BACK;
-      const near=r.me||dist2(r,st)<1200;if(near)boxFx(b.p);if(!r.me&&near&&dist2(r,st)<300)sfx('tick');break}}}
+      const near=r.me||dist2(r,st)<1200;if(near)boxFx(b.p);if(r.me)buzz('item');if(!r.me&&near&&dist2(r,st)<300)sfx('tick');break}}}
   // hanging bomb: whoever bumps into it from behind sets it off
   for(const r of racers){if(r.item!=='mine'||r.fall||r.fin)continue;const sx=Math.sin(r.vh),cz=Math.cos(r.vh),hp=v3(r.x-sx*1.9,r.ey+r.y+.7,r.z-cz*1.9);
     for(const q of racers)if(q!==r&&!q.fall&&!q.fin&&dist2(q,hp)<3.2&&(q.x-r.x)*sx+(q.z-r.z)*cz<-.4&&Math.abs(q.ey+q.y-hp.y)<1.6){bombBlow(hp,r,r);r.item=null;r.icount=0;if(r.me){promote(r);hudItem()}break}}
@@ -3330,7 +3360,12 @@ function step(dt){const pc=playerCtl();
       if(r.me||dist2(r,st)<2500){hammerFx(r,gp);sfx('boom')}}
     if(r.ham>.5){r.ham=-1;r.hamHit=false}}
   /*TESTHOOK*/}
-// ---------- recipes: what a moment of the race looks like. Physics and items only say what happened, never which particles fly. ----------
+// ---------- what the hand feels: a short vibration per moment (ms on, off, on ...) ----------
+// Android phones can do it. iPhones do not let a web page vibrate: there the same moments are carried by camera shake, freeze frames and sound alone.
+const BUZZ={level:[12],turbo:[18,28,30],pad:[22],trick:[10],land:[18],wall:[28],item:[10],light:[40],medium:[60,40,50],heavy:[90,40,70],go:[35],warn:[40,50,40]},
+      canBuzz=typeof navigator.vibrate==='function';
+const buzz=name=>{if(canBuzz&&SAVE.d.buzz!==false&&!PAUSED)navigator.vibrate(BUZZ[name])};
+// ---------- recipes: what a moment of the race looks like, and what the player's hand feels. Physics and items only say what happened. ----------
 const SMOKE=['#ffe9b8','#ff9d6b','#ff6fa8','#8a5cff','#4d3fa8'],      // an explosion cools down through the colours of the night sky
       PARTY=['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff','#b98cff'],
       HIT_COLOUR={slip:'#b98cff',mine:'#ffb020',drone:'#3a8bff',tumble:'#ff5fa2',ball:'#5cf07a'},
@@ -3355,7 +3390,7 @@ function shatter(p,c='#3a8bff'){emit(GLOW,p,c,STILL,.2,1.5);spray(SHARD,11,p,[c,
 function hammerFx(r,p){const v=riding(r,.9);emit(RING,p,'#6fc4ff',v,.42,HAM_R/RING.grow);emit(RING,p,'#bfe6ff',v,.3,HAM_R/RING.grow*.6);emit(GLOW,p,'#7fd0ff',v,.22,2.4);
   spray(SPARK,14,p,['#ffffff','#7fd0ff'],16,7,.45,.07,v);spray(PUFF,10,p,[GROUND.dust],11,1.5,.5,.4,v);spray(STAR,7,p,['#7fd0ff','#fff1c0'],8,8,.6,.36,v)}
 function hitBurst(r,type,level){const p=spot(r,0,1),c=HIT_COLOUR[type],v=riding(r,.5);emit(GLOW,p,c,v,.22,1.6+level*.5);emit(STAR,p,'#ffffff',v,.18,1.6+level*.6);
-  spray(STAR,5+level*3,p,[c,'#ffffff','#ffd23a'],6+level*2,5+level*2,.7,.36,v);spray(SPARK,6+level*3,p,['#ffffff',c],11,6,.4,.06,v);if(level)spray(PUFF,3+level,p,['#ffffff',c],8,2,.5,.3,v)}
+  spray(STAR,5+level*3,p,[c,'#ffffff','#ffd23a'],6+level*2,5+level*2,.7,.36,v);spray(SPARK,6+level*3,p,['#ffffff',c],11,6,.4,.06,v);if(level)spray(PUFF,3+level,p,['#ffffff',c],8,2,.5,.3,v);if(r.me)buzz(['light','medium','heavy'][level])}
 function firework(x,y,z,n=36){const p=v3(x,y,z),c=PARTY[dice()*5|0],c2=PARTY[dice()*5|0];emit(GLOW,p,c,STILL,.35,9);
   for(let k=0;k<n;k++){const a=dice()*6.283,u=2*dice()-1,w=Math.sqrt(1-u*u),s=15+dice()*5;emit(k%4?SPARK:STAR,p,k%3?c:c2,FXV.set(Math.cos(a)*w*s,u*s,Math.sin(a)*w*s),1.2+dice()*.4,k%4?.16:.8,4)}}
 
@@ -3368,11 +3403,11 @@ function driftFx(r,lvl,charge){const c=lvl?LVC[lvl-1]:'#fff3cf',s=r.spd*OPT.funk
     else if(dice()<.3)emit(PUFF,p,GROUND.dust,FXV.set(hx*(s-2)+spread(2),1+dice(),hz*(s-2)+spread(2)),.4,OPT.rauch*(.4+dice()*.3))}}
 // charge glow at the rear wheels, drawn anew for every picture
 function chargeFx(r,t){const c=LVC[r.lvl-1];for(const w of rearWheels(r)){const y=r.ey+r.y+.16,s=.34+r.lvl*.13+spread(.12);glint(GLOW,w.x,y,w.z,c,s*2,.75);glint(STAR,w.x,y,w.z,c,s*1.5,.9,t*9+w.x);glint(STAR,w.x,y,w.z,'#ffffff',s*.7,.9,-t*7)}}
-function turboFx(r,c){const p=spot(r,1.2,.4),v=riding(r,.8);emit(GLOW,p,c,v,.2,1.25);jet(SPARK,14,r,p,[c,'#ffffff'],9-r.spd*.5,7,.35,.055);jet(STAR,6,r,p,[c,'#ffffff'],7-r.spd*.5,6,.5,.34);emit(RING,spot(r,.8,.08),c,v,.35,.35)}
-function trickFx(r){const p=spot(r,0,.8),v=riding(r,.9);emit(GLOW,p,'#9ff3ff',v,.2,1.6);spray(STAR,9,p,['#9ff3ff','#ffffff','#ffd23a'],6,3,.5,.34,v)}
-function wallFx(p){spray(SPARK,8,p,['#ffe9a0','#ffffff'],9,5,.35,.05);emit(STAR,p,'#fff1c0',STILL,.14,.8)}
+function turboFx(r,c){const p=spot(r,1.2,.4),v=riding(r,.8);emit(GLOW,p,c,v,.2,1.25);jet(SPARK,14,r,p,[c,'#ffffff'],9-r.spd*.5,7,.35,.055);jet(STAR,6,r,p,[c,'#ffffff'],7-r.spd*.5,6,.5,.34);emit(RING,spot(r,.8,.08),c,v,.35,.35);if(r.me)buzz('turbo')}
+function trickFx(r){const p=spot(r,0,.8),v=riding(r,.9);emit(GLOW,p,'#9ff3ff',v,.2,1.6);spray(STAR,9,p,['#9ff3ff','#ffffff','#ffd23a'],6,3,.5,.34,v);if(r.me)buzz('trick')}
+function wallFx(r,p){if(r.me)buzz('wall');spray(SPARK,8,p,['#ffe9a0','#ffffff'],9,5,.35,.05);emit(STAR,p,'#fff1c0',STILL,.14,.8)}
 function landFx(r,hard){const p=spot(r,0,.12),v=riding(r,.55),n=r.me?7+Math.round(hard*6):4;for(let k=0;k<n;k++){const a=k/n*6.283+dice()*.5,s=4+hard*4;emit(PUFF,p,GROUND.dust,FXV.set(v.x+Math.sin(a)*s,.6+dice(),v.z+Math.cos(a)*s),.45+hard*.25,.3+hard*.2)}
-  if(hard>.5)emit(RING,p,'#ffffff',v,.3,.35)}
+  if(hard>.5)emit(RING,p,'#ffffff',v,.3,.35);if(r.me)buzz('land')}
 function dirtFx(r){const p=spot(r,1.4,.25);emit(PUFF,p,GROUND.dust,FXV.set(spread(2)-Math.sin(r.vh)*2,1+dice(),spread(2)-Math.cos(r.vh)*2),.7,.26+dice()*.2)}
 function grassFx(r){emit(SHARD,spot(r,1.2,.2),GROUND.grass[dice()*2|0],FXV.set(spread(4),2+dice()*3,spread(4)),.5,.13)}
 function slipstreamFx(r){const p=spot(r,-2,.6+dice()*.8),s=dice()<.5?-1.3:1.3,hx=Math.sin(r.h),hz=Math.cos(r.h);p.x+=hz*s;p.z-=hx*s;emit(SPARK,p,'#e8f6ff',FXV.set(-hx*26,0,-hz*26),.18,.05,0)}
@@ -3441,7 +3476,7 @@ const incEl=$('inc');let incType=null;
 // v21.2: edge arrow showing which side the incoming item comes from (camera frame), vibration once per warning
 const incArr=document.createElement('div');incArr.id='incArr';incArr.innerHTML='<svg viewBox="0 0 40 40"><path d="M20 3L36 34 20 27 4 34z"/></svg><i></i>';document.body.appendChild(incArr);
 function hudIncoming(){const inc=st.inc;if(!inc||PAUSED){incEl.classList.remove('on');incArr.classList.remove('on');incType=null;return}
-  if(incType!==inc.type){incType=inc.type;$('incIcon').innerHTML=icon(inc.type);incArr.lastChild.innerHTML=icon(inc.type);if(!muted&&navigator.vibrate)try{navigator.vibrate([40,50,40])}catch(e){}}
+  if(incType!==inc.type){incType=inc.type;$('incIcon').innerHTML=icon(inc.type);incArr.lastChild.innerHTML=icon(inc.type);buzz('warn')}
   {const pm=inc.p.mesh||inc.p.m;if(pm){const rx=pm.position.x-st.x,rz=pm.position.z-st.z,fw=rx*Math.sin(camYaw)+rz*Math.cos(camYaw),sd=rx*Math.cos(camYaw)-rz*Math.sin(camYaw),th=Math.atan2(sd,fw),W=innerWidth,H=innerHeight,
     ax=W/2+Math.sin(th)*W*.4,ay=H*.46-Math.cos(th)*H*.36;incArr.style.transform=`translate(${ax.toFixed(0)}px,${ay.toFixed(0)}px) rotate(${th.toFixed(3)}rad)`;incArr.firstChild.style.transform='';incArr.lastChild.style.transform=`rotate(${(-th).toFixed(3)}rad)`;
     incArr.classList.add('on');incArr.classList.toggle('now',inc.t<=PRJ[inc.type].hw)}}
@@ -3531,7 +3566,8 @@ function flameTick(r,t){
     if((r.me||inView(r,20))&&dice()<FLAMME.funken)jet(SPARK,1,r,p,[colour,'#fff1c0'],5-r.spd*.8,2,.18,.05)})}
 function jetsFlush(t){JETS.mesh.material.uniforms.uT.value=t%600;if(JETS.mesh.count)for(const a of [JETS.mesh.instanceMatrix,JETS.look,JETS.fire])a.needsUpdate=true}
 // ---------- every frame: put each racer where the physics has him, then let vehicle and rider move ----------
-const RFR={near:17,far:19.5,shade:34};      // metres from the camera: fine model up to near (back to the light one beyond far), shadow up to shade
+// metres from the camera: fine model up to near (back to the light one beyond far), shadow up to shade; the fine one only for the `fine` nearest rivals
+const RFR={near:17,far:19.5,shade:34,fine:5,last:99};
 
 // place on the track: heading, slope, banked road, lean of a bike, stunt spin (drawing only, the physics never waits for it)
 function placeRacer(r,dt){const m=r.model,h=Math.min(dt,.05);
@@ -3578,20 +3614,21 @@ function spotTick(r,k){const m=r.model,air=Math.max(0,1-r.y*.22),on=m.K.visible&
 function racerFrameTick(r,dt,t){const m=r.model,d=m.d;placeRacer(r,dt);
   if(r.kick>0)r.kick-=dt;m.wait=(m.wait||0)+dt;
   if(!m.built||!m.K.visible){hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);return}
-  const dist=r.me?0:Math.hypot(r.x-cam.position.x,r.z-cam.position.z);detail(r,r.me||dist<(m.near?RFR.far:RFR.near));
+  const dist=r.me?0:Math.hypot(r.x-cam.position.x,r.z-cam.position.z);detail(r,r.me||dist<(m.near?Math.min(RFR.far,RFR.last*1.12):Math.min(RFR.near,RFR.last)));
   const every=dist<30?1:dist<65?2:4;
   if((FRAME+r.id)%every===0){handTick(r,t);poseRacer(r,Math.min(.1,m.wait),t);m.wait=0}
   // protected after a hit: a calm, soft light along the outline that fades out in the last half second
   const u=m.paint.u;u.uProt.value.w=r.hitProt>0?Math.min(1,r.hitProt/.5)*(.85+.12*Math.sin(t*3.1)):0;
   // a rival between the camera and your own vehicle turns see-through, so he never blocks the view of the road (his item goes with him)
   u.uFade.value=r.me||dist>6?1:Math.max(.2,(dist-2.6)/3.4);if(!r.me&&dist<4.4)m.hold.visible=false;
-  if(m.shade!==dist<RFR.shade){m.shade=dist<RFR.shade;for(const o of [m.chassis,m.chassisFar,m.wheels,...m.rider.near,...(m.rider.far?[m.rider.far]:[])])o.castShadow=m.shade}
+  if(m.shade!==dist<RFR.shade){m.shade=dist<RFR.shade;for(const o of m.casts)o.castShadow=m.shade}
   skidTick(r);hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);rocketTick(r,t);if(r.lvl&&r.dDir&&r.ground&&(r.me||dist<30))chargeFx(r,t);if(r.stun>0&&(r.me||dist<40))dizzyFx(r,t)}
 // after the camera has moved: who is in the picture? (behind the camera or beyond 200 m nobody is drawn)
 const CVW=new T.Vector3();
 function racersCull(){cam.getWorldDirection(CVW);const wide=Math.tan(cam.fov*Math.PI/360)*cam.aspect*1.1,len=Math.hypot(CVW.x,CVW.z)||1,fx=CVW.x/len,fz=CVW.z/len;
   if(!CER.on)for(const r of racers){const x=r.x-cam.position.x,z=r.z-cam.position.z,ahead=x*fx+z*fz;
     r.model.K.visible=r.me||(!PICK.on&&ahead>-3&&ahead<200&&Math.abs(x*fz-z*fx)<Math.max(0,ahead)*wide+5)}
+  RFR.last=racers.filter(r=>!r.me&&r.model.K.visible).map(r=>Math.hypot(r.x-cam.position.x,r.z-cam.position.z)).sort((a,b)=>a-b)[RFR.fine-1]??99;
   racers.forEach(spotTick);SPOTS.instanceMatrix.needsUpdate=true}
 // ---------- race camera: slightly raised chaser ----------
 // Looks into the bend ahead, follows the travel direction (so a drifting tail shows) and glides over jumps. All numbers: CAM in config/fahrwerte.js.
@@ -3611,6 +3648,10 @@ function cameraWalls(){const i=nearestXZ(camPos.x,camPos.z,st.idx);if(!TUN[i])re
   const n=NL[i],side=(camPos.x-P[i].x)*n.x+(camPos.z-P[i].z)*n.z,lim=WF[i]-.2;
   if(Math.abs(side)>lim){const push=Math.sign(side)*lim-side;camPos.x+=n.x*push;camPos.z+=n.z*push}}
 
+// a knock: quick smooth swings to the side, up and around the view axis that die away (no random jumps from picture to picture)
+function cameraShake(t){if(shake<=0)return;const a=Math.min(1,shake*3.2),k=a*a*CAM.wackeln;
+  cam.translateX(k*Math.sin(t*53));cam.translateY(k*Math.sin(t*67+1));cam.rotateZ(k*.09*Math.sin(t*41+2))}
+
 function raceCamera(dt,t){
   const x=st.x+(st.vox||0),z=st.z+(st.voz||0);                                             // the shown vehicle: a push from a rival glides, the camera too
   camDK+=((st.dDir?1:0)-camDK)*Math.min(1,dt*5);                                            // drift on/off blends in: no kink in the turn rate
@@ -3627,8 +3668,9 @@ function raceCamera(dt,t){
   const dx=camPos.x-x,dz=camPos.z-z,far=Math.hypot(dx,dz),most=dist*1.22;if(far>most){camPos.x=x+dx/far*most;camPos.z=z+dz/far*most}
   cameraWalls();cam.position.copy(camPos);
   if(st.boostEdge){shake=Math.max(shake,CAM.turboRuck);fovKick=1}
-  if(st.stun>0&&['mine','drone','ball'].includes(st.stunType))shake=.25;shake=Math.max(0,shake-dt);if(shake>0)cam.position.y+=(Math.random()-.5)*shake;
+  if(st.stun>0&&['mine','drone','ball'].includes(st.stunType))shake=.25;shake=Math.max(0,shake-dt);
   look.set(x+sin*CAM.la,camEl+CAM.ly+camAir*.3+camV.dip*.5,z+cos*CAM.la);cam.lookAt(look);if(st.gz)cam.rotateZ(-st.gz*CAM.kurvenNeigung*Math.cos(camBk*Math.PI));
+  cameraShake(t);
   if(window.__camHook)window.__camHook(cam,st);                                              // tests look from somewhere else
   // field of view: wider with speed and in a turbo; on narrow screens the width of a 16:9 picture is kept
   fovKick*=Math.exp(-dt*2.4);fovB+=((st.boost>0?CAM.fovTurbo:0)+(st.cap>0?CAM.fovKapsel:0)+CAM.fovKick*fovKick-fovB)*Math.min(1,dt*7);
@@ -3646,7 +3688,7 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();R.i
   {const tc=RACE.rain>0?'rain on':st.slow>0?'blue on':'';if(HUDC.tint!==tc){HUDC.tint=tc;$('tint').className=tc}}
   const place=st.place;if(place!==st.lastPlace){const pe=$('place');pe.innerHTML=place+'<sup>.</sup>';pe.classList.toggle('p1',place===1);pe.classList.add('pop');setTimeout(()=>pe.classList.remove('pop'),200);st.lastPlace=place}
   mmTick(dt,t);guardTick(dt,t);bandeTick(dt);
-  raceCamera(dt,t);if(SHOW.cam)SHOW.cam(dt,t);racersCull();
+  raceCamera(dt,t);if(SHOW.cam)SHOW.cam(dt,t);racersCull();setsTick();
   // the light follows the rider in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while driving
   const sf=CER.on?CER.foc:st;
   {const tx=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x,a=sf.x*SHX.x+sf.ey*SHX.y+sf.z*SHX.z,b=sf.x*SHY.x+sf.ey*SHY.y+sf.z*SHY.z,da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b,
@@ -3681,6 +3723,8 @@ $('startBtn').addEventListener('click',()=>{if(!BOOT.ready)return;audio();askMot
 const setPause=on=>{PAUSED=on;$('pause').classList.toggle('on',on);if(on){clearTouch();if(PERF.on)$('perfRep').textContent=perfReport()}};
 $('pauseBtn').addEventListener('click',()=>{if(!RACE.wait)setPause(true)});$('pResume').addEventListener('click',()=>setPause(false));$('pRestart').addEventListener('click',()=>{restart();audio()});
 $('pSound').addEventListener('click',()=>{muted=!muted;$('pSound').textContent=muted?'Ton: aus':'Ton: an';$('mute').textContent=muted?'AUS':'TON';audio()});
+$('pBuzz').hidden=!canBuzz;const buzzText=()=>{$('pBuzz').textContent='Vibration: '+(SAVE.d.buzz===false?'aus':'an')};buzzText();
+$('pBuzz').addEventListener('click',()=>{SAVE.d.buzz=SAVE.d.buzz===false;SAVE.save();buzzText();if(canBuzz&&SAVE.d.buzz)navigator.vibrate(BUZZ.turbo)});
 for(const[id,k]of[['vMus','mus'],['vEng','eng']]){const el=$(id);el.value=VOL[k];el.addEventListener('input',()=>{VOL[k]=+el.value;try{localStorage.setItem('turboArenaVol',JSON.stringify(VOL))}catch(e){}})}
 addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&!RACE.wait)setPause(!PAUSED)});
 document.addEventListener('visibilitychange',()=>{clearTouch();if(document.hidden&&!RACE.wait&&!RACE.fin)setPause(true);last=performance.now()});addEventListener('pagehide',clearTouch);

@@ -24,15 +24,12 @@ PROPS.build=(parent=S)=>{const M=forgeMat({far:true}),lit=[0,0,0],q=new T.Matrix
 PROPS.mesh=(name,mat)=>{const e=PROPS.geo[name],m=new T.Mesh(e.g,mat||PROPS.mat||(PROPS.mat=forgeMat({far:true})));m.matrixAutoUpdate=false;m.matrix.copy(e.m);m.castShadow=false;m.receiveShadow=true;m.userData.keep=true;const g=new T.Group();g.add(m);return g};
 // a shape made in code instead of a file
 PROPS.own=(name,g)=>{g.computeBoundingSphere();PROPS.geo[name]={g,m:new T.Matrix4(),r:g.boundingSphere.radius,c:g.boundingSphere.center.clone()}};
-const propsF=new T.Frustum(),propsPV=new T.Matrix4(),propsS=new T.Sphere();
 // collects what is visible; force = also when the camera has hardly moved
-PROPS.tick=force=>{if(!PROPS.ready)return;const e=cam.matrixWorldInverse.elements,l=PROPS.last;cam.updateMatrixWorld();
-  const c=cam.position;if(!force&&l&&Math.abs(l[0]-c.x)+Math.abs(l[1]-c.y)+Math.abs(l[2]-c.z)<1.2&&Math.abs(l[3]-e[2])+Math.abs(l[4]-e[6])+Math.abs(l[5]-e[10])<.02)return;PROPS.last=[c.x,c.y,c.z,e[2],e[6],e[10]];
-  propsF.setFromProjectionMatrix(propsPV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const pl of propsF.planes)pl.constant+=6;   // a margin, so nothing pops up at the edge between two updates
-  PROPS.fill(c,q=>propsF.intersectsSphere(q))};
+PROPS.tick=force=>{if(!PROPS.ready)return;const now=camMoved(force?null:PROPS.last,1.2,.02);if(!now)return;PROPS.last=now;
+  const seen=camSees(6);PROPS.fill(cam.position,q=>seen.intersectsSphere(q))};
 // puts everything that seen(sphere) lets through into the instanced meshes, as looked at from c
 PROPS.fill=(c,seen)=>{for(const n in PROPS.kinds)for(const b of PROPS.kinds[n].lod||[])if(b)b.n=0;
   for(const q of PROPS.cells){const d=q.s.center.distanceTo(c)-q.s.radius;if(d>q.far*PROPS.scale||!seen(q.s))continue;
-    for(const p of q.L){const k=p.k,dx=p.cx-c.x,dy=p.cy-c.y,dz=p.cz-c.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz),far=(k.far||400)*(k.big?1:PROPS.scale);if(dd-p.r>far)continue;if(p.r>9||dd<90){propsS.center.set(p.cx,p.cy,p.cz);propsS.radius=p.r;if(!seen(propsS))continue}
+    for(const p of q.L){const k=p.k,dx=p.cx-c.x,dy=p.cy-c.y,dz=p.cz-c.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz),far=(k.far||400)*(k.big?1:PROPS.scale);if(dd-p.r>far)continue;if(p.r>9||dd<90){SEEN.ball.center.set(p.cx,p.cy,p.cz);SEEN.ball.radius=p.r;if(!seen(SEEN.ball))continue}
       const lo=dd-p.r*.6<(k.near||55)*PROPS.scale?0:1,b=k.lod[lo];if(!b||b.n>=b.cap)continue;const i=b.n++;b.im.instanceMatrix.array.set(p.M[lo],i*16);b.lit.array.set(p.lit,i*3);b.col.array.set(p.col,i*3)}}
   for(const n in PROPS.kinds){const L=PROPS.kinds[n].lod;if(L)for(const b of L[0]===L[1]?[L[0]]:L)if(b){b.im.count=b.n;b.im.visible=b.n>0;if(b.n){b.im.instanceMatrix.updateRange.count=b.n*16;b.lit.updateRange.count=b.col.updateRange.count=b.n*3;b.im.instanceMatrix.needsUpdate=b.lit.needsUpdate=b.col.needsUpdate=true}}}};

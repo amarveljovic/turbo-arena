@@ -97,7 +97,7 @@ const CAM={d:6.6,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt
   driftDreh:.5,                                       // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
   vorausschau:.36,                                    // Kamera schwenkt schon vor der Kurve mit (Anteil; 0,3 = vorher)
   kurvenNeigung:.5,                                   // in Steilkurven neigt sich das Bild mit (Anteil der Straßenneigung)
-  turboRuck:.12};                                     // kleines Wackeln beim Turbo-Start (s)
+  turboRuck:.12, wackeln:.2};                         // kleines Wackeln beim Turbo-Start (s); Ausschlag bei einem harten Treffer (m)
 // --- Gewicht durch Optik (nur Zeichnung, die Steuerung wird nie verzögert) ---
 const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Karosserie neigt sich mit der Fliehkraft, im Drift etwas mehr
   fahrerKurve:.09, fahrerLenk:.05, fahrerDrift:.1, fahrerMax:.26, // Fahrer im Auto lehnt sich in die Kurve

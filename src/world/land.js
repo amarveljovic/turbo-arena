@@ -15,12 +15,13 @@ const landRead=(F,x,z)=>{const u=Math.max(0,Math.min(LAND.nx-1.001,(x-LAND.x0)/L
 LAND.d=(x,z)=>Math.min(400,landRead(LAND.D,x,z));   // metres to the middle of the nearest road
 LAND.h=(x,z)=>{const d=LAND.d(x,z),r=sm((d-24)/40);return landRead(LAND.H,x,z)+(r>0?(fbm(x*.045,z*.045,3)-.5)*7*r:0)};   // with small bumps away from the road
 LAND.slope=(x,z)=>{const e=4,a=(LAND.h(x+e,z)-LAND.h(x-e,z))/(2*e),b=(LAND.h(x,z+e)-LAND.h(x,z-e))/(2*e);return [a,b]};
-// the mesh: squares of 160 m, 5 m fine near the road and 10 m further out, with a skirt that hides the joints
-function landMesh(material,colour){const SQ=160,cols=Math.ceil((LAND.nx-1)*LAND.g/SQ),rows=Math.ceil((LAND.nz-1)*LAND.g/SQ),q=[0,0,0,0,0],lit=[0,0,0];
+// the mesh: squares of 160 m, 5 m fine near the road and 10 m further out, with a skirt that hides the joints; four neighbours are drawn as one
+function landMesh(material,colour){const blocks=new Map(),SQ=160,cols=Math.ceil((LAND.nx-1)*LAND.g/SQ),rows=Math.ceil((LAND.nz-1)*LAND.g/SQ),q=[0,0,0,0,0],lit=[0,0,0];
   for(let cz=0;cz<rows;cz++)for(let cx=0;cx<cols;cx++){const X=LAND.x0+cx*SQ,Z=LAND.z0+cz*SQ;let near=1e9,top=-1e9;for(let a=0;a<=SQ;a+=20)for(let b=0;b<=SQ;b+=20){near=Math.min(near,LAND.d(X+a,Z+b));top=Math.max(top,LAND.h(X+a,Z+b))}
     if(top<-14)continue;const st=near<75?5:10,n=SQ/st,w=n+3,pos=new Float32Array(w*w*3),nor=new Int8Array(w*w*4),col=new Uint8Array(w*w*4),mt=new Uint8Array(w*w*4),li=new Uint8Array(w*w*4),ix=[];
     for(let b=0;b<w;b++)for(let a=0;a<w;a++){const k=b*w+a,ea=Math.max(0,Math.min(n,a-1)),eb=Math.max(0,Math.min(n,b-1)),skirt=a!==ea+1||b!==eb+1,x=X+ea*st,z=Z+eb*st,y=LAND.h(x,z),[sx,sz]=LAND.slope(x,z),l=Math.hypot(sx,1,sz);
       pos.set([x,skirt?y-9:y,z],k*3);nor.set([-sx/l*127,127/l,-sz/l*127],k*4);colour(x,y,z,1/l,LAND.d(x,z),q);col.set([q[0],q[1],q[2],255],k*4);mt.set([q[3],0,q[4]||0,0],k*4);
       litAt(x,y+.4,z,lit,0,-sx/l,1/l,-sz/l);li.set([litByte(lit[0]),litByte(lit[1]),litByte(lit[2]),0],k*4);if(a<w-1&&b<w-1)ix.push(k,k+w,k+1,k+1,k+w,k+w+1)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,4,true));g.setAttribute('color',new T.BufferAttribute(col,4,true));g.setAttribute('_mat',new T.BufferAttribute(mt,4,true));g.setAttribute('aLit',new T.BufferAttribute(li,4,true));g.setIndex(ix);
-    const m=new T.Mesh(g,material);m.receiveShadow=true;m.matrixAutoUpdate=false;m.userData.keep=true;S.add(m)}}
+    const key=(cx>>1)+','+(cz>>1);blocks.set(key,[...(blocks.get(key)||[]),g])}
+  for(const squares of blocks.values()){const m=new T.Mesh(mergeGeometries(squares),material);m.receiveShadow=true;m.matrixAutoUpdate=false;m.userData.keep=true;S.add(m)}}
