@@ -28,9 +28,13 @@ function edgesBuild(){const b=forgeBuilder(150),wall=i=>WL[idw(i)],alt=(a,c,n=8)
   for(const k of BANKS)if(!isDeck(k.from))b.along({from:k.from-40,to:k.to+40,s:Math.sign(k.s),line:wall,parts:[[1,1,1.5,-6.5,i=>snowy(i)?'fels':'stein',.8,.45]]});
   tunnelBuild(b,PLACE.hoehle,{rib:'kristallviolett',wall:['felsdunkel','fels','felsdunkel','nacht'],crystal:true});
   tunnelBuild(b,PLACE.warte,{rib:'messing',wall:['nacht','tiefblau','nacht','tiefblau'],crystal:false});
-  canyonWalls(b);rampsBuild(b);
+  starLine(b);canyonWalls(b);rampsBuild(b);
   for(const pd of SEC.pads){const h=TRACK.floor(pd.i,pd.o);for(const sd of[-1,1]){const p=at(pd.i,pd.o+sd*(pd.w/2+.12),h);b.box(p.x,p.y,p.z,[.18,.1,6.3],yawAt(pd.i),'glut')}addLamp(...at(pd.i,pd.o,h+1).toArray(),'#ff9a3a',6,.5)}
   b.done(FM)}
+// the middle line of this world: small stars laid into the road
+function starLine(b){const flat=(i,o,pts)=>{const t=TG[idw(i)],n=NL[idw(i)],c=pts.map(([a,e])=>{const v=at(i,o+e,rampFloor(i,o+e)+.035);return [v.x+t.x*a,v.y,v.z+t.z*a]});b.quad(c[0],c[1],c[2],c[3],'sternlicht',1,[0,1,0])};
+  const blocked=i=>inGap(i)||SEC.ramps.some(r=>{const d=idw(i-r.i0);return (d<r.len+3||d>N-4)&&r.o0<1&&r.o1>-1})||SEC.pads.some(p=>Math.abs(p.o)<3&&Math.abs(p.i-i)<8);
+  for(let i=8;i<N;i+=16)if(!blocked(i)){const l=1.15,w=.17,s=.42;flat(i,0,[[-l,0],[0,w],[l,0],[0,-w]]);flat(i,0,[[-w,0],[0,s],[w,0],[0,-s]])}}
 // flat strip between two side offsets, level with the road's bank (down = seen from below)
 function strip(b,from,to,s,o0,o1,y,m,skip,down=false){const step=down?8:4;for(let i=from;i<to;i+=step){const j=Math.min(to,i+step);if(skip&&(skip(i)||skip(j)))continue;const A=(k,o)=>{const e=s*o,v=at(k,e,y+rampFloor(k,e));return [v.x,v.y,v.z]},a=A(i,o0(i)),c=A(j,o0(j)),d=A(j,o1(j)),e=A(i,o1(i)),mm=typeof m==='function'?m(i):m;if((s>0)!==down)b.quad(a,c,d,e,mm);else b.quad(c,a,e,d,mm)}}
 // a vault over the road: faceted inner skin, ribs with a glowing edge every 12 points, a portal at both ends

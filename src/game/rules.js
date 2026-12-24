@@ -14,6 +14,8 @@ function nearestXZ(x,z,h){let bi=h,bd=1e9;for(let d=-40;d<=40;d++){const i=(h+d+
 const nearest=r=>nearestXZ(r.x,r.z,r.idx);
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 const latOf=r=>{const p=P[r.idx],n=NL[r.idx];return (r.x-p.x)*n.x+(r.z-p.z)*n.z};
+// height of the road surface (ramps and banked bends included) at a place in the world; hint = a track point nearby
+const roadY=(x,z,hint)=>{const idx=nearestXZ(x,z,hint);return EL[idx]+rampH(idx,latOf({x,z,idx}))};
 const progOf=r=>(r.lap-1)*LEN+L[r.idx]-(r.idx>N/2&&!r.cp?LEN:0);
 const prot=r=>r.cap>0;
 // best total time, one entry per track (the Kronenring keeps its old key)

@@ -1,7 +1,7 @@
 // ---------- Traumgipfel: what happens on this track while the race runs (hooks of track/track_api.js) ----------
 Object.assign(TRACK,{
   hemi:[1.35,1.15],
-  grade:{sat:1.1,vig:.24,wb:[1,1,1.03],con:1.05,bloom:[.3,.55,.86]},
+  grade:{sat:1.08,vig:.26,wb:[1.01,1,1.02],con:1.1,bloom:[.24,.5,.9]},
   step(dt){hazardsStep();walkersStep(dt)},
   rescueIdx:(r,i)=>i>=CANYON.from-26&&i<=CANYON.to+8?CANYON.land:i,   // over the canyon the guard carries on to the far side
   aiDodge:(r,lat,to)=>hazardsDodge(r,walkersDodge(r,to)),

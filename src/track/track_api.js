@@ -17,7 +17,7 @@ const TRACK={
   reset(){},                   // before every race
   floor(i,lat){return 0},      // extra road height besides the ramps (upper level, banked bend), metres above EL; set it in layout.js, building uses it
   bank(i){return 0},           // side slope of the road at point i (+ = driver's left side higher): vehicles and camera lean with it
-  gapBack(r){return null},     // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}
+  gapBack(r){return null},     // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}; null = the guard carries him
   deepGap(i){return false},    // a gap without a bottom: whoever drops into it falls and is carried back by the guard
   rescueIdx(r,i){return i},    // last safe point -> point where the guard sets the rider down (behind a gap, never across a tower)
   gravity(r){return 1},        // share of the usual gravity here

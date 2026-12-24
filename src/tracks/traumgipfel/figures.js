@@ -9,7 +9,7 @@ function figuresBuild(){const add2=(g,x,y,z,yaw=0,s=1)=>{g.position.set(x,y,z);g
     else if(h.kind==='falling'){h.m=new T.Group();const b=PROPS.mesh('sternschnuppe');b.scale.setScalar(1.7);h.m.add(b);S.add(h.m);h.ring=new T.Mesh(ringG,ringM.clone());h.ring.renderOrder=2;S.add(h.ring)}
     else if(h.kind==='spring'){const p=at(h.i,h.o,rampFloor(h.i,h.o));h.m=add2(new T.Group(),p.x,p.y,p.z,yawAt(h.i));const b=PROPS.mesh('pilzfeder');b.scale.setScalar(h.r/2.1);h.m.add(b)}}
   // forest folk with lanterns
-  SEC.critters.forEach((c,k)=>{for(let q=0;q<2;q++){const m=new T.Group(),b=PROPS.mesh('wicht');b.children[0].castShadow=true;b.scale.setScalar(1.05+q*.12);m.add(b);S.add(m);critters.push({m,i:c.i+q*16,lat:q?c.lo+1:c.hi-1,lo:c.lo,hi:c.hi,dir:q?1:-1,spd:1+.2*q,ph:k*2+q,hit:new Set(),x:0,y:0,z:0,hop:0,r2:3.2})}});
+  SEC.critters.forEach((c,k)=>{for(let q=0;q<2;q++){const m=new T.Group(),b=PROPS.mesh('wicht');b.children[0].castShadow=true;b.scale.setScalar(1.05+q*.12);m.add(b);S.add(m);const lat=q?c.lo+1:c.hi-1,p=at(c.i+q*16,lat);critters.push({m,i:c.i+q*16,lat,lo:c.lo,hi:c.hi,dir:q?1:-1,spd:1+.2*q,ph:k*2+q,hit:new Set(),x:p.x,y:p.y,z:p.z,hop:0,r2:3.2})}});
   // giant fans
   for(const f of GIANTS){const g=add2(new T.Group(),f.x,f.y,f.z,f.yaw,f.size),b=PROPS.mesh('riese_'+f.kind);g.add(b);const arms=[1,-1].map(s=>{const a=PROPS.mesh('arm_'+f.kind);a.position.set(s*3.3,6.9,.5);a.scale.x=s;g.add(a);return a});MOVING.giants.push({f,g,arms})}
   for(const [x,y,z,a] of PROPS.mills||[]){const s=PROPS.mesh('fluegel');MOVING.sails.push(s);add2(s,x+Math.sin(a)*3.35*1.5,y,z+Math.cos(a)*3.35*1.5,a,1.5)}

@@ -20,7 +20,7 @@ HEAD = 'core/imports'  # die import-Zeilen; danach öffnet build.py den gemeinsa
 ORDER = '''
 core/imports core/version core/base core/palette core/forge config/fahrwerte config/strecken
 track/track_api track/spline @sky @points track/core @layout track/surface track/walkers
-world/surfaces world/model_stream world/emblems world/soft_lights world/crowd_fans world/bande track/ramps_pads @world
+world/surfaces world/model_stream world/emblems world/soft_lights world/crowd_fans world/bande track/boost_pads @world
 gems/gem_meshes render/static_batching @finish
 vehicles/kaito vehicles/rivals fx/particles fx/fireworks
 input/input audio/sound_engine audio/sfx_synth
@@ -42,7 +42,7 @@ TRACKS = {
         '@sky': 'sky_light',
         '@points': 'points',
         '@layout': 'layout',
-        '@world': 'textures materials kit rampart stands tunnel bell_tower outer_wall castle_ring trees garden scenery',
+        '@world': 'ramps textures materials kit rampart stands tunnel bell_tower outer_wall castle_ring trees garden scenery',
         '@finish': 'finish',
         '@live': 'critters bell_model fireworks_show live',
     },

@@ -29,5 +29,5 @@ const onWall=(i,s)=>at(i,s*(WL[idw(i)]+.42),rampFloor(i,s*WL[idw(i)])+1.3);     
 // something standing on the land beside the road: o metres outside the wall, sunk a little
 function beside(kind,i,s,o,{size=1,yaw=faceRoad(i,s),sink=.3,room=0,y=null,tint=null}={}){i=idw(i);const p=at(i,s*(WL[idw(i)]+o));if(LAND.d(p.x,p.z)<WL[idw(i)]+Math.min(o,2)-1.5)return null;p.y=y===null?LAND.h(p.x,p.z)-sink:EL[idw(i)]+y;PROPS.put(kind,p.x,p.y,p.z,yaw,size,tint);if(room)take(p.x,p.z,room);return p}
 // light on the road without a lamp in sight
-const pool=(i,o,color='#dfe8ff',reach=22,power=.75)=>{const p=at(i,o,6);addLamp(p.x,p.y,p.z,color,reach,power,0)};
+const pool=(i,o,color='#dfe8ff',reach=22,power=.42)=>{const p=at(i,o,6);addLamp(p.x,p.y,p.z,color,reach,power,0)};
 const everyBoth=(from,to,step,f)=>{let k=0;for(let i=from;i<=to;i+=step,k++)f(i,k%2?1:-1,k)};

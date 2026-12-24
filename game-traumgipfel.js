@@ -315,7 +315,7 @@ const TRACK={
   reset(){},                   // before every race
   floor(i,lat){return 0},      // extra road height besides the ramps (upper level, banked bend), metres above EL; set it in layout.js, building uses it
   bank(i){return 0},           // side slope of the road at point i (+ = driver's left side higher): vehicles and camera lean with it
-  gapBack(r){return null},     // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}
+  gapBack(r){return null},     // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}; null = the guard carries him
   deepGap(i){return false},    // a gap without a bottom: whoever drops into it falls and is carried back by the guard
   rescueIdx(r,i){return i},    // last safe point -> point where the guard sets the rider down (behind a gap, never across a tower)
   gravity(r){return 1},        // share of the usual gravity here
@@ -713,26 +713,6 @@ function bandeBuild(geo){const segs=[];for(let i=0;i<N;){const c=CURV[i];if(Math
 function bandeSet(k){const g=BANDE.segs[k];dm.position.set(g.x+g.n.x*g.s*g.d,g.y,g.z+g.n.z*g.s*g.d);dm.rotation.set(0,g.h,g.d*g.s*.15);dm.scale.set(1,1,1);dm.updateMatrix();BANDE.m.setMatrixAt(k,dm.matrix)}
 function bandeHit(x,z,f){if(!BANDE.m)return;for(let k=0;k<BANDE.segs.length;k++){const g=BANDE.segs[k],d2=(g.x-x)**2+(g.z-z)**2;if(d2<36)g.d=Math.max(g.d,.28*f*(1-Math.sqrt(d2)/6))}}
 function bandeTick(dt){if(!BANDE.m)return;let ch=false;for(let k=0;k<BANDE.segs.length;k++){const g=BANDE.segs[k];if(g.d>0){g.d=Math.max(0,g.d-dt*.9);bandeSet(k);ch=true}}if(ch)BANDE.m.instanceMatrix.needsUpdate=true}
-
-// final ramp: striped wedge with a lit lip (own design: yellow/blue chevrons)
-{const rT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#8e1f36';g.fillRect(0,0,w,h);g.fillStyle='#f6ecd6';for(let y=-h;y<h*2;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w/2,y-50);g.lineTo(w,y);g.lineTo(w,y+26);g.lineTo(w/2,y-24);g.lineTo(0,y+26);g.closePath();g.fill()}});
- const rm=mat('#fff',{map:rT,roughness:.55,envMapIntensity:.4}),sideM=mat('#5a1424',{roughness:.6}),edgeM=glow('#fff3b0',1.6);
- for(const r of SEC.ramps){const pos=[],uv=[];const ix=[];let row=0;
-  for(let d=0;d<=r.len;d++){const i=idw(r.i0+d),h=r.h*d/r.len;for(const o of[r.o0,r.o1]){const p=at(i,o,h+.05);pos.push(p.x,p.y,p.z);uv.push(o===r.o0?0:Math.max(1,(r.o1-r.o0)/4),d/r.len*1.5)}row++}
-  for(let q=0;q<row-1;q++){const a=q*2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
-  const me=new T.Mesh(g,rm);me.material.side=T.DoubleSide;me.receiveShadow=true;me.castShadow=true;S.add(me);
-  const e=idw(r.i0+r.len),pa=at(e,r.o0,0),pb=at(e,r.o1,0),ta=at(e,r.o0,r.h+.05),tb=at(e,r.o1,r.h+.05);
-  const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute([pa.x,pa.y,pa.z,pb.x,pb.y,pb.z,ta.x,ta.y,ta.z,tb.x,tb.y,tb.z],3));fg.setIndex([0,1,2,2,1,3]);fg.computeVertexNormals();const fm=new T.Mesh(fg,sideM);fm.material.side=T.DoubleSide;S.add(fm);
-  for(const o of[r.o0,r.o1]){const sp=[];for(let d=0;d<=r.len;d++){const i=idw(r.i0+d),h=r.h*d/r.len,p0=at(i,o,0),p1=at(i,o,h+.05);sp.push(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z)}const si=[];for(let q=0;q<r.len;q++){const a=q*2;si.push(a,a+2,a+1,a+1,a+2,a+3)}const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));sg.setIndex(si);sg.computeVertexNormals();const smm=new T.Mesh(sg,sideM);smm.material.side=T.DoubleSide;S.add(smm)}
-  const lip=add(new T.BoxGeometry(r.o1-r.o0+.1,.22,.42),edgeM,S,0,0,0,false);lip.position.copy(at(e,(r.o0+r.o1)/2,r.h+.06));lip.rotation.y=yawAt(e);
-  // Phase 0 (grid 11): clean joint to the asphalt (dark rubber sill with a yellow edge) and a striped take-off edge under the glowing lip
-  {const sT=canvasTex(128,16,(q,w,hh)=>{for(let x=0;x<w;x+=16){q.fillStyle=(x/16)%2?'#1b2a4a':'#ffd23a';q.fillRect(x,0,16,hh)}});sT.wrapS=T.RepeatWrapping;sT.repeat.set(Math.round((r.o1-r.o0)/1.2),1);
-   const sill=add(new T.BoxGeometry(r.o1-r.o0+.2,.06,.9),mat('#2a2a30',{roughness:.9}),S,0,0,0,false);sill.position.copy(at(r.i0,(r.o0+r.o1)/2,.04));sill.rotation.y=yawAt(r.i0);
-   const se=add(new T.PlaneGeometry(r.o1-r.o0+.2,.22),mat('#fff',{map:sT,roughness:.6}),S,0,0,0,false);se.position.copy(at(r.i0-1,(r.o0+r.o1)/2,.075));se.rotation.set(-Math.PI/2,0,0);se.rotation.y=0;se.quaternion.setFromEuler(new T.Euler(-Math.PI/2,0,-yawAt(r.i0)+Math.PI,'YXZ'));
-   const fT=sT.clone();fT.needsUpdate=true;const face=add(new T.PlaneGeometry(r.o1-r.o0,r.h*.9),mat('#fff',{map:fT,roughness:.6,side:T.DoubleSide}),S,0,0,0,false);face.position.copy(at(e+.4,(r.o0+r.o1)/2,r.h*.47));face.rotation.y=yawAt(e)}
-  for(const o of[r.o0-.6,r.o1+.6]){const fp=at(e,o,0);add(new T.CylinderGeometry(.06,.06,3.2,6),mat('#eeeeee'),S,fp.x,fp.y+1.6,fp.z);const fl=add(new T.PlaneGeometry(1.1,.7),mat('#ffd23a',{side:T.DoubleSide,emissive:'#ffb000',emissiveIntensity:.35}),S,fp.x,fp.y+2.85,fp.z,false);fl.rotation.y=yawAt(e)+Math.PI/2}}}
-
 // boost pads: glowing orange/gold chevron plates (own design), clearly brighter than the asphalt
 const padT=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#ff6408';g.fillRect(0,0,w,h);g.fillStyle='#fff1a8';for(let y=8;y<h;y+=64){g.beginPath();g.moveTo(10,y+40);g.lineTo(w/2,y);g.lineTo(w-10,y+40);g.lineTo(w-10,y+58);g.lineTo(w/2,y+18);g.lineTo(10,y+58);g.closePath();g.fill()}
   g.strokeStyle='#fff1a8';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8)});padT.wrapT=T.RepeatWrapping;
@@ -854,7 +834,7 @@ const ROAD_O=[-W,-10.4,-8,-6,-4,-2,0,2,4,6,8,10.4,W],ROAD_TILE=8;
 function roadMat(map,normal,o={}){const m=new T.MeshStandardMaterial({map,normalMap:normal,roughness:.5,metalness:0,envMapIntensity:.8,vertexColors:true,...o});
   m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aLit;varying vec3 vLit;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLit=aLit*aLit*9.;');
     // bright parts of the picture (polished stone, ice) shine more than dark joints
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLit;').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*(1.25-.5*dot(sampledDiffuseColor.rgb,vec3(.5)));').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vLit;')};
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLit;').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*(1.25-.5*dot(sampledDiffuseColor.rgb,vec3(.5)));').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=(diffuseColor.rgb*.85+.055)*vLit;')};
   m.customProgramCacheKey=()=>'road26';return m}
 function roadBuild({looks,lookAt,skip=()=>false,tint=()=>1,step=3,piece=330}){const wrapV=Math.round(LEN/ROAD_TILE)/LEN,n=ROAD_O.length,lit=[0,0,0];
   const row=(i,A)=>{const k=idw(i),t=TG[k],s=i>=N?LEN+L[k]:L[k],slope=(EL[idw(k+3)]-EL[idw(k-3)])/3.6;for(const o of ROAD_O){const h=TRACK.floor(k,o),p=at(k,o,h),side=(TRACK.floor(k,o+.5)-TRACK.floor(k,o-.5)),nl=NL[k];
@@ -988,9 +968,13 @@ function edgesBuild(){const b=forgeBuilder(150),wall=i=>WL[idw(i)],alt=(a,c,n=8)
   for(const k of BANKS)if(!isDeck(k.from))b.along({from:k.from-40,to:k.to+40,s:Math.sign(k.s),line:wall,parts:[[1,1,1.5,-6.5,i=>snowy(i)?'fels':'stein',.8,.45]]});
   tunnelBuild(b,PLACE.hoehle,{rib:'kristallviolett',wall:['felsdunkel','fels','felsdunkel','nacht'],crystal:true});
   tunnelBuild(b,PLACE.warte,{rib:'messing',wall:['nacht','tiefblau','nacht','tiefblau'],crystal:false});
-  canyonWalls(b);rampsBuild(b);
+  starLine(b);canyonWalls(b);rampsBuild(b);
   for(const pd of SEC.pads){const h=TRACK.floor(pd.i,pd.o);for(const sd of[-1,1]){const p=at(pd.i,pd.o+sd*(pd.w/2+.12),h);b.box(p.x,p.y,p.z,[.18,.1,6.3],yawAt(pd.i),'glut')}addLamp(...at(pd.i,pd.o,h+1).toArray(),'#ff9a3a',6,.5)}
   b.done(FM)}
+// the middle line of this world: small stars laid into the road
+function starLine(b){const flat=(i,o,pts)=>{const t=TG[idw(i)],n=NL[idw(i)],c=pts.map(([a,e])=>{const v=at(i,o+e,rampFloor(i,o+e)+.035);return [v.x+t.x*a,v.y,v.z+t.z*a]});b.quad(c[0],c[1],c[2],c[3],'sternlicht',1,[0,1,0])};
+  const blocked=i=>inGap(i)||SEC.ramps.some(r=>{const d=idw(i-r.i0);return (d<r.len+3||d>N-4)&&r.o0<1&&r.o1>-1})||SEC.pads.some(p=>Math.abs(p.o)<3&&Math.abs(p.i-i)<8);
+  for(let i=8;i<N;i+=16)if(!blocked(i)){const l=1.15,w=.17,s=.42;flat(i,0,[[-l,0],[0,w],[l,0],[0,-w]]);flat(i,0,[[-w,0],[0,s],[w,0],[0,-s]])}}
 // flat strip between two side offsets, level with the road's bank (down = seen from below)
 function strip(b,from,to,s,o0,o1,y,m,skip,down=false){const step=down?8:4;for(let i=from;i<to;i+=step){const j=Math.min(to,i+step);if(skip&&(skip(i)||skip(j)))continue;const A=(k,o)=>{const e=s*o,v=at(k,e,y+rampFloor(k,e));return [v.x,v.y,v.z]},a=A(i,o0(i)),c=A(j,o0(j)),d=A(j,o1(j)),e=A(i,o1(i)),mm=typeof m==='function'?m(i):m;if((s>0)!==down)b.quad(a,c,d,e,mm);else b.quad(c,a,e,d,mm)}}
 // a vault over the road: faceted inner skin, ribs with a glowing edge every 12 points, a portal at both ends
@@ -1015,8 +999,8 @@ function starVault(b,from,to,H){for(const s of[1,-1]){let last=null;for(let i=fr
       if(last&&last.p.distanceTo(p)<9&&r>.5){const d=p.clone().sub(last.p).normalize(),w=.035;both([last.p.x-u.x*w,last.p.y-u.y*w,last.p.z-u.z*w],[p.x-u.x*w,p.y-u.y*w,p.z-u.z*w],[p.x+u.x*w,p.y+u.y*w,p.z+u.z*w],[last.p.x+u.x*w,last.p.y+u.y*w,last.p.z+u.z*w],'flieder')}last={p}}}}
 // where the road breaks off at the canyon: rock face with crystal veins on both sides
 function canyonWalls(b){for(const [i,d] of[[CANYON.from,1],[CANYON.to,-1]]){const t=TG[i],n=24,A=(k,y,r)=>{const o=(k/n*2-1)*24,v=at(i,o,y),q=d*(r+(smoothNoise(k*.9,y*.3+i)-.3)*2.4*(y<-.5?1:0));return [v.x+t.x*q,v.y,v.z+t.z*q]};
-    const Y=[0,-1.2,-5,-11,-19,-30],R=[0,.5,-.4,-1.8,-3.6,-7];for(let k=0;k<n;k++)for(let q=0;q<5;q++){const a=A(k,Y[q],R[q]),c=A(k+1,Y[q],R[q]),e=A(k+1,Y[q+1],R[q+1]),f=A(k,Y[q+1],R[q+1]),m=q===0?'steinhell':(k*7+q*5)%11===0?'kristall':(k+q)%3?'fels':'felsdunkel',sh=[1,1,.8-q*.08,.8-q*.08];if(d>0)b.quad(a,f,e,c,m,[sh[0],sh[2],sh[2],sh[0]]);else b.quad(c,e,f,a,m,[sh[0],sh[2],sh[2],sh[0]])}
-    for(const s of[1,-1])addLamp(...at(i,s*9,-6).toArray(),'#7feaff',16,1)}}
+    const Y=[0,-1.2,-5,-11,-19,-30],R=[0,.5,-.4,-1.8,-3.6,-7];for(let k=0;k<n;k++)for(let q=0;q<5;q++){const a=A(k,Y[q],R[q]),c=A(k+1,Y[q],R[q]),e=A(k+1,Y[q+1],R[q+1]),f=A(k,Y[q+1],R[q+1]),m=q===0?'steinhell':(k+q)%3?'fels':'felsdunkel',sh=[1,1,.8-q*.08,.8-q*.08];if(d>0)b.quad(a,f,e,c,m,[sh[0],sh[2],sh[2],sh[0]]);else b.quad(c,e,f,a,m,[sh[0],sh[2],sh[2],sh[0]])}
+    for(const s of[1,-1])addLamp(...at(i,s*9,-6).toArray(),'#7feaff',16,1,0)}}
 // ---------- Traumgipfel: what stands where (models: tools/forge/traum_natur.py, traum_bauten.py, traum_wunder.py) ----------
 // near = metres with full detail, far = visible up to, lamps = [x,y,z,colour,reach,power,halo] in the model, big = keeps its range on weak phones
 const WARM='#ffb45a',COOL='#7fdcff',ROSE='#ff8ad0';
@@ -1048,7 +1032,7 @@ const onWall=(i,s)=>at(i,s*(WL[idw(i)]+.42),rampFloor(i,s*WL[idw(i)])+1.3);     
 // something standing on the land beside the road: o metres outside the wall, sunk a little
 function beside(kind,i,s,o,{size=1,yaw=faceRoad(i,s),sink=.3,room=0,y=null,tint=null}={}){i=idw(i);const p=at(i,s*(WL[idw(i)]+o));if(LAND.d(p.x,p.z)<WL[idw(i)]+Math.min(o,2)-1.5)return null;p.y=y===null?LAND.h(p.x,p.z)-sink:EL[idw(i)]+y;PROPS.put(kind,p.x,p.y,p.z,yaw,size,tint);if(room)take(p.x,p.z,room);return p}
 // light on the road without a lamp in sight
-const pool=(i,o,color='#dfe8ff',reach=22,power=.75)=>{const p=at(i,o,6);addLamp(p.x,p.y,p.z,color,reach,power,0)};
+const pool=(i,o,color='#dfe8ff',reach=22,power=.42)=>{const p=at(i,o,6);addLamp(p.x,p.y,p.z,color,reach,power,0)};
 const everyBoth=(from,to,step,f)=>{let k=0;for(let i=from;i<=to;i+=step,k++)f(i,k%2?1:-1,k)};
 // ---------- Traumgipfel: stands full of fans, giant fans between them ----------
 // A stand is the model "tribuene" (four ranks, 19.2 m) plus one block of the shared fan figures (world/crowd_fans.js).
@@ -1108,6 +1092,9 @@ for(let i=PLACE.bruecke.from+34;i<PLACE.baum.to-20;i+=i<3560?62:78){if(Math.abs(
 // ---------- observatory tunnel: lanterns on the walls ----------
 for(let i=PLACE.warte.from+8;i<PLACE.warte.to-4;i+=24)for(const s of[1,-1]){const p=at(i,s*(WL[i]+.3),4.4);PROPS.put('wandlaterne',p.x,p.y,p.z,faceRoad(i,s),1.5)}
 
+// ---------- canyon: a field of crystals lights the gap from below ----------
+for(let k=0;k<26;k++){const p=at(Math.round(deco.in(CANYON.from+7,CANYON.to-7)),deco.in(-34,34));PROPS.put(k%2?'kristalle':'kristallviolett',p.x,LAND.h(p.x,p.z)-1,p.z,deco()*6,2.4+deco()*4)}
+
 // ---------- crystal cave: crystals along the walls, more hanging from the vault ----------
 for(let i=PLACE.hoehle.from+5;i<PLACE.hoehle.to-3;i+=5)for(const s of[1,-1]){if(deco()<.62){const o=s*(WL[i]+.35+deco()*.9),p=at(i,o,-.1);PROPS.put(deco()<.5?'kristalle':'kristallviolett',p.x,p.y,p.z,deco()*6,.75+deco()*.85)}
   if(deco()<.4){const o=s*deco.in(3,12),p=at(i,o,11.7-Math.abs(o)*.02);PROPS.put('zapfen',p.x,p.y,p.z,deco()*6,1.2+deco()*1.3)}}
@@ -1158,7 +1145,7 @@ function figuresBuild(){const add2=(g,x,y,z,yaw=0,s=1)=>{g.position.set(x,y,z);g
     else if(h.kind==='falling'){h.m=new T.Group();const b=PROPS.mesh('sternschnuppe');b.scale.setScalar(1.7);h.m.add(b);S.add(h.m);h.ring=new T.Mesh(ringG,ringM.clone());h.ring.renderOrder=2;S.add(h.ring)}
     else if(h.kind==='spring'){const p=at(h.i,h.o,rampFloor(h.i,h.o));h.m=add2(new T.Group(),p.x,p.y,p.z,yawAt(h.i));const b=PROPS.mesh('pilzfeder');b.scale.setScalar(h.r/2.1);h.m.add(b)}}
   // forest folk with lanterns
-  SEC.critters.forEach((c,k)=>{for(let q=0;q<2;q++){const m=new T.Group(),b=PROPS.mesh('wicht');b.children[0].castShadow=true;b.scale.setScalar(1.05+q*.12);m.add(b);S.add(m);critters.push({m,i:c.i+q*16,lat:q?c.lo+1:c.hi-1,lo:c.lo,hi:c.hi,dir:q?1:-1,spd:1+.2*q,ph:k*2+q,hit:new Set(),x:0,y:0,z:0,hop:0,r2:3.2})}});
+  SEC.critters.forEach((c,k)=>{for(let q=0;q<2;q++){const m=new T.Group(),b=PROPS.mesh('wicht');b.children[0].castShadow=true;b.scale.setScalar(1.05+q*.12);m.add(b);S.add(m);const lat=q?c.lo+1:c.hi-1,p=at(c.i+q*16,lat);critters.push({m,i:c.i+q*16,lat,lo:c.lo,hi:c.hi,dir:q?1:-1,spd:1+.2*q,ph:k*2+q,hit:new Set(),x:p.x,y:p.y,z:p.z,hop:0,r2:3.2})}});
   // giant fans
   for(const f of GIANTS){const g=add2(new T.Group(),f.x,f.y,f.z,f.yaw,f.size),b=PROPS.mesh('riese_'+f.kind);g.add(b);const arms=[1,-1].map(s=>{const a=PROPS.mesh('arm_'+f.kind);a.position.set(s*3.3,6.9,.5);a.scale.x=s;g.add(a);return a});MOVING.giants.push({f,g,arms})}
   for(const [x,y,z,a] of PROPS.mills||[]){const s=PROPS.mesh('fluegel');MOVING.sails.push(s);add2(s,x+Math.sin(a)*3.35*1.5,y,z+Math.cos(a)*3.35*1.5,a,1.5)}
@@ -2168,7 +2155,7 @@ fireworkShow([4990,5090],({shell,rocket,GOLD,PALE,RUBY,PINK})=>{const CYAN=[.3,1
 // ---------- Traumgipfel: what happens on this track while the race runs (hooks of track/track_api.js) ----------
 Object.assign(TRACK,{
   hemi:[1.35,1.15],
-  grade:{sat:1.1,vig:.24,wb:[1,1,1.03],con:1.05,bloom:[.3,.55,.86]},
+  grade:{sat:1.08,vig:.26,wb:[1.01,1,1.02],con:1.1,bloom:[.24,.5,.9]},
   step(dt){hazardsStep();walkersStep(dt)},
   rescueIdx:(r,i)=>i>=CANYON.from-26&&i<=CANYON.to+8?CANYON.land:i,   // over the canyon the guard carries on to the far side
   aiDodge:(r,lat,to)=>hazardsDodge(r,walkersDodge(r,to)),
@@ -2358,6 +2345,8 @@ function nearestXZ(x,z,h){let bi=h,bd=1e9;for(let d=-40;d<=40;d++){const i=(h+d+
 const nearest=r=>nearestXZ(r.x,r.z,r.idx);
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 const latOf=r=>{const p=P[r.idx],n=NL[r.idx];return (r.x-p.x)*n.x+(r.z-p.z)*n.z};
+// height of the road surface (ramps and banked bends included) at a place in the world; hint = a track point nearby
+const roadY=(x,z,hint)=>{const idx=nearestXZ(x,z,hint);return EL[idx]+rampH(idx,latOf({x,z,idx}))};
 const progOf=r=>(r.lap-1)*LEN+L[r.idx]-(r.idx>N/2&&!r.cp?LEN:0);
 const prot=r=>r.cap>0;
 // best total time, one entry per track (the Kronenring keeps its old key)
@@ -2471,7 +2460,7 @@ function hitFx(r,type){const lv=DUR[type]<1?0:DUR[type]<1.6?1:2,near=r.me||dist2
   if(near){sfx('hit_'+type);const n=[8,14,24][lv],c=HCOL[type]||'#ffd23a';for(let k=0;k<n;k++)emit(v3(r.x,r.ey+r.y+1,r.z),k%3?c:'#ffffff',v3((Math.random()-.5)*(7+4*lv),2+Math.random()*(4+2*lv),(Math.random()-.5)*(7+4*lv)),.5+.12*lv,.3,9,true)}
   if(r.me){shake=Math.max(shake,[.1,.2,.34][lv]);if(lv>0)HSTOP=.04+.03*lv}}
 // v24.7: stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m, flat), oil as before
-function throwTrap(r,type,fw){const fx=Math.sin(r.vh),fz=Math.cos(r.vh),s=fw?1:-1,d=fw?(type==='mine'?17:12):type==='oil'?6.5:type==='mine'?5.5:8,from=v3(r.x+s*fx*1.6,r.ey+1.4,r.z+s*fz*1.6),to=v3(r.x+s*fx*d,0,r.z+s*fz*d);to.y=EL[nearestXZ(to.x,to.z,r.idx)];
+function throwTrap(r,type,fw){const fx=Math.sin(r.vh),fz=Math.cos(r.vh),s=fw?1:-1,d=fw?(type==='mine'?17:12):type==='oil'?6.5:type==='mine'?5.5:8,from=v3(r.x+s*fx*1.6,r.ey+1.4,r.z+s*fz*1.6),to=v3(r.x+s*fx*d,0,r.z+s*fz*d);to.y=roadY(to.x,to.z,r.idx);
   const mesh=type==='oil'?mkOil():type==='fakebox'?mkFake():mkMine();if(type==='fakebox')S.add(mesh);mesh.position.copy(from);const t={type,mesh,from,to,f:0,state:'fly',age:0,owner:r,safe:1.0,arc:!fw&&type==='mine'?.5:3};traps.push(t);if(traps.length>18){const o=traps.shift();S.remove(o.mesh)}
   if(r.me||dist2(r,st)<900)sfx('use_'+type)}
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
@@ -2624,6 +2613,8 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
   const cD=CURV[idw(r.idx+25)];
   a.driftCool-=dt;if(a.drift>0){a.drift-=dt;drift=true;if(a.drift>a.driftLen-.3)steer=-Math.sign(a.dSign)*.7;if(Math.abs(cD)<1/200&&a.drift<a.driftLen-1)a.drift=0}
   else if(a.driftCool<=0&&!a.boxGo&&r.spd>26&&r.stun<=0&&Math.abs(cD)>1/110&&r.ground&&TRACK.aiDrift(r.idx)){a.dSign=Math.sign(cD);a.driftLen=a.drift=2.4+Math.random()*2.6;a.driftCool=2+Math.random()*3.5;drift=true;steer=-a.dSign*.7}
+  // mirror beetle on board: after a moment of surprise it is shaken off (hard left, hard right ...), beside an open edge at once
+  if(r.invert>0){a.bug=(a.bug||0)+dt;if(a.bug>(EDGE.near(r.idx)?.2:1.3)+a.react){steer=Math.floor(a.bug/.2)%2?1:-1;drift=false}}else a.bug=0;
   // tricks off ramps (landing boost) — not always
   if(r.air&&!r.trick&&r.airT>.06){if(a.trickWait===0)a.trickWait=Math.random()<a.trickSkill?.05+Math.random()*.15:-1;if(a.trickWait>0&&r.airT>a.trickWait){return {steer:0,drift:false,gas:true,trick:true}}}
   if(r.ground)a.trickWait=0;
@@ -2689,7 +2680,7 @@ function wallKeep(r){if(r.fall||r.fin)return;const i=r.idx=nearest(r);if(openEdg
 function startFall(r){if(r.fall||r.fin)return;
   r.fall=true;r.fallT=0;r.fvx=Math.sin(r.vh)*r.spd;r.fvz=Math.cos(r.vh)*r.spd;r.fside=0;
   // v24.9 over the open edge: it leaves the deck sideways (4-6 m/s outwards, less along the bridge: it tips over the edge, it does not fly into the towers), so it never slides along the posts
-  if(openEdge(r.idx)){const n=NL[r.idx],t=TG[r.idx],sd=Math.sign(latOf(r))||1,a=(r.fvx*t.x+r.fvz*t.z)*.6,l=sd*Math.max(4,Math.min(6,sd*(r.fvx*n.x+r.fvz*n.z)));r.fvx=t.x*a+n.x*l;r.fvz=t.z*a+n.z*l;r.fside=sd}r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;r.cap=0;r.falls=(r.falls||0)+1;r.resc=null;guardCall(r);
+  if(openEdge(r.idx)){const n=NL[r.idx],t=TG[r.idx],sd=Math.sign(latOf(r))||1,a=(r.fvx*t.x+r.fvz*t.z)*.6,l=sd*Math.max(4,Math.min(6,sd*(r.fvx*n.x+r.fvz*n.z)));r.fvx=t.x*a+n.x*l;r.fvz=t.z*a+n.z*l;r.fside=sd}r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;r.cap=0;r.invert=0;r.falls=(r.falls||0)+1;r.resc=null;guardCall(r);
   if(r.me){flash('Absturz!','#ff9a7a');if(window.__fallLog)window.__fallLog.push(['fall',RACE.t,r.idx])}}
 function respawn(r){if(!r.fall)return;const tg=r.resc||rsTarget(r),i=tg.i,lat=tg.lat,p=tg.p;r.resc=null;
   Object.assign(r,{fall:false,fallT:0,x:p.x,z:p.z,idx:i,ey:EL[i],y:rampH(i,lat),vy:0,ground:true,air:false,slip:0,yr:0,steer:0,spd:6,dDir:0,dT:0,pick:false,stun:0,spinA:0,recover:1.6,pLat:undefined,rampV:0,trick:false,prevDrift:true,land:.22,landK:.11});
@@ -2839,7 +2830,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   r.hit-=dt;
   if(r.y<-1.6&&TRACK.deepGap(r.idx)){startFall(r);return}   // over a gap without a bottom: the guard comes
   // dropped into a gap: back onto the road behind it, facing the right way
-  if(r.ground&&r.y<-1){r.pitT=(r.pitT||0)+dt;if(r.pitT>.3){const {i,o,h,say}=TRACK.gapBack(r),pp=at(i,o);r.x=pp.x;r.z=pp.z;r.idx=i;r.y=h;r.vh=r.h=yawAt(i);r.slip=0;r.yr=0;r.spd=Math.max(16,r.spd*.4);r.dDir=0;r.dT=0;r.pick=false;r.pitT=0;r.recover=.8;lat=o;fl=h;r.vy=0;if(r.me){flash(say,'#9ff3ff');sfx('splat')}}}else r.pitT=0
+  if(r.ground&&r.y<-1){r.pitT=(r.pitT||0)+dt;if(r.pitT>.3){const back=TRACK.gapBack(r);if(!back){startFall(r);return}const {i,o,h,say}=back,pp=at(i,o);r.x=pp.x;r.z=pp.z;r.idx=i;r.y=h;r.vh=r.h=yawAt(i);r.slip=0;r.yr=0;r.spd=Math.max(16,r.spd*.4);r.dDir=0;r.dT=0;r.pick=false;r.pitT=0;r.recover=.8;lat=o;fl=h;r.vy=0;if(r.me){flash(say,'#9ff3ff');sfx('splat')}}}else r.pitT=0
   r.px=r.x;r.pz=r.z;r.pIdx=r.idx;r.pLat=lat;
   if(r.ground&&r.stun<=0&&Math.abs(lat)<W+KB-.5&&!inGap(r.idx,lat)&&r.y>-.5){r.safeI=r.idx;r.safeLat=lat}
   // vertical: ramps launch, hops and tricks land; heights are above the local road surface

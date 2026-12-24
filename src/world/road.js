@@ -4,7 +4,7 @@ const ROAD_O=[-W,-10.4,-8,-6,-4,-2,0,2,4,6,8,10.4,W],ROAD_TILE=8;
 function roadMat(map,normal,o={}){const m=new T.MeshStandardMaterial({map,normalMap:normal,roughness:.5,metalness:0,envMapIntensity:.8,vertexColors:true,...o});
   m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aLit;varying vec3 vLit;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLit=aLit*aLit*9.;');
     // bright parts of the picture (polished stone, ice) shine more than dark joints
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLit;').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*(1.25-.5*dot(sampledDiffuseColor.rgb,vec3(.5)));').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vLit;')};
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLit;').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*(1.25-.5*dot(sampledDiffuseColor.rgb,vec3(.5)));').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=(diffuseColor.rgb*.85+.055)*vLit;')};
   m.customProgramCacheKey=()=>'road26';return m}
 function roadBuild({looks,lookAt,skip=()=>false,tint=()=>1,step=3,piece=330}){const wrapV=Math.round(LEN/ROAD_TILE)/LEN,n=ROAD_O.length,lit=[0,0,0];
   const row=(i,A)=>{const k=idw(i),t=TG[k],s=i>=N?LEN+L[k]:L[k],slope=(EL[idw(k+3)]-EL[idw(k-3)])/3.6;for(const o of ROAD_O){const h=TRACK.floor(k,o),p=at(k,o,h),side=(TRACK.floor(k,o+.5)-TRACK.floor(k,o-.5)),nl=NL[k];
