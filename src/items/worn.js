@@ -28,11 +28,11 @@ function holoMake(r){const g=new T.Group(),m=r.model,parts=[];
   for(const o of rider){const c=new T.SkinnedMesh(o.geometry,fxM.holo);c.bindMode='detached';c.bind(o.skeleton,new T.Matrix4());g.add(c)}
   const car=new T.Mesh(m.chassisFar.geometry,fxM.holo),wheels=new T.InstancedMesh(m.wheelSet.far.geometry,fxM.holo,m.wheels.count);
   for(const [o,from] of [[car,m.chassisFar],[wheels,m.wheels]]){o.matrixAutoUpdate=false;parts.push([o,from]);g.add(o)}
-  g.traverse(o=>{o.frustumCulled=false});g.userData={parts,of:m.own,side:0};S.add(g);return g}
+  g.traverse(o=>{o.frustumCulled=false});g.userData={parts,of:m.own,side:0};return g}
 function holoTick(r,dt,t){let h=r.holo;
   if(!(r.decoy>0)||!r.model.built){if(h)h.visible=false;return}
   if(h&&h.userData.of!==r.model.own){S.remove(h);h=null}
-  if(!h)h=r.holo=holoMake(r);
+  if(!h)S.add(h=r.holo=holoMake(r));
   const n=NL[r.idx],u=h.userData;if(!h.visible)u.side=0;h.visible=true;
   u.side+=((latOf(r)>0?-1:1)-u.side)*(1-Math.exp(-Math.min(dt,.05)*3));
   h.position.set(n.x*u.side*2.6,0,n.z*u.side*2.6);fxM.holo.opacity=.3+Math.sin(t*3)*.06;

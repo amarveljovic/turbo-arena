@@ -74,7 +74,7 @@ function loadAll(){
 function warmUp(){
   const G=new T.Group(),show=make=>{try{const o=make();if(o)G.add(o)}catch(e){}};
   for(const k in LOOK)show(()=>itemModel(k));
-  [()=>trapModel('oil'),rocketModel].forEach(show);
+  [()=>trapModel('oil'),rocketModel,...racers.map(r=>()=>holoMake(r))].forEach(show);
   for(const k in fxM)for(const sh of [false,true]){const m=new T.Mesh(PG,fxM[k]);m.castShadow=m.receiveShadow=sh;G.add(m)}
   G.position.copy(cam.position);S.add(G);drawTidy(S);
   const hidden=[],culled=[];
