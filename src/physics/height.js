@@ -43,7 +43,8 @@ function land(r,floor){
     if(r.me&&r.airT>.2)sfx('land');
     if(r.airT>.3&&(r.me||inView(r,30)))landFx(r,hard);
     if(r.trick){
-      if(r.boost<=.6){r.boost=.6;r.bMul=1.24;r.bSoft=true}
+      const [short,long]=FAHR.trickBoost,seconds=short+(long-short)*Math.min(1,r.airT/FAHR.trickFlug);
+      if(r.boost<=seconds){r.boost=seconds;r.bMul=FAHR.trickMul;r.bSoft=true}
       r.bCol='#7ff6ff';r.kick=.25;if(r.me){sfx('turbo','land');flash('Landeboost!','#7ff6ff')}}}
   r.air=r.trick=false}
 

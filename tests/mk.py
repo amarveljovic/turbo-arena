@@ -19,7 +19,7 @@ NAMES = '''
     IKEYS ITEMS WT HANG drawItem giveItem grant promote useItem hitRacer decoyHit aheadOf behindOf fairPlace bombBlow passCurse
     boxes gems traps drones balls X16 itemModel trapModel LOOK ITEM_PIC emit burst
     PICK CER RFR RIDERS VEHICLES WHEELS PARTS statsOf chooseRider choosePart garageOpen garagePick garageClose ceStart
-    THREE S R cam comp CAM DR LV GFX TIERS gfxApply setTier bakeStatic perfReport
+    THREE S R cam comp CAM DRIFTART GEFAELLE STEIL LV GFX TIERS gfxApply setTier bakeStatic perfReport
     $ hudItem hudIncoming incArr MM PADK padSet stickShow AUTOGAS setAuto
     AC SFX ENG ELS makeEngine makeSfx audio sound sfx'''.split()
 HOOK = ('{const o=window.__G;window.__G={' + ','.join(f"get {n}(){{return typeof {n}!=='undefined'?{n}:null}}" for n in NAMES) + '};\n'

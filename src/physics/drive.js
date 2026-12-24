@@ -73,4 +73,7 @@ function groundFx(r){
   if(!r.ground||!(r.me||dist2(r,st)<1600))return;
   if(r.dDir&&(r.me||dice()<.35))driftFx(r,r.lvl,Math.min(1,r.dT/LV[2]));
   if(CAR.grass>.3&&r.spd>8&&dice()<(r.me?.2:.03))dirtFx(r);
-  if(r.grass&&r.me&&r.spd>12&&dice()<.5)grassFx(r)}
+  if(r.grass&&r.me&&r.spd>12&&dice()<.5)grassFx(r);
+  const under=TRACK.surface(r.idx);
+  if(under==='schnee'&&r.spd>12&&dice()<(r.me?.3:.05))snowFx(r);
+  if(under==='eis'&&(r.dDir||Math.abs(r.slip)>.06)&&dice()<(r.me?.5:.1))iceFx(r)}

@@ -16,6 +16,7 @@ const PLACES=[
   {id:'dorf',name:'Laternendorf',from:4738,look:'pflaster',edge:'mauer'},
   {id:'ziel',name:'Zielbogen',from:4986,look:'stern',edge:'mauer'},
   {id:'fest2',name:'Festplatz',from:5202,look:'stern',edge:'bande'}];
+const GROUNDS={serpentinen:'schnee',eis:'eis'};   // everywhere else the road has normal grip
 const PLACE={};PLACES.forEach((p,k)=>{p.to=(PLACES[k+1]?PLACES[k+1].from:N)-1;PLACE[p.id]=p});
 const placeAt=i=>{i=idw(i);let p=PLACES[0];for(const q of PLACES)if(q.from<=i)p=q;return p};
 const within=(i,p)=>{i=idw(i);return i>=p.from&&i<=p.to};
@@ -78,4 +79,4 @@ SEC.critters=[{i:520,lo:-W+1.5,hi:-1},{i:690,lo:1,hi:W-1.5},{i:905,lo:-6,hi:6}];
 
 // the moon ridge pulls less: after the big ramp everybody glides towards the moon
 const moonPull=r=>r.idx>=CANYON.from-24&&r.idx<2420?.42:1;
-Object.assign(TRACK,{id:'traumgipfel',name:'Traumgipfel',laps:2,podium:60,floor:roadFloor,bank:i=>BANK[i],gravity:moonPull,deepGap:inGap,ground:{dust:'#d9cff5',grass:['#46cfae','#2b8f88']}});
+Object.assign(TRACK,{id:'traumgipfel',name:'Traumgipfel',laps:2,podium:60,floor:roadFloor,bank:i=>BANK[i],surface:i=>GROUNDS[placeAt(i).id]||'asphalt',gravity:moonPull,deepGap:inGap,ground:{dust:'#d9cff5',grass:['#46cfae','#2b8f88']}});

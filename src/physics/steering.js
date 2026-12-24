@@ -12,24 +12,29 @@ function steerStep(r,dt){
 
 function roadSteer(r,dt,late){
   const flying=r.cap>0,calm=FAHR.lenkTempo*Math.min(flying?1:FAHR.lenkTempoMax,r.spd/MAX),   // calmer at high speed; the capsule may turn harder
-    want=r.steer*FAHR.lenkKraft*CAR.able.lenk*Math.min(1,r.spd/8)*(1-calm)*(flying?1.9:1)*CAR.ground.lenk*(r.air?FAHR.luftLenk:1);
+    want=r.steer*FAHR.lenkKraft*CAR.able.lenk*Math.min(1,r.spd/8)*(1-calm)*(flying?1.9:1)*CAR.ground.lenk*bankTurn(r,r.steer)*(r.air?FAHR.luftLenk:1);
   r.yr+=(want-r.yr)*ek(FAHR.lenkFolgt*late,dt);
   if(r.dsl){const back=r.dsl*ek(FAHR.driftErholung,dt);r.dsl-=back;r.vh+=back*FAHR.driftAusgang;if(Math.abs(r.dsl)<1e-4)r.dsl=0}
-  const open=r.gsl+r.yr*dt,grip=open*ek(CAR.ground.seite*(r.ndT>0?FAHR.nachDriftGrip:1),dt);
+  const open=r.gsl+r.yr*dt,grip=open*ek(CAR.ground.seite*(r.ndT>0?FAHR.nachDriftGrip:1)*(r.air&&!flying?FAHR.luftGrip:1),dt);
   r.vh+=grip;r.gsl=Math.max(-FAHR.maxRutsch,Math.min(FAHR.maxRutsch,open-grip))}
 
+// a banked road turns you in more willingly towards its lower side
+const bankTurn=(r,side)=>{const help=bankHelp(r,side);return 1+help*(help>0?STEIL.hinein:STEIL.hinaus)};
+
 // the stick sets the radius of the bend: pressed into it = tight, neutral = medium, against it = long and wide (linear in 1/radius, so a small
-// movement of the thumb always does a little)
+// movement of the thumb always does a little). At the start a kart still pushes outwards, a bike bites at once (DRIFTART).
+const driftKind=r=>DRIFTART[VEHICLES[r.vehicle].drift||'breit'];
 function driftSteer(r,dt,late){
-  const into=r.steer*r.dDir,rolling=Math.min(1,r.spd/8),bend=1/DR.mid+(into>=0?1/DR.tight-1/DR.mid:1/DR.mid-1/DR.wide)*into,
-    want=r.dDir*Math.min(2.6,Math.max(r.spd,7)*bend)*rolling*(.5+.5*CAR.ground.drift);
+  const kind=driftKind(r),into=r.steer*r.dDir,rolling=Math.min(1,r.spd/8),middle=1/kind.mitte,bend=middle+(into>=0?1/kind.innen-middle:middle-1/kind.aussen)*into;
+  r.dAge+=dt;
+  const want=r.dDir*Math.min(2.6,Math.max(r.spd,7)*bend)*rolling*(.5+.5*CAR.ground.drift)*(1-kind.schub*Math.exp(-r.dAge/kind.schubZeit))*bankTurn(r,r.dDir);
   // counter-steering is felt at once: while the stick moves, the path shifts a little with it, the radius does the rest
-  const before=r.dk??into;r.dk=before+(into-before)*ek(13,dt);r.vh+=r.dDir*(r.dk-before)*DR.kick*rolling;
-  chargeStep(r,dt);
+  const before=r.dk??into;r.dk=before+(into-before)*ek(13,dt);r.vh+=r.dDir*(r.dk-before)*FAHR.driftKick*rolling;
+  chargeStep(r,dt,kind);
   r.yr+=(want-r.yr)*ek(FAHR.driftFolgt*late,dt);
   if(r.gsl){r.dsl+=r.gsl;r.gsl=0}
   r.vh+=r.yr*dt;
-  r.dsl+=(r.dDir*(FAHR.driftWinkel+FAHR.driftWinkelLenk*into)-r.dsl)*ek(FAHR.driftRutschFolgt*CAR.ground.drift,dt)}
+  r.dsl+=(r.dDir*(kind.winkel+FAHR.driftWinkelLenk*into)-r.dsl)*ek(FAHR.driftRutschFolgt*CAR.ground.drift,dt)}
 
 // rivals and autopilots get some help near the edge. The player never does: an unseen hand there would feel like a wall.
 function edgeHelp(r,dt){

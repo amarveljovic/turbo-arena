@@ -43,6 +43,9 @@ function landFx(r,hard){const p=spot(r,0,.12),v=riding(r,.55),n=r.me?7+Math.roun
   if(hard>.5)emit(RING,p,'#ffffff',v,.3,.35);if(r.me)buzz('land')}
 function dirtFx(r){const p=spot(r,1.4,.25);emit(PUFF,p,GROUND.dust,FXV.set(spread(2)-Math.sin(r.vh)*2,1+dice(),spread(2)-Math.cos(r.vh)*2),.7,.26+dice()*.2)}
 function grassFx(r){emit(SHARD,spot(r,1.2,.2),GROUND.grass[dice()*2|0],FXV.set(spread(4),2+dice()*3,spread(4)),.5,.13)}
+// powder behind the wheels on snow, chips of ice when somebody slides
+function snowFx(r){emit(PUFF,spot(r,1.4,.2),'#f4f6ff',FXV.set(spread(2.5)-Math.sin(r.vh)*1.5,1.4+dice(),spread(2.5)-Math.cos(r.vh)*1.5),.55,.22+dice()*.2)}
+function iceFx(r){emit(SHARD,spot(r,1.2,.12),dice()<.5?'#bff2ff':'#ffffff',FXV.set(spread(5),1.5+dice()*2.5,spread(5)),.45,.1)}
 function slipstreamFx(r){const p=spot(r,-2,.6+dice()*.8),s=dice()<.5?-1.3:1.3,hx=Math.sin(r.h),hz=Math.cos(r.h);p.x+=hz*s;p.z-=hx*s;emit(SPARK,p,'#e8f6ff',FXV.set(-hx*26,0,-hz*26),.18,.05,0)}
 function revFx(r,k){jet(PUFF,1,r,spot(r,1.5,.45),[dice()<.5?'#ffcf8a':'#ff8a5f'],3+k*4,1,.3,.13+k*.1)}
 

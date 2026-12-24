@@ -58,6 +58,6 @@ function hitWall(r,dt,side,push){
   r.vh+=turn;r.h+=turn;r.voh=(r.voh||0)-turn*.85;if(r.yr*Math.cos(r.vh-CAR.road)*side>0)r.yr*=.5;
   if(r.hit>0){r.spd=Math.max(0,r.spd-WAND.schleifen*dt);return}   // scraping along it
   const steep=Math.sin(Math.min(angle,1.2)),loss=r.dDir?Math.min(.3,WAND.driftVerlust+WAND.driftWinkel*steep):Math.min(.45,WAND.verlust+WAND.verlustWinkel*steep);
-  r.spd*=1-loss;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
+  r.spd*=1-loss*(GEWICHT.ref/CAR.able.gewicht)**GEWICHT.wand;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
   if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){
     r.sparkCd=RACE.t+.45;const out=side*(r.hw||.95);if(r.me)sfx('bump');wallFx(r,v3(r.x+n.x*out,r.ey+.7,r.z+n.z*out))}}

@@ -1,7 +1,7 @@
 // ---------- garage: rider, vehicle, wheels and track are chosen on tabs before the race ----------
 // Every tab is one entry of TABS: what there is to choose, what is chosen now, what a tap does. The middle of the screen shows the real
 // rider on the grid (camera: ui/podium.js, PICK), the bars show the values of the whole set (statsOf, config/garage.js).
-const BARS=[['Tempo','tempo',.95,.1],['Beschleunigung','antritt',.88,.24],['Gewicht','gewicht',.7,.85],['Handling','lenk',.92,.16],['Traktion','traktion',.85,.3],['Mini-Turbo','mini',.94,.14]];   // name, value, empty at, range (Erholung stays hidden)
+const BARS=[['Tempo','tempo',.97,.06],['Beschleunigung','antritt',.88,.24],['Gewicht','gewicht',.7,.85],['Handling','lenk',.92,.16],['Traktion','traktion',.85,.3],['Mini-Turbo','mini',.9,.34]];   // name, value, empty at, range (Erholung stays hidden)
 const GARAGE={tab:'fahrer',heads:{},parts:{},bars:{}};
 // pictures of vehicles and wheels are taken when their tab is opened for the first time
 function partPicture(kind,id){const k=kind+id;return GARAGE.parts[k]||(GARAGE.parts[k]=kind==='vehicle'?vehiclePicture(id):wheelPicture(id))}

@@ -21,6 +21,7 @@ const TRACK={
   gapBack(r){return null},     // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}; null = the guard carries him
   deepGap(i){return false},    // a gap without a bottom: whoever drops into it falls and is carried back by the guard
   rescueIdx(r,i){return i},    // last safe point -> point where the guard sets the rider down (behind a gap, never across a tower)
+  surface(i){return 'asphalt'},   // what the road is made of here: a name from UNTERGRUND (config/fahrwerte.js)
   gravity(r){return 1},        // share of the usual gravity here
   aiDodge(r,lat,to){return to},     // AI sees this obstacle: lane beside it
   aiLane(r,a,lat,to){return to},    // AI at special places: which lane to take

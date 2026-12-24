@@ -47,7 +47,8 @@ function boxesStep(dt){
     if(RACE.t<BOX_APPEAR||b.tw)continue;
     for(const k of boxOrder){const r=racers[k],far=dist2(r,b.p);
       if(r.fin||far>=BOX_R2||r.y>=2.8||r===b.who)continue;   // the last one has to leave first
-      boxTaken(b,r);break}}}
+      boxTaken(b,r);break}
+    if(b.who&&dist2(b.who,b.p)>=BOX_R2*1.6)b.who=null}}
 function boxTaken(b,r){
   b.t=BOX_BACK;b.who=r;if(b.dbl)boxes.find(q=>q.tw===b).t=BOX_BACK;
   if(r.item2||r.roll>0){if(r.me){flash('Box weggeschnappt!','#ffe9a8');sfx('pop')}}

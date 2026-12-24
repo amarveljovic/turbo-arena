@@ -15,7 +15,7 @@ function driftStep(r,dt){
 function pickSide(r,dt){
   if(!CAR.drift){r.pick=false;return}
   r.pickA+=dt;if(r.ground)r.pickT+=dt;
-  if(Math.abs(r.steer)>.25&&r.spd>8&&r.pickA>.07)Object.assign(r,{dDir:Math.sign(r.steer),dk:null,pick:false,lvlPrev:0});
+  if(Math.abs(r.steer)>.25&&r.spd>8&&r.pickA>.07)Object.assign(r,{dDir:Math.sign(r.steer),dk:null,dAge:0,pick:false,lvlPrev:0});
   else if(r.pickT>.28)r.pick=false}
 
 // the better the level, the longer the push
@@ -26,9 +26,9 @@ function driftTurbo(r,level){const [seconds,speed,push]=BOOST[level-1],colour=LV
 
 // the charge follows the bend that is really driven (1/radius) and the speed; it starts with the hop, not in a ramp jump, and never while
 // scraping along a wall. Nothing extra past the last level.
-function chargeStep(r,dt){if(r.air)return;
-  const bend=Math.abs(r.yr)/Math.max(r.spd,1),tight=Math.max(0,Math.min(1,(bend-1/250)/(1/DR.tight-1/250))),fast=Math.max(0,Math.min(1,(r.spd-LADUNG.tempoMin)/(LADUNG.tempoVoll-LADUNG.tempoMin)));r.kn=tight;
-  r.dT=Math.min(LV[2]+1,r.dT+dt*60*fast*(LADUNG.proBild[0]+(LADUNG.proBild[1]-LADUNG.proBild[0])*tight)*(1+(CAR.able.mini-1)*LADUNG.miniAnteil)*(r.hit>0?0:1))}
+function chargeStep(r,dt,kind){if(r.air)return;
+  const bend=Math.abs(r.yr)/Math.max(r.spd,1),tight=Math.max(0,Math.min(1,(bend-1/250)/(1/kind.innen-1/250))),fast=Math.max(0,Math.min(1,(r.spd-LADUNG.tempoMin)/(LADUNG.tempoVoll-LADUNG.tempoMin)));r.kn=tight;
+  r.dT=Math.min(LV[2]+1,r.dT+dt*60*fast*(LADUNG.proBild[0]+(LADUNG.proBild[1]-LADUNG.proBild[0])*tight)*kind.laden*(1+(CAR.able.mini-1)*LADUNG.miniAnteil)*(r.hit>0?0:1))}
 
 // a trick: fresh tap on drift or a flick of the phone within the take-off window, once per jump
 function trickStep(r,dt,tap){

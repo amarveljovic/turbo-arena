@@ -152,7 +152,7 @@ const FAHR={
   antrittRest:15,            // Schub kurz vor dem Höchsttempo: kleiner = weicheres Einlaufen (heute: 90 % nach 1,1 s, voll nach 2 s)
   ausrollen:6,               // ohne Gas: so stark rollt es aus (m/s²); klein = rollt lange weiter
   bremse:34,                 // Bremse (Pfeil runter oder S) in m/s²
-  ueberTempo:26,             // nach einem Turbo: so schnell fällt das Tempo wieder aufs Höchsttempo (m/s²)
+  ueberTempo:26,             // nach einem Turbo: so schnell fällt das Tempo wieder aufs Höchsttempo (m/s²), Schwere halten ihren Schwung länger (GEWICHT.schwung)
   gras:.4,                   // Gras: Höchsttempo minus 40 %
   grasRand:1.6,              // über so viele Meter blendet das Gras weich ein (kein harter Ruck an der Kante)
   grasBremse:10,             // so schnell bremst Gras auf sein Tempo herunter (m/s²)
@@ -167,7 +167,8 @@ const FAHR={
 // --- Haftung (v23): die Lenkung dreht das FAHRZEUG, die Fahrtrichtung folgt ihm mit der Seitenhaftung des Untergrunds (Tabelle UNTERGRUND).
 //     Viel Haftung = fährt wie auf Schienen-nah, wenig = die Nase dreht vor, das Heck schiebt. Nie mehr Schräglage als maxRutsch. ---
   maxRutsch:.45,             // größter Winkel zwischen Nase und Fahrtrichtung ohne Drift (rad, ≈ 26°): so geht die Kontrolle nie ganz verloren
-  luftLenk:.7,               // in der Luft (Rampen) lenkt es so stark wie am Boden mal diesen Faktor
+  luftLenk:.8,               // in der Luft (Rampen) dreht sich die Nase so stark wie am Boden mal diesen Faktor …
+  luftGrip:.12,              // … aber die Flugbahn folgt ihr nur träge (Anteil der Haftung am Boden): du zielst in der Luft und beißt bei der Landung zu
   luftSchub:.5,              // in der Luft schiebt der Motor nur so stark (kein Tempoverlust, nur weniger Zuwachs)
 // --- Bodenhaftung und Sprünge ---
   schwerkraft:27,            // m/s² (echte Erde 9,8): hoch = kurze, satte Sprünge. Rampen über Lücken sind darauf abgestimmt
@@ -177,7 +178,7 @@ const FAHR={
 // --- Drift (Werte seit v13.1, von dir als „top“ bewertet) ---
   hop:2.6,                   // Hüpfer beim Driftstart (m/s nach oben, ≈ 19 cm, 0,24 s wie MK8)
   driftFolgt:10,             // wie schnell der Drift dem Stick folgt
-  driftWinkel:.56,           // Schräglage des Fahrzeugs im Drift (rad, ≈ 32°)
+  driftKick:.06,             // Gegenlenken: so stark nimmt eine Stickbewegung im Drift die Richtung sofort mit
   driftWinkelLenk:.05,       // so viel mehr/weniger Schräglage, wenn du enger/weiter lenkst
   driftRutschFolgt:3.5,       // wie schnell sich die Drift-Schräglage aufbaut (Drift-Einstieg)
   driftTempo:.03,            // v23: Drift kostet Tempo: Höchsttempo im Drift minus bis zu 3 % (eng mehr, weit weniger) – der Mini-Turbo zahlt es zurück
@@ -191,15 +192,23 @@ const FAHR={
   windDauer:.8,              // Länge des Schubs (s)
   windMul:1.15,              // Schub-Tempo (1,15 = 15 % über Höchsttempo)
   windMinTempo:.6,           // erst ab 60 % des Höchsttempos
+// --- Trick über einer Rampe: Landeboost, länger je länger der Flug war ---
+  trickBoost:[.4,.9],        // Dauer nach einem kurzen und nach einem langen Flug (s)
+  trickFlug:1.5,             // ab so vielen Sekunden in der Luft gibt es den vollen Boost
+  trickMul:1.24,             // Tempo im Landeboost
 // --- Raketenstart: Gas drücken, wenn die „2“ erscheint ---
   startTempo:12,             // Tempo beim Losfahren (m/s)
   startDauer:.9,             // Länge des Start-Turbos (s)
   startMul:1.12              // Start-Turbo-Tempo (1,12 = 12 % über Höchsttempo)
 };
-// Drift-Kurven: der Stick stellt den Radius ein (eng = in die Kurve gedrückt, mittel = Stick neutral, weit = dagegen), in Metern;
-// kick = wie stark eine Stickbewegung die Richtung sofort mitnimmt
-// kick = Gegenlenken: wie stark eine Stickbewegung im Drift die Richtung sofort mitnimmt
-const DR={tight:36,mid:80,wide:220,kick:.06};
+// --- Drift-Charakter: wie ein Fahrzeug um die Kurve rutscht (VEHICLES[...].drift in garage.js wählt eine Art) ---
+//   breit = Karts: das Heck schwingt weit aus, der Wagen schiebt erst nach außen und beißt sich dann in die Kurve
+//   eng   = Bikes: kippt sofort hinein, zieht engere Bögen mit weniger Schräglage, lädt dafür etwas langsamer
+// innen/mitte/aussen = Radius in Metern, je nachdem ob der Stick in die Kurve, neutral oder dagegen zeigt; winkel = Schräglage (rad);
+// schub = Anteil der Kurve, der am Anfang noch fehlt (minus = Extra-Biss), schubZeit = so schnell verschwindet er (s); laden = Ladetempo
+const DRIFTART={
+  breit:{innen:36,mitte:80,aussen:220,winkel:.58,schub:.45,schubZeit:.2,laden:1},
+  eng:{innen:31,mitte:66,aussen:190,winkel:.42,schub:-.3,schubZeit:.18,laden:.93}};
 // v23 Drift-Ladung in Einheiten (Schwellen wie in der MK8DX-Tabelle bei Mini-Turbo-Stufe 18: 216 / 462 / 708).
 // MK8 zählt pro Bild 2 (locker) oder 5 (fest) Einheiten; wir zählen stufenlos nach der tatsächlich gefahrenen Kurve:
 // Einheiten pro 1/60 s = weit .. eng (proBild), mal Tempo-Anteil (unter tempoMin nichts, ab tempoVoll alles), mal Mini-Turbo-Wert.
@@ -226,15 +235,24 @@ const CONT={r:.95,o:.8,turn:.05,loss:.05};            // turn = wie stark ein Re
 // v23 Gewicht = Fahrer × Fahrzeug × Reifen (statsOf). ref = Mittelwert. Schwer: schiebt andere weg, prallt weniger von Wänden ab,
 // reagiert minimal träger beim Einlenken (lenk), federt bei Landungen tiefer ein. Leicht: agiler, wird leichter geschoben.
 // Höchsttempo und Lenkradius hängen NICHT am Gewicht (das tun tempo/lenk), damit beide Klassen Spaß machen.
-const GEWICHT={ref:1.15,lenk:.25,wand:.5,lande:.5};
+const GEWICHT={ref:1.15,lenk:.25,wand:.5,lande:.5,schwung:.6,hang:.5};   // Hochzahlen: 0 = Gewicht egal, 1 = doppelt so schwer wirkt doppelt so stark
+// --- Berg und Tal: bergab wird es schneller, bergauf langsamer (Schwere merken beides mehr: GEWICHT.hang) ---
+const GEFAELLE={tempo:1.1,        // je 1 % Steigung so viel % Höchsttempo weniger, bergab genauso viel mehr
+  zug:27,                     // so stark zieht der Hang beim Anfahren und Ausrollen (m/s², mal Steigung)
+  turbo:.4};                  // im Turbo zählt der Berg nur so viel: er zieht dich hinauf
+// --- Steilkurven: Wer zur tieferen Seite lenkt, hat mehr Halt und kommt enger herum; nach oben hinaus lenkt es sich schwerer ---
+const STEIL={hinein:1.7, hinaus:.7, bremse:5};   // Lenkkraft je Neigung (0,15 = 15 %), und so viel weniger kostet die Kurve Tempo
 // --- Untergründe (v23): seite = Seitenhaftung (1/s, wie schnell die Fahrtrichtung der Nase folgt), laengs = Antritt/Bremse,
 //     lenk = Drehfreude, drift = wie fest der Drift greift, tempo = Höchsttempo. Traktion der Fahrer mildert alles außer Asphalt.
-//     Asphalt: Strecke. nass: Regen-Item (Wetterumschwung). erde: Gras/Seitenstreifen (dazu FAHR.gras fürs Tempo). eis: noch keine Strecke. ---
+//     Asphalt: Strecke. nass: Regen-Item (Wetterumschwung). erde: Gras/Seitenstreifen (dazu FAHR.gras fürs Tempo). schnee, eis: Traumgipfel
+//     (welcher Untergrund wo liegt, sagt jede Strecke mit surface(i) in ihrer layout.js). ---
 const UNTERGRUND={
   asphalt:{seite:36,laengs:1,lenk:1,drift:1,tempo:1},
   nass:{seite:11,laengs:.85,lenk:.85,drift:.8,tempo:.97},
   erde:{seite:14,laengs:.8,lenk:.9,drift:.85,tempo:1},
-  eis:{seite:4,laengs:.55,lenk:.75,drift:.65,tempo:.95}};
+  schnee:{seite:12,laengs:.85,lenk:.95,drift:.85,tempo:.985},
+  eis:{seite:5.5,laengs:.7,lenk:.95,drift:.72,tempo:1}};
+const UNTERGRUND_WECHSEL=7;   // so schnell gehen die Werte ineinander über, wenn der Untergrund wechselt (1/s)
 // Werte der Fahrer, Fahrzeuge und Räder: src/config/garage.js (statsOf multipliziert sie)
 // --- Kamera ---
 const CAM={d:6.6,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
@@ -278,41 +296,42 @@ const RIDERS={
   AyVe:{file:'ayve2/ayve_game',col:'#7b3cff',vehicle:'ayve',wheels:'ayve',scale:1.52,txt:'Flinker Drifter: starker Antritt und Mini-Turbo',v:{gewicht:1.3}},
   Fenn:{file:'fahrer/fenn',col:'#ff8a3a',vehicle:'fuchs',wheels:'stern',txt:'Flink aus jeder Kurve',v:{antritt:1.02,lenk:1.01,gewicht:1.15,traktion:1.02}},
   Orbi:{file:'fahrer/orbi',col:'#8c5cff',vehicle:'untertasse',wheels:'schwebe',txt:'Sicher und stabil, schnell wieder fit',v:{antritt:1.01,lenk:1.01,gewicht:1.2,traktion:1.03,erholung:.95}},
-  Basalt:{file:'fahrer/basalt',col:'#ffb14a',vehicle:'magma',wheels:'slick',txt:'Schwerer Brocken: träge beim Anfahren, schiebt alle weg',v:{tempo:1.005,antritt:.96,lenk:.98,gewicht:1.35,mini:.98,traktion:1.05,erholung:.9}},
-  'Queen Sirin':{file:'sirin2/sirin_game',col:'#e9c24a',vehicle:'sirin',wheels:'sirin',scale:1.7415,txt:'Hohes Tempo, gemächlicher Antritt',v:{tempo:1.005,antritt:.985,lenk:.995,gewicht:1.2,mini:1.01,traktion:.98}},
-  Nori:{file:'fahrer/nori',col:'#2cc0c4',vehicle:'tauchboot',wheels:'zahn',txt:'Wendig und spritzig',v:{tempo:.99,antritt:1.02,lenk:1.03,gewicht:1.05,erholung:1.03}},
-  Vela:{file:'fahrer/vela',col:'#b98cff',vehicle:'falter',wheels:'kristall',txt:'Leicht wie eine Feder, gleitet durch jede Kurve',v:{lenk:1.01,gewicht:1,mini:1.02,traktion:.97}},
-  Kobalt:{file:'fahrer/kobalt',col:'#3f6bff',vehicle:'sternross',wheels:'stern',txt:'Hohes Tempo, aber träge in Kurven',v:{tempo:1.015,antritt:.98,lenk:.98,gewicht:1.25,traktion:.98,erholung:.97}},
-  Knospa:{file:'fahrer/knospa',col:'#ff8fd0',vehicle:'ranke',wheels:'stollen',txt:'Leicht und wendig, zu Hause auf der Wiese',v:{tempo:.99,antritt:1.02,lenk:1.02,gewicht:.95,mini:1.02,traktion:1.05,erholung:1.05}},
+  Basalt:{file:'fahrer/basalt',col:'#ffb14a',vehicle:'magma',wheels:'slick',txt:'Schwerer Brocken: träge beim Anfahren, schiebt alle weg',v:{tempo:1.0025,antritt:.96,lenk:.98,gewicht:1.35,mini:.964,traktion:1.05,erholung:.9}},
+  'Queen Sirin':{file:'sirin2/sirin_game',col:'#e9c24a',vehicle:'sirin',wheels:'sirin',scale:1.7415,txt:'Hohes Tempo, gemächlicher Antritt',v:{tempo:1.0025,antritt:.985,lenk:.995,gewicht:1.2,mini:1.018,traktion:.98}},
+  Nori:{file:'fahrer/nori',col:'#2cc0c4',vehicle:'tauchboot',wheels:'zahn',txt:'Wendig und spritzig',v:{tempo:.995,antritt:1.02,lenk:1.03,gewicht:1.05,erholung:1.03}},
+  Vela:{file:'fahrer/vela',col:'#b98cff',vehicle:'falter',wheels:'kristall',txt:'Leicht wie eine Feder, gleitet durch jede Kurve',v:{lenk:1.01,gewicht:1,mini:1.036,traktion:.97}},
+  Kobalt:{file:'fahrer/kobalt',col:'#3f6bff',vehicle:'sternross',wheels:'stern',txt:'Hohes Tempo, aber träge in Kurven',v:{tempo:1.0075,antritt:.98,lenk:.98,gewicht:1.25,traktion:.98,erholung:.97}},
+  Knospa:{file:'fahrer/knospa',col:'#ff8fd0',vehicle:'ranke',wheels:'stollen',txt:'Leicht und wendig, zu Hause auf der Wiese',v:{tempo:.995,antritt:1.02,lenk:1.02,gewicht:.95,mini:1.036,traktion:1.05,erholung:1.05}},
   Riff:{file:'fahrer/riff',col:'#ff4f7d',vehicle:'rochen',wheels:'feder',txt:'Der stärkste Antritt am Start',v:{antritt:1.04,gewicht:1.05,traktion:.97}},
-  Miso:{file:'fahrer/miso',col:'#c9a0ff',vehicle:'roller',wheels:'ballon',txt:'Kurvenkünstler mit langem Drift-Turbo',v:{tempo:.99,lenk:1.03,gewicht:1,mini:1.03}},
-  Zapp:{file:'fahrer/zapp',col:'#ffd23a',vehicle:'blitz',wheels:'kristall',txt:'Blitzstart, aber leicht und empfindlich',v:{tempo:.99,antritt:1.04,lenk:1.02,gewicht:.92,mini:1.02,traktion:.96,erholung:1.07}}};
+  Miso:{file:'fahrer/miso',col:'#c9a0ff',vehicle:'roller',wheels:'ballon',txt:'Kurvenkünstler mit langem Drift-Turbo',v:{tempo:.995,lenk:1.03,gewicht:1,mini:1.054}},
+  Zapp:{file:'fahrer/zapp',col:'#ffd23a',vehicle:'blitz',wheels:'kristall',txt:'Blitzstart, aber leicht und empfindlich',v:{tempo:.995,antritt:1.04,lenk:1.02,gewicht:.92,mini:1.036,traktion:.96,erholung:1.07}}};
 
+// drift:'eng' = bike: tips straight into the bend; without it a kart that swings its tail out (DRIFTART, config/fahrwerte.js)
 const VEHICLES={
-  ayve:{name:'AyVe-Flitzer',txt:'Beschleunigt stark und liebt Drifts',v:{tempo:.98,antritt:1.05,lenk:1.03,mini:1.05,gewicht:.85}},
+  ayve:{name:'AyVe-Flitzer',txt:'Beschleunigt stark und liebt Drifts',v:{tempo:.995,antritt:1.05,lenk:1.03,mini:1.09,gewicht:.85}},
   fuchs:{name:'Fuchspfote',txt:'Ausgewogener Buggy für jeden Weg',v:{antritt:1.02,lenk:1.01,traktion:1.06}},
-  untertasse:{name:'Untertasse',txt:'Liegt ruhig und lenkt weich',v:{lenk:1.03,mini:.99,traktion:1.05}},
-  magma:{name:'Magmakessel',txt:'Schwer, schnell und kaum aufzuhalten',v:{tempo:1.02,antritt:.95,lenk:.975,gewicht:1.15,mini:.98}},
-  sirin:{name:'Königswagen',txt:'Zieht auf der Geraden davon',v:{tempo:1.025,antritt:.965,lenk:.985,gewicht:1.04,mini:1.01,traktion:.96}},
+  untertasse:{name:'Untertasse',txt:'Liegt ruhig und lenkt weich',v:{lenk:1.03,mini:.982,traktion:1.05}},
+  magma:{name:'Magmakessel',txt:'Schwer, schnell und kaum aufzuhalten',v:{tempo:1.01,antritt:.95,lenk:.975,gewicht:1.15,mini:.964}},
+  sirin:{name:'Königswagen',txt:'Zieht auf der Geraden davon',v:{tempo:1.0125,antritt:.965,lenk:.985,gewicht:1.04,mini:1.018,traktion:.96}},
   tauchboot:{name:'Tiefseeboot',txt:'Schwer genug für jede Rempelei',v:{antritt:.99,gewicht:1.1,traktion:1.08}},
-  falter:{name:'Nachtfalter',txt:'Leichtes Bike mit langem Drift-Turbo',v:{tempo:1.01,lenk:1.015,gewicht:.85,mini:1.03,traktion:.94}},
-  sternross:{name:'Sternross',txt:'Schnelles, schweres Bike',v:{tempo:1.02,antritt:.97,lenk:.985,gewicht:1.02}},
-  ranke:{name:'Blütenranke',txt:'Wendiges Bike, auch neben der Straße stark',v:{tempo:.985,antritt:1.02,lenk:1.025,gewicht:.92,mini:1.01,traktion:1.1}},
-  rochen:{name:'Rochen',txt:'Flaches Bike mit gutem Antritt',v:{tempo:1.01,antritt:1.02,lenk:.995,gewicht:.88,traktion:.95}},
-  roller:{name:'Laternenroller',txt:'Dreht auf der Stelle, dafür weniger Tempo',v:{tempo:.98,antritt:1.03,lenk:1.04,gewicht:.88,mini:1.03}},
-  blitz:{name:'Blitzlicht',txt:'Schießt los wie ein Funke',v:{antritt:1.06,gewicht:.82,mini:1.02,traktion:.92}}};
+  falter:{name:'Nachtfalter',drift:'eng',txt:'Leichtes Bike mit langem Drift-Turbo',v:{tempo:1.005,lenk:1.015,gewicht:.85,mini:1.054,traktion:.94}},
+  sternross:{name:'Sternross',drift:'eng',txt:'Schnelles, schweres Bike',v:{tempo:1.01,antritt:.97,lenk:.985,gewicht:1.02}},
+  ranke:{name:'Blütenranke',drift:'eng',txt:'Wendiges Bike, auch neben der Straße stark',v:{tempo:.9925,antritt:1.02,lenk:1.025,gewicht:.92,mini:1.018,traktion:1.1}},
+  rochen:{name:'Rochen',drift:'eng',txt:'Flaches Bike mit gutem Antritt',v:{tempo:1.005,antritt:1.02,lenk:.995,gewicht:.88,traktion:.95}},
+  roller:{name:'Laternenroller',drift:'eng',txt:'Dreht auf der Stelle, dafür weniger Tempo',v:{tempo:.99,antritt:1.03,lenk:1.04,gewicht:.88,mini:1.054}},
+  blitz:{name:'Blitzlicht',drift:'eng',txt:'Schießt los wie ein Funke',v:{antritt:1.06,gewicht:.82,mini:1.036,traktion:.92}}};
 
 const WHEELS={
-  ayve:{name:'Flitzerräder',txt:'Klein und spritzig',v:{antritt:1.025,lenk:1.01,mini:1.03,gewicht:.95}},
+  ayve:{name:'Flitzerräder',txt:'Klein und spritzig',v:{antritt:1.025,lenk:1.01,mini:1.054,gewicht:.95}},
   stern:{name:'Sternfelgen',txt:'Von allem genau richtig',v:{}},
-  slick:{name:'Glattreifen',txt:'Mehr Tempo, auf der Wiese rutschig',v:{tempo:1.015,antritt:.985,traktion:.82,gewicht:1.03}},
-  stollen:{name:'Stollenreifen',txt:'Beißen sich durch Gras und Regen',v:{tempo:.985,antritt:1.02,lenk:.995,traktion:1.25,gewicht:1.05}},
-  kristall:{name:'Kristallräder',txt:'Sammeln Licht für längere Drift-Turbos',v:{tempo:1.005,antritt:.99,mini:1.045,traktion:.93}},
-  feder:{name:'Drahträder',txt:'Federleicht: schneller Antritt, leicht zu schieben',v:{tempo:.99,antritt:1.035,lenk:1.02,gewicht:.88}},
-  ballon:{name:'Ballonreifen',txt:'Weich, griffig und gemütlich',v:{tempo:.98,antritt:1.03,lenk:.99,mini:1.02,traktion:1.12,gewicht:.93}},
-  schwebe:{name:'Schweberinge',txt:'Gleiten zackig in jede Kurve',v:{antritt:.98,lenk:1.035,mini:.985,traktion:1.05}},
-  zahn:{name:'Zahnräder',txt:'Schweres Uhrwerk mit viel Schwung',v:{tempo:1.01,antritt:.97,gewicht:1.12,traktion:1.06}},
-  sirin:{name:'Königsräder',txt:'Edel und schnell geradeaus',v:{tempo:1.01,lenk:.99,mini:1.01,traktion:.97}}};
+  slick:{name:'Glattreifen',txt:'Mehr Tempo, auf der Wiese rutschig',v:{tempo:1.0075,antritt:.985,traktion:.82,gewicht:1.03}},
+  stollen:{name:'Stollenreifen',txt:'Beißen sich durch Gras und Regen',v:{tempo:.9925,antritt:1.02,lenk:.995,traktion:1.25,gewicht:1.05}},
+  kristall:{name:'Kristallräder',txt:'Sammeln Licht für längere Drift-Turbos',v:{tempo:1.0025,antritt:.99,mini:1.081,traktion:.93}},
+  feder:{name:'Drahträder',txt:'Federleicht: schneller Antritt, leicht zu schieben',v:{tempo:.995,antritt:1.035,lenk:1.02,gewicht:.88}},
+  ballon:{name:'Ballonreifen',txt:'Weich, griffig und gemütlich',v:{tempo:.99,antritt:1.03,lenk:.99,mini:1.036,traktion:1.12,gewicht:.93}},
+  schwebe:{name:'Schweberinge',txt:'Gleiten zackig in jede Kurve',v:{antritt:.98,lenk:1.035,mini:.973,traktion:1.05}},
+  zahn:{name:'Zahnräder',txt:'Schweres Uhrwerk mit viel Schwung',v:{tempo:1.005,antritt:.97,gewicht:1.12,traktion:1.06}},
+  sirin:{name:'Königsräder',txt:'Edel und schnell geradeaus',v:{tempo:1.005,lenk:.99,mini:1.018,traktion:.97}}};
 
 const STATKEYS=['tempo','antritt','lenk','gewicht','mini','traktion','erholung'],STATC=new Map();
 // the values of a whole set; r = racer (or anything with name, vehicle, wheels)
@@ -348,6 +367,7 @@ const TRACK={
   gapBack(r){return null},     // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}; null = the guard carries him
   deepGap(i){return false},    // a gap without a bottom: whoever drops into it falls and is carried back by the guard
   rescueIdx(r,i){return i},    // last safe point -> point where the guard sets the rider down (behind a gap, never across a tower)
+  surface(i){return 'asphalt'},   // what the road is made of here: a name from UNTERGRUND (config/fahrwerte.js)
   gravity(r){return 1},        // share of the usual gravity here
   aiDodge(r,lat,to){return to},     // AI sees this obstacle: lane beside it
   aiLane(r,a,lat,to){return to},    // AI at special places: which lane to take
@@ -2161,7 +2181,8 @@ function boxesStep(dt){
     if(RACE.t<BOX_APPEAR||b.tw)continue;
     for(const k of boxOrder){const r=racers[k],far=dist2(r,b.p);
       if(r.fin||far>=BOX_R2||r.y>=2.8||r===b.who)continue;   // the last one has to leave first
-      boxTaken(b,r);break}}}
+      boxTaken(b,r);break}
+    if(b.who&&dist2(b.who,b.p)>=BOX_R2*1.6)b.who=null}}
 function boxTaken(b,r){
   b.t=BOX_BACK;b.who=r;if(b.dbl)boxes.find(q=>q.tw===b).t=BOX_BACK;
   if(r.item2||r.roll>0){if(r.me){flash('Box weggeschnappt!','#ffe9a8');sfx('pop')}}
@@ -3205,12 +3226,21 @@ function guardCall(r){const q=GUARD.list.find(x=>!x.r)||GUARD.list.find(x=>x.r&&
 // ---------- small helpers of the driving model and the ground under the wheels ----------
 const ek=(k,dt)=>1-Math.exp(-k*dt);         // exact share of a smooth approach at rate k in dt: the same at every frame rate
 const massOf=r=>statsOf(r).gewicht;
-// road, rain (not for the one who called it) or a test ground; grass is blended in over the edge of the road. The grip off the road of a set
-// (traktion) softens everything that is worse than the normal road. One scratch object per racer, no garbage per step.
-function surfOf(r,grass,able){
-  const now=r.su||(r.su={}),best=UNTERGRUND.asphalt,here=UNTERGRUND[r.testSurf||(RACE.rain>0&&RACE.rainBy!==r?'nass':'asphalt')],earth=UNTERGRUND.erde,soft=Math.max(0,2-able.traktion);
-  for(const k in best){const v=here[k]+(earth[k]-here[k])*grass;now[k]=best[k]+(v-best[k])*soft}
+// what the track has here (road, snow, ice), rain on the road (not for the one who called it) or a test ground; grass is blended in over the
+// edge of the road. The grip off the road of a set (traktion) softens everything that is worse than the normal road. The values glide when the
+// ground changes. One scratch object per racer, no garbage per step.
+function surfOf(r,grass,able,dt){
+  const own=r.testSurf||TRACK.surface(r.idx),here=UNTERGRUND[own==='asphalt'&&RACE.rain>0&&RACE.rainBy!==r?'nass':own],
+    now=r.su||(r.su={...UNTERGRUND.asphalt}),best=UNTERGRUND.asphalt,earth=UNTERGRUND.erde,soft=Math.max(0,2-able.traktion),share=ek(UNTERGRUND_WECHSEL,dt);
+  for(const k in best){const v=here[k]+(earth[k]-here[k])*grass;now[k]+=(best[k]+(v-best[k])*soft-now[k])*share}
   return now}
+
+// slope of the road along the lap (+ = uphill, .07 = 7 m up on 100 m), taken over about 7 m so single points do not jerk
+const SLOPE=Float32Array.from(P,(_,i)=>{const a=idw(i-6),b=idw(i+6);return (EL[b]-EL[a])/((L[b]-L[a]+LEN)%LEN)});
+// the slope a racer feels on his own way: along the road all of it, across it nothing, against the lap the other way round; nothing in the air
+const climbOf=r=>r.ground?SLOPE[r.idx]*Math.cos(r.vh-CAR.road)*(CAR.able.gewicht/GEWICHT.ref)**GEWICHT.hang:0;
+// how much the banked road helps a turn to this side (+ = towards the lower side)
+const bankHelp=(r,side)=>r.ground?-Math.sign(side)*TRACK.bank(r.idx):0;
 // ---------- fixed time step: the driving model always moves in steps of 1/120 s, whatever the frame rate ----------
 // So a vehicle drives the same at 30, 60, 90 or 144 FPS. The physics may run up to one step ahead of the picture; physLerp() draws in between.
 const PHYS={h:1/120,acc:0,a:1,max:12};
@@ -3284,7 +3314,7 @@ function hitWall(r,dt,side,push){
   r.vh+=turn;r.h+=turn;r.voh=(r.voh||0)-turn*.85;if(r.yr*Math.cos(r.vh-CAR.road)*side>0)r.yr*=.5;
   if(r.hit>0){r.spd=Math.max(0,r.spd-WAND.schleifen*dt);return}   // scraping along it
   const steep=Math.sin(Math.min(angle,1.2)),loss=r.dDir?Math.min(.3,WAND.driftVerlust+WAND.driftWinkel*steep):Math.min(.45,WAND.verlust+WAND.verlustWinkel*steep);
-  r.spd*=1-loss;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
+  r.spd*=1-loss*(GEWICHT.ref/CAR.able.gewicht)**GEWICHT.wand;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
   if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){
     r.sparkCd=RACE.t+.45;const out=side*(r.hw||.95);if(r.me)sfx('bump');wallFx(r,v3(r.x+n.x*out,r.ey+.7,r.z+n.z*out))}}
 // ---------- falls: over an edge or into a gap; the guard catches him and carries him back ----------
@@ -3396,7 +3426,10 @@ function groundFx(r){
   if(!r.ground||!(r.me||dist2(r,st)<1600))return;
   if(r.dDir&&(r.me||dice()<.35))driftFx(r,r.lvl,Math.min(1,r.dT/LV[2]));
   if(CAR.grass>.3&&r.spd>8&&dice()<(r.me?.2:.03))dirtFx(r);
-  if(r.grass&&r.me&&r.spd>12&&dice()<.5)grassFx(r)}
+  if(r.grass&&r.me&&r.spd>12&&dice()<.5)grassFx(r);
+  const under=TRACK.surface(r.idx);
+  if(under==='schnee'&&r.spd>12&&dice()<(r.me?.3:.05))snowFx(r);
+  if(under==='eis'&&(r.dDir||Math.abs(r.slip)>.06)&&dice()<(r.me?.5:.1))iceFx(r)}
 // ---------- drift: hop > pick a side > slide and charge > let go = drift turbo ----------
 function driftStep(r,dt){
   const tap=CAR.drift&&!r.prevDrift;
@@ -3414,7 +3447,7 @@ function driftStep(r,dt){
 function pickSide(r,dt){
   if(!CAR.drift){r.pick=false;return}
   r.pickA+=dt;if(r.ground)r.pickT+=dt;
-  if(Math.abs(r.steer)>.25&&r.spd>8&&r.pickA>.07)Object.assign(r,{dDir:Math.sign(r.steer),dk:null,pick:false,lvlPrev:0});
+  if(Math.abs(r.steer)>.25&&r.spd>8&&r.pickA>.07)Object.assign(r,{dDir:Math.sign(r.steer),dk:null,dAge:0,pick:false,lvlPrev:0});
   else if(r.pickT>.28)r.pick=false}
 
 // the better the level, the longer the push
@@ -3425,9 +3458,9 @@ function driftTurbo(r,level){const [seconds,speed,push]=BOOST[level-1],colour=LV
 
 // the charge follows the bend that is really driven (1/radius) and the speed; it starts with the hop, not in a ramp jump, and never while
 // scraping along a wall. Nothing extra past the last level.
-function chargeStep(r,dt){if(r.air)return;
-  const bend=Math.abs(r.yr)/Math.max(r.spd,1),tight=Math.max(0,Math.min(1,(bend-1/250)/(1/DR.tight-1/250))),fast=Math.max(0,Math.min(1,(r.spd-LADUNG.tempoMin)/(LADUNG.tempoVoll-LADUNG.tempoMin)));r.kn=tight;
-  r.dT=Math.min(LV[2]+1,r.dT+dt*60*fast*(LADUNG.proBild[0]+(LADUNG.proBild[1]-LADUNG.proBild[0])*tight)*(1+(CAR.able.mini-1)*LADUNG.miniAnteil)*(r.hit>0?0:1))}
+function chargeStep(r,dt,kind){if(r.air)return;
+  const bend=Math.abs(r.yr)/Math.max(r.spd,1),tight=Math.max(0,Math.min(1,(bend-1/250)/(1/kind.innen-1/250))),fast=Math.max(0,Math.min(1,(r.spd-LADUNG.tempoMin)/(LADUNG.tempoVoll-LADUNG.tempoMin)));r.kn=tight;
+  r.dT=Math.min(LV[2]+1,r.dT+dt*60*fast*(LADUNG.proBild[0]+(LADUNG.proBild[1]-LADUNG.proBild[0])*tight)*kind.laden*(1+(CAR.able.mini-1)*LADUNG.miniAnteil)*(r.hit>0?0:1))}
 
 // a trick: fresh tap on drift or a flick of the phone within the take-off window, once per jump
 function trickStep(r,dt,tap){
@@ -3439,22 +3472,25 @@ function speedStep(r,dt){
   // grass only where grass lies (beside the road, not on ramps or bridges); the outer wheels touch it first, so it blends in instead of biting at a line
   const lat=CAR.lat,off=GRASS[r.idx]&&r.ground&&r.y<TRACK.floor(r.idx,lat)+.05;
   CAR.grass=off?Math.max(0,Math.min(1,(Math.abs(lat)-(W+KB-1))/FAHR.grasRand)):0;r.grass=CAR.grass>.5;
-  const ground=CAR.ground=surfOf(r,CAR.grass,CAR.able),top=topSpeed(r,ground);
+  const ground=CAR.ground=surfOf(r,CAR.grass,CAR.able,dt),climb=climbOf(r),top=topSpeed(r,ground,climb);
   if(r.boost>0){
     r.boost-=dt;if(r.spd<top*.97)r.spd+=(top*.97-r.spd)*ek(r.bSoft?6:r.bPush||16,dt);
     if(r.boost<=0){r.bSoft=false;r.bPush=0}}
   if(CAR.brake&&!r.dDir&&!r.fin)r.spd=Math.max(0,r.spd-FAHR.bremse*ground.laengs*dt);
   else if(CAR.gas||r.dDir){
     // a strong push from standstill that fades softly into the top speed; too fast (after a turbo) comes down softly too
-    if(r.spd<top){const x=1-r.spd/top;r.spd=Math.min(top,r.spd+(FAHR.antritt*CAR.able.antritt*x+FAHR.antrittRest*Math.sqrt(x))*ground.laengs*(r.air?FAHR.luftSchub:1)*dt)}
-    else r.spd=Math.max(top,r.spd-(CAR.grass>0?FAHR.grasBremse:FAHR.ueberTempo)*dt)}
-  else r.spd=Math.max(0,r.spd-FAHR.ausrollen*dt);
-  if(!r.dDir&&r.ground&&r.cap<=0)r.spd=Math.max(0,r.spd-FAHR.kurvenBremse*r.steer*r.steer*Math.min(1,r.spd/MAX)*dt)}   // turning without a drift costs a little
+    if(r.spd<top){const x=1-r.spd/top;const push=(FAHR.antritt*CAR.able.antritt*x+FAHR.antrittRest*Math.sqrt(x))*ground.laengs*(r.air?FAHR.luftSchub:1);
+      r.spd=Math.min(top,r.spd+(push-GEFAELLE.zug*climb*x)*dt)}
+    else r.spd=Math.max(top,r.spd-(CAR.grass>0?FAHR.grasBremse:FAHR.ueberTempo*(GEWICHT.ref/CAR.able.gewicht)**GEWICHT.schwung)*dt)}
+  else r.spd=Math.max(0,r.spd-(FAHR.ausrollen+GEFAELLE.zug*climb)*dt);
+  // turning without a drift costs a little, on a banked road less
+  if(!r.dDir&&r.ground&&r.cap<=0)r.spd=Math.max(0,r.spd-FAHR.kurvenBremse*r.steer*r.steer*Math.min(1,r.spd/MAX)*Math.max(0,1-STEIL.bremse*Math.max(0,bankHelp(r,r.steer)))*dt)}
 
-function topSpeed(r,ground){if(r.fin)return 20;   // after the finish line everybody rolls on calmly
+function topSpeed(r,ground,climb){if(r.fin)return 20;   // after the finish line everybody rolls on calmly
   let top=Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*CAR.speed;
   if(r.boost<=0&&r.cap<=0)top*=(1-FAHR.gras*CAR.grass*(2-CAR.able.traktion))*ground.tempo;   // a turbo carries you across the grass
   if(r.dDir&&r.cap<=0)top*=1-FAHR.driftTempo*(.3+.7*(r.kn||0));
+  if(r.cap<=0)top*=1-GEFAELLE.tempo*climb*(r.boost>0?GEFAELLE.turbo:1);
   return top}
 
 function padStep(r,dt){
@@ -3479,24 +3515,29 @@ function steerStep(r,dt){
 
 function roadSteer(r,dt,late){
   const flying=r.cap>0,calm=FAHR.lenkTempo*Math.min(flying?1:FAHR.lenkTempoMax,r.spd/MAX),   // calmer at high speed; the capsule may turn harder
-    want=r.steer*FAHR.lenkKraft*CAR.able.lenk*Math.min(1,r.spd/8)*(1-calm)*(flying?1.9:1)*CAR.ground.lenk*(r.air?FAHR.luftLenk:1);
+    want=r.steer*FAHR.lenkKraft*CAR.able.lenk*Math.min(1,r.spd/8)*(1-calm)*(flying?1.9:1)*CAR.ground.lenk*bankTurn(r,r.steer)*(r.air?FAHR.luftLenk:1);
   r.yr+=(want-r.yr)*ek(FAHR.lenkFolgt*late,dt);
   if(r.dsl){const back=r.dsl*ek(FAHR.driftErholung,dt);r.dsl-=back;r.vh+=back*FAHR.driftAusgang;if(Math.abs(r.dsl)<1e-4)r.dsl=0}
-  const open=r.gsl+r.yr*dt,grip=open*ek(CAR.ground.seite*(r.ndT>0?FAHR.nachDriftGrip:1),dt);
+  const open=r.gsl+r.yr*dt,grip=open*ek(CAR.ground.seite*(r.ndT>0?FAHR.nachDriftGrip:1)*(r.air&&!flying?FAHR.luftGrip:1),dt);
   r.vh+=grip;r.gsl=Math.max(-FAHR.maxRutsch,Math.min(FAHR.maxRutsch,open-grip))}
 
+// a banked road turns you in more willingly towards its lower side
+const bankTurn=(r,side)=>{const help=bankHelp(r,side);return 1+help*(help>0?STEIL.hinein:STEIL.hinaus)};
+
 // the stick sets the radius of the bend: pressed into it = tight, neutral = medium, against it = long and wide (linear in 1/radius, so a small
-// movement of the thumb always does a little)
+// movement of the thumb always does a little). At the start a kart still pushes outwards, a bike bites at once (DRIFTART).
+const driftKind=r=>DRIFTART[VEHICLES[r.vehicle].drift||'breit'];
 function driftSteer(r,dt,late){
-  const into=r.steer*r.dDir,rolling=Math.min(1,r.spd/8),bend=1/DR.mid+(into>=0?1/DR.tight-1/DR.mid:1/DR.mid-1/DR.wide)*into,
-    want=r.dDir*Math.min(2.6,Math.max(r.spd,7)*bend)*rolling*(.5+.5*CAR.ground.drift);
+  const kind=driftKind(r),into=r.steer*r.dDir,rolling=Math.min(1,r.spd/8),middle=1/kind.mitte,bend=middle+(into>=0?1/kind.innen-middle:middle-1/kind.aussen)*into;
+  r.dAge+=dt;
+  const want=r.dDir*Math.min(2.6,Math.max(r.spd,7)*bend)*rolling*(.5+.5*CAR.ground.drift)*(1-kind.schub*Math.exp(-r.dAge/kind.schubZeit))*bankTurn(r,r.dDir);
   // counter-steering is felt at once: while the stick moves, the path shifts a little with it, the radius does the rest
-  const before=r.dk??into;r.dk=before+(into-before)*ek(13,dt);r.vh+=r.dDir*(r.dk-before)*DR.kick*rolling;
-  chargeStep(r,dt);
+  const before=r.dk??into;r.dk=before+(into-before)*ek(13,dt);r.vh+=r.dDir*(r.dk-before)*FAHR.driftKick*rolling;
+  chargeStep(r,dt,kind);
   r.yr+=(want-r.yr)*ek(FAHR.driftFolgt*late,dt);
   if(r.gsl){r.dsl+=r.gsl;r.gsl=0}
   r.vh+=r.yr*dt;
-  r.dsl+=(r.dDir*(FAHR.driftWinkel+FAHR.driftWinkelLenk*into)-r.dsl)*ek(FAHR.driftRutschFolgt*CAR.ground.drift,dt)}
+  r.dsl+=(r.dDir*(kind.winkel+FAHR.driftWinkelLenk*into)-r.dsl)*ek(FAHR.driftRutschFolgt*CAR.ground.drift,dt)}
 
 // rivals and autopilots get some help near the edge. The player never does: an unseen hand there would feel like a wall.
 function edgeHelp(r,dt){
@@ -3552,7 +3593,8 @@ function land(r,floor){
     if(r.me&&r.airT>.2)sfx('land');
     if(r.airT>.3&&(r.me||inView(r,30)))landFx(r,hard);
     if(r.trick){
-      if(r.boost<=.6){r.boost=.6;r.bMul=1.24;r.bSoft=true}
+      const [short,long]=FAHR.trickBoost,seconds=short+(long-short)*Math.min(1,r.airT/FAHR.trickFlug);
+      if(r.boost<=seconds){r.boost=seconds;r.bMul=FAHR.trickMul;r.bSoft=true}
       r.bCol='#7ff6ff';r.kick=.25;if(r.me){sfx('turbo','land');flash('Landeboost!','#7ff6ff')}}}
   r.air=r.trick=false}
 
@@ -3676,6 +3718,9 @@ function landFx(r,hard){const p=spot(r,0,.12),v=riding(r,.55),n=r.me?7+Math.roun
   if(hard>.5)emit(RING,p,'#ffffff',v,.3,.35);if(r.me)buzz('land')}
 function dirtFx(r){const p=spot(r,1.4,.25);emit(PUFF,p,GROUND.dust,FXV.set(spread(2)-Math.sin(r.vh)*2,1+dice(),spread(2)-Math.cos(r.vh)*2),.7,.26+dice()*.2)}
 function grassFx(r){emit(SHARD,spot(r,1.2,.2),GROUND.grass[dice()*2|0],FXV.set(spread(4),2+dice()*3,spread(4)),.5,.13)}
+// powder behind the wheels on snow, chips of ice when somebody slides
+function snowFx(r){emit(PUFF,spot(r,1.4,.2),'#f4f6ff',FXV.set(spread(2.5)-Math.sin(r.vh)*1.5,1.4+dice(),spread(2.5)-Math.cos(r.vh)*1.5),.55,.22+dice()*.2)}
+function iceFx(r){emit(SHARD,spot(r,1.2,.12),dice()<.5?'#bff2ff':'#ffffff',FXV.set(spread(5),1.5+dice()*2.5,spread(5)),.45,.1)}
 function slipstreamFx(r){const p=spot(r,-2,.6+dice()*.8),s=dice()<.5?-1.3:1.3,hx=Math.sin(r.h),hz=Math.cos(r.h);p.x+=hz*s;p.z-=hx*s;emit(SPARK,p,'#e8f6ff',FXV.set(-hx*26,0,-hz*26),.18,.05,0)}
 function revFx(r,k){jet(PUFF,1,r,spot(r,1.5,.45),[dice()<.5?'#ffcf8a':'#ff8a5f'],3+k*4,1,.3,.13+k*.1)}
 
@@ -4032,7 +4077,7 @@ $('pFps').addEventListener('click',()=>{PERF.on=!PERF.on;try{localStorage.setIte
 // ---------- garage: rider, vehicle, wheels and track are chosen on tabs before the race ----------
 // Every tab is one entry of TABS: what there is to choose, what is chosen now, what a tap does. The middle of the screen shows the real
 // rider on the grid (camera: ui/podium.js, PICK), the bars show the values of the whole set (statsOf, config/garage.js).
-const BARS=[['Tempo','tempo',.95,.1],['Beschleunigung','antritt',.88,.24],['Gewicht','gewicht',.7,.85],['Handling','lenk',.92,.16],['Traktion','traktion',.85,.3],['Mini-Turbo','mini',.94,.14]];   // name, value, empty at, range (Erholung stays hidden)
+const BARS=[['Tempo','tempo',.97,.06],['Beschleunigung','antritt',.88,.24],['Gewicht','gewicht',.7,.85],['Handling','lenk',.92,.16],['Traktion','traktion',.85,.3],['Mini-Turbo','mini',.9,.34]];   // name, value, empty at, range (Erholung stays hidden)
 const GARAGE={tab:'fahrer',heads:{},parts:{},bars:{}};
 // pictures of vehicles and wheels are taken when their tab is opened for the first time
 function partPicture(kind,id){const k=kind+id;return GARAGE.parts[k]||(GARAGE.parts[k]=kind==='vehicle'?vehiclePicture(id):wheelPicture(id))}
