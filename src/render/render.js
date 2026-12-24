@@ -6,9 +6,9 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();R.i
   SKID.flush();jetsFlush(t);
   WAVE.value=t;CROWD.tick();FW.tick(dt);farTick();padT.offset.y-=dt*1.4;TRACK.frame(dt,t,CER.on?CER.foc:st);
   cam.getWorldDirection(EYE);boxTick(dt,t);gemsDraw(t);flyingTick(t);
-  hudRoll(dt);
+  hudRoll(dt);hudDrift();
   {const tc=RACE.rain>0?'rain on':st.slow>0?'blue on':'';if(HUDC.tint!==tc){HUDC.tint=tc;$('tint').className=tc}}
-  const place=st.place;if(place!==st.lastPlace){const pe=$('place');pe.innerHTML=place+'<sup>.</sup>';pe.classList.toggle('p1',place===1);pe.classList.add('pop');setTimeout(()=>pe.classList.remove('pop'),200);st.lastPlace=place}
+  const place=st.place;if(place!==st.lastPlace){const pe=$('place');pe.innerHTML=place+'<sup>.</sup>';pe.className='o pop p'+place;setTimeout(()=>pe.classList.remove('pop'),200);st.lastPlace=place}
   mmTick(dt,t);guardTick(dt,t);bandeTick(dt);
   raceCamera(dt,t);if(SHOW.cam)SHOW.cam(dt,t);racersCull();setsTick();
   // the light follows the rider in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while driving

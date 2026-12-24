@@ -42,7 +42,7 @@ function garageOpen(tab=GARAGE.tab){if(!BOOT.ready)return;
   if(!Object.keys(GARAGE.heads).length&&MM.url.length)racers.forEach((r,k)=>{if(MM.url[k])GARAGE.heads[r.name]=MM.url[k]});
   PICK.on=true;PICK.a=Math.PI;$('pick').classList.add('on');garageShow(tab)}
 function garageClose(){PICK.on=false;$('pick').classList.remove('on');safely('heads',mkHeads);menuLabels()}
-function menuLabels(){$('sPick').textContent='Garage: '+racers[0].name;$('sTrack').textContent='Strecke: '+TRACK.name;const l=$('trackLine');if(l)l.textContent=TRACK.name+' · '+LAPS+' Runden'}
+function menuLabels(){$('sPick').lastChild.textContent='Garage: '+racers[0].name;$('sTrack').lastChild.textContent='Strecke: '+TRACK.name;const l=$('trackLine');if(l)l.textContent=TRACK.name+' · '+LAPS+' Runden'}
 
 // ---------- another track is another game file: remember the choice, show the travel picture, load the page again ----------
 function travelTo(id){const s=STRECKEN.find(q=>q.id===id);if(!s||id===TRACK.id)return;

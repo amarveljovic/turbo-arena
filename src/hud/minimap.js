@@ -7,7 +7,7 @@ function mmBuild(){const NS='http://www.w3.org/2000/svg',el=(t,a,p)=>{const e=do
   const order=racers.filter(r=>!r.me).concat(racers.filter(r=>r.me));MM.g=[];MM.w=[];
   for(const r of order){const k=racers.indexOf(r),R0=r.me?9:7,o=el('g',{},g),w=el('g',{},o);
     if(r.me)el('circle',{class:'me-ring',r:R0+1.5,fill:'none',stroke:'#fff','stroke-width':2.5},w);
-    el('circle',{r:R0+1,fill:r.col,stroke:r.me?'#fff':'#1b2a4a','stroke-width':r.me?2.4:1.2},w);el('circle',{r:R0-.4,fill:'#2b3550'},w);
+    el('circle',{r:R0+1,fill:r.col,stroke:r.me?'#fff':'#170d42','stroke-width':r.me?2.4:1.2},w);el('circle',{r:R0-.4,fill:'#2b1f7c'},w);
     if(MM.url[k]){const im=el('image',{href:MM.url[k],x:-R0,y:-R0,width:2*R0,height:2*R0,'clip-path':'circle('+(R0-.4)+'px)'},w);im.style.clipPath='circle(50%)'}
     MM.g[k]=o;MM.w[k]=w;MM.d[k]=undefined}}
 function mmTick(dt,t){if(!MAPF||!MM.g.length)return;for(let k=0;k<racers.length;k++){const r=racers[k],o=MM.g[k];if(!o)continue;

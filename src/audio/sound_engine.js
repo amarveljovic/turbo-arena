@@ -50,4 +50,5 @@ function loadEL(){
 // plays a recorded one-shot; false if it is not loaded (yet)
 function elPlay(n,v=.7){if(!AC||muted||!ELS[n])return false;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=ELS[n];g.gain.value=v;s.connect(g);g.connect(AC.destination);s.start();return true}
 const beep=(f,d,v)=>{if(AC&&!muted)ENG.beep(AC.currentTime,f,d,v)};
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'AUS':'TON';audio()});
+function setMuted(on){muted=on;$('mute').classList.toggle('off',on);$('pSound').textContent=on?'Ton: aus':'Ton: an';audio()}
+for(const id of['mute','pSound'])$(id).addEventListener('click',()=>setMuted(!muted));

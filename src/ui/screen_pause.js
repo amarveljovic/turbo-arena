@@ -8,7 +8,6 @@ if(FS.can)$('fsBtn').style.display='';$('fsBtn').addEventListener('click',()=>{i
 $('startBtn').addEventListener('click',()=>{if(!BOOT.ready)return;audio();askMotion();goFull();$('start').classList.remove('on');RACE.wait=false;hideTip();setTimeout(resize,300)});
 const setPause=on=>{PAUSED=on;$('pause').classList.toggle('on',on);if(on){clearTouch();if(PERF.on)$('perfRep').textContent=perfReport()}};
 $('pauseBtn').addEventListener('click',()=>{if(!RACE.wait)setPause(true)});$('pResume').addEventListener('click',()=>setPause(false));$('pRestart').addEventListener('click',()=>{restart();audio()});
-$('pSound').addEventListener('click',()=>{muted=!muted;$('pSound').textContent=muted?'Ton: aus':'Ton: an';$('mute').textContent=muted?'AUS':'TON';audio()});
 $('pBuzz').hidden=!canBuzz;const buzzText=()=>{$('pBuzz').textContent='Vibration: '+(SAVE.d.buzz===false?'aus':'an')};buzzText();
 $('pBuzz').addEventListener('click',()=>{SAVE.d.buzz=SAVE.d.buzz===false;SAVE.save();buzzText();if(canBuzz&&SAVE.d.buzz)navigator.vibrate(BUZZ.turbo)});
 for(const[id,k]of[['vMus','mus'],['vEng','eng']]){const el=$(id);el.value=VOL[k];el.addEventListener('input',()=>{VOL[k]=+el.value;try{localStorage.setItem('turboArenaVol',JSON.stringify(VOL))}catch(e){}})}
