@@ -16,14 +16,16 @@ const TRACK={
   step(dt){},                  // moving obstacles and what they hit
   reset(){},                   // before every race
   floor(i,lat){return 0},      // extra road height besides the ramps (upper level, banked bend), metres above EL; set it in layout.js, building uses it
-  gapBack(r){return null},     // where a rider who dropped into a gap goes on: {i,o,h}
-  rescueIdx(r,i){return i},    // last safe point -> point where the guard sets the rider down
+  bank(i){return 0},           // side slope of the road at point i (+ = driver's left side higher): vehicles and camera lean with it
+  gapBack(r){return null},     // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}
+  deepGap(i){return false},    // a gap without a bottom: whoever drops into it falls and is carried back by the guard
+  rescueIdx(r,i){return i},    // last safe point -> point where the guard sets the rider down (behind a gap, never across a tower)
   gravity(r){return 1},        // share of the usual gravity here
   aiDodge(r,lat,to){return to},     // AI sees this obstacle: lane beside it
   aiLane(r,a,lat,to){return to},    // AI at special places: which lane to take
   aiDrift(i){return true},          // may the AI drift here
   // --- drawing, sound, menu
-  frame(dt,t){},               // moving scenery, once per picture
+  frame(dt,t,f){},             // moving scenery, once per picture; f = what the camera follows (x, ey, z)
   tier(k){},                   // graphics step 0..2 changed
   ready(){},                   // all files are there, just before the shader warm-up
   load(job){},                 // files the track needs before the start: job.glb, job.tex, job.item (game/loading.js)

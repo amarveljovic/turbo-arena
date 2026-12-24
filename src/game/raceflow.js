@@ -1,3 +1,5 @@
+// start lights in the picture: n red lamps, or all green
+function setLamps(n,green){document.querySelectorAll('#lamps i').forEach((el,i)=>{el.className=green?'g':(i<n?'r':'')});$('lamps').classList.toggle('on',!green||n<3)}
 // start grid: the player keeps the back row; the eleven rivals are drawn into a new order for every race
 function reset(){ceStop();const ord=[...Array(11).keys()];for(let i=10;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
   racers.forEach((r,k)=>{const q=k===0?0:ord[k-1],slot=k===0?PLAYER_SLOT:(q<PLAYER_SLOT?q:q+1);const s=mkState(r.id,...GRID[slot]);Object.assign(r,s);

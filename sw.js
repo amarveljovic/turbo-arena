@@ -7,7 +7,7 @@
 //  - Es wird nur im Cache DIESER Version gesucht; Modelle und Sounds tragen ?v=BUILD, alte Dateien können nicht mehr
 //    unter gleichem Namen wieder auftauchen.
 const VERSION='turbo-arena-v25-1';
-const CORE=['./','index.html','style.css?v=25.1','game.js?v=25.1',
+const CORE=['./','index.html','style.css?v=25.1','game.js?v=25.1','game-traumgipfel.js?v=25.1',
   'assets/fonts/lilita-one-latin-400-normal.woff2',
   'assets/fonts/lilita-one-latin-ext-400-normal.woff2',
   'assets/fonts/lilita-one.css',

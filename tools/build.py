@@ -7,7 +7,7 @@ Je Strecke entsteht eine Datei (game.js = Kronenring, game-<strecke>.js = alle w
 geteilten Paketen plus dem Streckenpaket src/tracks/<strecke>/. Die Quelldateien werden OHNE Umschreiben
 hintereinandergehängt (kein Bundler, kein Modulsystem): alle teilen sich einen Namensraum, die Reihenfolge unten ist die
 Reihenfolge im Spiel (Konstanten müssen vor ihrer ersten Ausführung stehen). Neue Dateien hier eintragen.
-Danach zieht das Skript die Versionsnummer (const BUILD in src/game/loading.js) in index.html und sw.js nach.
+Danach zieht das Skript die Versionsnummer (const BUILD in src/core/version.js) in index.html und sw.js nach.
 """
 import os
 import re
@@ -18,7 +18,7 @@ HEAD = 'core/imports'  # die import-Zeilen; danach öffnet build.py den gemeinsa
 
 # Paket/Datei. "@name" = Platz für die Dateien, die das Streckenpaket unter diesem Namen liefert (siehe TRACKS).
 ORDER = '''
-core/imports core/base config/fahrwerte
+core/imports core/version core/base core/palette core/forge config/fahrwerte
 track/track_api track/spline @sky @points track/core @layout track/surface track/walkers
 world/surfaces world/model_stream world/emblems world/soft_lights world/crowd_fans world/bande track/ramps_pads @world
 gems/gem_meshes render/static_batching @finish
@@ -34,7 +34,8 @@ hud/items_hud render/racer_frame render/render ui/screen_pause render/quality_pe
 ui/rider_select ui/podium game/loop
 '''.split()
 
-# Streckenpakete: Ausgabedatei und welche Dateien aus src/tracks/<strecke>/ an welchen Platz gehören
+# Streckenpakete: Ausgabedatei und welche Dateien an welchen Platz gehören: ein Name ohne "/" liegt in src/tracks/<strecke>/,
+# mit "/" ist es ein geteilter Baustein, den nur manche Strecken brauchen
 TRACKS = {
     'kronenring': {
         'out': 'game.js',
@@ -45,9 +46,19 @@ TRACKS = {
         '@finish': 'finish',
         '@live': 'critters bell_model fireworks_show live',
     },
+    'traumgipfel': {
+        'out': 'game-traumgipfel.js',
+        '@sky': 'night_sky',
+        '@points': 'points',
+        '@layout': 'layout',
+        '@world': '''track/hazards world/lamplight world/forge_build world/land world/road world/prop_field
+            road_looks land_shape edges''',
+        '@finish': 'finish',
+        '@live': 'fireworks_show live',
+    },
 }
 # Vertrag: diese Namen muss jedes Streckenpaket definieren, weil die geteilten Pakete sie lesen (src/track/README.md)
-CONTRACT = 'PTS SEC WF GRASS okR inGap openEdge EDGE RESPAWN_T hemi sun sc SUND SHX SHY sunF sunH'.split()
+CONTRACT = 'PTS SEC WF GRASS okR inGap openEdge EDGE RESPAWN_T hemi sun sc SUND SHX SHY'.split()
 
 
 def source_files():
@@ -66,7 +77,7 @@ def file_list(track):
     files = []
     for entry in ORDER:
         if entry.startswith('@'):
-            files += ['tracks/%s/%s' % (track, name) for name in TRACKS[track].get(entry, '').split()]
+            files += [name if '/' in name else 'tracks/%s/%s' % (track, name) for name in TRACKS[track].get(entry, '').split()]
         else:
             files.append(entry)
     return files
@@ -113,7 +124,7 @@ def main():
     os.chdir(ROOT)
     lists = {track: file_list(track) for track in TRACKS}
     check_files(lists)
-    version = re.search(r"const BUILD='([\d.]+)'", read('game/loading')).group(1)
+    version = re.search(r"const BUILD='([\d.]+)'", read('core/version')).group(1)
     for track, files in lists.items():
         check_contract(track, files)
         text = bundle(files)

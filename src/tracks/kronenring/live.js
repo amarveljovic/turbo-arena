@@ -34,12 +34,13 @@ const secName=i=>i>=SEC.tun0&&i<SEC.tun1?'Tunnel':i>=SEC.tun1&&i<SEC.bridge0?'Wa
 Object.assign(TRACK,{
   sharedMats:[stoneM,stoneD,copperM,ironM,woodM],
   step(dt){bellStep();walkersStep(dt)},
-  gapBack:()=>({i:idw(DK.i0+DK.d+8),o:(DK.o0+DK.o1)/2,h:DK.h}),   // out of the moat, back onto the wall
+  gapBack:()=>({i:idw(DK.i0+DK.d+8),o:(DK.o0+DK.o1)/2,h:DK.h,say:'Zurück auf die Mauer'}),   // out of the moat, back onto the wall
   rescueIdx(r,i){if(!r.fside)return i;const b=SEC.bellI,f=r.idx;return (f-b)*(i-b)<=0||Math.abs(i-b)<7?(f>b?b+7:b-7):i},   // v24.9: the carry never crosses a bell tower
   aiDodge:(r,lat,to)=>walkersDodge(r,to),
   aiLane:castleLane,
   aiDrift:i=>idw(i-DK.i0+60)>DK.tot+60,
-  frame(dt,t){
+  frame(dt,t,f){
+    sunF.position.set(f.x+SUND.x*900,SUND.y*900,f.z+SUND.z*900);sunH.position.set(f.x+SUND.x*1000,SUND.y*1000-90,f.z+SUND.z*1000);
     GARD.tick();VEG.uT.value=t;walkersFrame(t);bellFrame(t);
     waterT.offset.y+=dt*1.6;if(millSails)millSails.rotation.z+=dt*.6;clouds[0].rotation.y+=dt*.0022},
   tier(k){GARD.near=[125,100,75][k];GARD.fade.value.set([88,70,52][k],[116,94,72][k])},

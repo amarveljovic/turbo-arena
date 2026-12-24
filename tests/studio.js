@@ -31,6 +31,18 @@ const pageTools = () => {
       c.position.copy(old.p); c.quaternion.copy(old.q); c.fov = old.fov; c.updateProjectionMatrix();
       return info;
     },
+    // Rennkamera: das eigene Fahrzeug steht an Streckenpunkt i, Seite lat, die Kamera schwingt sich ein, dann ein Bild
+    race(G, i, lat = 0, {spd = 30, t = 5, y = 0} = {}) {
+      const r = G.st, p = G.at(i, lat);
+      G.RACE.wait = false; G.RACE.go = true; G.RACE.t = t;
+      Object.assign(r, {x: p.x, z: p.z, idx: G.idw(i), ey: G.EL[G.idw(i)], y: G.rampH(i, lat) + y, spd, slip: 0, yr: 0, fall: false, ground: true, air: false});
+      r.vh = r.h = G.yawAt(i);
+      window.__norender = true;
+      for (let k = 0; k < 60; k++) G.render(.1, t);
+      window.__norender = false;
+      G.render(1e-4, t);
+      return {calls: G.R.info.render.calls, tris: G.R.info.render.triangles, programs: G.R.info.programs.length};
+    },
   };
 };
 
@@ -40,7 +52,8 @@ const pageTools = () => {
   const page = await context.newPage();
   let log = [];
   page.on('pageerror', e => log.push('ERR ' + e.message));
-  page.on('console', m => { if (m.type() !== 'log' || /^#/.test(m.text())) log.push(m.type() + ' ' + m.text()); });
+  page.on('console', m => { if ((m.type() !== 'log' || /^#/.test(m.text())) && !/GPU stall|Failed to load resource/.test(m.text())) log.push(m.type() + ' ' + m.text().slice(0, 300)); });
+  page.on('response', r => { if (r.status() >= 400) log.push(r.status() + ' ' + r.url().split('/').slice(3).join('/')); });
   await page.addInitScript(() => { window.__noloop = true; window.__norender = true; window.__noqa = true; });
   await page.addInitScript(pageTools);
   const boot = async url => {

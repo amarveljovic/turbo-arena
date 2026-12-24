@@ -1,6 +1,5 @@
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='25.1',BOOT={ready:false,left:0,tot:0};
-const fileUrl=path=>'assets/'+path+'?v='+BUILD;
+const BOOT={ready:false,left:0,tot:0};
 // runs fn; a broken file must never stop the start
 function safely(what,fn){try{fn()}catch(e){console.warn(what,e)}}
 

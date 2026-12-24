@@ -1,0 +1,24 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Modellschau</title>
+<style>body{margin:0;background:#101430;font:14px sans-serif;color:#fff}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/examples/jsm/"}}</script>
+<script type="module">
+// Modellschau für alles aus tools/forge: zeigt die Modelle einer GLB-Datei mit dem Spielmaterial im Nachtlicht.
+//   tests/modelle.html?datei=../assets/....glb [&nur=name,name] [&b=1400&h=800] [&dreh=30] [&hell=1]
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search),W=+(q.get('b')||1400),H=+(q.get('h')||800),only=(q.get('nur')||'').split(',').filter(Boolean),turn=+(q.get('dreh')||28)*Math.PI/180;
+const forgeMat=new Function('T',await (await fetch('../src/core/forge.js')).text()+';return forgeMat')(T);
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;document.body.append(R.domElement);
+const S=new T.Scene();S.background=new T.Color(q.has('hell')?'#5a6fb0':'#232b62');
+const es=new T.Scene(),env=[['#2b3580',50,0,0,0,1]];es.add(new T.Mesh(new T.SphereGeometry(50),new T.MeshBasicMaterial({color:'#2d3a86',side:T.BackSide})));
+for(const [c,x,y,z,s,k] of [['#dfe8ff',-20,26,18,14,5],['#ffcf8a',24,6,16,9,3],['#8a6bff',0,14,-30,18,1.6],['#1a1d40',0,-30,0,40,1]]){const m=new T.Mesh(new T.SphereGeometry(s*.5),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k)}));m.position.set(x,y,z);es.add(m)}
+S.environment=new T.PMREMGenerator(R).fromScene(es,.03).texture;
+S.add(new T.HemisphereLight('#a9b8ff','#5a4a86',1.5));const d=new T.DirectionalLight('#dfe8ff',2.6);d.position.set(-3,6,5);S.add(d);const w=new T.DirectionalLight('#ffb870',.8);w.position.set(5,1,2);S.add(w);
+new GLTFLoader().load(q.get('datei'),g=>{const L=[];g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(o.isMesh&&(!only.length||only.includes(o.name)))L.push(o)});
+  const n=L.length,cols=+(q.get('spalten')||Math.ceil(Math.sqrt(n*W/H))),rows=Math.ceil(n/cols),cw=W/cols,ch=H/rows,mt=forgeMat(q.has('fern')?{far:true}:{}),cam=new T.PerspectiveCamera(26,cw/ch,.01,5000);
+  R.setScissorTest(true);const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  let tris=0;L.forEach((o,i)=>{const G=new T.Group(),m=new T.Mesh(o.geometry,mt);m.applyMatrix4(o.matrixWorld);G.add(m);S.add(G);const b=new T.Box3().setFromObject(m),c=b.getCenter(new T.Vector3()),r=b.getSize(new T.Vector3()).length()/2;
+    const D=r/Math.sin(13*Math.PI/180)*Math.max(1,ch/cw)*.86,el=+(q.get('hoch')||16)*Math.PI/180;cam.position.set(c.x+Math.sin(turn)*Math.cos(el)*D,c.y+Math.sin(el)*D,c.z+Math.cos(turn)*Math.cos(el)*D);cam.lookAt(c);
+    const x=(i%cols)*cw,y=H-(Math.floor(i/cols)+1)*ch;R.setViewport(x,y,cw,ch);R.setScissor(x,y,cw,ch);R.render(S,cam);S.remove(G);const t=o.geometry.index.count/3;tris+=t;
+    const e=document.createElement('div');e.style.cssText='position:absolute;left:'+(x+6)+'px;top:'+(Math.floor(i/cols)*ch+4)+'px;font-size:12px;opacity:.85';e.textContent=o.name+' '+t;document.body.append(e)});
+  document.title='fertig '+n+' '+tris});
+</script>

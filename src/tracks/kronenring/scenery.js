@@ -50,8 +50,6 @@ const clouds=[];{const cm=rim(mat('#f0cfe0',{roughness:1,emissive:'#f2a8b4',emis
  transformed=vec3(aB.x*bc+bc*transformed.x-bs*transformed.z*bsg,transformed.y+aB.w+sin(uT*.5+aB.z*3.)*2.5,aB.x*bs+bs*transformed.x+bc*transformed.z*bsg);`)};bm.customProgramCacheKey=()=>'birds17';
  for(const [x,z,n,r0,h0] of[[-60,250,9,46,58],[-150,110,7,34,44],[20,88,6,26,52]]){const ab=new Float32Array(n*4);for(let k=0;k<n;k++){ab[k*4]=r0*(.55+rnd4()*.6);ab[k*4+1]=(.22+rnd4()*.16)*(k%4===3?-1:1);ab[k*4+2]=rnd4()*6.283;ab[k*4+3]=h0+rnd4()*16}
   const g=g0.clone();g.setAttribute('aB',new T.InstancedBufferAttribute(ab,4));const im=new T.InstancedMesh(g,bm,n);im.position.set(x,0,z);im.scale.setScalar(1.5);im.frustumCulled=false;im.castShadow=im.receiveShadow=false;S.add(im)}}
-const RAINBOW=['#e8452e','#ff9a2f','#ffc21f','#3ccf4e','#2f9bf0','#8a5cff','#ff6fb0'];
-function setLamps(n,green){document.querySelectorAll('#lamps i').forEach((el,i)=>{el.className=green?'g':(i<n?'r':'')});$('lamps').classList.toggle('on',!green||n<3)}
 const SUND=v3(-.8,.5,-.32).normalize();
 const SHX=v3(0,1,0).cross(SUND).normalize(),SHY=SUND.clone().cross(SHX).normalize();   // the shadow camera's right and up axes
 const sunF=flare('#ffc890',160,S,0,0,0,.6),sunH=flare('#ffa878',620,S,0,0,0,.3);

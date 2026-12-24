@@ -8,6 +8,10 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 {
+// ---------- version of the game and the address of its files ----------
+// Raise BUILD for every version that goes live (phones keep old files otherwise); tools/build.py writes it into index.html and sw.js.
+const BUILD='25.1';
+const fileUrl=path=>'assets/'+path+'?v='+BUILD;
 const T=THREE, $=id=>document.getElementById(id);const ZEROM=new T.Matrix4().makeScale(0,0,0);
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});
 let PR=Math.min(devicePixelRatio,1.6);R.setPixelRatio(PR);
@@ -36,6 +40,105 @@ function selfLit(m,k=.3){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentSha
 const softT=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 const flare=(c,s,parent,x,y,z,o=.9)=>{const sp=new T.Sprite(new T.SpriteMaterial({map:softT,color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,fog:false}));sp.scale.set(s,s,1);sp.position.set(x,y,z);parent.add(sp);return sp};
 const noUV=q=>{const n=q.index?q.toNonIndexed():q;n.deleteAttribute('uv');return n};   // merge helper: non-indexed copy without UVs (so differently textured parts can be merged)
+// ---------- colour world of the game: name -> [colour, roughness, metal, glow] ----------
+// Written by tools/forge/palette.py (python3 tools/forge/palette.py). Change colours there, not here.
+const PALETTE={
+  nacht:['#232a63',0.55,0,0],
+  tiefblau:['#1a1f4a',0.6,0,0],
+  violett:['#6a4bd0',0.5,0,0],
+  flieder:['#a78be8',0.55,0,0],
+  creme:['#fff1d6',0.5,0,0],
+  weiss:['#f6f8ff',0.45,0,0],
+  schwarz:['#15172b',0.5,0,0],
+  gold:['#f2b84b',0.28,0.85,0],
+  messing:['#c98f3a',0.35,0.8,0],
+  silber:['#cfd8ea',0.25,0.85,0],
+  eisen:['#4a5170',0.45,0.6,0],
+  kupfer:['#d07a4a',0.35,0.75,0],
+  kristall:['#6ff2ff',0.15,0,0.85],
+  kristallviolett:['#b98cff',0.15,0,0.75],
+  kristallpink:['#ff8fd0',0.15,0,0.75],
+  sternlicht:['#fff3b8',0.3,0,1],
+  laterne:['#ffc45c',0.3,0,0.95],
+  fenster:['#ffb347',0.4,0,0.9],
+  glut:['#ff7a2e',0.4,0,0.9],
+  neongruen:['#7dff9a',0.3,0,0.8],
+  neonrot:['#ff4d5e',0.3,0,0.85],
+  fels:['#6d74a3',0.9,0,0],
+  felsdunkel:['#474d7c',0.92,0,0],
+  felshell:['#9aa2cf',0.88,0,0],
+  schnee:['#e6f0ff',0.7,0,0],
+  eis:['#a9dcff',0.15,0,0.12],
+  moos:['#3f9a7e',0.9,0,0],
+  laub:['#2f8a83',0.85,0,0],
+  laubhell:['#57c2a0',0.85,0,0],
+  laubviolett:['#7f62d8',0.85,0,0],
+  laubpink:['#e07ac0',0.85,0,0],
+  tanne:['#23636f',0.88,0,0],
+  rinde:['#6b4a63',0.9,0,0],
+  holz:['#a06a4e',0.75,0,0],
+  holzdunkel:['#5e3f52',0.8,0,0],
+  holzhell:['#d79a68',0.7,0,0],
+  pilzrot:['#e8506a',0.5,0,0.1],
+  pilzblau:['#4d8df0',0.5,0,0.16],
+  pilzstiel:['#f3e3d8',0.7,0,0.05],
+  putz:['#e9dcd9',0.85,0,0],
+  putzwarm:['#f2cfae',0.85,0,0],
+  putzblau:['#a9b9ea',0.85,0,0],
+  stein:['#9298bd',0.88,0,0],
+  steinhell:['#c4c9e6',0.85,0,0],
+  dachblau:['#3557b8',0.6,0,0],
+  dachrot:['#c04468',0.6,0,0],
+  dachviolett:['#6a43b5',0.6,0,0],
+  dachtuerkis:['#2a94a6',0.6,0,0],
+  gummi:['#20222e',0.85,0,0],
+  gummihell:['#3a3e52',0.8,0,0],
+  glas:['#8fd3ff',0.08,0.1,0.1],
+  glasdunkel:['#1b2b52',0.08,0.3,0.02],
+  rot:['#e23b4e',0.32,0,0],
+  orange:['#ff8a2b',0.32,0,0],
+  gelb:['#ffcf3a',0.32,0,0],
+  gruen:['#48c063',0.35,0,0],
+  tuerkis:['#1fb8b0',0.32,0,0],
+  blau:['#2f6df0',0.32,0,0],
+  pink:['#ff5fa8',0.32,0,0],
+  lila:['#8a4df0',0.32,0,0]};
+// ---------- the one material of everything that is modelled with tools/forge ----------
+// These models carry no textures. Every vertex brings its colour (sRGB) and _mat = (roughness, metalness, glow, sway in the wind), so
+// they stay sharp at any distance and world, riders, vehicles, wheels and items share the same shader and the same colour world
+// (tools/forge/palette.py). aLit is the light of nearby lanterns, worked out while the scenery is built (world/lamplight.js); things without
+// that attribute get none. Two versions: forgeMat() with reflections (riders, vehicles, items), forgeMat({far:true}) for scenery.
+const FORGE={time:{value:0},rim:{value:new T.Color('#9db8ff')},glow:{value:2.4},gain:{value:1}};
+const FORGE_VERTEX=`#include <common>
+attribute vec4 _mat;attribute vec3 aLit;varying vec4 vForge;varying vec3 vLit;uniform float uForgeTime;`;
+const FORGE_COLOR=`vec3 fcol=color.rgb;fcol=fcol*(fcol*(fcol*.305306+.682171)+.012523);
+#if defined( USE_COLOR_ALPHA )
+ vColor=vec4(fcol,1.);
+#else
+ vColor=fcol;
+#endif
+#ifdef USE_INSTANCING_COLOR
+ vColor.rgb*=instanceColor.rgb;
+#endif
+vForge=_mat;vLit=aLit*aLit*9.;`;
+const FORGE_SWAY=`#include <begin_vertex>
+if(_mat.w>0.){vec3 fpos=vec3(0.);
+#ifdef USE_INSTANCING
+ fpos=instanceMatrix[3].xyz;
+#endif
+ float fph=uForgeTime*1.7+fpos.x*.21+fpos.z*.17;transformed.x+=sin(fph)*_mat.w*uSway;transformed.z+=cos(fph*.83+position.y)*_mat.w*uSway*.6;}`;
+function forgeMat({far=false,rim=.35,env=.7,sway=.6,...o}={}){
+  const m=far?new T.MeshLambertMaterial({vertexColors:true,...o}):new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,envMapIntensity:env,...o});
+  m.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,{uForgeTime:FORGE.time,uRimC:FORGE.rim,uGlow:FORGE.glow,uGain:FORGE.gain,uRimS:{value:rim},uSway:{value:sway}});
+    s.vertexShader=s.vertexShader.replace('#include <common>',FORGE_VERTEX+'uniform float uSway;').replace('#include <color_vertex>',FORGE_COLOR).replace('#include <begin_vertex>',FORGE_SWAY);
+    s.fragmentShader=s.fragmentShader
+      .replace('#include <common>','#include <common>\nvarying vec4 vForge;varying vec3 vLit;uniform vec3 uRimC;uniform float uRimS,uGlow,uGain;')
+      .replace('#include <roughnessmap_fragment>','float roughnessFactor=max(.05,vForge.x);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vForge.y;')
+      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor.rgb*(vForge.z*uGlow+vLit);')
+      .replace('#include <opaque_fragment>',`{float fr=1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.);outgoingLight=outgoingLight*uGain+uRimC*(fr*fr*fr*uRimS*(1.-vForge.z));}
+#include <opaque_fragment>`)};
+  m.customProgramCacheKey=()=>'forge'+(far?'F':'N');return m}
 // ================= FAHRWERTE (v19, Fahrphysik neu in v23) – alles, was man beim Fahren spürt, an einer Stelle =================
 // Zum Feintunen nur hier Zahlen ändern, dann `python3 tools/build.py`. Gilt für alle zwölf Fahrer gleich (du und die KI).
 // Einheiten: Meter, Sekunden, m/s (37,7 m/s ≈ 136 km/h), Winkel in Radiant (0,1 rad ≈ 6°).
@@ -205,14 +308,16 @@ const TRACK={
   step(dt){},                  // moving obstacles and what they hit
   reset(){},                   // before every race
   floor(i,lat){return 0},      // extra road height besides the ramps (upper level, banked bend), metres above EL; set it in layout.js, building uses it
-  gapBack(r){return null},     // where a rider who dropped into a gap goes on: {i,o,h}
-  rescueIdx(r,i){return i},    // last safe point -> point where the guard sets the rider down
+  bank(i){return 0},           // side slope of the road at point i (+ = driver's left side higher): vehicles and camera lean with it
+  gapBack(r){return null},     // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}
+  deepGap(i){return false},    // a gap without a bottom: whoever drops into it falls and is carried back by the guard
+  rescueIdx(r,i){return i},    // last safe point -> point where the guard sets the rider down (behind a gap, never across a tower)
   gravity(r){return 1},        // share of the usual gravity here
   aiDodge(r,lat,to){return to},     // AI sees this obstacle: lane beside it
   aiLane(r,a,lat,to){return to},    // AI at special places: which lane to take
   aiDrift(i){return true},          // may the AI drift here
   // --- drawing, sound, menu
-  frame(dt,t){},               // moving scenery, once per picture
+  frame(dt,t,f){},             // moving scenery, once per picture; f = what the camera follows (x, ey, z)
   tier(k){},                   // graphics step 0..2 changed
   ready(){},                   // all files are there, just before the shader warm-up
   load(job){},                 // files the track needs before the start: job.glb, job.tex, job.item (game/loading.js)
@@ -1441,8 +1546,6 @@ const clouds=[];{const cm=rim(mat('#f0cfe0',{roughness:1,emissive:'#f2a8b4',emis
  transformed=vec3(aB.x*bc+bc*transformed.x-bs*transformed.z*bsg,transformed.y+aB.w+sin(uT*.5+aB.z*3.)*2.5,aB.x*bs+bs*transformed.x+bc*transformed.z*bsg);`)};bm.customProgramCacheKey=()=>'birds17';
  for(const [x,z,n,r0,h0] of[[-60,250,9,46,58],[-150,110,7,34,44],[20,88,6,26,52]]){const ab=new Float32Array(n*4);for(let k=0;k<n;k++){ab[k*4]=r0*(.55+rnd4()*.6);ab[k*4+1]=(.22+rnd4()*.16)*(k%4===3?-1:1);ab[k*4+2]=rnd4()*6.283;ab[k*4+3]=h0+rnd4()*16}
   const g=g0.clone();g.setAttribute('aB',new T.InstancedBufferAttribute(ab,4));const im=new T.InstancedMesh(g,bm,n);im.position.set(x,0,z);im.scale.setScalar(1.5);im.frustumCulled=false;im.castShadow=im.receiveShadow=false;S.add(im)}}
-const RAINBOW=['#e8452e','#ff9a2f','#ffc21f','#3ccf4e','#2f9bf0','#8a5cff','#ff6fb0'];
-function setLamps(n,green){document.querySelectorAll('#lamps i').forEach((el,i)=>{el.className=green?'g':(i<n?'r':'')});$('lamps').classList.toggle('on',!green||n<3)}
 const SUND=v3(-.8,.5,-.32).normalize();
 const SHX=v3(0,1,0).cross(SUND).normalize(),SHY=SUND.clone().cross(SHX).normalize();   // the shadow camera's right and up axes
 const sunF=flare('#ffc890',160,S,0,0,0,.6),sunH=flare('#ffa878',620,S,0,0,0,.3);
@@ -1757,6 +1860,7 @@ const SKID=(()=>{const n=OPT.spuren,pos=new Float32Array(n*12),ix=new Uint16Arra
     add(a,b,nx,nz,w){const o=(i++%n)*12;pos[o]=a.x+nx*w;pos[o+1]=a.y;pos[o+2]=a.z+nz*w;pos[o+3]=a.x-nx*w;pos[o+4]=a.y;pos[o+5]=a.z-nz*w;pos[o+6]=b.x+nx*w;pos[o+7]=b.y;pos[o+8]=b.z+nz*w;pos[o+9]=b.x-nx*w;pos[o+10]=b.y;pos[o+11]=b.z-nz*w;lo=Math.min(lo,o);hi=Math.max(hi,o+12)},
     flush(){if(hi<0)return;pa.updateRange.offset=lo;pa.updateRange.count=hi-lo;pa.needsUpdate=true;lo=1e9;hi=-1},
     clear(){pos.fill(0);pa.updateRange.offset=0;pa.updateRange.count=-1;pa.needsUpdate=true;i=0;lo=1e9;hi=-1}}})();
+const RAINBOW=['#e8452e','#ff9a2f','#ffc21f','#3ccf4e','#2f9bf0','#8a5cff','#ff6fb0'];
 function firework(x,y,z,n=36){const c=RAINBOW[(Math.random()*7)|0],c2=RAINBOW[(Math.random()*7)|0];for(let k=0;k<n;k++){const a=Math.random()*6.28,b=Math.acos(2*Math.random()-1),s=12+Math.random()*4;emit(v3(x,y,z),k%3?c:c2,v3(Math.sin(b)*Math.cos(a)*s,Math.cos(b)*s,Math.sin(b)*Math.sin(a)*s),1.3,2.2,4)}}
 // ---------- v18 fireworks: the show of the last lap (each track lays out its own, see fireworkShow below)
 // One mesh of spark streaks, built once at load and moved in its vertex shader: one draw call, nothing is made at race time.
@@ -2469,12 +2573,13 @@ const secName=i=>i>=SEC.tun0&&i<SEC.tun1?'Tunnel':i>=SEC.tun1&&i<SEC.bridge0?'Wa
 Object.assign(TRACK,{
   sharedMats:[stoneM,stoneD,copperM,ironM,woodM],
   step(dt){bellStep();walkersStep(dt)},
-  gapBack:()=>({i:idw(DK.i0+DK.d+8),o:(DK.o0+DK.o1)/2,h:DK.h}),   // out of the moat, back onto the wall
+  gapBack:()=>({i:idw(DK.i0+DK.d+8),o:(DK.o0+DK.o1)/2,h:DK.h,say:'Zurück auf die Mauer'}),   // out of the moat, back onto the wall
   rescueIdx(r,i){if(!r.fside)return i;const b=SEC.bellI,f=r.idx;return (f-b)*(i-b)<=0||Math.abs(i-b)<7?(f>b?b+7:b-7):i},   // v24.9: the carry never crosses a bell tower
   aiDodge:(r,lat,to)=>walkersDodge(r,to),
   aiLane:castleLane,
   aiDrift:i=>idw(i-DK.i0+60)>DK.tot+60,
-  frame(dt,t){
+  frame(dt,t,f){
+    sunF.position.set(f.x+SUND.x*900,SUND.y*900,f.z+SUND.z*900);sunH.position.set(f.x+SUND.x*1000,SUND.y*1000-90,f.z+SUND.z*1000);
     GARD.tick();VEG.uT.value=t;walkersFrame(t);bellFrame(t);
     waterT.offset.y+=dt*1.6;if(millSails)millSails.rotation.z+=dt*.6;clouds[0].rotation.y+=dt*.0022},
   tier(k){GARD.near=[125,100,75][k];GARD.fade.value.set([88,70,52][k],[116,94,72][k])},
@@ -2507,8 +2612,7 @@ mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-11
 {const i=SEC.bellI,y0=EL[i],ox=W+KB+3.2,a=at(i,ox),b=at(i,-ox),c=at(i,0),ry=yawAt(i);
  mapAdd('bell_tower_top',[[a.x,y0+BELL.piv+4.3,a.z,ry,3.0],[b.x,y0+BELL.piv+4.3,b.z,ry,3.0],[c.x,y0+BELL.piv+5.1,c.z,ry,4.6,4.2]],()=>{BELLG.userData.g.traverse(o=>{if(o.isMesh&&o.material===patM)o.visible=false})})}
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='25.1',BOOT={ready:false,left:0,tot:0};
-const fileUrl=path=>'assets/'+path+'?v='+BUILD;
+const BOOT={ready:false,left:0,tot:0};
 // runs fn; a broken file must never stop the start
 function safely(what,fn){try{fn()}catch(e){console.warn(what,e)}}
 
@@ -2740,6 +2844,8 @@ function mmTick(dt,t){if(!MAPF||!MM.g.length)return;for(let k=0;k<racers.length;
     const [a,b]=MAPF(P[i].x+(P[j].x-P[i].x)*f,P[i].z+(P[j].z-P[i].z)*f);o.setAttribute('transform','translate('+a+' '+b+')');
     if(r.mmWob>0){r.mmWob-=dt;const kk=Math.max(0,r.mmWob/.6);MM.w[k].setAttribute('transform','rotate('+(Math.sin((.6-r.mmWob)*30)*24*kk).toFixed(1)+') scale('+(1+.18*kk).toFixed(2)+')');if(r.mmWob<=0)MM.w[k].removeAttribute('transform')}}}
 
+// start lights in the picture: n red lamps, or all green
+function setLamps(n,green){document.querySelectorAll('#lamps i').forEach((el,i)=>{el.className=green?'g':(i<n?'r':'')});$('lamps').classList.toggle('on',!green||n<3)}
 // start grid: the player keeps the back row; the eleven rivals are drawn into a new order for every race
 function reset(){ceStop();const ord=[...Array(11).keys()];for(let i=10;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
   racers.forEach((r,k)=>{const q=k===0?0:ord[k-1],slot=k===0?PLAYER_SLOT:(q<PLAYER_SLOT?q:q+1);const s=mkState(r.id,...GRID[slot]);Object.assign(r,s);
@@ -3016,7 +3122,7 @@ function startFall(r){if(r.fall||r.fin)return;
   if(r.me){flash('Absturz!','#ff9a7a');if(window.__fallLog)window.__fallLog.push(['fall',RACE.t,r.idx])}}
 function respawn(r){if(!r.fall)return;const tg=r.resc||rsTarget(r),i=tg.i,lat=tg.lat,p=tg.p;r.resc=null;
   Object.assign(r,{fall:false,fallT:0,x:p.x,z:p.z,idx:i,ey:EL[i],y:rampH(i,lat),vy:0,ground:true,air:false,slip:0,yr:0,steer:0,spd:6,dDir:0,dT:0,pick:false,stun:0,spinA:0,recover:1.6,pLat:undefined,rampV:0,trick:false,prevDrift:true,land:.22,landK:.11});
-  r.fside=0;r.vh=r.h=yawAt(i);r.respawns=(r.respawns||0)+1;if(r.me||dist2(r,st)<900)sfx('land');if(r.me){flash('Kronenwächter: zurück auf der Strecke!','#9ff3ff');if(window.__fallLog)window.__fallLog.push(['respawn',RACE.t,i,+lat.toFixed(2)])}}
+  r.fside=0;r.vh=r.h=yawAt(i);r.respawns=(r.respawns||0)+1;if(r.me||dist2(r,st)<900)sfx('land');if(r.me){flash('Zurück auf der Strecke!','#9ff3ff');if(window.__fallLog)window.__fallLog.push(['respawn',RACE.t,i,+lat.toFixed(2)])}}
 // v24.9: solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
 // (nose and tail, CONT) against boxes (and round towers) in track coordinates. It is pushed out along the nearest face in small steps (no snap); the part
 // of the motion into the face is taken away: while driving the travel direction turns along it (like the wall), while falling the
@@ -3093,7 +3199,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   if(r.padT>0)r.padT-=dt;else if(r.ground)for(const pd of SEC.pads){const d=idw(r.idx-pd.i+5);if(d<10&&Math.abs(lat-pd.o)<(pd.w||3.2)/2+.3&&Math.abs(r.y-rampH(pd.i,pd.o))<.5){if(r.boost<=.42){r.boost=.42;r.bMul=1.2;r.bSoft=true}r.bCol='#ff9a2f';r.padT=.6;r.kick=.15;if(r.me)sfx('pad');break}}
   // v15.1 grass: only where grass really lies (beside the road on the ground, not on the rampart, the bridges or in the tunnel);
   // the outer wheels touch it first, so the slowdown blends in over 1.6 m instead of starting at a hard line
-  const gk=GRASS[r.idx]&&r.ground&&r.y<.05?Math.max(0,Math.min(1,(Math.abs(lat)-(W+KB-1))/FAHR.grasRand)):0,onGrass=gk>.5;r.grass=onGrass;r.gk=gk;
+  const gk=GRASS[r.idx]&&r.ground&&r.y<TRACK.floor(r.idx,lat)+.05?Math.max(0,Math.min(1,(Math.abs(lat)-(W+KB-1))/FAHR.grasRand)):0,onGrass=gk>.5;r.grass=onGrass;r.gk=gk;
   const su=surfOf(r,gk,rs),m=rs.gewicht;
   const top=r.fin?20:Math.max(MAX*(r.boost>0?r.bMul:1),r.gems>=GEM.max?MAX*GEM.bonus:0)*mulTop*(r.boost<=0&&r.cap<=0?(1-FAHR.gras*gk*(2-rs.traktion))*su.tempo:1)*(r.dDir&&r.cap<=0?1-FAHR.driftTempo*(.3+.7*(r.kn||0)):1);
   if(r.boost>0){r.boost-=dt;if(r.spd<top*.97)r.spd+=(top*.97-r.spd)*ek(r.bSoft?6:r.bPush||16,dt);if(r.boost<=0){r.bSoft=false;r.bPush=0}}
@@ -3160,12 +3266,13 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
     if(flL-r.y<=.6){const cc=r.pLat-lat;r.x+=n.x*cc;r.z+=n.z*cc;lat=r.pLat;r.vh+=wrap(th-r.vh)*.2;fl=flL;if(r.hit<=0){r.spd*=.94;r.hit=.25}}
     else{r.x=r.px-fx*.45;r.z=r.pz-fz*.45;lat=r.pLat;fl=Math.min(rampH(r.pIdx,lat),rampH(idw(r.pIdx-2),lat));if(fl-r.y>.6)fl=-9;r.spd*=.25;r.boost=0}}
   r.hit-=dt;
+  if(r.y<-1.6&&TRACK.deepGap(r.idx)){startFall(r);return}   // over a gap without a bottom: the guard comes
   // dropped into a gap: back onto the road behind it, facing the right way
-  if(r.ground&&r.y<-1){r.pitT=(r.pitT||0)+dt;if(r.pitT>.3){const {i,o,h}=TRACK.gapBack(r),pp=at(i,o);r.x=pp.x;r.z=pp.z;r.idx=i;r.y=h;r.vh=r.h=yawAt(i);r.slip=0;r.yr=0;r.spd=Math.max(16,r.spd*.4);r.dDir=0;r.dT=0;r.pick=false;r.pitT=0;r.recover=.8;lat=o;fl=h;r.vy=0;if(r.me){flash('Zurück auf die Mauer','#9ff3ff');sfx('splat')}}}else r.pitT=0
+  if(r.ground&&r.y<-1){r.pitT=(r.pitT||0)+dt;if(r.pitT>.3){const {i,o,h,say}=TRACK.gapBack(r),pp=at(i,o);r.x=pp.x;r.z=pp.z;r.idx=i;r.y=h;r.vh=r.h=yawAt(i);r.slip=0;r.yr=0;r.spd=Math.max(16,r.spd*.4);r.dDir=0;r.dT=0;r.pick=false;r.pitT=0;r.recover=.8;lat=o;fl=h;r.vy=0;if(r.me){flash(say,'#9ff3ff');sfx('splat')}}}else r.pitT=0
   r.px=r.x;r.pz=r.z;r.pIdx=r.idx;r.pLat=lat;
   if(r.ground&&r.stun<=0&&Math.abs(lat)<W+KB-.5&&!inGap(r.idx,lat)&&r.y>-.5){r.safeI=r.idx;r.safeLat=lat}
   // vertical: ramps launch, hops and tricks land; heights are above the local road surface
-  if(!r.ground){r.vy-=FAHR.schwerkraft*dt;r.y+=r.vy*dt;r.airT+=dt;
+  if(!r.ground){r.vy-=FAHR.schwerkraft*TRACK.gravity(r)*dt;r.y+=r.vy*dt;r.airT+=dt;
     if(r.y<=fl&&r.vy<=0){const hard=Math.min(1,-r.vy/9);r.y=fl;r.vy=0;r.ground=true;r.land=.16+.12*hard;r.landK=(.05+.09*hard)*(m/GEWICHT.ref)**GEWICHT.lande;if(r.air){if(r.me&&r.airT>.2)sfx('land');if(r.airT>.3&&(r.me||dist2(r,st)<900))landDust(r,hard);if(r.trick){if(r.boost<=.6){r.boost=.6;r.bMul=1.24;r.bSoft=true}r.bCol='#7ff6ff';r.kick=.25;if(r.me)sfx('turbo','land');if(r.me)flash('Landeboost!','#7ff6ff')}}r.air=false;r.trick=false}}
   else{// climb rate over the last rise of the floor: the floor rises in small steps per track point, so the rate of a single
     // physics step is either double or zero depending on where the step falls; measured this way every jump launches the same
@@ -3465,7 +3572,7 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(
     m.wheels.forEach(w=>w.sp.rotation.x+=r.spd*dt/w.r);m.anim.forEach(f=>f(r,t));m.head.rotation.z=-r.lean*.5}
   SKID.flush();
   for(const q of parts){if(q.life<=0)continue;q.life-=dt;q.v.y-=q.g*dt;q.m.position.addScaledVector(q.v,dt);const k=Math.max(0,q.life/q.max);q.m.scale.setScalar(q.sz*(q.g<0?1.6-k*.6:k));q.m.material.opacity=k;if(q.life<=0)q.m.visible=false}
-  WAVE.value=t;CROWD.tick();FW.tick(dt);farTick();padT.offset.y-=dt*1.4;TRACK.frame(dt,t);
+  WAVE.value=t;CROWD.tick();FW.tick(dt);farTick();padT.offset.y-=dt*1.4;TRACK.frame(dt,t,CER.on?CER.foc:st);
   for(const b of boxes){const on=(RACE.go&&RACE.t>=BOX_APPEAR||RACE.wait||!RACE.go)&&b.t<=0,s=b.m.scale.x,tg=on?1:.01;b.m.scale.setScalar(s+(tg-s)*Math.min(1,dt*(on?9:24)));b.m.rotation.set(Math.sin(t*.7+b.ph)*.12,t*.55+b.ph,Math.cos(t*.6+b.ph)*.1);b.m.position.y=b.p.y+Math.sin(t*1.6+b.ph)*.14;{const cy=Math.atan2(cam.position.x-b.p.x,cam.position.z-b.p.z)-b.m.rotation.y;b.m.userData.core.rotation.y=cy;b.m.userData.coreO.rotation.y=cy;}
     if(on&&Math.random()<dt*.9&&dist2(b.p,st)<3600)emit(v3(b.p.x+(Math.random()-.5)*1.2,b.p.y+(Math.random()-.5)*1.2,b.p.z+(Math.random()-.5)*1.2),'#ffffff',v3(0,.6,0),.5,.25,0,true)}
   boxSync();
@@ -3502,7 +3609,6 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(
   const sf=CER.on?CER.foc:st;
   {const tx=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x,a=sf.x*SHX.x+sf.ey*SHX.y+sf.z*SHX.z,b=sf.x*SHY.x+sf.ey*SHY.y+sf.z*SHY.z,da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b,
     px=sf.x+SHX.x*da+SHY.x*db,py=sf.ey+SHX.y*da+SHY.y*db,pz=sf.z+SHX.z*da+SHY.z*db;sun.position.set(px+SUND.x*100,py+SUND.y*100,pz+SUND.z*100);sun.target.position.set(px,py,pz)}
-  sunF.position.set(sf.x+SUND.x*900,SUND.y*900,sf.z+SUND.z*900);sunH.position.set(sf.x+SUND.x*1000,SUND.y*1000-90,sf.z+SUND.z*1000);
   // tunnel: warm fill light that travels with the rider, so riders and items stay readable
   {const it=TUN[st.idx]||TUN[idw(st.idx+12)];tunL.intensity+=((it?60:0)-tunL.intensity)*Math.min(1,dt*4);tunL.position.set(st.x+fx*4,st.ey+5.5,st.z+fz*4);hemi.intensity+=(TRACK.hemi[it?1:0]-hemi.intensity)*Math.min(1,dt*3)}
   {const a=Math.min(st.lap,LAPS)+'/'+LAPS;if(a!==HUDC.lap){HUDC.lap=a;HUDC.lapE.textContent=a}if((FRAME&1)===0){const b=fmt(st.tot);if(b!==HUDC.time){HUDC.time=b;HUDC.timeE.textContent=b}}}
