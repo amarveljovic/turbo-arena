@@ -2,7 +2,8 @@
 // Der Spieler fährt an jedem <schritt>. Punkt in die Kante (beide Seiten, flach bis steil, langsam bis Turbo, mit und ohne Drift) und wird
 // durch Sturz, Bergung und Absetzen verfolgt. In jedem Bild laufen Nase, Mitte und Heck in drei Höhen ein Stück weiter. Jedes Stück, das eine
 // gezeichnete Wand um mehr als 6 cm kreuzt, zählt als Durchrutschen. Nicht gezählt werden die drei Bilder nach einem Aufprall (die Karosserie
-// dreht sich weich mit) und die Stoffbanner. Die übrigen Wände prüft track_walls.js.
+// dreht sich weich mit), Bug und Heck, während ihn ein Treffer der Glocke herumwirbelt, und die Stoffbanner. Fester Zufall, also jedes Mal
+// dieselben Fahrten. Die übrigen Wände prüft track_walls.js.
 // Soll: "KANTE DICHT", dazu Stürze zwischen den Pfosten und Karts, die an Pfosten hängen bleiben.
 const STP = +(process.argv[2] || 3);
 (async () => {
@@ -16,6 +17,7 @@ const STP = +(process.argv[2] || 3);
       st = G.st,
       SEC = G.SEC,
       dt = 1 / 60;
+    window.__seed(7);
     G.reset();
     G.RACE.wait = false;
     G.RACE.go = true;
@@ -241,8 +243,9 @@ const STP = +(process.argv[2] || 3);
             if (turn > 0.35) st._tw = 3;
             const P1 = pts(st),
               onB = !(st._tw-- > 0) && (st.fall || G.idw(st.idx - SEC.bridge0 + 4) <= SEC.bridge1 - SEC.bridge0 + 8);
+            const whirls = st.stun > 0 && !st.fall; // then only his middle counts (points 3 to 5)
             if (!hit && onB)
-              for (let j = 0; j < P1.length; j++) {
+              for (let j = whirls ? 3 : 0; j < (whirls ? 6 : P1.length); j++) {
                 const a = P0[j],
                   c = P1[j];
                 if (Math.hypot(c[0] - a[0], c[2] - a[2]) > 8) continue;

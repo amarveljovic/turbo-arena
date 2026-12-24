@@ -1,7 +1,8 @@
 // node tests/neustart.js [seite] [runden=6]   „Nochmal fahren": Nach einem Neustart darf nichts aus dem alten Rennen liegen bleiben.
 // Jede Runde: Alle zwölf Fahrer halten und benutzen jedes Item, dann 10 s Rennen, Zieleinlauf, Neustart. Danach wird gezählt, was in der Szene
 // und im Grafikspeicher liegt. In den ersten beiden Runden entsteht noch einiges, das bleiben darf (z. B. die Figur des Doppel-Ichs). Eine Zahl,
-// die danach in jeder Runde weiter steigt, ist ein Leck. Die Items in der Hand zählen nicht mit: Jeder Fahrer behält jedes höchstens einmal.
+// die danach noch steigt, ist ein Leck. Was ein Fahrer für sich behält, zählt nicht mit, denn davon gibt es je Fahrer
+// höchstens eins und welches, entscheidet der Zufall: Items in der Hand, am Heck und die kreisenden Kapseln.
 // Soll: "NICHTS BLEIBT LIEGEN".
 (async () => {
   const [page = '', rounds = 6] = process.argv.slice(2);
@@ -23,8 +24,8 @@
       return n;
     };
     const count = () => {
-      const inHands = racers.flatMap(r => Object.values(r.hands)).reduce((n, model) => n + size(model), 0);
-      const objects = size(S) - inHands;
+      const kept = racers.flatMap(r => [...Object.values(r.hands), r.hangM, r.orb]).filter(Boolean);
+      const objects = size(S) - kept.reduce((n, model) => n + size(model), 0);
       const { geometries, textures } = R.info.memory;
       return { Objekte: objects, Geometrien: geometries, Texturen: textures, Shader: R.info.programs.length };
     };
@@ -73,7 +74,7 @@
     )
   );
   const later = rows.slice(2);
-  const grown = Object.keys(rows[0]).filter(key => later.every((row, i) => !i || row[key] > later[i - 1][key]));
+  const grown = Object.keys(rows[0]).filter(key => later[later.length - 1][key] > later[0][key]);
   const ok = !grown.length && !errors.length;
   console.log(ok ? 'NICHTS BLEIBT LIEGEN' : 'WÄCHST: ' + grown.join(', '));
   await close();
