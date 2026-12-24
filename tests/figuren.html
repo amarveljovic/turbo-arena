@@ -19,13 +19,13 @@ const load=async f=>(await new GLTFLoader().loadAsync(q.get('datei')+'/'+f+'.glb
 async function compose(spec){const [rider,car,wheel]=spec.split(':'),g=new T.Group();
   if(rider){const f=await load('fahrer/'+rider);g.add(f);g.userData.rider=f}
   if(car){const c=await load('fahrzeuge/'+car),M=c.userData;g.add(c);if(g.userData.rider)g.userData.rider.position.set(...M.sitz);wheelSet=wheelSet||await load('fahrzeuge/raeder');
-    for(const [x,r,z,w] of M.achsen)for(const sd of x?[1,-1]:[1])for(const lod of ['','~']){const o=wheelSet.getObjectByName((wheel||'stern')+lod).clone(),h=new T.Group();h.add(o);h.name='rad'+lod;h.scale.set(w,r,r);h.position.set(sd*x,r,z);g.add(h)}
+    for(const [x,r,z,w] of M.achsen)for(const sd of x?[1,-1]:[1])for(const lod of ['','~']){const o=(wheelSet.getObjectByName((wheel||'stern')+lod)||(await load('fahrzeuge/'+wheel)).getObjectByName('rad'+lod)).clone(),h=new T.Group();h.add(o);h.name='rad'+lod;h.scale.set(w,r,r);h.position.set(sd*x,r,z);g.add(h)}
     const st=c.getObjectByName('lenker'),L=M.lenk;if(st){const pv=new T.Group();c.add(pv);pv.add(st);pv.position.set(...L.c);if(L.art==='rad')pv.rotation.set((L.neig-180)*Math.PI/180,0,Math.PI,'XYZ')}}
   return g}
 const L=[];for(const n of names){const g=await compose(n);for(const v of views)for(const f of faces)L.push([n,g,v,f])}
 const cols=+(q.get('spalten')||Math.ceil(Math.sqrt(L.length*W/H*1.3))),rows=Math.ceil(L.length/cols),cw=W/cols,ch=H/rows,cam=new T.PerspectiveCamera(24,cw/ch,.01,50),mt=forgeMat();R.setScissorTest(true);let tris=0;
 const zoom=+(q.get('nah')||1),cy=+(q.get('mitte')||(names[0].includes(':')?.8:.42));
-L.forEach(([n,g,v,f],i)=>{const far=q.has('fern');g.traverse(o=>{if(!o.isMesh)return;o.material=mt;o.frustumCulled=false;const lod=o.name.includes('~')||(o.parent.name||'').includes('~');o.visible=o.name==='gesicht'||o.name==='lenker'?!far:lod===far;if(o.morphTargetDictionary){o.morphTargetInfluences.fill(0);for(const k in E[f]||{})if(k in o.morphTargetDictionary)o.morphTargetInfluences[o.morphTargetDictionary[k]]=E[f][k]}});
+L.forEach(([n,g,v,f],i)=>{const far=q.has('fern');g.traverse(o=>{if(!o.isMesh)return;if(o.geometry.attributes._mat)o.material=mt;o.frustumCulled=false;const lod=o.name.includes('~')||(o.parent.name||'').includes('~');o.visible=o.name==='gesicht'||o.name==='lenker'?!far:lod===far;if(o.morphTargetDictionary){o.morphTargetInfluences.fill(0);for(const k in E[f]||{})if(k in o.morphTargetDictionary)o.morphTargetInfluences[o.morphTargetDictionary[k]]=E[f][k]}});
   S.add(g);const D=3.3/zoom*Math.max(1,ch/cw),el=.16;cam.position.set(Math.sin(v)*Math.cos(el)*D,cy+Math.sin(el)*D,.15+Math.cos(v)*Math.cos(el)*D);cam.lookAt(0,cy,.12);
   const x=(i%cols)*cw,y=H-(Math.floor(i/cols)+1)*ch;R.setViewport(x,y,cw,ch);R.setScissor(x,y,cw,ch);R.render(S,cam);S.remove(g);
   const e=document.createElement('div');e.style.cssText='position:absolute;left:'+(x+6)+'px;top:'+(Math.floor(i/cols)*ch+4)+'px;font-size:12px;opacity:.85';e.textContent=n+' '+f;document.body.append(e)});

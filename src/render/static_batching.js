@@ -48,17 +48,23 @@ function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CEL
       if(rs<1.2&&!L.some(o=>o.material.emissiveIntensity>1&&o.material.emissive.getHex()!==0)&&!mt.isMeshBasicMaterial){mg.computeBoundingSphere();const b=mg.boundingSphere,far=Math.max(170,rs*600)+b.radius;FARCULL.push({o:m,x:b.center.x,y:b.center.y,z:b.center.z,d2:far*far})}}
     for(const o of L){if(o.children.length)o.geometry=new T.BufferGeometry();else o.parent.remove(o)}}
   bakeStatic.stat={before,after};bakeStatic.dbg=[...groups].map(([k,L])=>[k.split('|').slice(1).join('|'),L[0].material.color.getHexString()+(L[0].material.map?'m':''),L.length])}
-// raised arm that holds the current item beside the upper body (the other hand stays on the bar)
-function holdArm(UB,armM,handM,s=-1,w=1){const g=new T.Group();g.userData.keep=true;UB.add(g);const sh=v3(s*.36*w,.6,.46),el=v3(s*.74*w,.44,.58),hd=v3(s*.84*w,.98,.74);limb(sh,el,.12,armM,g);limb(el,hd,.105,armM,g);add(new T.SphereGeometry(.15,14,10),handM,g,hd.x,hd.y,hd.z);
-  const anchor=new T.Group();anchor.position.set(hd.x+s*.03,hd.y+.2,hd.z+.04);g.add(anchor);g.visible=false;return {g,anchor}}
+// bake(): merges the static meshes of a model into one mesh per material, so a figure made of many small parts stays cheap to draw
+function bake(root){const keeps=[];root.traverse(o=>{if(o!==root&&o.userData.keep)keeps.push(o)});keeps.reverse().forEach(mergeInto);mergeInto(root)}
+function mergeInto(g){g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),buckets=new Map(),rm=[];
+  (function walk(o){for(const c of o.children){if(c.userData.keep||c.userData.merged)continue;
+    if(c.isMesh&&!c.userData.nomerge){const m=new T.Matrix4().multiplyMatrices(inv,c.matrixWorld);let geo=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();geo.applyMatrix4(m);
+      for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')geo.deleteAttribute(k);
+      if(!geo.attributes.uv)geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
+      const key=c.material.uuid+(c.castShadow?'s':'');if(!buckets.has(key))buckets.set(key,{m:c.material,cs:c.castShadow,g:[]});buckets.get(key).g.push(geo);rm.push(c)}
+    walk(c)}})(g);
+  rm.forEach(c=>c.parent&&c.parent.remove(c));
+  for(const b of buckets.values()){const me=new T.Mesh(mergeGeometries(b.g),b.m);me.castShadow=b.cs;me.receiveShadow=true;me.userData.merged=true;g.add(me)}}
 // ---------- v24.5 fewer shader switches per frame, same picture ----------
 // three.js looks up a new shader each time one material is drawn on another mesh kind (instanced / plain, skinned, morphs),
 // and draws see-through two-sided parts twice with a material rebuild in between. That cost about 40 look-ups per frame.
 const DEPTHK={};
 function depthKind(o){if(!o.isMesh||!o.castShadow||o.customDepthMaterial)return;const n=(o.geometry.morphAttributes.position||[]).length;
   const k=(o.isInstancedMesh?'i'+(o.instanceColor?'c':''):'')+(o.isSkinnedMesh?'s':'')+(n?'m'+n:'');if(k)o.customDepthMaterial=DEPTHK[k]||(DEPTHK[k]=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))}
-// riders: culled like everything else, with room for the rig's moving parts (rivals behind the camera are not drawn)
-function cullPad(g){if(g.userData.pad)return;g.computeBoundingSphere();g.boundingSphere.radius*=1.5;g.userData.pad=1}
 function drawTidy(root){const twin=new Map(TRACK.sharedMats.map(m=>[m,null]));   // static materials (textures set before the start, never changed later)
   root.traverse(o=>{if(!o.isMesh)return;depthKind(o);const m=o.material;if(Array.isArray(m))return;
     if(o.isInstancedMesh&&twin.has(m)){let t=twin.get(m);if(!t){t=m.clone();t.onBeforeCompile=m.onBeforeCompile;t.customProgramCacheKey=m.customProgramCacheKey;twin.set(m,t)}o.material=t}

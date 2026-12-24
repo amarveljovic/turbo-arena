@@ -1,6 +1,5 @@
 // the rider directly ahead by race progress (Spürkugel target); null when leading
 function aheadOf(r){const s=standings();const q=s[r.place-2];return q&&!q.fin?q:null}
-function behindOf(r){const q=standings()[r.place];return q&&!q.fin?q:null}
 // the front slot; with the look-back button held (player only) a Ringkugel flies backwards and a Spürkugel hunts the rider behind
 function useItem(r){if(!r.item||r.stun>0||!RACE.go||r.fin)return;const back=r.me&&(lookBack()||aimY()>0),fwd=r.me&&aimY()<0;
   if((r.item==='rball'&&!back)||r.item==='beetle'||r.item==='hook'){if(!aheadOf(r)){if(r.me)flash('Niemand vor dir: Item bleibt in der Hand','#ffd0c8');return}}

@@ -51,6 +51,7 @@ const PALETTE={
   weiss:['#f6f8ff',0.45,0,0],
   schwarz:['#15172b',0.5,0,0],
   gold:['#f2b84b',0.28,0.85,0],
+  abzeichen:['#ffcb52',0.3,0.35,0.14],
   messing:['#c98f3a',0.35,0.8,0],
   silber:['#cfd8ea',0.25,0.85,0],
   eisen:['#4a5170',0.45,0.6,0],
@@ -229,38 +230,7 @@ const UNTERGRUND={
   nass:{seite:11,laengs:.85,lenk:.85,drift:.8,tempo:.97},
   erde:{seite:14,laengs:.8,lenk:.9,drift:.85,tempo:1},
   eis:{seite:4,laengs:.55,lenk:.75,drift:.65,tempo:.95}};
-// --- Fahrer-Werte (v21.8): EINE Tabelle, die Fahrphysik liest sie. 1 = Standard, Unterschiede bewusst klein (fair) ---
-// tempo = Höchsttempo, antritt = Beschleunigung, lenk = Handling, gewicht = schiebt/wird geschoben, traktion = Halt auf Gras (weniger Tempoverlust), mini = Länge des Drift-Turbos, erholung = Dauer der Benommenheit nach Treffer (kleiner = robuster)
-// Später: Fahrzeug- und Reifen-Tabellen werden in statsOf() einfach dazu multipliziert.
-const STATS={
-  AyVe:{tempo:1,antritt:1,lenk:1,gewicht:1.3,mini:1,traktion:1,erholung:1,txt:'Flinker Drifter: starker Antritt und Mini-Turbo'},
-  Fenn:{tempo:.99,antritt:1.05,lenk:1.02,gewicht:1.15,mini:1,traktion:1.05,erholung:1,txt:'Flink aus jeder Kurve'},
-  Orbi:{tempo:1,antritt:1.02,lenk:1.03,gewicht:1.2,mini:1,traktion:1.08,erholung:.95,txt:'Sicher und stabil'},
-  Basalt:{tempo:1.02,antritt:.9,lenk:.94,gewicht:1.45,mini:.97,traktion:1.1,erholung:.92,txt:'Schwerer Brocken: träge beim Anfahren, schiebt alle weg'},
-  'Queen Sirin':{tempo:1.03,antritt:.95,lenk:.98,gewicht:1.25,mini:1.03,traktion:0.95,erholung:1,txt:'Hohes Tempo, gemächlicher Antritt'},
-  Nori:{tempo:.98,antritt:1.04,lenk:1.04,gewicht:1.1,mini:1,traktion:1,erholung:1.05,txt:'Wendig und spritzig'},
-  Vela:{tempo:1.015,antritt:1,lenk:1,gewicht:.9,mini:1,traktion:0.92,erholung:1,txt:'Ausgewogen mit Tempo-Plus'},
-  Kobalt:{tempo:1.03,antritt:.94,lenk:.96,gewicht:1.1,mini:1,traktion:0.95,erholung:1.05,txt:'Topspeed, aber träge in Kurven'},
-  Knospa:{tempo:.97,antritt:1.05,lenk:1.05,gewicht:.85,mini:1.05,traktion:1.1,erholung:1.08,txt:'Leicht und wendig, fällt schneller um'},
-  Riff:{tempo:.995,antritt:1.06,lenk:1,gewicht:.9,mini:1,traktion:0.95,erholung:1,txt:'Starker Antritt'},
-  Miso:{tempo:.98,antritt:1,lenk:1.06,gewicht:.9,mini:1.04,traktion:1,erholung:1,txt:'Kurvenkünstler mit starkem Drift-Turbo'},
-  Zapp:{tempo:.975,antritt:1.08,lenk:1.04,gewicht:.8,mini:1.06,traktion:0.9,erholung:1.1,txt:'Blitzstart, aber leicht und empfindlich'}};
-// v23 Fahrzeuge und Reifen (modular: jeder Fahrer kann jedes Fahrzeug und jeden Reifen fahren). Alle Werte multiplizieren sich.
-// AyVes Flitzer + Kleinräder bilden das MK8-Referenz-Set nach (Yoshi + Teddy Buggy + Roller + Papiergleiter, Werte geprüft im
-// mariowiki-Datensatz: Tempo 2,75 / Antritt 4,75 / Handling 4,25 / Mini-Turbo 5,25 / Gewicht 2,25 / Traktion 3,5 / Luft 4,25).
-// Umrechnung (eigene Skala, damit alle fair bleiben): Faktor = 1 + (MK8-Balken − 3,25) × k, k = Tempo .04, Antritt .05,
-// Handling .04, Mini-Turbo .04 → Tempo .98, Antritt 1,075, Handling 1,04, Mini-Turbo 1,08. Gewicht: Fahrer mittel × leichtes Auto.
-const FAHRZEUGE={kart:{},bike:{},
-  flitzer:{tempo:.98,antritt:1.05,lenk:1.03,mini:1.05,gewicht:.85}};
-const REIFEN={standard:{},
-  klein:{antritt:1.025,lenk:1.01,mini:1.03,gewicht:.95}};
-const SET={AyVe:['flitzer','klein']};                     // Fahrer -> [Fahrzeug, Reifen]; sonst Standard-Kart/Bike + Standardreifen
-const STATKEYS=['tempo','antritt','lenk','gewicht','mini','traktion','erholung'],STATC={};
-function statsOf(r){const n=typeof r==='string'?r:r.name;if(STATC[n])return STATC[n];
-  const base=STATS[n]||STATS.AyVe,car=typeof SKINS!=='undefined'&&SKINS[n]?!!SKINS[n].car:true,set=SET[n]||[car?'kart':'bike','standard'],
-    v=FAHRZEUGE[set[0]]||{},w=REIFEN[set[1]]||{},o={...base,set};
-  for(const k of STATKEYS)o[k]=(base[k]??1)*(v[k]??1)*(w[k]??1);
-  return typeof SKINS!=='undefined'?(STATC[n]=o):o}
+// Werte der Fahrer, Fahrzeuge und Räder: src/config/garage.js (statsOf multipliziert sie)
 // --- Kamera ---
 const CAM={d:6.6,h:3.7,la:8,ly:.4,fov:60,          // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
   fovTempo:3, fovTurbo:1.5, fovKick:6, fovKapsel:6,   // Blickfeld weiter: mit Tempo, im Turbo, kurzer Stoß am Turbo-Start, Turbo-Kapsel
@@ -291,6 +261,60 @@ const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Kaross
 
 // Turbo-Flamme hinten (dezent, damit die Driftfunken das Auffälligste bleiben)
 const FLAMME={laenge:1.3, breite:.15, kick:.7, hell:1.3, hoch:0, glut:1, funken:.35};   // Länge m, Radius m, Extra-Länge beim Turbo-Start, Helligkeit, Neigung nach oben (rad), Glut-Größe an der Düse, Funken-Anteil pro Bild
+// ---------- everything you can choose in the garage: riders, vehicles, wheels ----------
+// Driving values multiply: rider x vehicle x wheels (statsOf). 1 = standard; a value that is not named is 1. The steps stay small on purpose:
+// every set can win, but each one asks for another way of driving.
+//   tempo = top speed, antritt = acceleration, lenk = handling, gewicht = weight (pushes others, is pushed less, turns in a little later),
+//   mini = length of the drift turbo, traktion = grip off the road, erholung = time dizzy after a hit (smaller = tougher)
+// file = model in assets/models (riders) or assets/models/fahrzeuge (vehicles, wheels); how they are built: tools/forge/README.md
+
+// scale and face only for the two riders with their own scanned-in body; all others are built in metres (tools/forge/fahrer.py)
+const RIDERS={
+  AyVe:{file:'ayve2/ayve_game',col:'#7b3cff',vehicle:'ayve',wheels:'ayve',scale:1.52,txt:'Flinker Drifter: starker Antritt und Mini-Turbo',v:{gewicht:1.3}},
+  Fenn:{file:'fahrer/fenn',col:'#ff8a3a',vehicle:'fuchs',wheels:'stern',txt:'Flink aus jeder Kurve',v:{antritt:1.02,lenk:1.01,gewicht:1.15,traktion:1.02}},
+  Orbi:{file:'fahrer/orbi',col:'#8c5cff',vehicle:'untertasse',wheels:'schwebe',txt:'Sicher und stabil, schnell wieder fit',v:{antritt:1.01,lenk:1.01,gewicht:1.2,traktion:1.03,erholung:.95}},
+  Basalt:{file:'fahrer/basalt',col:'#ffb14a',vehicle:'magma',wheels:'slick',txt:'Schwerer Brocken: träge beim Anfahren, schiebt alle weg',v:{tempo:1.005,antritt:.96,lenk:.98,gewicht:1.35,mini:.98,traktion:1.05,erholung:.9}},
+  'Queen Sirin':{file:'sirin2/sirin_game',col:'#e9c24a',vehicle:'sirin',wheels:'sirin',scale:1.7415,txt:'Hohes Tempo, gemächlicher Antritt',v:{tempo:1.005,antritt:.985,lenk:.995,gewicht:1.2,mini:1.01,traktion:.98}},
+  Nori:{file:'fahrer/nori',col:'#2cc0c4',vehicle:'tauchboot',wheels:'zahn',txt:'Wendig und spritzig',v:{tempo:.99,antritt:1.02,lenk:1.03,gewicht:1.05,erholung:1.03}},
+  Vela:{file:'fahrer/vela',col:'#b98cff',vehicle:'falter',wheels:'kristall',txt:'Leicht wie eine Feder, gleitet durch jede Kurve',v:{lenk:1.01,gewicht:1,mini:1.02,traktion:.97}},
+  Kobalt:{file:'fahrer/kobalt',col:'#3f6bff',vehicle:'sternross',wheels:'stern',txt:'Hohes Tempo, aber träge in Kurven',v:{tempo:1.015,antritt:.98,lenk:.98,gewicht:1.25,traktion:.98,erholung:.97}},
+  Knospa:{file:'fahrer/knospa',col:'#ff8fd0',vehicle:'ranke',wheels:'stollen',txt:'Leicht und wendig, zu Hause auf der Wiese',v:{tempo:.99,antritt:1.02,lenk:1.02,gewicht:.95,mini:1.02,traktion:1.05,erholung:1.05}},
+  Riff:{file:'fahrer/riff',col:'#ff4f7d',vehicle:'rochen',wheels:'feder',txt:'Der stärkste Antritt am Start',v:{antritt:1.04,gewicht:1.05,traktion:.97}},
+  Miso:{file:'fahrer/miso',col:'#c9a0ff',vehicle:'roller',wheels:'ballon',txt:'Kurvenkünstler mit langem Drift-Turbo',v:{tempo:.99,lenk:1.03,gewicht:1,mini:1.03}},
+  Zapp:{file:'fahrer/zapp',col:'#ffd23a',vehicle:'blitz',wheels:'kristall',txt:'Blitzstart, aber leicht und empfindlich',v:{tempo:.99,antritt:1.04,lenk:1.02,gewicht:.92,mini:1.02,traktion:.96,erholung:1.07}}};
+
+const VEHICLES={
+  ayve:{name:'AyVe-Flitzer',txt:'Beschleunigt stark und liebt Drifts',v:{tempo:.98,antritt:1.05,lenk:1.03,mini:1.05,gewicht:.85}},
+  fuchs:{name:'Fuchspfote',txt:'Ausgewogener Buggy für jeden Weg',v:{antritt:1.02,lenk:1.01,traktion:1.06}},
+  untertasse:{name:'Untertasse',txt:'Liegt ruhig und lenkt weich',v:{lenk:1.03,mini:.99,traktion:1.05}},
+  magma:{name:'Magmakessel',txt:'Schwer, schnell und kaum aufzuhalten',v:{tempo:1.02,antritt:.95,lenk:.975,gewicht:1.15,mini:.98}},
+  sirin:{name:'Königswagen',txt:'Zieht auf der Geraden davon',v:{tempo:1.025,antritt:.965,lenk:.985,gewicht:1.04,mini:1.01,traktion:.96}},
+  tauchboot:{name:'Tiefseeboot',txt:'Schwer genug für jede Rempelei',v:{antritt:.99,gewicht:1.1,traktion:1.08}},
+  falter:{name:'Nachtfalter',txt:'Leichtes Bike mit langem Drift-Turbo',v:{tempo:1.01,lenk:1.015,gewicht:.85,mini:1.03,traktion:.94}},
+  sternross:{name:'Sternross',txt:'Schnelles, schweres Bike',v:{tempo:1.02,antritt:.97,lenk:.985,gewicht:1.02}},
+  ranke:{name:'Blütenranke',txt:'Wendiges Bike, auch neben der Straße stark',v:{tempo:.985,antritt:1.02,lenk:1.025,gewicht:.92,mini:1.01,traktion:1.1}},
+  rochen:{name:'Rochen',txt:'Flaches Bike mit gutem Antritt',v:{tempo:1.01,antritt:1.02,lenk:.995,gewicht:.88,traktion:.95}},
+  roller:{name:'Laternenroller',txt:'Dreht auf der Stelle, dafür weniger Tempo',v:{tempo:.98,antritt:1.03,lenk:1.04,gewicht:.88,mini:1.03}},
+  blitz:{name:'Blitzlicht',txt:'Schießt los wie ein Funke',v:{antritt:1.06,gewicht:.82,mini:1.02,traktion:.92}}};
+
+const WHEELS={
+  ayve:{name:'Flitzerräder',txt:'Klein und spritzig',v:{antritt:1.025,lenk:1.01,mini:1.03,gewicht:.95}},
+  stern:{name:'Sternfelgen',txt:'Von allem genau richtig',v:{}},
+  slick:{name:'Glattreifen',txt:'Mehr Tempo, auf der Wiese rutschig',v:{tempo:1.015,antritt:.985,traktion:.82,gewicht:1.03}},
+  stollen:{name:'Stollenreifen',txt:'Beißen sich durch Gras und Regen',v:{tempo:.985,antritt:1.02,lenk:.995,traktion:1.25,gewicht:1.05}},
+  kristall:{name:'Kristallräder',txt:'Sammeln Licht für längere Drift-Turbos',v:{tempo:1.005,antritt:.99,mini:1.045,traktion:.93}},
+  feder:{name:'Drahträder',txt:'Federleicht: schneller Antritt, leicht zu schieben',v:{tempo:.99,antritt:1.035,lenk:1.02,gewicht:.88}},
+  ballon:{name:'Ballonreifen',txt:'Weich, griffig und gemütlich',v:{tempo:.98,antritt:1.03,lenk:.99,mini:1.02,traktion:1.12,gewicht:.93}},
+  schwebe:{name:'Schweberinge',txt:'Gleiten zackig in jede Kurve',v:{antritt:.98,lenk:1.035,mini:.985,traktion:1.05}},
+  zahn:{name:'Zahnräder',txt:'Schweres Uhrwerk mit viel Schwung',v:{tempo:1.01,antritt:.97,gewicht:1.12,traktion:1.06}},
+  sirin:{name:'Königsräder',txt:'Edel und schnell geradeaus',v:{tempo:1.01,lenk:.99,mini:1.01,traktion:.97}}};
+
+const STATKEYS=['tempo','antritt','lenk','gewicht','mini','traktion','erholung'],STATC=new Map();
+// the values of a whole set; r = racer (or anything with name, vehicle, wheels)
+function statsOf(r){
+  const key=r.name+'|'+r.vehicle+'|'+r.wheels;let o=STATC.get(key);
+  if(!o){o={};for(const k of STATKEYS)o[k]=(RIDERS[r.name].v[k]??1)*(VEHICLES[r.vehicle].v[k]??1)*(WHEELS[r.wheels].v[k]??1);STATC.set(key,o)}
+  return o}
 // ---------- Strecken für die Auswahl im Menü. Neue Strecke: Paket in src/tracks/<id>/, Eintrag in tools/build.py (TRACKS), im Startskript
 // der index.html und hier. Bild: assets/tex/strecken/<id>.webp (640 × 300) ----------
 const STRECKEN=[
@@ -1623,17 +1647,23 @@ function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CEL
       if(rs<1.2&&!L.some(o=>o.material.emissiveIntensity>1&&o.material.emissive.getHex()!==0)&&!mt.isMeshBasicMaterial){mg.computeBoundingSphere();const b=mg.boundingSphere,far=Math.max(170,rs*600)+b.radius;FARCULL.push({o:m,x:b.center.x,y:b.center.y,z:b.center.z,d2:far*far})}}
     for(const o of L){if(o.children.length)o.geometry=new T.BufferGeometry();else o.parent.remove(o)}}
   bakeStatic.stat={before,after};bakeStatic.dbg=[...groups].map(([k,L])=>[k.split('|').slice(1).join('|'),L[0].material.color.getHexString()+(L[0].material.map?'m':''),L.length])}
-// raised arm that holds the current item beside the upper body (the other hand stays on the bar)
-function holdArm(UB,armM,handM,s=-1,w=1){const g=new T.Group();g.userData.keep=true;UB.add(g);const sh=v3(s*.36*w,.6,.46),el=v3(s*.74*w,.44,.58),hd=v3(s*.84*w,.98,.74);limb(sh,el,.12,armM,g);limb(el,hd,.105,armM,g);add(new T.SphereGeometry(.15,14,10),handM,g,hd.x,hd.y,hd.z);
-  const anchor=new T.Group();anchor.position.set(hd.x+s*.03,hd.y+.2,hd.z+.04);g.add(anchor);g.visible=false;return {g,anchor}}
+// bake(): merges the static meshes of a model into one mesh per material, so a figure made of many small parts stays cheap to draw
+function bake(root){const keeps=[];root.traverse(o=>{if(o!==root&&o.userData.keep)keeps.push(o)});keeps.reverse().forEach(mergeInto);mergeInto(root)}
+function mergeInto(g){g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),buckets=new Map(),rm=[];
+  (function walk(o){for(const c of o.children){if(c.userData.keep||c.userData.merged)continue;
+    if(c.isMesh&&!c.userData.nomerge){const m=new T.Matrix4().multiplyMatrices(inv,c.matrixWorld);let geo=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();geo.applyMatrix4(m);
+      for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')geo.deleteAttribute(k);
+      if(!geo.attributes.uv)geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
+      const key=c.material.uuid+(c.castShadow?'s':'');if(!buckets.has(key))buckets.set(key,{m:c.material,cs:c.castShadow,g:[]});buckets.get(key).g.push(geo);rm.push(c)}
+    walk(c)}})(g);
+  rm.forEach(c=>c.parent&&c.parent.remove(c));
+  for(const b of buckets.values()){const me=new T.Mesh(mergeGeometries(b.g),b.m);me.castShadow=b.cs;me.receiveShadow=true;me.userData.merged=true;g.add(me)}}
 // ---------- v24.5 fewer shader switches per frame, same picture ----------
 // three.js looks up a new shader each time one material is drawn on another mesh kind (instanced / plain, skinned, morphs),
 // and draws see-through two-sided parts twice with a material rebuild in between. That cost about 40 look-ups per frame.
 const DEPTHK={};
 function depthKind(o){if(!o.isMesh||!o.castShadow||o.customDepthMaterial)return;const n=(o.geometry.morphAttributes.position||[]).length;
   const k=(o.isInstancedMesh?'i'+(o.instanceColor?'c':''):'')+(o.isSkinnedMesh?'s':'')+(n?'m'+n:'');if(k)o.customDepthMaterial=DEPTHK[k]||(DEPTHK[k]=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))}
-// riders: culled like everything else, with room for the rig's moving parts (rivals behind the camera are not drawn)
-function cullPad(g){if(g.userData.pad)return;g.computeBoundingSphere();g.boundingSphere.radius*=1.5;g.userData.pad=1}
 function drawTidy(root){const twin=new Map(TRACK.sharedMats.map(m=>[m,null]));   // static materials (textures set before the start, never changed later)
   root.traverse(o=>{if(!o.isMesh)return;depthKind(o);const m=o.material;if(Array.isArray(m))return;
     if(o.isInstancedMesh&&twin.has(m)){let t=twin.get(m);if(!t){t=m.clone();t.onBeforeCompile=m.onBeforeCompile;t.customProgramCacheKey=m.customProgramCacheKey;twin.set(m,t)}o.material=t}
@@ -1648,208 +1678,6 @@ TXA.push(['stone_col',1,t=>{stoneM.map=t;stoneM.color.set('#fff6ea');stoneM.need
 bakeStatic([BELLG.userData.g,MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw,...MECH.more.map(w=>w[0]),...KEEPFLAG,...clouds,sunF,sunH,MAPM.hills,CASTLE.keep]);
 
 if(MECH.bake)MECH.bake();if(BELLG.userData.piv){BELLG.userData.piv.userData.keep=true;bake(BELLG.userData.g)}
-// ---------- Kaito's sport bike ----------
-const K=new T.Group(), B=new T.Group();K.add(B);S.add(K);
-const paint=rim(phys('#7b3cff',{roughness:.22,metalness:.05,clearcoat:1,clearcoatRoughness:.04}),'#e2d4ff',.35);
-const yel=rim(phys('#ffc21f',{roughness:.25}),'#fff3b0',.3), wht=rim(phys('#f7f7fb',{roughness:.3}),'#ffffff',.25);
-const dark=mat('#2a2f42',{roughness:.5}), chrome=mat('#ffffff',{roughness:.08,metalness:1}), satin=mat('#c9d0da',{roughness:.3,metalness:.9});
-const treadT=canvasTex(16,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#8e929c';for(let y=0;y<h;y+=16){g.fillRect(0,y,w*.45,5);g.fillRect(w*.55,y+8,w*.45,5)}});treadT.repeat.set(1,3);
-const tyreM=mat('#2b2d33',{map:treadT,roughness:.9,envMapIntensity:.15});
-function tyreGeo(R,w){const ri=R*.62,pts=[[ri,-w/2],[R-.15,-w/2],[R-.05,-w/2+.06],[R,-w/2+.17],[R,w/2-.17],[R-.05,w/2-.06],[R-.15,w/2],[ri,w/2]].map(([x,y])=>new T.Vector2(x,y));return new T.LatheGeometry(pts,40)}
-const wheels=[];let frontPiv;
-[[1.2,.5,.34,1],[-1.05,.53,.42,0]].forEach(([z,r,w,f])=>{const piv=new T.Group();piv.position.set(0,r,z);B.add(piv);const sp=new T.Group();piv.add(sp);
-  add(tyreGeo(r,w),tyreM,sp).rotation.z=Math.PI/2;
-  add(new T.CylinderGeometry(r*.64,r*.64,w*.55,32),yel,sp).rotation.z=Math.PI/2;
-  for(let k=0;k<5;k++){const sp2=add(RB(.07,r*1.1,.12,.03,2),yel,sp,0,0,0);sp2.rotation.x=k/5*Math.PI*2}
-  add(new T.CylinderGeometry(r*.2,r*.2,w*.75,16),satin,sp).rotation.z=Math.PI/2;
-  if(f){add(new T.CylinderGeometry(r*.5,r*.5,.03,32),chrome,sp,.2,0,0).rotation.z=Math.PI/2}
-  wheels.push({sp,r});if(f)frontPiv=piv});
-// fork
-const fork=new T.Group();fork.position.set(0,.5,1.2);B.add(fork);
-[-1,1].forEach(s=>{const t=add(new T.CylinderGeometry(.055,.06,1.05,12),chrome,fork,s*.24,.5,-.2);t.rotation.x=-.4;add(new T.CylinderGeometry(.075,.075,.45,12),yel,fork,s*.24,.15,-.03).rotation.x=-.4});
-// body: front cowl, screen, headlight, tank, side panels, belly, seat, tail
-add(new T.CapsuleGeometry(.34,.55,10,24),paint,B,0,1.12,.95).rotation.x=Math.PI/2-.55;
-add(new T.SphereGeometry(.3,24,16),paint,B,0,1.0,1.18).scale.set(1.25,.95,1.1);
-add(new T.SphereGeometry(.15,20,14),glow('#fff7d6',1.2),B,0,1.0,1.46,false).scale.set(1.2,1,.6);
-add(new T.SphereGeometry(.34,24,12,0,Math.PI*2,0,Math.PI*.5),phys('#7fd6ff',{roughness:.05,transparent:true,opacity:.55,clearcoat:1}),B,0,1.32,.92,false).scale.set(.95,1.1,.55);
-add(new T.SphereGeometry(.4,28,20),paint,B,0,1.25,.38).scale.set(.95,.72,1.3);
-add(RB(.12,.06,.7,.03,2),yel,B,0,1.52,.38,false);
-[-1,1].forEach(s=>{const pnl=add(RB(.18,.62,1.15,.08),paint,B,s*.33,.92,.45);pnl.rotation.z=s*.06});
-const numT=canvasTex(128,128,(g)=>{g.fillStyle='#fff';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.fillStyle='#ffc21f';g.beginPath();g.arc(64,64,50,0,7);g.fill();g.font='84px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#1b2a4a';g.fillText('7',64,70)});
-[-1,1].forEach(s=>add(new T.CircleGeometry(.2,28),mat('#fff',{map:numT,roughness:.35}),B,s*.43,.95,.5,false).rotation.y=s*Math.PI/2);
-add(RB(.5,.4,.75,.12),dark,B,0,.66,.15);
-add(RB(.42,.14,.75,.07),dark,B,0,1.27,-.42);
-add(new T.CapsuleGeometry(.3,.6,10,24),paint,B,0,1.3,-.95).rotation.x=Math.PI/2+.32;
-[-1,1].forEach(s=>{const fin=add(RB(.12,.34,.75,.05,2),yel,B,s*.27,1.32,-1.0);fin.rotation.x=.3});
-add(RB(.5,.12,.16,.05,2),glow('#ff3a3a',1.6),B,0,1.48,-1.36,false);
-const plate=add(new T.PlaneGeometry(.42,.32),mat('#fff',{map:numT,roughness:.35}),B,0,1.08,-1.5,false);plate.rotation.y=Math.PI;plate.rotation.x=-.2;
-add(new T.SphereGeometry(.58,28,14,0,Math.PI*2,0,Math.PI*.42),paint,B,0,.62,-1.05).scale.set(.48,1,1);
-// swingarm, rear hugger, exhaust
-[-1,1].forEach(s=>{const sa=add(RB(.08,.14,1.05,.04,2),satin,B,s*.2,.6,-.55);sa.rotation.x=.08});
-add(new T.TorusGeometry(.6,.09,8,24,Math.PI*.6),dark,B,0,.53,-1.05,false).rotation.set(0,Math.PI/2,Math.PI*.35);
-const ex=new T.Group();ex.position.set(.28,.82,-.95);ex.rotation.x=-.25;B.add(ex);add(new T.CylinderGeometry(.11,.13,.75,20),chrome,ex).rotation.x=Math.PI/2;add(new T.TorusGeometry(.11,.025,8,20),dark,ex,0,0,-.38,false);
-
-// handlebar, pegs
-const bar=new T.Group();bar.position.set(0,1.38,.78);B.add(bar);[-1,1].forEach(s=>{add(new T.CylinderGeometry(.035,.035,.32,10),satin,bar,s*.24,0,0).rotation.z=Math.PI/2;add(new T.CylinderGeometry(.05,.05,.16,12),dark,bar,s*.44,0,0).rotation.z=Math.PI/2});
-[-1,1].forEach(s=>add(new T.CylinderGeometry(.04,.04,.22,10),satin,B,s*.33,.62,-.32).rotation.z=Math.PI/2);
-// contact: one soft blob for the bike and tight dark patches right under each tyre
-const blob=new T.Mesh(new T.PlaneGeometry(2.2,4.2),new T.MeshBasicMaterial({map:softT,color:'#000',transparent:true,opacity:.5,depthWrite:false}));blob.rotation.x=-Math.PI/2;blob.position.set(0,.065,0);K.add(blob);
-const contact=[1.2,-1.05].map(z=>{const m=new T.Mesh(new T.PlaneGeometry(.7,1.0),new T.MeshBasicMaterial({map:softT,color:'#000',transparent:true,opacity:.75,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(0,.07,z);K.add(m);return m});
-
-// ---------- Kaito: recognisable from behind (spiky navy hair with cyan tips, goggle strap, pink scarf, navy jacket with cyan stripes and a big K) ----------
-const skin=rim(mat('#ffd6bd',{roughness:.45}),'#ffe8d8',.3), jacketM=rim(phys('#f4f6ff',{roughness:.42,clearcoat:.35}),'#bfeaff',.35), navyM=rim(phys('#2a3a8c',{roughness:.45,clearcoat:.35}),'#8fdcff',.5), hair=rim(phys('#3550e6',{roughness:.3,clearcoat:.8,clearcoatRoughness:.15}),'#86b8ff',.55), glove=rim(phys('#2a3a8c',{roughness:.4,clearcoat:.3}),'#8fdcff',.4), cyan=glow('#29e0ff',1.1), pants=rim(mat('#2b2f45',{roughness:.6}),'#9fb0ff',.25);
-const RD=new T.Group();RD.position.set(0,1.32,-.4);B.add(RD); // pivot at the hips: the upper body leans from here
-const UB=new T.Group();RD.add(UB);
-// legs (stay with the bike): hip -> knee -> foot on the peg
-[-1,1].forEach(s=>{const hip=v3(s*.2,0,0),kn=v3(s*.36,-.05,.42),ft=v3(s*.34,-.66,.1);limb(hip,kn,.15,pants,RD);limb(kn,ft,.13,pants,RD);add(RB(.2,.22,.42,.08),wht,RD,ft.x,ft.y-.04,ft.z+.08)});
-add(new T.SphereGeometry(.27,20,14),pants,RD,0,.02,-.05).scale.set(1.35,.8,1.1);
-// torso leaning forward
-const torso=add(new T.CapsuleGeometry(.33,.42,10,22),jacketM,UB,0,.38,.22);torso.rotation.x=.85;torso.scale.set(1.22,1,.92);
-const backT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#f4f6ff';g.fillRect(0,0,w,h);g.fillStyle='#2a3a8c';g.fillRect(0,0,w,h*.16);g.fillStyle='#29e0ff';g.fillRect(w*.18,0,w*.08,h);g.fillRect(w*.74,0,w*.08,h);g.fillStyle='#ff4f9a';g.beginPath();g.arc(w/2,h*.5,62,0,7);g.fill();g.fillStyle='#ffffff';g.beginPath();g.arc(w/2,h*.5,52,0,7);g.fill();g.font='96px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ff4f9a';g.fillText('K',w/2,h*.53)});
-const back=add(new T.SphereGeometry(.4,32,20,0,Math.PI*2,0,Math.PI*.5),rim(phys('#ffffff',{map:backT,roughness:.45,clearcoat:.3}),'#8fdcff',.4),UB,0,.42,.12,false);back.rotation.x=.85-Math.PI/2-.1;back.scale.set(1.12,.35,1.12);
-[-1,1].forEach(s=>add(new T.SphereGeometry(.21,20,14),navyM,UB,s*.36,.62,.46));
-add(new T.TorusGeometry(.2,.08,12,28),wht,UB,0,.72,.58).rotation.x=Math.PI/2-.4;
-// arms to the grips
-const grips=[];let kArmBar=null;[-1,1].forEach(s=>{let PA=UB;if(s<0){kArmBar=new T.Group();UB.add(kArmBar);PA=kArmBar}const sh=v3(s*.38,.6,.46),el=v3(s*.5,.28,.78),gr=v3(s*.44,.06,1.18);limb(sh,el,.13,jacketM,PA);limb(el,gr,.115,jacketM,PA);add(new T.TorusGeometry(.12,.04,10,20),cyan,PA,el.x,el.y,el.z,false).rotation.x=.5;grips.push(add(new T.SphereGeometry(.16,20,14),glove,PA,gr.x,gr.y,gr.z))});
-const kHold=holdArm(UB,jacketM,glove,-1,1.05);
-// head
-const headG=new T.Group();headG.position.set(0,.9,.9);headG.scale.setScalar(1.25);UB.add(headG);
-add(new T.SphereGeometry(.4,44,32),skin,headG).scale.set(.97,1,1);
-add(new T.SphereGeometry(.2,24,16),skin,headG,0,-.2,.16).scale.set(1,.8,1);
-[-1,1].forEach(s=>{add(new T.SphereGeometry(.125,28,20),mat('#fff',{roughness:.1}),headG,s*.15,0,.33,false).scale.set(.85,1.3,.45);
-  add(new T.SphereGeometry(.09,24,16),mat('#18a8ff',{roughness:.08,emissive:'#0a5bd0',emissiveIntensity:.5}),headG,s*.145,-.015,.378,false).scale.set(.85,1.22,.4);
-  add(new T.SphereGeometry(.048,16,10),mat('#0b1030',{roughness:.1}),headG,s*.145,-.02,.398,false).scale.set(.85,1.2,.4);
-  add(new T.SphereGeometry(.028,10,8),glow('#ffffff',1),headG,s*.125,.035,.41,false);
-  add(new T.BoxGeometry(.16,.032,.04),hair,headG,s*.15,.155,.365,false).rotation.z=s*.25;
-  add(new T.SphereGeometry(.06,12,8),mat('#ff9aa8',{roughness:.6,transparent:true,opacity:.55}),headG,s*.25,-.13,.33,false).scale.set(1,.55,.3);
-  add(new T.SphereGeometry(.09,14,10),skin,headG,s*.38,-.02,0).scale.set(.5,1,.8)});
-add(new T.TorusGeometry(.065,.018,8,16,Math.PI),mat('#8a2a3a'),headG,0,-.16,.355,false).rotation.z=Math.PI;
-add(new T.SphereGeometry(.44,40,24,0,Math.PI*2,0,Math.PI*.6),hair,headG,0,.05,-.04).rotation.x=-.35;
-// big swept-back spikes, cyan tips: the silhouette from behind
-const spikes=[[0,.36,-.2,-1.35,0,.62],[.2,.3,-.22,-1.45,.45,.55],[-.2,.3,-.22,-1.45,-.45,.55],[.32,.1,-.24,-1.6,1.0,.46],[-.32,.1,-.24,-1.6,-1.0,.46],[0,.44,.08,-.75,0,.5],[.22,.4,.08,-.7,.6,.42],[-.22,.4,.08,-.7,-.6,.42],[.12,.08,-.38,-1.9,.35,.36],[-.12,.08,-.38,-1.9,-.35,.36],
-  [.12,.24,.3,.55,.3,.3],[-.12,.24,.3,.55,-.3,.3],[0,.3,.28,.45,0,.32],[.34,0,.15,.2,1.4,.3],[-.34,0,.15,.2,-1.4,.3]];
-const hairBits=spikes.map(([x,y,z,rx,rz,l])=>{const c=add(new T.ConeGeometry(.15,l,18),hair,headG,x,y,z);c.rotation.set(rx,0,rz);c.scale.z=.55;add(new T.ConeGeometry(.055,l*.32,12),cyan,c,0,l*.34,0,false);return c});
-// goggles on the forehead, strap around the back
-const gg=new T.Group();gg.position.set(0,.27,.22);gg.rotation.x=-.55;headG.add(gg);
-add(new T.TorusGeometry(.415,.035,10,48),dark,headG,0,.2,0).rotation.x=Math.PI/2-.35;
-[-1,1].forEach(s=>{add(new T.CylinderGeometry(.11,.11,.08,28),wht,gg,s*.13,0,0).rotation.x=Math.PI/2;add(new T.CircleGeometry(.085,28),phys('#ff9a2f',{roughness:.05,metalness:.2,emissive:'#7a3000',emissiveIntensity:.4}),gg,s*.13,0,.045,false)});
-// scarf: chain of segments that trails in the wind
-const scarf=[];let sp0=UB;const scM=rim(mat('#ff4f9a',{roughness:.5}),'#ffc0dc',.45);for(let i=0;i<4;i++){const g=new T.Group();g.position.set(i?0:.1,i?0:.75,i?-.36:.46);sp0.add(g);add(RB(.3-i*.03,.07,.4,.03,2),scM,g,0,0,-.18);scarf.push(g);sp0=g}
-// ---------- the eleven rivals: own characters on own bikes (identical physics, looks only) ----------
-// bake(): merges the static meshes of a model into one mesh per material, so twelve riders stay cheap to draw
-function bake(root){const keeps=[];root.traverse(o=>{if(o!==root&&o.userData.keep)keeps.push(o)});keeps.reverse().forEach(mergeInto);mergeInto(root)}
-function mergeInto(g){g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),buckets=new Map(),rm=[];
-  (function walk(o){for(const c of o.children){if(c.userData.keep||c.userData.merged)continue;
-    if(c.isMesh&&!c.userData.nomerge){const m=new T.Matrix4().multiplyMatrices(inv,c.matrixWorld);let geo=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();geo.applyMatrix4(m);
-      for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')geo.deleteAttribute(k);
-      if(!geo.attributes.uv)geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
-      const key=c.material.uuid+(c.castShadow?'s':'');if(!buckets.has(key))buckets.set(key,{m:c.material,cs:c.castShadow,g:[]});buckets.get(key).g.push(geo);rm.push(c)}
-    walk(c)}})(g);
-  rm.forEach(c=>c.parent&&c.parent.remove(c));
-  for(const b of buckets.values()){const me=new T.Mesh(mergeGeometries(b.g),b.m);me.castShadow=b.cs;me.receiveShadow=true;me.userData.merged=true;g.add(me)}}
-const MC=new Map();const M=(c,o={},kind='s')=>{const k=c+kind+JSON.stringify(o);if(!MC.has(k))MC.set(k,kind==='p'?rim(phys(c,{roughness:.25,clearcoat:1,clearcoatRoughness:.06,...o}),'#ffffff',.3):kind==='g'?glow(c,o.i||1.4):mat(c,o));return MC.get(k)};
-const keepG=(parent,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);g.userData.keep=true;parent.add(g);return g};
-const TYRE=[tyreGeo(.5,.34),tyreGeo(.53,.42)];
-// generic sport-bike chassis; tail() adds the bike's own rear silhouette
-function mkBike(o){const K=new T.Group(),B=new T.Group();K.add(B);S.add(K);
-  const paint=M(o.paint,{},'p'),acc=M(o.acc,{},'p'),dk=M('#2a2f42',{roughness:.5}),metal=M('#d5dae2',{roughness:.25,metalness:.9});
-  const wheels=[];[[1.2,.5,0],[-1.05,.53,1]].forEach(([z,r,k])=>{const piv=new T.Group();piv.position.set(0,r,z);B.add(piv);const sp=keepG(piv);
-    add(TYRE[k],tyreM,sp).rotation.z=Math.PI/2;add(new T.CylinderGeometry(r*.64,r*.64,k?.24:.2,24),M(o.rim||o.acc,{},'p'),sp).rotation.z=Math.PI/2;
-    for(let q=0;q<4;q++)add(RB(.07,r*1.1,.1,.03,2),M(o.rim||o.acc,{},'p'),sp).rotation.x=q/4*Math.PI;wheels.push({sp,r})});
-  [-1,1].forEach(s=>{const t=add(new T.CylinderGeometry(.055,.06,1.05,10),metal,B,s*.24,1,1.0);t.rotation.x=-.4});
-  if(!o.noBody){add(new T.CapsuleGeometry(.32,.5,8,18),paint,B,0,1.12,.95).rotation.x=Math.PI/2-.55;add(new T.SphereGeometry(.4,22,16),paint,B,0,1.22,.38).scale.set(.92,.7,1.25)}
-  add(RB(.42,.14,.75,.07),dk,B,0,1.27,-.42);add(RB(.46,.38,.7,.12),dk,B,0,.66,.15);
-  [-1,1].forEach(s=>{add(RB(.08,.14,1.05,.04,2),metal,B,s*.2,.6,-.55);add(new T.CylinderGeometry(.04,.04,.22,8),metal,B,s*.33,.62,-.32).rotation.z=Math.PI/2});
-  const bar=new T.Group();bar.position.set(0,1.38,.78);B.add(bar);[-1,1].forEach(s=>add(new T.CylinderGeometry(.035,.035,.62,8),metal,bar,s*.14,0,0).rotation.z=Math.PI/2);
-  const blob=new T.Mesh(new T.PlaneGeometry(2,4),new T.MeshBasicMaterial({map:softT,color:'#000',transparent:true,opacity:.45,depthWrite:false}));blob.rotation.x=-Math.PI/2;blob.position.y=.065;K.add(blob);
-  o.tail&&o.tail(B,paint,acc,dk,metal);
-  // rider skeleton: hips on the seat, legs to the pegs, upper body leans from the hips
-  const RD=new T.Group();RD.position.set(0,1.32,-.4);B.add(RD);const UB=keepG(RD);
-  const leg=M(o.leg||'#333a4f',{roughness:.6});[-1,1].forEach(s=>{const hip=v3(s*.2,0,0),kn=v3(s*.36,-.05,.42),ft=v3(s*.34,-.66,.1);limb(hip,kn,.14,leg,RD);limb(kn,ft,.12,leg,RD);add(RB(.2,.2,.4,.08),M(o.boot||'#f4f4f4'),RD,ft.x,ft.y-.04,ft.z+.08)});
-  const body=M(o.body,{},'p'),hand=M(o.hand||o.body,{},'p');
-  if(!o.noTorso){const tor=add(new T.CapsuleGeometry(.31,.4,8,16),body,UB,0,.38,.22);tor.rotation.x=.85;tor.scale.set(1.2*(o.tw||1),1,.92)}
-  let armBar=null;if(!o.noArms)[-1,1].forEach(s=>{const PA=s<0?(armBar=keepG(UB)):UB;const sh=v3(s*.36,.6,.46),el=v3(s*.5,.28,.78),gr=v3(s*.44,.06,1.18);limb(sh,el,.12,o.arm?M(o.arm,{},'p'):body,PA);limb(el,gr,.105,o.arm?M(o.arm,{},'p'):body,PA);add(new T.SphereGeometry(.15,14,10),hand,PA,gr.x,gr.y,gr.z)});
-  const hold=holdArm(UB,o.arm?M(o.arm,{},'p'):body,hand,-1,o.tw||1);
-  const head=keepG(UB,0,.92,.86);
-  const anim=[];o.rider&&o.rider({UB,head,RD,B,K,anim,body,M});
-  bake(K);
-  return {K,B,UB,head,wheels,anim,col:o.paint,armBar,hold}}
-
-const RIVALS=[
- {name:'Riff',paint:'#1db8b2',acc:'#f4f0e2',rim:'#0f6f78',body:'#22c4bd',leg:'#178f8b',boot:'#e9fbf8',noArms:false,
-  tail:(B,p,a)=>{add(RB(2.1,.09,.7,.04,2),p,B,0,1.3,-1.15);[-1,1].forEach(s=>{const t=add(RB(.5,.08,.55,.04,2),a,B,s*1.15,1.42,-1.15);t.rotation.z=s*.45});add(RB(.5,.1,.12,.04,2),M('#ff6a3a',{i:1.6},'g'),B,0,1.36,-1.52,false)},
-  rider:({UB,head,anim,body,M})=>{const top=add(new T.SphereGeometry(.5,24,14),body,UB,0,.55,.35);top.scale.set(1.3,.42,1.1);
-   add(new T.SphereGeometry(.48,20,12),M('#f6fbfb'),UB,0,.45,.37).scale.set(1.15,.3,1);
-   [-1,1].forEach(s=>{const f=keepG(UB,s*.55,.55,.35);const w=add(new T.SphereGeometry(.6,18,10),body,f,s*.5,0,-.05);w.scale.set(1,.12,.7);anim.push((r,t)=>f.rotation.z=s*(Math.sin(t*5+s)*.35+.1))});
-   [-1,1].forEach(s=>{const h=add(new T.CapsuleGeometry(.06,.3,6,8),body,head,s*.2,.05,.05);h.rotation.x=-.9;h.rotation.z=s*.3});
-   add(new T.SphereGeometry(.3,18,12),body,head,0,-.05,-.05).scale.set(1.3,.55,1);
-   const tl=add(new T.CylinderGeometry(.02,.05,1.2,8),body,UB,0,.55,-.65);tl.rotation.x=1.2}},
- {name:'Knospa',paint:'#f3ecd8',acc:'#3fae4f',rim:'#3fae4f',body:'#4fbf55',leg:'#3a8f40',boot:'#3a8f40',noTorso:true,arm:'#4fbf55',hand:'#7ed36a',
-  tail:(B,p,a)=>{[-1,1].forEach(s=>{const t=add(new T.TorusGeometry(.75,.06,8,28,Math.PI*1.2),a,B,s*.3,.95,-.25);t.rotation.y=Math.PI/2;t.rotation.z=-.3});add(new T.SphereGeometry(.34,20,14),p,B,0,1.2,-1.05).scale.set(1,.7,1.3);add(new T.SphereGeometry(.12,12,8),M('#ff4a4a',{i:1.6},'g'),B,0,1.3,-1.45,false)},
-  rider:({UB,head,anim,M})=>{const pot=M('#e46f4c',{roughness:.35},'p');add(new T.CylinderGeometry(.42,.32,.55,24),pot,UB,0,.12,-.05);add(new T.TorusGeometry(.42,.06,8,24),M('#fff6ea',{},'p'),UB,0,.38,-.05).rotation.x=Math.PI/2;
-   add(new T.CylinderGeometry(.12,.12,.12,16),M('#6b4a2e'),UB,0,.4,-.05);const st=add(new T.CapsuleGeometry(.08,.6,6,10),M('#4fbf55',{},'p'),UB,0,.78,.2);st.rotation.x=.7;
-   const g=M('#4fbf55',{},'p'),inner=M('#ff5a6e',{roughness:.4});[-1,1].forEach(s=>{const j=keepG(head,0,0,0);const shell=add(new T.SphereGeometry(.36,20,12,0,Math.PI*2,0,Math.PI/2),g,j,0,0,0);shell.rotation.x=s>0?0:Math.PI;add(new T.SphereGeometry(.33,18,10,0,Math.PI*2,0,Math.PI/2),inner,j,0,s*-.01,0).rotation.x=s>0?0:Math.PI;
-     for(let k=0;k<5;k++){const a=k/5*Math.PI*2;add(new T.ConeGeometry(.04,.12,6),M('#ffffff'),j,Math.cos(a)*.3,s*-.02,Math.sin(a)*.3).rotation.x=s>0?Math.PI:0}
-     anim.push((r,t)=>j.rotation.x=s*(.2+Math.max(0,Math.sin(t*3+s))*.25))});
-   [-1,1].forEach(s=>{const lf=add(new T.SphereGeometry(.35,14,8),g,UB,s*.32,.35,.75);lf.scale.set(.35,.08,1)})}},
- {name:'Kobalt',paint:'#2c3448',acc:'#ff8a1f',rim:'#9aa3b3',body:'#1d3a8f',leg:'#1a2b5e',boot:'#9aa3b3',hand:'#9aa3b3',noBody:true,
-  tail:(B,p,a,d,m)=>{[[0,1.05,.7,.6,.12,1.1],[0,.85,-.2,.5,.1,1.2]].forEach(([x,y,z,w,h,l])=>{const f=add(new T.BoxGeometry(w,h,l),p,B,x,y,z);f.rotation.x=-.25});[-1,1].forEach(s=>{const b=add(new T.BoxGeometry(.08,.08,1.4),p,B,s*.28,1.05,-.6);b.rotation.x=.35});
-   add(new T.CylinderGeometry(.07,.07,.75,10),m,B,0,1.0,-.7).rotation.x=.9;for(let k=0;k<7;k++)add(new T.TorusGeometry(.13,.03,6,14),a,B,0,.86+k*.045,-.6-k*.06).rotation.x=Math.PI/2+.9;
-   add(new T.BoxGeometry(.55,.18,.5),p,B,0,1.3,-1.1);add(new T.BoxGeometry(.4,.08,.05),M('#ff3030',{i:1.8},'g'),B,0,1.33,-1.36,false)},
-  rider:({UB,head,M})=>{add(RB(.7,.55,.6,.1),M('#1d3a8f',{},'p'),UB,0,.45,.3).rotation.x=.6;const cu=M('#c8743a',{metalness:.8,roughness:.25});
-   add(new T.SphereGeometry(.34,18,12),cu,UB,.5,.72,.42);add(new T.TorusGeometry(.32,.07,8,20),cu,UB,.5,.72,.42).rotation.y=Math.PI/2;add(new T.SphereGeometry(.2,14,10),M('#1d3a8f',{},'p'),UB,-.38,.66,.44);
-   add(RB(.55,.5,.55,.12),M('#2a4bb0',{},'p'),head,0,0,0);add(RB(.5,.08,.05,.03),M('#39e6ff',{i:1.8},'g'),head,0,.02,.28,false);add(new T.CylinderGeometry(.02,.02,.3,6),M('#c8743a',{metalness:.8}),head,.18,.38,-.05)}},
- {name:'Fenn',paint:'#f2e6cf',acc:'#d8432a',rim:'#d8432a',body:'#c8532a',leg:'#5a3a2a',boot:'#2a2a2a',hand:'#2a2a2a',
-  tail:(B,p,a,d,m)=>{add(new T.CapsuleGeometry(.22,.6,8,14),a,B,0,1.3,-.95).rotation.x=Math.PI/2+.25;const ex=add(new T.CylinderGeometry(.09,.1,1.1,12),m,B,.32,1.25,-.75);ex.rotation.x=-.8;add(RB(.42,.32,.05,.04),M('#ffffff'),B,0,1.12,-1.35);add(new T.CircleGeometry(.1,14),M('#ff3030',{i:1.6},'g'),B,0,1.38,-1.25,false).rotation.y=Math.PI},
-  rider:({UB,head,anim,body,M})=>{add(new T.SphereGeometry(.34,20,14),body,head,0,0,0);add(new T.SphereGeometry(.2,14,10),M('#f6eee0'),head,0,-.12,.2);
-   [-1,1].forEach(s=>{const e=add(new T.ConeGeometry(.13,.42,4),body,head,s*.2,.36,-.02);e.rotation.z=-s*.25;add(new T.ConeGeometry(.06,.14,4),M('#1b1b1b'),head,s*.26,.55,-.02).rotation.z=-s*.25});
-   const sc=keepG(UB,0,.72,.5);add(RB(.5,.12,.3,.05),M('#2fb7a8',{},'p'),sc,0,0,0);const tail=keepG(sc,0,0,-.15);add(RB(.18,.05,.5,.03,2),M('#2fb7a8',{},'p'),tail,0,0,-.25);anim.push((r,t)=>{tail.rotation.y=Math.sin(t*11)*.3;tail.rotation.x=.25*(1-r.spd/MAX)});
-   const tl=keepG(UB,0,.2,-.25);const tt=add(new T.CapsuleGeometry(.17,.6,6,10),body,tl,0,0,-.35);tt.rotation.x=Math.PI/2-.3;add(new T.SphereGeometry(.16,12,8),M('#f6eee0'),tl,0,-.18,-.75);anim.push((r,t)=>tl.rotation.y=Math.sin(t*6)*.25)}},
- {name:'Miso',paint:'#cfd5dc',acc:'#e9edf2',rim:'#8c939e',body:'#8a8f99',leg:'#5d616b',boot:'#2a2a2a',hand:'#2a2a2a',noBody:true,
-  tail:(B,p,a,d,m)=>{const st=M('#d6dce3',{metalness:.85,roughness:.2});add(new T.SphereGeometry(.5,24,16),st,B,0,1.15,.6).scale.set(.9,.75,1.2);add(new T.SphereGeometry(.45,24,16),st,B,0,1.2,-.95).scale.set(.95,.8,1.1);
-   [-1,1].forEach(s=>{add(new T.CylinderGeometry(.07,.07,.4,12),st,B,s*.22,.95,-1.35).rotation.x=Math.PI/2+.2});add(new T.SphereGeometry(.09,10,8),M('#ff4040',{i:1.6},'g'),B,0,1.32,-1.4,false)},
-  rider:({UB,head,anim,B,body,M})=>{add(new T.SphereGeometry(.45,22,14),body,UB,0,.45,.3).scale.set(1.05,1,.9);add(new T.SphereGeometry(.33,20,14),body,head,0,0,0);
-   [-1,1].forEach(s=>add(new T.SphereGeometry(.11,12,8),M('#3b3d44'),head,s*.24,.25,-.05).scale.set(1,1,.5));
-   const hat=add(new T.CylinderGeometry(.2,.17,.32,18),M('#ffffff'),head,.06,.42,0);hat.rotation.z=-.35;add(new T.SphereGeometry(.24,16,10),M('#ffffff'),head,.13,.6,0).scale.set(1,.6,1);
-   const tl=keepG(UB,0,.15,-.2);for(let k=0;k<5;k++)add(new T.SphereGeometry(.15-k*.012,12,8),M(k%2?'#3b3d44':'#b9bdc6'),tl,0,k*.08,-.15-k*.13);anim.push((r,t)=>tl.rotation.y=Math.sin(t*5)*.3);
-   const steam=[-1,1].map(s=>{const p=add(new T.SphereGeometry(.12,10,8),mat('#ffffff',{transparent:true,opacity:.6}),B,s*.22,1.0,-1.6,false);p.userData.nomerge=true;return p});anim.push((r,t)=>steam.forEach((p,i)=>{const k=(t*1.6+i*.5)%1;p.position.set(p.position.x,1+k*.6,-1.6-k*.4);p.scale.setScalar(.6+k*1.4);p.material.opacity=.6*(1-k)}))}},
- {name:'Vela',paint:'#2c2142',acc:'#7a4fd8',rim:'#c9a23a',body:'#4a2f78',leg:'#2c2142',boot:'#e9dcc0',hand:'#e9dcc0',
-  tail:(B,p,a)=>{add(new T.CapsuleGeometry(.18,.7,8,14),p,B,0,1.28,-.95).rotation.x=Math.PI/2+.25;[-1,1].forEach(s=>{const c=add(new T.TorusGeometry(.17,.035,8,20,Math.PI),M('#ffcf5a',{i:1.8},'g'),B,s*.14,1.32,-1.36,false);c.rotation.z=s*Math.PI/2})},
-  rider:({UB,head,anim,body,M})=>{add(new T.TorusGeometry(.3,.13,10,20),M('#f2e6cc',{roughness:.9}),UB,0,.72,.55).rotation.x=Math.PI/2-.4;add(new T.SphereGeometry(.3,18,12),M('#5a3a8a',{},'p'),head,0,0,0);
-   [-1,1].forEach(s=>{const an=add(new T.CylinderGeometry(.015,.02,.5,6),M('#f2e6cc'),head,s*.12,.38,.05);an.rotation.z=-s*.5;an.rotation.x=-.3;add(new T.SphereGeometry(.05,8,6),M('#f2e6cc'),head,s*.27,.6,-.02)});
-   const wingT=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#8a5cd8';g.fillRect(0,0,w,h);g.fillStyle='#5a35a8';g.fillRect(0,h*.7,w,h*.3);g.fillStyle='#ffcf5a';g.beginPath();g.arc(w*.5,h*.45,26,0,7);g.fill();g.fillStyle='#2c2142';g.beginPath();g.arc(w*.5,h*.45,12,0,7);g.fill()});
-   const wm=new T.MeshStandardMaterial({map:wingT,roughness:.6,side:T.DoubleSide});[-1,1].forEach(s=>{const wg=keepG(UB,s*.1,.62,.2);const w=add(new T.CircleGeometry(.62,24),wm,wg,s*.55,.15,0);w.rotation.x=-Math.PI/2+.55;w.scale.set(1,1.25,1);anim.push((r,t)=>wg.rotation.z=s*(.15+Math.sin(t*7+s)*.12))})}},
- {name:'Basalt',paint:'#3b3f46',acc:'#585e68',rim:'#ff8a2a',body:'#7d7a74',leg:'#5f5c57',boot:'#5f5c57',noBody:true,tw:1.25,
-  tail:(B,p,a)=>{const fM=M('#3b3f46',{flatShading:true,roughness:.5,metalness:.3});[[0,1.15,.75,.5,.4,.7],[0,1.25,-.15,.45,.3,.6],[0,1.25,-.95,.5,.36,.6]].forEach(([x,y,z,sx,sy,sz])=>{const f=add(new T.DodecahedronGeometry(1,0),fM,B,x,y,z);f.scale.set(sx,sy,sz)});add(new T.BoxGeometry(.4,.1,.06),M('#ff8a2a',{i:2},'g'),B,0,1.42,-1.45,false)},
-  rider:({UB,head,M})=>{const rk=M('#8a857c',{flatShading:true,roughness:.9});[[-.5,.62,.4,.38],[.5,.62,.4,.38],[0,.4,.2,.42],[0,.2,.0,.32]].forEach(([x,y,z,s])=>{const r=add(new T.DodecahedronGeometry(s,0),rk,UB,x,y,z);r.rotation.set(x,y,z)});
-   const cr=M('#ff9a3a',{i:2.2},'g');[[-.15,.45,-.05,.5,.04],[.15,.3,-.05,.35,.04],[0,.55,-.1,.04,.3]].forEach(([x,y,z,w,h])=>add(new T.BoxGeometry(w,h,.04),cr,UB,x,y,z-.12,false).rotation.x=.6);
-   add(new T.DodecahedronGeometry(.26,0),rk,head,0,-.15,-.1);[-1,1].forEach(s=>add(new T.BoxGeometry(.06,.04,.02),cr,head,s*.08,-.12,.14,false))}},
- {name:'Nori',paint:'#0f6f78',acc:'#e9b44c',rim:'#e9b44c',body:'#ff6a55',leg:'#ff6a55',boot:'#ff6a55',noBody:true,noTorso:true,arm:'#ff6a55',
-  tail:(B,p,a)=>{add(new T.CapsuleGeometry(.42,1.2,10,20),p,B,0,1.12,0).rotation.x=Math.PI/2;add(new T.TorusGeometry(.26,.06,10,24),a,B,0,1.15,-1.03);add(new T.CircleGeometry(.22,24),M('#7fe6ff',{i:.9},'g'),B,0,1.15,-1.05,false).rotation.y=Math.PI;
-   [-1,1].forEach(s=>add(new T.ConeGeometry(.12,.3,10),a,B,s*.36,1.05,-.85).rotation.x=-Math.PI/2)},
-  rider:({UB,head,anim,body,M})=>{const hd=keepG(UB,0,.8,.2);add(new T.SphereGeometry(.48,24,16),body,hd,0,.1,-.1).scale.set(1,1.2,1);for(let k=0;k<6;k++)add(new T.SphereGeometry(.06,8,6),M('#ff9c8a'),hd,Math.cos(k)*.4,-.05+k*.06,-.32+Math.sin(k)*.05);
-   add(new T.TorusGeometry(.49,.04,8,28),M('#7a4a2a'),hd,0,.05,-.1).rotation.x=Math.PI/2-.1;[-1,1].forEach(s=>add(new T.CylinderGeometry(.11,.11,.08,16),M('#e9b44c',{metalness:.7,roughness:.2}),hd,s*.18,.05,.35).rotation.x=Math.PI/2);
-   anim.push((r,t)=>hd.scale.set(1,1+Math.sin(t*4)*.04,1));
-   for(let k=0;k<4;k++){const a=(k/4-.375)*1.6,tg=keepG(UB,Math.sin(a)*.4,.3,-.1);const c=add(new T.TorusGeometry(.25,.07,8,14,Math.PI*1.2),body,tg,0,-.2,0);c.rotation.y=a;anim.push((r,t)=>tg.rotation.x=Math.sin(t*4+k)*.25)}}},
- {name:'Orbi',paint:'#7d1f3d',acc:'#ffd0e0',rim:'#ffd0e0',body:'#ff5fa2',leg:'#2a2340',boot:'#ffffff',hand:'#f2c7a8',
-  tail:(B,p,a,d)=>{add(new T.CapsuleGeometry(.24,.5,8,14),p,B,0,1.28,-.9).rotation.x=Math.PI/2+.25;add(RB(.72,.42,.2,.05),M('#2b2433'),B,0,1.2,-1.28);
-   const reel=M('#f4f4f4');[-1,1].forEach(s=>{add(new T.CylinderGeometry(.11,.11,.04,18),reel,B,s*.17,1.22,-1.39).rotation.x=Math.PI/2;add(new T.CylinderGeometry(.04,.04,.05,8),d,B,s*.17,1.22,-1.41).rotation.x=Math.PI/2});add(new T.BoxGeometry(.6,.06,.02),M('#ff5fa2',{i:1.5},'g'),B,0,1.37,-1.39,false)},
-  rider:({UB,head,M})=>{const sk=M('#f2c7a8');add(new T.SphereGeometry(.32,20,14),sk,head,0,0,.02);const hr=M('#3a2338',{},'p');add(new T.SphereGeometry(.35,20,14,0,Math.PI*2,0,Math.PI*.62),hr,head,0,.04,-.02).rotation.x=-.3;
-   [-1,1].forEach(s=>{add(new T.SphereGeometry(.13,12,8),hr,head,s*.33,.08,-.18);add(new T.CylinderGeometry(.13,.13,.12,18),M('#d8dde4',{metalness:.9,roughness:.2}),head,s*.34,-.02,0).rotation.z=Math.PI/2});
-   add(new T.TorusGeometry(.36,.04,8,24,Math.PI),M('#d8dde4',{metalness:.9,roughness:.2}),head,0,0,0)}},
- {name:'Zapp',paint:'#f1f1ee',acc:'#3a7bff',rim:'#3a3f4c',body:'#ffcc22',leg:'#8a8f99',boot:'#3a3f4c',hand:'#3a3f4c',noTorso:true,
-  tail:(B,p,a)=>{add(RB(.5,.32,.8,.06),p,B,0,1.22,-.95);[['#ff3b30',.16],['#3a7bff',-.16],['#ffcc22',0]].forEach(([c,x],k)=>{const cv=new T.CatmullRomCurve3([v3(x,1.0,.4),v3(x*1.6,.8,-.2),v3(x*1.2,1.0,-.7),v3(x,1.2,-1.3)]);add(new T.TubeGeometry(cv,16,.035,6),M(c,{},'p'),B,0,0,0)});add(new T.BoxGeometry(.26,.2,.05),M('#ff3030',{i:2},'g'),B,0,1.3,-1.37,false)},
-  rider:({UB,head,anim,M})=>{const y=M('#ffcc22',{},'p');add(RB(.62,.55,.5,.1),y,UB,0,.38,.25).rotation.x=.5;add(RB(.3,.25,.05,.03),M('#3a3f4c'),UB,0,.5,.0).rotation.x=.5;
-   add(RB(.52,.42,.46,.1),y,head,0,0,0);add(RB(.42,.24,.04,.04),M('#1d2433'),head,0,.02,.24);const an=keepG(head,.12,.2,0);add(new T.CylinderGeometry(.015,.015,.45,6),M('#3a3f4c'),an,0,.22,0);add(new T.SphereGeometry(.07,10,8),M('#ff3b30',{i:1.2},'g'),an,0,.46,0);
-   anim.push((r,t)=>{an.rotation.z=Math.sin(t*9)*.35*(.3+r.spd/MAX);an.rotation.x=Math.sin(t*7)*.15})}},
- {name:'Queen Sirin',paint:'#0f8a5c',acc:'#e9c24a',rim:'#e9c24a',body:'#1e6fd0',leg:'#0f4a8a',boot:'#e9c24a',hand:'#e9c24a',
-  tail:(B,p,a)=>{add(new T.CapsuleGeometry(.22,.5,8,14),p,B,0,1.25,-.85).rotation.x=Math.PI/2+.25;for(let k=0;k<3;k++){add(RB(.75-k*.12,.06,.42,.03,2),p,B,0,1.2+k*.14,-1.18-k*.05);add(RB(.75-k*.12,.02,.04,.01,2),a,B,0,1.2+k*.14,-1.4-k*.05)}add(new T.BoxGeometry(.3,.05,.03),M('#ff3030',{i:1.8},'g'),B,0,1.12,-1.32,false)},
-  rider:({UB,head,anim,body,M})=>{const nk=add(new T.CapsuleGeometry(.12,.35,6,10),body,UB,0,.8,.55);nk.rotation.x=.3;add(new T.SphereGeometry(.24,18,12),body,head,0,0,0);
-   for(let k=-1;k<=1;k++){add(new T.CylinderGeometry(.012,.012,.22,5),M('#0f4a8a'),head,k*.06,.28,-.02);add(new T.SphereGeometry(.04,8,6),M('#38d6c8'),head,k*.06,.4,-.02)}
-   const eyeT=canvasTex(64,128,(g,w,h)=>{g.fillStyle='#0f8a5c';g.fillRect(0,0,w,h);g.fillStyle='#e9c24a';g.beginPath();g.ellipse(w/2,h*.28,22,26,0,0,7);g.fill();g.fillStyle='#1e6fd0';g.beginPath();g.ellipse(w/2,h*.28,12,15,0,0,7);g.fill()});
-   const fm=new T.MeshStandardMaterial({map:eyeT,roughness:.5,side:T.DoubleSide});const fan=keepG(UB,0,.35,-.2);for(let k=0;k<7;k++){const a=(k-3)*.32,f=add(new T.PlaneGeometry(.3,.9),fm,fan,Math.sin(a)*.4,Math.cos(a)*.45,0);f.rotation.z=-a;f.rotation.x=.25}
-   anim.push((r,t)=>fan.rotation.z=Math.sin(t*3)*.06)}}
-];
 // ---------- particles ----------
 const PG=new T.IcosahedronGeometry(.15,1), parts=[];
 for(let i=0;i<380;i++){const m=new T.Mesh(PG,new T.MeshBasicMaterial({color:'#fff',transparent:true,blending:T.AdditiveBlending,depthWrite:false}));m.visible=false;S.add(m);parts.push({m,life:0,v:new T.Vector3(),g:9})}
@@ -2181,11 +2009,11 @@ const MSH={};
 function knall(m,sat=1.55){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float lq=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=clamp(mix(vec3(lq),diffuseColor.rgb,'+sat.toFixed(2)+')*1.1,0.,1.);}')};m.customProgramCacheKey=()=>'knall'+sat;if(m.map){m.emissive.set('#ffffff');m.emissiveMap=m.map;m.emissiveIntensity=.2}m.needsUpdate=true}
 function mshFit(k,size,base=true,ry=0,rx=0){const o=MSH[k].clone();o.rotation.set(rx,ry,0);o.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(o),sz=bb.getSize(new T.Vector3()),c=bb.getCenter(new T.Vector3()),s=size/Math.max(sz.x,sz.y,sz.z);o.scale.setScalar(s);o.position.set(-c.x*s,(base?-bb.min.y:-c.y)*s,-c.z*s);const g=new T.Group();g.add(o);return g}
 const MSH_HAND={hook:.8,comet:.91,beetle:.7,rball:.85,double:.6,curse:.7,weather:.7};
-function mshLoaded(k){if(TRACK.model(k))return;if(ITEMS[k])ICQ.push(k);if(MSH_HAND[k]&&HANDMK[k])HANDMK[k]=()=>mshFit(k,MSH_HAND[k],false);if(k==='hammer')racers.forEach(r=>{const h=r.hamMesh;if(!h)return;h.children.forEach(o=>o.visible=false);h.add(mshFit('hammer',1.75))});
+function mshLoaded(k){if(TRACK.model(k))return;if(ITEMS[k])ICQ.push(k);if(MSH_HAND[k]&&HANDMK[k])HANDMK[k]=()=>mshFit(k,MSH_HAND[k],false);
 }
 function mkDrone(){if(MSH.drone){const g=mshFit('drone',1.8,false);S.add(g);return g}const g=new T.Group();add(fxG.droneB,fxM.drone,g).scale.set(1,.6,1.2);add(new T.SphereGeometry(.16,10,8),fxM.droneEye,g,0,0,.5,false);
   [[.6,.6],[-.6,.6],[.6,-.6],[-.6,-.6]].forEach(([x,z])=>{add(fxG.rotor,fxM.rotor,g,x,.18,z,false)});const a1=add(fxG.arm,fxM.drone,g,0,.1,0);a1.rotation.y=Math.PI/4;const a2=add(fxG.arm,fxM.drone,g,0,.1,0);a2.rotation.y=-Math.PI/4;S.add(g);return g}
-function mkHammer(){const g=new T.Group();add(new T.CylinderGeometry(.06,.07,1.3,8),fxM.wood,g,0,.65,0);add(new T.BoxGeometry(.75,.42,.42),fxM.ham,g,0,1.35,0);
+function mkHammer(){const g=new T.Group();if(MSH.hammer){g.add(mshFit('hammer',1.3));return g}add(new T.CylinderGeometry(.06,.07,1.3,8),fxM.wood,g,0,.65,0);add(new T.BoxGeometry(.75,.42,.42),fxM.ham,g,0,1.35,0);
   [[0,.22,.6,.03],[.2,.05,.03,.35],[-.2,-.05,.03,.35]].forEach(([x,y,w,hh])=>add(new T.BoxGeometry(w,hh,.44),fxM.hamGlow,g,x,1.35+y,0,false));g.visible=false;return g}
 function mkComet(){const g=new T.Group();const b=add(new T.CapsuleGeometry(.95,2.4,12,24),fxM.cometW,g,0,1.25,0);b.rotation.x=Math.PI/2;add(new T.ConeGeometry(.95,1.3,24),fxM.cometR,g,0,1.25,2.35).rotation.x=Math.PI/2;
   add(new T.TorusGeometry(.97,.12,8,28),fxM.cometR,g,0,1.25,-.4);add(new T.SphereGeometry(.4,16,10),fxM.cometB,g,0,1.7,1.2).scale.set(1,.7,1.2);
@@ -2220,283 +2048,343 @@ const HANDMK={
  gball:()=>mkBall('gball',.47),
  rball:()=>mkBall('rball',.47)};
 const balls=[];
-// ---------- v22 AyVe: the rigged driver (assets/models/ayve2/ayve_game.glb, made by tools/ayve_game.py from the validated master) ----------
-// The car keeps its old vertex-shader animation (wheels, springs, roll); only the driver is new: a skinned mesh with the master's 24 bones and 25 face morphs.
-// It sits in the old 'driver' node (hip = origin of that node), so every spring/lean/cheer of drvAnim carries it along.
-// No baked clips: the pose is built per frame in code from the rest skeleton (cheap, 24 bones): the spine leans/twists, two-bone IK puts the hands on a
-// steering wheel (built here, NOT part of the character) and the feet on the pedals. Face = morph targets chosen by the game state (faceAnim in characters/face.js).
-const AYR=(()=>{
-  const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),QT=()=>new T.Quaternion(),AX=V3(1,0,0);
-  const D2R=Math.PI/180;
-  // everything in the units of the DRIVER NODE (hip = origin, +z forward, +x = the driver's left), before the rig scale
-  const CFG={scale:1.4,seatZ:-.02,wheel:{c:V3(0,.35,.34),R:.19,tilt:28*D2R,grip:84*D2R},foot:{x:.12,y:-.34,z:.40},pole:{arm:.75,leg:V3(0,1,.25)}};
-  // morph presets: expression -> {morph:weight}; 'drive' is what he wears while driving (a little focus)
-  const E={
-    neutral:{Brow_L_Inner_Down:.2,Brow_R_Inner_Down:.2},
-    blink:{Blink_L:1,Blink_R:1},
-    lookA:{Eye_L_In:.9,Eye_R_Out:.9,Brow_L_Inner_Down:.2,Brow_R_Inner_Down:.2},
-    lookB:{Eye_L_Out:.9,Eye_R_In:.9,Brow_L_Inner_Down:.2,Brow_R_Inner_Down:.2},
-    joy:{Mouth_L_Smile:.8,Mouth_R_Smile:.8,Cheek_L_Raise:.6,Cheek_R_Raise:.6,Brow_L_Inner_Up:.3,Brow_R_Inner_Up:.3,Jaw_Open:.12},
-    grin:{Mouth_L_Smile:1,Mouth_R_Smile:1,Cheek_L_Raise:.9,Cheek_R_Raise:.9,Jaw_Open:.3,Blink_L:.15,Blink_R:.15},
-    squint:{Blink_L:.5,Blink_R:.5,Brow_L_Inner_Down:.8,Brow_R_Inner_Down:.8,Brow_L_Outer_Down:.3,Brow_R_Outer_Down:.3,Mouth_L_Smile:.25,Mouth_R_Smile:.25},
-    angry:{Brow_L_Inner_Down:1,Brow_R_Inner_Down:1,Brow_L_Outer_Down:.5,Brow_R_Outer_Down:.5,Mouth_L_Frown:1,Mouth_R_Frown:1,Blink_L:.3,Blink_R:.3,Jaw_Open:.25},
-    cheer:{Jaw_Open:.75,Mouth_L_Smile:1,Mouth_R_Smile:1,Cheek_L_Raise:1,Cheek_R_Raise:1,Blink_L:.55,Blink_R:.55,Brow_L_Outer_Up:.5,Brow_R_Outer_Up:.5},
-    frown:{Brow_L_Inner_Up:1,Brow_R_Inner_Up:1,Mouth_L_Frown:1,Mouth_R_Frown:1,Blink_L:.25,Blink_R:.25}
-  };
-  const MORPHS=['Jaw_Open','Blink_L','Blink_R','Eye_L_In','Eye_L_Out','Eye_L_Up','Eye_L_Down','Eye_R_In','Eye_R_Out','Eye_R_Up','Eye_R_Down','Brow_L_Inner_Up','Brow_L_Inner_Down','Brow_R_Inner_Up','Brow_R_Inner_Down','Brow_L_Outer_Up','Brow_L_Outer_Down','Brow_R_Outer_Up','Brow_R_Outer_Down','Cheek_L_Raise','Cheek_R_Raise','Mouth_L_Smile','Mouth_L_Frown','Mouth_R_Smile','Mouth_R_Frown'];
-  const tmpA=V3(),tmpB=V3(),tmpC=V3(),tmpD=V3(),tmpE=V3(),tq1=QT(),tq2=QT(),tq3=QT();
-  // rotate a bone by a rotation given in WORLD axes, on top of what it inherits from its parent
-  function rotW(b,qd){const p=b.parent;p.updateWorldMatrix(true,false);p.getWorldQuaternion(tq1);tq2.copy(tq1).invert().multiply(qd).multiply(tq1);b.quaternion.premultiply(tq2);b.updateWorldMatrix(false,false)}
-  const eul=(x,y,z)=>QT().setFromEuler(new T.Euler(x,y,z,'YXZ'));
-  // two-bone IK in world space: up -> lo -> end reach target T (world), the middle joint bends towards the pole direction
-  function ik(up,lo,end,Tg,pole){up.getWorldPosition(tmpA);lo.getWorldPosition(tmpB);end.getWorldPosition(tmpC);
-    const l1=tmpA.distanceTo(tmpB),l2=tmpB.distanceTo(tmpC);tmpD.copy(Tg).sub(tmpA);let d=tmpD.length();const dm=l1+l2-1e-4;if(d>dm)d=dm;if(d<Math.abs(l1-l2)+1e-4)d=Math.abs(l1-l2)+1e-4;tmpD.normalize();
-    const a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));
-    tmpE.copy(pole).addScaledVector(tmpD,-pole.dot(tmpD)).normalize();                       // perpendicular part of the pole
-    const E_=V3().copy(tmpA).addScaledVector(tmpD,a).addScaledVector(tmpE,h),Tn=V3().copy(tmpA).addScaledVector(tmpD,d);
-    rotW(up,tq3.setFromUnitVectors(V3().copy(tmpB).sub(tmpA).normalize(),V3().copy(E_).sub(tmpA).normalize()));
-    lo.getWorldPosition(tmpB);end.getWorldPosition(tmpC);
-    rotW(lo,tq3.setFromUnitVectors(V3().copy(tmpC).sub(tmpB).normalize(),V3().copy(Tn).sub(E_).normalize()))}
-  // attach the loaded GLB to the old 'driver' node: returns the rig object the per-frame pose works on
-  function attach(dr,gltf,car,over){   // over: per-character {scale,seatZ} (Sirin is another body than AyVe)
-    const root=gltf.scene,g=new T.Group();g.add(root);const S=(over&&over.scale)||CFG.scale,SZ=over&&over.seatZ!==undefined?over.seatZ:CFG.seatZ,SY=(over&&over.seatY)||0;g.scale.setScalar(S);
-    const bones={},morph=[],skinned=[];root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){skinned.push(o);o.frustumCulled=false;o.castShadow=true;o.receiveShadow=false;o.userData.noHolo=1;
-      const M=o.material;if(M&&M.map)M.map.anisotropy=4;if(M){M.envMapIntensity=.7;if(M.isMeshStandardMaterial&&!o.name.endsWith('_2')){M.roughness=1;M.metalness=1}if(o.morphTargetDictionary)o.material=M.clone()}depthKind(o)   // skin: ORM texture decides; the morph face gets its own copy (no shader switch per frame)
-      if(o.morphTargetDictionary)morph.push(o)}});
-    dr.add(g);root.updateWorldMatrix(true,true);
-    const hp=V3();bones.Hips.getWorldPosition(hp);
-    // hips of the rest skeleton (in the rig's own units) go to the origin of the driver node
-    const hipL=root.worldToLocal(hp.clone());g.position.set(-hipL.x*S,-hipL.y*S+SY,-hipL.z*S+SZ);
-    // rest data
-    const rest={};for(const n in bones)rest[n]=bones[n].quaternion.clone();
-    dr.updateWorldMatrix(true,true);const dq=dr.getWorldQuaternion(QT()).invert(),restW={};for(const n of['LeftFoot','RightFoot']){restW[n]=dq.clone().multiply(bones[n].getWorldQuaternion(QT()))}   // rest rotation of the standing foot, seen from the driver node
-    // steering wheel: built here (a car part, not part of the character), sits in the driver node and turns about its own axis
-    // the car's own steering wheel (node 'steer', cut out by tools/kart_split.py) turns with the hands; without one a simple wheel is built
-    const sm=car&&car.getObjectByName('steer'),wh=new T.Group();let W={...CFG.wheel};   // the wheel of THIS car (each character sits in its own kart)
-    if(sm){const e=sm.userData;W={...W,c:V3(...e.c),R:e.R,tilt:e.tilt};sm.removeFromParent();sm.position.set(0,0,0);sm.rotation.set(0,0,0);wh.add(sm)}
-    else{const bm=new T.MeshStandardMaterial({color:'#17171c',roughness:.55,metalness:.1});
-    const ring=new T.Mesh(new T.TorusGeometry(W.R,.03,10,28),bm);wh.add(ring);
-    for(let k=0;k<3;k++){const sp=new T.Mesh(new T.BoxGeometry(W.R*.95,.028,.02),bm);sp.rotation.z=k*2.0944+1.5708;sp.position.set(Math.cos(k*2.0944+1.5708)*W.R*.47,Math.sin(k*2.0944+1.5708)*W.R*.47,0);wh.add(sp)}
-    const hub=new T.Mesh(new T.CylinderGeometry(.06,.06,.04,14),new T.MeshStandardMaterial({color:'#7b1d3a',roughness:.4}));hub.rotation.x=1.5708;wh.add(hub)}
-    const wpiv=new T.Group();wpiv.position.copy(W.c);wpiv.add(wh);dr.add(wpiv);
-    // wheel face: the torus lies in its local XY plane, local z = face normal (towards the driver, back and up), local y = up in the face, local x = the driver's right
-    const nrm=V3(0,Math.sin(W.tilt),-Math.cos(W.tilt)),vUp=V3(0,Math.cos(W.tilt),Math.sin(W.tilt));          // face normal (towards the driver) and "up in the face"
-    wpiv.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V3(-1,0,0),vUp,nrm));                       // local x = driver's right = -x, y = up in the face, z = normal
-    const rg={g,root,bones,rest,restW,skinned,morph,wh,wpiv,nrm,vUp,S,dr,W,foot:{...CFG.foot,...(over&&over.foot)},
-      w:{},wv:0,steer:0,sw:0,lean:0,mv:{},mt:{},sp:10,exp:'neutral'};
-    MORPHS.forEach(n=>rg.mv[n]=0);return rg}
-  // morph weights: each frame the current weights move towards the target ones
-  function setMorph(rg,name,v){for(const m of rg.morph){const i=m.morphTargetDictionary[name];if(i!==undefined)m.morphTargetInfluences[i]=v}}
-  function face(rg,exp,dt,sp,extra){const tgt=E[exp]||E.neutral,k=Math.min(1,dt*sp);
-    for(const n of MORPHS){let t=tgt[n]||0;if(extra&&extra[n]!==undefined)t=Math.max(t,extra[n]);const c=rg.mv[n]+(t-rg.mv[n])*k;if(Math.abs(c-rg.mv[n])>1e-4||c!==rg.mv[n]){rg.mv[n]=c;setMorph(rg,n,c)}}}
-  // the pose. P: steer (-1..1, + = left), lean (rad, + = into a left bend), pitch (forward), twist, hx/hy/hz head yaw/pitch/roll (rad), arms: 0 = on the wheel,
-  // up = 0..1 raise both arms (cheer), throw = 0..1 right arm swing, tuck = 0..1 arms pulled in (hit)
-  function pose(rg,P){const B=rg.bones,W=rg.W;
-    for(const n in B)B[n].quaternion.copy(rg.rest[n]);
-    rg.g.updateWorldMatrix(true,true);
-    const lean=P.lean||0,pit=P.pitch||0,tw=P.twist||0;
-    // spine: three bones share the lean (roll about z, - = towards +x), the forward pitch (about x) and the twist (about y)
-    for(const [n,w] of[['Spine02',.3],['Spine01',.35],['Spine',.35]])rotW(B[n],eul(pit*w,tw*w,-lean*w));
-    rotW(B.neck,eul((P.hy||0)*.35,(P.hx||0)*.4,-(P.hz||0)*.4-lean*.0));rotW(B.Head,eul((P.hy||0)*.65,(P.hx||0)*.6,-(P.hz||0)*.6));
-    rg.g.updateWorldMatrix(true,true);
-    // wheel angle: the hands turn with the wheel
-    const a=(P.steer||0)*1.5,gr=W.grip,up=P.up||0,th=P.throw||0,tuck=P.tuck||0,dr=rg.dr;
-    dr.updateWorldMatrix(true,false);rg.wh.rotation.z=a;   // + = left: the top of the rim moves towards the driver's left
-    const rim=(sd)=>{const al=gr*sd+a;return V3().addScaledVector(AX,Math.sin(al)*W.R).addScaledVector(rg.vUp,Math.cos(al)*W.R).add(W.c)};   // hand spot on the rim: sd +1 left hand, -1 right hand
-    const tgt=(sd)=>{const p=rim(sd);if(up>0||th>0||tuck>0){p.lerp(V3(sd*.3,.62,.22),Math.min(1,up));if(sd<0&&th>0)p.lerp(V3(-.1,.5,.85),Math.sin(th*Math.PI)*.9);p.lerp(V3(sd*.2,.2,.18),tuck*.8)}return dr.localToWorld(p)};
-    const arm=(sd,U,Lo,H)=>ik(B[U],B[Lo],B[H],tgt(sd),V3(sd*.7,-.55,-.25).transformDirection(dr.matrixWorld));
-    arm(1,'LeftArm','LeftForeArm','LeftHand');arm(-1,'RightArm','RightForeArm','RightHand');
-    // legs: feet on the pedals, knees up and a bit out
-    const F=rg.foot;for(const [sd,U,Lo,Fo] of[[1,'LeftUpLeg','LeftLeg','LeftFoot'],[-1,'RightUpLeg','RightLeg','RightFoot']]){
-      const p=V3(sd*F.x,F.y+(sd<0?(P.gas||0)*-.03:(P.brake||0)*-.03),F.z);const pole=V3(sd*.25,1,.3).transformDirection(dr.matrixWorld);ik(B[U],B[Lo],B[Fo],dr.localToWorld(p),pole);
-      // keep the foot flat on the pedal: its world rotation = rest rotation of the standing foot, tilted toes-down a little (in the driver node's frame)
-      const want=dr.getWorldQuaternion(QT()).multiply(QT().setFromAxisAngle(AX,.35)).multiply(rg.restW[Fo]);
-      const cur=B[Fo].getWorldQuaternion(QT());rotW(B[Fo],want.multiply(cur.invert()))}
-    rg.g.updateWorldMatrix(true,true)}
-  const OVER={ayve:{scale:1.9,seatY:-.1},sirin:{scale:2.25,foot:{x:.1,y:-.25,z:.42}}};   // rig scale = (rider size in the world, 1.4 x old kart scale) / kart scale s: the cars were brought into the common size class (v23.2), the riders stay as big as before   // per-character fit in the kart (scale, seatZ)
-  return {CFG,OVER,E,MORPHS,attach,pose,face,setMorph,rotW}
+// ---------- one skeleton solver for all twelve riders ----------
+// Every rider model has the same bones (Hips, Spine02, Spine01, Spine, neck, Head, shoulders, arms, legs). There are no baked clips: each frame
+// characters/driver_pose.js asks for turns and for hand and foot spots, and this file works out the bones (two-bone IK for arms and legs).
+// Everything is counted in the space of the SEAT: origin = hip, +z forward, +x = the rider's left, metres. A bone keeps its rest data and one
+// extra rotation D ("how far it is turned away from the rest pose, seen from the seat"); from D follow its own rotation and the places of its
+// children. So a pose costs a few dozen multiplications, no matrix of the scene is touched and nothing is allocated.
+const RIG=(()=>{
+  const vec=()=>new T.Vector3(),quat=()=>new T.Quaternion();
+  const q1=quat(),e1=new T.Euler(0,0,0,'YXZ'),v1=vec(),v2=vec(),v3_=vec(),dir=vec(),elbow=vec(),reach=vec();
+
+  // hangs a loaded rider model into a group whose origin is his hip and reads the rest pose
+  function make(scene,scale=1){
+    const group=new T.Group(),bones={};group.add(scene);group.scale.setScalar(scale);group.updateWorldMatrix(true,true);
+    const hip=scene.getObjectByName('Hips').getWorldPosition(vec());group.position.copy(hip).negate();group.updateWorldMatrix(true,true);
+    scene.traverse(o=>{
+      if(!o.isBone)return;
+      const up=bones[o.parent.name];
+      // P0 = rest rotation of the parent, R0 = own rest rotation, X0 = rest place, D = extra turn now, X = place now
+      bones[o.name]={bone:o,up,P0:up?up.R0:o.parent.getWorldQuaternion(quat()),R0:o.getWorldQuaternion(quat()),X0:o.getWorldPosition(vec()),D:quat(),X:o.getWorldPosition(vec())};
+    });
+    group.removeFromParent();
+    return {group,bones}}
+
+  const STILL=quat();
+  // write D into the bone: own rotation = (parent now)^-1 x (bone now)
+  function write(b){q1.copy(b.up?b.up.D:STILL).multiply(b.P0).invert();b.bone.quaternion.copy(q1.multiply(b.D).multiply(b.R0))}
+  function place(b){if(b.up)b.X.copy(b.X0).sub(b.up.X0).applyQuaternion(b.up.D).add(b.up.X)}
+  // turn a bone by angles about the seat axes, on top of what it inherits
+  function turn(b,x,y,z){place(b);b.D.setFromEuler(e1.set(x,y,z));if(b.up)b.D.multiply(b.up.D);write(b)}
+  // the shortest turn that moves the line from bone b to its child c onto the direction "to"
+  function point(b,c,to){v1.copy(c.X0).sub(b.X0).applyQuaternion(b.up.D).normalize();b.D.setFromUnitVectors(v1,to).multiply(b.up.D);write(b)}
+  // two-bone limb: a (shoulder, hip) > b (elbow, knee) > c (hand, foot) reaches "spot"; the middle joint bends towards "pole"
+  function limb(a,b,c,spot,pole){
+    place(a);
+    const l1=v1.copy(b.X0).distanceTo(a.X0),l2=v1.copy(c.X0).distanceTo(b.X0);
+    dir.copy(spot).sub(a.X);const d=Math.max(Math.abs(l1-l2)+1e-4,Math.min(l1+l2-1e-4,dir.length()));dir.normalize();
+    const along=(l1*l1-l2*l2+d*d)/(2*d),side=Math.sqrt(Math.max(0,l1*l1-along*along));
+    v2.copy(pole).addScaledVector(dir,-pole.dot(dir)).normalize();                      // the part of the pole that stands square to the limb
+    elbow.copy(a.X).addScaledVector(dir,along).addScaledVector(v2,side);reach.copy(a.X).addScaledVector(dir,d);
+    point(a,b,v3_.copy(elbow).sub(a.X).normalize());b.X.copy(elbow);
+    point(b,c,v3_.copy(reach).sub(elbow).normalize());c.X.copy(reach)}
+  // keep a foot or hand level: its turn is given directly, whatever the limb does
+  function level(b,x,y=0,z=0){b.D.setFromEuler(e1.set(x,y,z));write(b)}
+  return {make,turn,limb,level}
 })();
-// ---------- glue to the racer system ----------
-const AYG={};   // loaded rig GLBs by key (SKINS[x].rig): game/loading.js fills them, each is used once (a GLB scene can only hang under one racer)
-const AYV={cull:null};   // the old Meshy car has torn flaps where its first driver was cut out: triangles in this box (|x|<, y>, z from..to) are dropped
-function ayveAttach(rd,skinRoot,key){const v=rd.dv;if(!v||v.rg||!AYG[key])return;
-  const none=()=>new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([],3));v.dr.geometry=none();v.hd.geometry=none();   // the old chibi driver and head stay as (invisible) pivots
-  v.rg=AYR.attach(v.dr,AYG[key],skinRoot,AYR.OVER[key]);AYG[key]=null;
-  v.fc={ex:'neutral',prv:'neutral',cur:'neutral',k:1,sp:10,hold:0,pri:0,bl:2+Math.random()*3,rc:null,gz:0,pl:0,it:null,fin:false,mm:1};
-  const bm=AYV.cull&&skinRoot&&skinRoot.getObjectByName('body');if(bm&&bm.geometry&&bm.geometry.index){const g=bm.geometry,P=g.attributes.position,ix=g.index.array,out=[],[xa,ya,za,zb]=AYV.cull;
-    for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2],cx=(P.getX(a)+P.getX(b)+P.getX(c))/3,cy=(P.getY(a)+P.getY(b)+P.getY(c))/3,cz=(P.getZ(a)+P.getZ(b)+P.getZ(c))/3;
-      if(Math.abs(cx)<xa&&cy>ya&&cz>za&&cz<zb)continue;out.push(a,b,c)}g.setIndex(out)}}
-// every frame (after drvAnim and faceAnim): game state -> pose numbers. d = rider rig, r = racer
-function ayvePose(d,r,dt,t){const v=d.dv,rg=v.rg,f=v.fc,mx=d.mx||.6,s=Math.max(-1,Math.min(1,d.st/mx));
-  const q=r.react,cheer=q&&q.k==='cheer'&&q.t>0?Math.sin(Math.min(1,1-q.t/.9)*Math.PI):0,flinch=q&&q.k!=='cheer'&&q.t>0?Math.min(1,q.t/.5):0;
-  const fin=r.fin&&f.ex==='cheer'&&f.hold>0?Math.min(1,f.hold*2):0;
-  // item use: the right arm swings once when the item is gone (thrown or used)
-  if(f.itp&&!r.item&&RACE.go)f.thr=.5;f.itp=r.item;if(f.thr>0)f.thr-=dt;const th=f.thr>0?1-f.thr/.5:0;
-  v.dr.rotation.z+=d.ln||0;   // the lean now comes from the spine (the old rig tilted the whole body about the hip)
-  const boost=r.boost>0?1:0,sp=Math.min(1,r.spd/MAX);f.bt=(f.bt||0)+(boost-(f.bt||0))*Math.min(1,dt*8);
-  const P={steer:s,lean:(d.ln||0)*1.3+Math.sin(t*2.3+r.id)*.01*sp,pitch:.1-.2*f.bt-.2*cheer*0-.12*fin+.1*flinch,twist:-s*.12,hx:v.hd.rotation.y,hy:v.hd.rotation.x+.04*f.bt,hz:v.hd.rotation.z,
-    up:Math.max(cheer*.8,fin),throw:th,tuck:flinch,gas:r.gas?1:0};
-  AYR.pose(rg,P);AYR.face(rg,f.ex,dt,f.sp)}
-// ---------- v20.6 living face: ONE decal patch on the front of a split rider's head (SKINS[name].face = config, see AyVe) ----------
-// The patch is a small grid projected onto the head surface once at load; its texture is ONE atlas (all expressions, drawn once with canvasTex,
-// opaque skin + eyes/brows/mouth, so the painted Meshy face below it is covered, not doubled). Per frame only 5 uniform numbers change:
-// cell A, cell B and the fade k between them (cheap cross-fade). Events are read from existing racer fields (no hooks in other files):
-// r.react (flinch = hit, cheer = hit someone), r.boost, r.place (overtake), r.item (pick-up), r.fin; priority finish > hit > turbo > joy/grin > blink.
-// lookA/lookB = pupils to the left/right of the patch; the head turns to +hd = right of the patch
-const FX_NAMES=['neutral','blink','lookA','lookB','joy','grin','squint','angry','cheer','frown'];
-// per expression: o eye open, h happy arch eyes, g gaze, bt brow tilt (inner end down), bh brow raise, m smile (-frown), mo mouth open, mw mouth width
-const FX_P={neutral:{o:1,m:.5,mw:.8},blink:{o:0,m:.5,mw:.8},lookA:{o:1,g:-1,m:.5,mw:.8},lookB:{o:1,g:1,m:.5,mw:.8},joy:{o:1,h:.5,bh:.25,m:1.2,mo:.5,mw:1.05},grin:{o:.8,bh:.1,m:1.6,mw:1.25},
-  squint:{o:.3,bt:.35,m:-.1,mw:.7,mo:.1},angry:{o:.65,bt:1.2,bh:-.1,m:-.9,mw:.85},cheer:{o:0,h:1,bh:.4,m:1.4,mo:1,mw:1.2},frown:{o:.75,bt:.5,bh:.2,m:-1.1,mw:.8}};
-function faceDraw(c,W,H,F,p,col,row){c.save();c.translate(col*W,row*H);c.beginPath();c.rect(0,0,W,H);c.clip();c.fillStyle=F.skin;c.fillRect(0,0,W,H);
-  const S=W,X=x=>x*S,Y=y=>y*S,blob=(x,y,rx,ry,col)=>{const g=c.createRadialGradient(X(x),Y(y),0,X(x),Y(y),X(rx));g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');c.save();c.translate(0,Y(y));c.scale(1,ry/rx);c.translate(0,-Y(y));c.fillStyle=g;c.fillRect(0,0,W,H*3);c.restore()},line=(w,s)=>{c.lineWidth=w*S;c.strokeStyle=s;c.lineCap=c.lineJoin='round'};
-  blob(.5,F.ny,.07,.05,'rgba(150,70,35,.3)');for(const sd of[-1,1])blob(.5+sd*F.ex*1.05,F.ny+.02,.1,.07,'rgba(235,100,85,.22)');   // nose tip shade, cheeks
-  for(const sd of[-1,1]){const ex=.5+sd*F.ex,ey=F.ey,ew=F.ew,eh=F.eh*Math.max(.04,p.o||0);
-    // brow: from the inner end (near the nose) to the outer end; tilt lowers the inner end, bh lifts the whole brow
-    const by=F.by-(p.bh||0)*.09,bt=(p.bt||0)*.06,x0=ex-sd*(ew*.9),x1=ex+sd*(ew*1.05);line(F.bw,F.hair);c.beginPath();c.moveTo(X(x0),Y(by+bt));c.quadraticCurveTo(X((x0+x1)/2),Y(by-.03),X(x1),Y(by-bt*.5+.012));c.stroke();
-    if(p.h){line(.022,F.line);c.beginPath();c.arc(X(ex),Y(ey+.02),ew*.8*S,Math.PI*1.12,Math.PI*1.88);c.stroke();continue}   // happy arch eye ^
-    if((p.o||0)<.08){line(.02,F.line);c.beginPath();c.moveTo(X(ex-ew),Y(ey));c.quadraticCurveTo(X(ex),Y(ey+.03),X(ex+ew),Y(ey));c.stroke();continue}   // closed lid
-    c.save();c.beginPath();c.ellipse(X(ex),Y(ey),X(ew),Y(eh),0,0,7);c.clip();c.fillStyle='#f4f1ea';c.fillRect(0,0,W,H);
-    const ix=ex+(p.g||0)*ew*.38,ir=Math.min(F.ir,eh*1.05),g=c.createRadialGradient(X(ix),Y(ey+ir*.2),0,X(ix),Y(ey),Y(ir));g.addColorStop(0,F.iris2);g.addColorStop(1,F.iris);c.fillStyle=g;c.beginPath();c.arc(X(ix),Y(ey),Y(ir),0,7);c.fill();
-    c.fillStyle='#10161a';c.beginPath();c.arc(X(ix),Y(ey),Y(ir*.5),0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(X(ix-ir*.3),Y(ey-ir*.35),Y(ir*.22),0,7);c.fill();c.restore();
-    line(.016,F.line);c.beginPath();c.ellipse(X(ex),Y(ey),X(ew),Y(eh),0,Math.PI*1.02,Math.PI*1.98);c.stroke();line(.011,F.line);c.beginPath();c.ellipse(X(ex),Y(ey),X(ew),Y(eh),0,.1,Math.PI-.1);c.globalAlpha=.4;c.stroke();c.globalAlpha=1}
-  // mouth: curve m (+smile / -frown), mo = how far it opens (dark inside, teeth, tongue)
-  const mx=.5,my=F.my,mw=F.mw*(p.mw||1),cv=(p.m||0)*.06,mo=(p.mo||0)*.07;line(.014,F.line);c.fillStyle='#6a1f2a';c.beginPath();c.moveTo(X(mx-mw),Y(my-cv*.4));c.quadraticCurveTo(X(mx),Y(my+cv*1.2),X(mx+mw),Y(my-cv*.4));
-  if(mo>0){c.quadraticCurveTo(X(mx),Y(my+cv*1.2+mo*2.2),X(mx-mw),Y(my-cv*.4));c.fill();c.save();c.clip();c.fillStyle='#fff';c.fillRect(X(mx-mw),Y(my-cv*.4),X(mw*2),Y(mo*.55));c.fillStyle='#d2526a';c.beginPath();c.ellipse(X(mx),Y(my+cv*1.2+mo*2),X(mw*.45),Y(mo*.9),0,0,7);c.fill();c.restore();c.beginPath();c.moveTo(X(mx-mw),Y(my-cv*.4));c.quadraticCurveTo(X(mx),Y(my+cv*1.2),X(mx+mw),Y(my-cv*.4));c.quadraticCurveTo(X(mx),Y(my+cv*1.2+mo*2.2),X(mx-mw),Y(my-cv*.4))}
-  c.stroke();c.restore()}
-// F = SKINS[..].face: w = half width and y = [bottom,top] of the patch in the head's local space (it looks along +z); the rest are eyes, brows, mouth
-// in units of the patch WIDTH (x from the middle, y from the top) and colours
-function faceRig(d,F){const v=d.dv,hd=v.hd,[y0,y1]=F.y,w=F.w,nx=16,ny=12,CW=384,CH=Math.round(CW*(y1-y0)/(2*w)),COLS=5,ROWS=2;
-  const tx=canvasTex(CW*COLS,CH*ROWS,c=>FX_NAMES.forEach((n,i)=>faceDraw(c,CW,CH,F,FX_P[n],i%COLS,Math.floor(i/COLS))));tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;
-  // grid on a smooth envelope of the (shard-like) Meshy head: highest z of the head vertices around each grid point, blurred once, plus a small margin
-  const P=hd.geometry.attributes.position,E=[],B=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=w*(2*i/nx-1),y=y1-(y1-y0)*j/ny;let m=-9;
-    for(let k=0;k<P.count;k++){const dx=P.getX(k)-x,dy=P.getY(k)-y;if(dx*dx+dy*dy<F.rad*F.rad&&P.getZ(k)>m)m=P.getZ(k)}E.push(m)}
-  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){let s=0,c=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if(a<0||b<0||a>nx||b>ny||E[b*(nx+1)+a]<-8)continue;s+=E[b*(nx+1)+a];c++}B.push(c?s/c:-.1)}
-  const pos=[],uv=[],idx=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){pos.push(w*(2*i/nx-1),y1-(y1-y0)*j/ny,B[j*(nx+1)+i]+F.pad);uv.push(i/nx,1-j/ny);if(i<nx&&j<ny){const a=j*(nx+1)+i,b=a+nx+1;idx.push(a,b,a+1,a+1,b,b+1)}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-  const u={uFc:{value:new T.Vector4()},uFk:{value:1}},M=new T.MeshStandardMaterial({map:tx,roughness:.62,metalness:0,envMapIntensity:.7,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  M.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u,{uFade:d.u.uFade});sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uFc;uniform float uFk,uFade;\n')
-    .replace('#include <map_fragment>',`if(uFade<.99&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>uFade)discard;
-    diffuseColor*=mix(texture2D(map,(vMapUv+uFc.xy)*vec2(${1/COLS},${1/ROWS})),texture2D(map,(vMapUv+uFc.zw)*vec2(${1/COLS},${1/ROWS})),uFk);
-    diffuseColor.a*=1.-smoothstep(.7,.95,length((vMapUv-.5)*2.));`)};
-  u.uFc.value.set(0,ROWS-1,0,ROWS-1);M.customProgramCacheKey=()=>'face1';const mesh=new T.Mesh(g,M);mesh.frustumCulled=false;mesh.renderOrder=2;hd.add(mesh);
-  v.fc={F,u,cell:n=>{const i=FX_NAMES.indexOf(n);return[i%COLS,ROWS-1-Math.floor(i/COLS)]},ex:'neutral',prv:'neutral',cur:'neutral',k:1,sp:10,hold:0,pri:0,bl:2+Math.random()*3,rc:null,gz:0,pl:0,it:null,fin:false}}
+// ---------- living faces: events of the race -> expression -> face morphs (25 per rider, same names on all twelve) ----------
+// Events are read from fields of the racer (no hooks in other files): r.react (flinch = hit, cheer = hit someone), r.boost, r.place (overtake),
+// r.item (pick-up), r.fin. Priority: finish > hit > turbo > joy/grin > blink.
+const EXPRESSIONS=(()=>{
+  // both sides of the face at once: Blink -> Blink_L and Blink_R; Brow_In = inner end, Brow_Out = outer end
+  const both=o=>{const m={};for(const k in o){const [a,b]=k.split('/');if(a==='Jaw')m.Jaw_Open=o[k];else for(const s of ['L','R'])m[a+'_'+s+(b?'_'+b:'')]=o[k]}return m};
+  const calm={'Brow/Inner_Down':.2};
+  const scanned={
+    neutral:both(calm),blink:both({Blink:1}),
+    lookA:{...both(calm),Eye_L_In:.9,Eye_R_Out:.9},lookB:{...both(calm),Eye_L_Out:.9,Eye_R_In:.9},
+    joy:both({'Mouth/Smile':.8,'Cheek/Raise':.6,'Brow/Inner_Up':.3,Jaw:.12}),
+    grin:both({'Mouth/Smile':1,'Cheek/Raise':.9,Jaw:.3,Blink:.15}),
+    squint:both({Blink:.5,'Brow/Inner_Down':.8,'Brow/Outer_Down':.3,'Mouth/Smile':.25}),
+    angry:both({'Brow/Inner_Down':1,'Brow/Outer_Down':.5,'Mouth/Frown':1,Blink:.3,Jaw:.25}),
+    cheer:both({Jaw:.75,'Mouth/Smile':1,'Cheek/Raise':1,Blink:.55,'Brow/Outer_Up':.5}),
+    frown:both({'Brow/Inner_Up':1,'Mouth/Frown':1,Blink:.25})};
+  // the ten modelled riders have bigger eyes and mouths: they keep their eyes open when they cheer
+  const toy={...scanned,neutral:both({'Mouth/Smile':.25}),lookA:{...both({'Mouth/Smile':.25}),Eye_L_In:.8,Eye_R_Out:.8},lookB:{...both({'Mouth/Smile':.25}),Eye_L_Out:.8,Eye_R_In:.8},
+    joy:both({'Mouth/Smile':.9,'Cheek/Raise':.35,Jaw:.35,'Brow/Inner_Up':.3}),
+    grin:both({'Mouth/Smile':1,'Cheek/Raise':.5,Jaw:.15,Blink:.15}),
+    squint:both({Blink:.3,'Brow/Inner_Down':.8,'Mouth/Smile':.4}),
+    angry:both({'Brow/Inner_Down':1,'Brow/Outer_Up':.3,'Mouth/Frown':1,Blink:.15,Jaw:.3}),
+    cheer:both({Jaw:.95,'Mouth/Smile':1,'Cheek/Raise':.35,'Brow/Outer_Up':.6,'Brow/Inner_Up':.5}),
+    frown:both({'Brow/Inner_Up':1,'Mouth/Frown':1,Blink:.2,'Eye/Down':.4})};
+  return {scanned,toy}})();
+const MORPHS=[...new Set(Object.values(EXPRESSIONS.toy).concat(Object.values(EXPRESSIONS.scanned)).flatMap(Object.keys))];
+
+const faceState=()=>({ex:'neutral',sp:10,hold:0,pri:0,bl:2+Math.random()*3,rc:null,gz:0,pl:0,it:null,fin:false,now:{}});
 function faceSet(f,e,hold,pri,sp=10){if(f.hold>0&&pri<f.pri)return;f.pri=pri;f.hold=hold;if(e!==f.ex){f.ex=e;f.sp=sp}}
-// per frame (after drvAnim): events -> expression, cross-fade, head shake / cheer bounce at the finish
-function faceAnim(d,r,dt,t){const v=d.dv,f=v.fc,go=RACE.go;f.hold-=dt;
-  if(r.react&&r.react!==f.rc){f.rc=r.react;faceSet(f,r.react.k==='flinch'?'angry':'joy',r.react.k==='flinch'?1.3:1,r.react.k==='flinch'?4:2)}
+// what he feels right now; d = springs of vehicles/motion.js (d.hd = where he looks, + = left)
+function faceTick(f,d,r,dt){
+  const go=RACE.go;f.hold-=dt;
+  if(r.react&&r.react!==f.rc){f.rc=r.react;const hit=r.react.k==='flinch';faceSet(f,hit?'angry':'joy',hit?1.3:1,hit?4:2)}
   if(r.boost>0)faceSet(f,'squint',.15,3,14);
   if(r.item&&!f.it&&go)faceSet(f,'joy',.7,2);f.it=r.item;
   if(go&&!r.fin&&f.pl&&r.place<f.pl)faceSet(f,'grin',1.1,2);f.pl=go?r.place:0;
   if(r.fin&&!f.fin)faceSet(f,r.place===1?'cheer':r.place<4?'grin':'frown',4.5,5,7);f.fin=r.fin;
-  if(f.hold<=0){f.pri=0;f.bl-=dt;if(f.bl<0){f.bl=2.2+Math.random()*3.8;faceSet(f,'blink',.1,1,16)}else{const a=Math.abs(d.hd);f.gz=a>.5?Math.sign(d.hd):a<.25?0:f.gz;const g=f.gz>0?'lookB':f.gz<0?'lookA':'neutral';if(g!==f.ex)faceSet(f,g,0,0,6)}}
-  if(f.mm){}else{
-  if(f.ex!==f.cur){f.prv=f.k<.5?f.prv:f.cur;f.cur=f.ex;f.k=0}
-  if(f.k<1){f.k=Math.min(1,f.k+dt*f.sp);const a=f.cell(f.prv),b=f.cell(f.cur);f.u.uFc.value.set(a[0],a[1],b[0],b[1]);f.u.uFk.value=f.k}}
-  // finish: winner bounces and tilts back, the frustrated rider shakes his head
-  if(r.fin&&f.hold>0){const q=Math.min(1,f.hold*3);if(f.ex==='cheer'){v.dr.position.y+=Math.abs(Math.sin(t*9))*.05*q;v.hd.rotation.x=-.18*q;v.dr.rotation.z+=Math.sin(t*9)*.05*q}else if(f.ex==='frown')v.hd.rotation.y+=Math.sin(t*8)*.35*q}}
-// ---------- racers: Kaito (player) + eleven rivals, all with the same driving values ----------
+  if(f.hold>0)return;
+  f.pri=0;f.bl-=dt;
+  if(f.bl<0){f.bl=2.2+Math.random()*3.8;faceSet(f,'blink',.1,1,16);return}
+  const a=Math.abs(d.hd);f.gz=a>.5?Math.sign(d.hd):a<.25?0:f.gz;const look=f.gz>0?'lookB':f.gz<0?'lookA':'neutral';if(look!==f.ex)faceSet(f,look,0,0,6)}
+// the shown face glides towards the expression
+function faceShow(f,rider,dt){
+  const want=(rider.toy?EXPRESSIONS.toy:EXPRESSIONS.scanned)[f.ex],k=Math.min(1,dt*f.sp),now=f.now;
+  for(const n of MORPHS){
+    const was=now[n]||0,to=want[n]||0,v=Math.abs(to-was)<.002?to:was+(to-was)*k;
+    if(v===was&&f.shown===rider)continue;now[n]=v;
+    for(const o of rider.faces){const i=o.morphTargetDictionary[n];if(i!==undefined)o.morphTargetInfluences[i]=v}}
+  f.shown=rider}
+// ---------- things that hang on a rider and swing: ears, tails, scarves, wings, feelers, fins ----------
+// The models call these bones X_<kind><number or side>. Each one is a small pendulum: it is pushed back by the wind and by accelerating,
+// outwards in a bend, up and down by the suspension; the kind says how stiff it is and whether it flutters or flaps by itself.
+//   [stiffness, damping, wind (rad at full speed), push, flutter (rad), flutter speed (1/s)]
+const SWING={
+  Ohr:[210,15,-.16,.5,.03,13],Fuehler:[150,8,-.3,.9,.05,9],Antenne:[240,7,-.12,.8,.03,17],Feder:[130,10,-.35,.8,.05,11],Knospe:[150,11,-.12,.6,.03,5],
+  Flosse:[190,13,-.18,.5,.05,8],Schweif:[60,8,.1,1,.13,2.6],Schal:[70,8,.55,1.2,.2,12],Arm:[90,9,-.2,.9,.09,3.4],Fluegel:[90,9,0,.35,0,0]};
+function swingRig(bones){return Object.keys(bones).filter(n=>n.startsWith('X_')).map((n,i)=>{
+  const kind=/^X_([A-Za-z]+?)(?=\d|_|$)/.exec(n)[1],side=n.endsWith('_L')?1:n.endsWith('_R')?-1:0;
+  return {b:bones[n],k:SWING[kind],wing:kind==='Fluegel',side,ph:i*1.3+side,x:0,z:0,vx:0,vz:0}})}
+// push = {back: acceleration (m/s²), side: sideways force (m/s²), up: spring speed (m/s)}; fast = 0..1
+function swingTick(list,push,fast,dt,t){
+  const h=Math.min(dt,.033),back=Math.max(-14,Math.min(14,push.back))*.013,side=Math.max(-24,Math.min(24,push.side))*.011;
+  for(const s of list){
+    const [stiff,damp,wind,gain,amp,hz]=s.k,a=amp*(.35+.65*fast);
+    const tx=wind*fast-back*gain+push.up*.1*gain+Math.sin(t*hz+s.ph)*a*.6,tz=-side*gain+Math.cos(t*hz*.77+s.ph)*a;
+    s.vx+=((tx-s.x)*stiff-s.vx*damp)*h;s.vz+=((tz-s.z)*stiff-s.vz*damp)*h;s.x+=s.vx*h;s.z+=s.vz*h;
+    // wings beat about the upright axis, faster with speed
+    RIG.turn(s.b,s.x,s.wing?(Math.sin(t*(6+9*fast))*(.1+.16*fast)+.08)*s.side:0,s.z)}}
+// ---------- what a rider does with his body: hands on the wheel or handlebar, leaning, looking, cheering, ducking, holding an item ----------
+// Works on the skeleton of characters/rig.js; the numbers come from the racer (game state) and the springs of vehicles/motion.js.
+const HAND={L:new T.Vector3(),R:new T.Vector3(),foot:new T.Vector3(),pole:new T.Vector3(),q:new T.Quaternion(),spot:new T.Vector3()};
+const GRIP=84*Math.PI/180;                                   // hands at "quarter to three" on a steering wheel
+
+// where a hand (side +1 = left, -1 = right) holds the wheel or handlebar, in the space of the vehicle body
+function gripSpot(mount,side,steer,out){
+  const L=mount.lenk,[cx,cy,cz]=L.c;
+  if(L.art==='stange'){const a=steer*.42;return out.set(cx+side*L.R*Math.cos(a),cy,cz-side*L.R*Math.sin(a))}
+  const a=GRIP*side+steer*1.5,t=L.neig*Math.PI/180,up=Math.cos(a)*L.R;
+  return out.set(cx+Math.sin(a)*L.R,cy+up*Math.cos(t),cz+up*Math.sin(t))}
+// the steering wheel or handlebar itself
+function steerTurn(pivot,mount,steer){if(mount.lenk.art==='stange')pivot.rotation.y=steer*.42;else pivot.children[0].rotation.z=steer*1.5}
+
+// m = model of the racer (racers/assemble.js), d = springs, f = face state
+function driverPose(r,m,d,f,dt,t){
+  const B=m.rider.bones,seat=m.seat,q=r.react,kart=m.kart;
+  const steer=Math.max(-1,Math.min(1,d.st/d.mx)),fast=Math.min(1,Math.abs(r.spd)/MAX);
+  const cheer=q&&q.k==='cheer'&&q.t>0?Math.sin(Math.min(1,1-q.t/.9)*Math.PI):0,duck=q&&q.k!=='cheer'&&q.t>0?Math.min(1,q.t/.5):0;
+  const win=r.fin&&f.ex==='cheer'&&f.hold>0?Math.min(1,f.hold*2):0,sad=r.fin&&f.ex==='frown'&&f.hold>0?Math.min(1,f.hold*2):0;
+  const stunt=r.trickT>0?Math.sin(Math.min(1,r.trickT/.42)*Math.PI):0,strike=r.ham>=0?Math.min(1,r.ham/.18):-1;
+  d.boost+=((r.boost>0?1:0)-d.boost)*Math.min(1,dt*8);
+  // item: raised beside the head while he has it, one swing of the arm when it is gone
+  if(d.item&&!r.item&&RACE.go)d.swing=.45;d.item=r.item;if(d.swing>0)d.swing-=dt;
+  const holding=m.holding&&!duck?1:0,swing=d.swing>0?1-d.swing/.45:0;
+  d.raise+=(holding-d.raise)*Math.min(1,dt*9);
+
+  // seat: nods with the throttle, turns a little with the wheel, bounces with joy; the lean itself comes from the spine
+  seat.position.y=m.mount.sitz[1]+Math.abs(Math.sin(t*9))*.05*win;seat.rotation.set(d.nod,-d.st*.18,d.sway+Math.sin(t*9)*.05*win);
+  const lean=d.ln*(kart?1.3:.9)+Math.sin(t*2.3+r.id)*.01*fast,nod=.1-.2*d.boost-.12*win+.1*duck+.16*sad+(kart?0:.1+.12*fast);
+  for(const [n,k] of driverPose.spine)RIG.turn(B[n],nod*k,-steer*.12*k,-lean*k);
+  // head: looks along the bend and stays upright while the body leans; shakes sadly after a bad finish, breathes while standing
+  const hx=.04*d.boost-.18*win+Math.sin(t*2.6+r.id*1.7)*.02*(1-fast),hy=d.hd*.5+d.st*.18+Math.sin(t*8)*.35*sad,hz=d.ln*.8;
+  RIG.turn(B.neck,hx*.35-nod*.25,hy*.4,hz*.4);RIG.turn(B.Head,hx*.65-nod*.45,hy*.6,hz*.6);
+
+  // hands: on the grips, or up (cheer), pulled in (hit), one swing (item gone), item held up beside the head
+  HAND.q.copy(seat.quaternion).invert();
+  const up=Math.max(cheer*.85,win,stunt*.95),A=m.rider.arm;
+  for(const side of [1,-1]){
+    const p=gripSpot(m.mount,side,steer,side>0?HAND.L:HAND.R).sub(seat.position).applyQuaternion(HAND.q);
+    if(up>0)p.lerp(HAND.spot.set(side*(A.x+.1),A.y+A.len*.86+Math.sin(t*17+side)*.04*up,A.z+.06),Math.min(1,up));
+    if(side<0&&d.raise>.01)p.lerp(HAND.spot.set(-A.x-A.len*.34,A.y+A.len*.52,A.z+A.len*.32),d.raise);
+    if(side<0&&swing>0)p.lerp(HAND.spot.set(-.08,A.y+.02,A.z+A.len*.95),Math.sin(swing*Math.PI)*.95);
+    if(side<0&&strike>=0)p.set(-A.x*(1-.6*strike),A.y+A.len*(.7-.95*strike),A.z+A.len*(-.1+.95*strike));   // hammer: from behind the head down to the front
+    if(duck>0)p.lerp(HAND.spot.set(side*.16,A.y-.05,A.z+.24),duck*.8);
+    RIG.turn(side>0?B.LeftShoulder:B.RightShoulder,0,0,side*(up*.35+(side<0?d.raise*.22:0)));
+    HAND.pole.set(side*.7,-.55,-.25);
+    if(side>0)RIG.limb(B.LeftArm,B.LeftForeArm,B.LeftHand,p,HAND.pole);else RIG.limb(B.RightArm,B.RightForeArm,B.RightHand,p,HAND.pole)}
+  m.hold.position.copy(HAND.R);
+
+  // feet: on the pedals (right = gas) or foot rests, knees up and a bit out
+  const [fx,fy,fz]=m.mount.fuss,P=seat.position;
+  for(const side of [1,-1]){
+    HAND.foot.set(side*fx,fy-P.y-(side<0&&r.gas&&kart?.03:0),fz-P.z);HAND.pole.set(side*.25,1,.3);
+    const F=side>0?B.LeftFoot:B.RightFoot;
+    if(side>0)RIG.limb(B.LeftUpLeg,B.LeftLeg,F,HAND.foot,HAND.pole);else RIG.limb(B.RightUpLeg,B.RightLeg,F,HAND.foot,HAND.pole);
+    RIG.level(F,m.rider.toe)}
+  steerTurn(m.steer,m.mount,steer)}
+driverPose.spine=[['Spine02',.3],['Spine01',.35],['Spine',.35]];
+// ---------- how a vehicle moves on its wheels: drawing only, the driving itself never waits for it ----------
+// One set of springs per racer: suspension (up/down), pitch, roll, the rider's lean and his look. motionTick turns them into the position of the
+// body and of the four (or two) wheels; characters/driver_pose.js uses the same numbers for the rider. All values: OPT in config/fahrwerte.js.
+const motionState=()=>({front:0,rear:0,st:0,mx:.6,sus:0,sv:0,pl:0,pv:0,acc:0,pit:0,pv2:0,rol:0,rv:0,ln:0,lv:0,hd:0,kb:0,kicked:false,nod:0,sway:0,boost:0,raise:0,swing:0,item:null});
+
+// start trick: how hard the engine is being revved before the start (0..1), only the player shows it
+const revving=r=>r.me&&!RACE.go&&RACE.charge?Math.min(1,(RACE.gasAt-RACE.cd)/1.2):0;
+
+function motionTick(r,m,d,dt,t){
+  const kart=m.kart,rev=revving(r),[fa,ra]=m.mount.achsen;
+  // wheels: roll by distance / radius; in a drift the front wheels point where the vehicle is going (counter-steer you can see)
+  const roll=(r.stun>0?r.spd*.4:r.spd)*dt,TAU=Math.PI*2;d.front=(d.front+roll/fa[1])%TAU;d.rear=(d.rear+roll/ra[1])%TAU;
+  d.mx=kart?.6:.2;const slip=wrap(r.vh-r.h)-(r.vyw||0),steer=Math.max(-d.mx,Math.min(d.mx,slip*.95+r.steer*(kart?OPT.radLenk:OPT.radLenkBike)));
+  d.st+=(steer-d.st)*Math.min(1,dt*9);
+  if(dt>0){
+    const h=Math.min(dt,.05);
+    // suspension: a landing pushes the body down onto the wheels, in the air the wheels hang a little
+    if(r.land>d.pl+.01)d.sv+=1.1+Math.min(1.6,((r.landK||.05)-.05)*16);d.pl=r.land>0?r.land:0;
+    d.sv+=(-(d.sus-(r.air?-.035:0))*230-d.sv*13)*dt;d.sus=Math.max(-.05,Math.min(.11,d.sus+d.sv*dt));
+    // pitch: squats on the throttle, dips its nose when braking, lifts it at the start of a turbo
+    d.acc=(r.spd-d.pv)/dt;d.pv=r.spd;if(r.boostEdge&&!d.kicked)d.pv2+=OPT.turboNicken;d.kicked=r.boostEdge;
+    const pitch=Math.max(-.07,Math.min(.07,d.acc*OPT.nickAcc+(r.boost>0?.02:0)))+rev*(.05+Math.sin(t*60)*.008)+(r.air?Math.max(-.12,Math.min(.1,-r.vy*.012)):0);
+    d.pv2+=((pitch-d.pit)*110-d.pv2*15)*h;d.pit+=d.pv2*h;
+    // roll: karts lean outwards with the sideways force and swing back through the middle in a quick slalom (bikes lean as a whole, render/racer_frame.js)
+    const out=kart&&r.ground?Math.max(-OPT.rollMax,Math.min(OPT.rollMax,r.spd*r.yr*OPT.rollKurve+r.dDir*OPT.rollDrift)):0;
+    d.rv+=((out-d.rol)*150-d.rv*OPT.rollDaempf)*h;d.rol+=d.rv*h;
+    // rider: leans into the bend a touch late and swings back once; looks into the next bend and at a rival right beside him
+    const lean=Math.max(-OPT.fahrerMax,Math.min(OPT.fahrerMax,r.yr*OPT.fahrerKurve+r.steer*OPT.fahrerLenk+r.dDir*OPT.fahrerDrift));
+    d.lv+=((lean-d.ln)*OPT.fahrerFeder-d.lv*OPT.fahrerDaempf)*h;d.ln+=d.lv*h;
+    d.hd+=(Math.max(-1,Math.min(1,wrap(yawAt(r.idx+18)-r.vh)*OPT.kopfKurve+lookAside(r)))-d.hd)*Math.min(1,dt*5);
+    d.kb+=((r.kick>0?1:0)-d.kb)*Math.min(1,dt*14)}
+  // road surface: a fine tremble (grass > stone > asphalt)
+  const rough=r.ground&&!r.air?(r.gk>.3?OPT.vibGras:(r.y>.4||TUN[r.idx])?OPT.vibStein:OPT.vibAsphalt)*Math.min(1,r.spd/MAX)*(Math.sin(t*41+r.id)*.6+Math.sin(t*67.3+r.id*3)*.4):0;
+  m.body.position.y=-(d.sus+rough);m.body.rotation.set(-d.pit,0,d.rol);
+  // rider in the seat: tucks in on a boost, dips on a landing, crouches and trembles while revving, reels after a hit
+  d.nod=(r.boost>0?.07:0)-OPT.turboSitz*d.kb+rev*.1+d.sus*.5+(r.stun>0?Math.sin(t*20)*.05:0);d.sway=-(r.trick&&r.air?Math.sin(t*14)*.1:0)-rev*Math.sin(t*31)*.025;
+  const q=r.react;
+  if(q&&q.t>0){q.t-=dt;
+    if(q.k==='cheer'){const k=Math.sin(Math.min(1,1-q.t/.9)*Math.PI);d.nod-=.16*k;d.sway-=Math.sin(t*16)*.09*k}else{const k=Math.min(1,q.t/.5);d.nod+=.18*k;d.sway-=Math.sin(t*42)*.06*k}
+    if(q.t<=0)r.react=null}
+  wheelsPlace(m,d)}
+
+// a rival beside you (within 3 m along the road) turns your head
+function lookAside(r){const fx=Math.sin(r.vh),fz=Math.cos(r.vh);
+  for(const o of racers){if(o===r||o.fall)continue;const dx=o.x-r.x,dz=o.z-r.z;if(dx*dx+dz*dz<20&&Math.abs(dx*fx+dz*fz)<3)return Math.sign(dx*fz-dz*fx)*OPT.kopfGegner}
+  return 0}
+
+// all wheels of a racer are one instanced mesh: every wheel is the unit wheel (radius 1, width 1) stretched to its axle
+const WPL={m:new T.Matrix4(),p:new T.Vector3(),q:new T.Quaternion(),s:new T.Vector3(),e:new T.Euler(0,0,0,'YXZ')};
+function wheelsPlace(m,d){let k=0;
+  for(const [x,radius,z,width,front] of m.mount.achsen)for(const side of x?[1,-1]:[1]){
+    const spin=front?d.front:d.rear;   // the wheel on the right is the same wheel turned round
+    WPL.e.set(side*spin,(front?d.st:0)+(side<0?Math.PI:0),0);
+    WPL.m.compose(WPL.p.set(x*side,radius,z),WPL.q.setFromEuler(WPL.e),WPL.s.set(width,radius,radius)).multiply(m.wheels.userData.unit);
+    m.wheels.setMatrixAt(k++,WPL.m)}
+  m.wheels.instanceMatrix.needsUpdate=true}
+// ---------- the paint of one racer: what rider, vehicle and wheels of the same racer have in common ----------
+// uFade: he turns see-through (dithered) when he drives between the camera and your own vehicle; uProt: soft light along the outline while he is
+// protected against items. Modelled parts use the forge material (core/forge.js), AyVe, Queen Sirin and their vehicles their own textures.
+// Every kind of mesh (plain, skinned, morphing, instanced) gets its own copy: three.js looks for another shader each time ONE material changes
+// between the kinds, and that costs more than the copies.
+const PAINT_FRAG=[
+  ['#include <common>','#include <common>\nuniform float uFade;uniform vec4 uProt;'],
+  ['#include <map_fragment>','if(uFade<.99&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>uFade)discard;\n#include <map_fragment>'],
+  ['#include <dithering_fragment>','gl_FragColor.rgb+=uProt.rgb*uProt.a*pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.);\n#include <dithering_fragment>']];
+// the textured ones get the same light along the edge that the forge material has, so all twelve stand in the same world
+const PAINT_RIM=['#include <opaque_fragment>','{float e=1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.);outgoingLight+=uRimC*(e*e*e*.3);}\n#include <opaque_fragment>'];
+function racerMat(m,u,rim){
+  const base=m.onBeforeCompile,key=m.customProgramCacheKey();
+  m.onBeforeCompile=s=>{base.call(m,s);Object.assign(s.uniforms,u,{uRimC:FORGE.rim});for(const [a,b] of rim?[...PAINT_FRAG,PAINT_RIM]:PAINT_FRAG)s.fragmentShader=s.fragmentShader.replace(a,b);
+    if(rim)s.fragmentShader='uniform vec3 uRimC;\n'+s.fragmentShader};
+  m.customProgramCacheKey=()=>key+'|racer';return m}
+// clone() leaves the shader changes of a material behind
+function copyMat(m){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;return c}
+function racerPaint(){
+  const u={uFade:{value:1},uProt:{value:new T.Vector4(.62,.95,1,0)}},made=new Map();
+  // own = the material the model file came with; it is kept on the mesh, because riders and vehicles change hands in the garage
+  const paint=o=>{
+    const own=o.userData.own||(o.userData.own=o.material),forged=!!o.geometry.attributes._mat,kind=(o.isInstancedMesh?'i':'')+(o.isSkinnedMesh?'s':'')+(o.morphTargetInfluences?'m':''),key=kind+(forged?'':own.uuid);
+    if(!made.has(key))made.set(key,racerMat(forged?forgeMat():copyMat(own),u,!forged));
+    o.material=made.get(key);o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;depthKind(o)};
+  return {u,paint}}
+// ---------- one racer = rider + vehicle + wheels, put together from the parts shelf ----------
+// K (place on the track, heading) > B (height in a jump, banked road, leaning bike, stunt spin) > body (springs) > seat (hip of the rider)
+//                                                                                              > wheels (stay on the road)
+// Near racers show the fine models with a moving face, a turning steering wheel and full wheels; far ones a light version of the same parts.
+const node=(parent,order)=>{const g=new T.Group();if(order)g.rotation.order=order;if(parent)parent.add(g);return g};
+// until the files are there a racer already has a size, so nothing else has to ask
+const MOUNT0={sitz:[0,.5,-.2],lenk:{art:'rad',c:[0,.77,.17],R:.15,neig:30},fuss:[.12,.3,.32],achsen:[[.6,.32,.66,.27,1],[.62,.34,-.68,.32,0]],auspuff:[[0,.42,-1.1]],breit:.76};
+function racerFrame(){
+  const K=node(S,'YXZ'),B=node(K),body=node(B),seat=node(body),hold=node(seat);
+  return {K,B,body,seat,hold,steer:node(body),paint:racerPaint(),d:motionState(),face:faceState(),mount:MOUNT0,kart:true,near:null,holding:false,built:false}}
+
+const partOf=(p,parent)=>{const o=new T.Mesh(p.geometry,p.material);p.matrix.decompose(o.position,o.quaternion,o.scale);parent.add(o);return o};
+function assemble(r){
+  const m=r.model,V=PARTS.vehicle[r.vehicle],W=PARTS.wheels[r.wheels],F=PARTS.rider[r.name],{paint}=m.paint;
+  // take off what was there before (the old rider may already sit in another seat)
+  for(const o of m.own||[])o.removeFromParent();if(m.wheels){m.wheels.removeFromParent();m.wheels.dispose()}
+  m.mount=V.mount;m.kart=V.mount.lenk.art==='rad';r.hw=V.mount.breit;m.seat.position.set(...V.mount.sitz);
+  m.chassis=partOf(V.near,m.body);m.chassisFar=partOf(V.far,m.body);
+  // steering wheel: its plane is the xy plane of the pivot, z towards the rider; a handlebar only turns about the upright axis
+  const L=V.mount.lenk,pivot=node(m.steer);m.steer.position.set(...L.c);m.steer.rotation.set(m.kart?(L.neig-180)*Math.PI/180:0,0,m.kart?Math.PI:0,'XYZ');m.bar=partOf(V.steer,pivot);
+  const count=V.mount.achsen.reduce((n,a)=>n+(a[0]?2:1),0);m.wheels=new T.InstancedMesh(W.near.geometry,W.near.material,count);m.wheelSet=W;m.B.add(m.wheels);
+  m.rider=F;m.seat.add(F.group);m.own=[m.chassis,m.chassisFar,pivot];
+  for(const o of [m.chassis,m.chassisFar,m.bar,m.wheels,...F.near,...(F.far?[F.far]:[])])paint(o);
+  m.near=null;detail(r,true);m.built=true;poseRacer(r,0,0)}
+// fine or light version
+function detail(r,near){const m=r.model;if(m.near===near)return;m.near=near;const F=m.rider,W=m.wheelSet[near?'near':'far'];
+  m.chassis.visible=m.bar.visible=near;m.chassisFar.visible=!near;for(const o of F.near)o.visible=near||!F.far;if(F.far)F.far.visible=!near;
+  m.wheels.geometry=W.geometry;m.wheels.userData.unit=W.matrix}
+
+// ---------- choosing in the garage ----------
+// the player takes a rider: whoever had him before gets the player's old one, with the vehicle and wheels that belong to him
+function chooseRider(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return;const a=racers[0],b=racers[j];
+  const old=RIDERS[a.name];Object.assign(b,{name:a.name,col:old.col,vehicle:old.vehicle,wheels:old.wheels});a.name=name;a.col=RIDERS[name].col;dress(a);for(const r of [a,b])if(partsFor(r))assemble(r)}
+// vehicle and wheels of the player: what he has chosen himself (kept in SAVE), otherwise what belongs to his rider
+function dress(r){const own=RIDERS[r.name];r.vehicle=VEHICLES[SAVE.d.vehicle]?SAVE.d.vehicle:own.vehicle;r.wheels=WHEELS[SAVE.d.wheels]?SAVE.d.wheels:own.wheels}
+function choosePart(kind,id){const r=racers[0];SAVE.d[kind]=id===RIDERS[r.name][kind]?null:id;dress(r);if(partsFor(r))assemble(r)}
+// ---------- the twelve racers: state of the race, place on the grid, look ----------
 const racers=[];const START_O=2.8;const GEM={max:10,bonus:1.07,loss:3,prot:3.5};
 function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.z,y:0,vy:0,vh:h0,h:h0,slip:0,yr:0,spd:0,idx,steer:0,dDir:0,dT:0,pick:false,pickT:0,lvlPrev:0,boost:0,bMul:1,bCol:'#ffb020',lap:1,cp:false,lapT:0,tot:0,laps:[],go:false,fin:false,finT:0,gems:0,gemLost:0,vox:0,voz:0,voh:0,hitProt:0,
-  ground:true,prevDrift:false,prevPr:idx/N,lean:0,ub:0,hit:0,land:0,gas:false,boostEdge:false,
+  ground:true,prevDrift:false,prevPr:idx/N,lean:0,hit:0,land:0,gas:false,boostEdge:false,
   item:null,roll:0,rollItem:null,stun:0,stunType:'',recover:0,ws:0,wsCd:0,gp:0,vyw:0,vyv:0,lv:0,cap:0,capBlend:0,spinA:0,slideDir:0,hitBy:new Set(),ham:-1,hamWave:false,kick:0,lastPlace:0,hamUsed:false,warn:null,place:12,prog:0,cd:3.6,ey:EL[idx],air:false,airT:0,trick:false,rampV:0,padT:0,bump:0,grass:false,inc:null,
   icount:0,item2:null,icount2:0,decoy:0,invert:0,invN:0,invS:0,curse:0,cCd:0,react:null,mmWob:0,sparkCd:0,resc:null}}
 const GRID=[];for(let k=0;k<12;k++){const row=Math.floor(k/2),idx=N-12-row*9;GRID.push([idx,k%2?-3.2:START_O])}
-// grid order: Kaito starts last on the left, rivals fill the rows ahead
-const PLAYER_SLOT=10;
-const st0={me:true,name:'AyVe',col:'#7b3cff',model:{K,B,UB,head:headG}};
-racers.push(Object.assign(mkState(0,...GRID[PLAYER_SLOT]),st0));
-let gi=0;RIVALS.forEach((spec,k)=>{if(gi===PLAYER_SLOT)gi++;const m=mkBike(spec);racers.push(Object.assign(mkState(k+1,...GRID[gi]),{me:false,name:spec.name,col:spec.paint==='#f1f1ee'?'#ffcc22':spec.paint,model:m,spec}));gi++});
-const GRIPS={Kobalt:1.15,Basalt:1.25,Knospa:.85,Nori:.9,Zapp:.92,Miso:.95,Vela:.9};
-racers.forEach(r=>{r.hamMesh=mkHammer();r.arm=r.me?{bar:kArmBar,hold:kHold}:{bar:r.model.armBar,hold:r.model.hold};r.arm.hold.anchor.add(r.hamMesh);r.hamMesh.position.set(0,-.42,0);r.hands={};r.arm.hold.anchor.scale.setScalar((GRIPS[r.name]||1)*2.1)});
-// v13: rider + vehicle models made with Meshy and finished in Blender (assets/models/<file>_lod0.glb for the player, _lod1.glb for rivals).
-// A model replaces the built-in figure of that rider as soon as it has loaded; without the file the built-in figure stays.
-const SKINS={AyVe:{f:'ayvek',car:1,s:1,hw:1.05,grip:[-1.15,1.9,-.1],split:1,rig:'ayve',face:{w:.27,y:[.08,.56],rad:.06,pad:.03,skin:'#f4b27c',hair:'#16110f',line:'#2a1812',iris:'#1f7a58',iris2:'#5fc79a',ex:.22,ey:.45,ew:.14,eh:.11,ir:.1,by:.19,bw:.055,ny:.6,my:.7,mw:.24}},Fenn:{f:'fenn',car:1,s:1.16,grip:[-1.15,1.9,-.1],sway:[.84,1]},Orbi:{f:'orbi',car:1,s:1.085,grip:[-1.45,2,-.1],sway:[.9,.7]},Basalt:{f:'basalt',car:1,s:1.2,grip:[-1.25,1.9,-.1]},
-  'Queen Sirin':{f:'sirin',car:1,s:.9,hw:.78,grip:[-1.25,1.9,-.1],sway:[.72,.5],split:1,rig:'sirin'},Nori:{f:'nori',car:1,s:1.11,grip:[-1.15,1.9,-.1],sway:[.76,.8]},Vela:{f:'vela',s:1.26,grip:[-.9,2.1,-.2],sway:[.86,1.5],flap:[.36,.16,9]},Kobalt:{f:'kobalt',s:1.36,grip:[-.9,2.1,-.2]},
-  Knospa:{f:'knospa',s:1.29,grip:[-.9,2.1,-.2],sway:[.84,.6]},Riff:{f:'riff',s:1.33,grip:[-1.1,2.1,-.2],flap:[.3,.12,7]},Miso:{f:'miso',s:1.35,grip:[-.9,2.1,-.2],sway:[.88,.6]},Zapp:{f:'zapp',s:1.28,grip:[-.9,2.1,-.2],sway:[.88,2.2]}};
-// v23.3 common size class: every kart + rider is brought to the size of AyVe's and Sirin's by ONE factor each (model, rider and hit width together)
-const SIZE={AyVe:.8,'Queen Sirin':.86},SIZE_DEF=.78;
-for(const k in SKINS){const c=SKINS[k],f=SIZE[k]||SIZE_DEF;c.hw=(c.hw||(c.car?.95:.75))*f;c.s*=f}
-const SKIN_LOG=[];
-// ---------- rider models: wheels, suspension and small body motions are done in the vertex shader ----------
-// tools/wheels.py marks every vertex (attribute _wheel: 0 body, k rim of wheel k, k+.5 rebuilt tyre) and stores the wheel centres.
-// So a rider stays ONE mesh and one draw call, yet all wheels roll by distance / radius, the front wheels steer and the body springs.
-const RDV0='attribute float _wheel;uniform vec4 uWc[4];uniform vec2 uWr[4];uniform vec4 uBody;uniform vec4 uRid;uniform vec4 uFx;uniform vec4 uHd;uniform float uArm;varying float vTy;varying vec3 vWq;\n',
- RDV1=`float wI=floor(_wheel+.01);vTy=wI>.5?step(.25,fract(_wheel+.01)):0.;vWq=vec3(0.,0.,1.);mat3 wR=mat3(1.);vec4 wC=vec4(0.,0.,0.,1.);
- if(wI>.5){int wk=int(wI)-1;wC=uWc[wk];vec2 wa=uWr[wk];float c1=cos(wa.x),s1=sin(wa.x),c2=cos(wa.y),s2=sin(wa.y);
-  wR=mat3(c2,0.,-s2,0.,1.,0.,s2,0.,c2)*mat3(1.,0.,0.,0.,c1,s1,0.,-s1,c1);objectNormal=wR*objectNormal;vWq=vec3(position.z-wC.z,position.y-wC.y,wC.w);}
-`,RDV2=`if(wI>.5){transformed=wR*(transformed-wC.xyz)+wC.xyz;}
- else if(wI<-.5){float ag=uArm*min(-1.-_wheel,1.),ca=cos(ag);vec3 wq=transformed-vec3(0.,.11,.88),wn=vec3(0.,.93,-.37);transformed=vec3(0.,.11,.88)+wq*ca+cross(wn,wq)*sin(ag)+wn*dot(wn,wq)*(1.-ca);}
- else if(wI>-.5){float hh=transformed.y,wr=smoothstep(uRid.x,uRid.y,hh);transformed.x+=(hh-uRid.x)*uRid.z*wr;transformed.z+=(hh-uRid.x)*uRid.w*wr;
-  float hdk=smoothstep(uHd.x,uHd.y,hh);transformed.x+=uHd.z*hdk;transformed.z+=uHd.w*hdk;
-  float ws=max(0.,hh-uFx.x);transformed.x+=uFx.y*ws*ws;float wf=max(0.,abs(transformed.x)-uFx.z);transformed.y+=uFx.w*wf;
-  transformed.y+=transformed.x*uBody.y+transformed.z*uBody.z-uBody.x;transformed.x-=(hh-uBody.w)*uBody.y;}
-`,RDF0='uniform vec4 uTyre;uniform float uFade;uniform vec4 uProt;varying float vTy;varying vec3 vWq;\n',RDF2='gl_FragColor.rgb+=uProt.rgb*uProt.a*pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.);\n',
- RDF1='if(uFade<.99){float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(ign>uFade)discard;}\nif(vTy>.5){float rr=length(vWq.xy)/vWq.z;float lug=step(0.,sin(atan(vWq.y,vWq.x)*16.))*smoothstep(.9,.96,rr);diffuseColor.rgb=mix(diffuseColor.rgb,uTyre.rgb*(1.+uTyre.w*lug),smoothstep(.5,.56,rr));}\n';
-function riderRig(mesh,cfg){const ws=mesh.userData.wheels||[],M=mesh.material,bb=mesh.geometry.boundingBox||(mesh.geometry.computeBoundingBox(),mesh.geometry.boundingBox),H=bb.max.y;
-  const tc=new T.Color().setRGB(...(ws[0]?ws[0].tyre:[.09,.09,.09]),T.SRGBColorSpace).multiplyScalar(1.5);
-  const u={uWc:{value:[0,1,2,3].map(k=>ws[k]?new T.Vector4(ws[k].c[0],ws[k].c[1],ws[k].c[2],ws[k].r):new T.Vector4(0,0,0,1))},uWr:{value:[0,1,2,3].map(()=>new T.Vector2())},
-    uBody:{value:new T.Vector4(0,0,0,ws[0]?ws[0].c[1]:.35)},uRid:{value:new T.Vector4((cfg.rid?cfg.rid[0]:.5)*H,(cfg.rid?cfg.rid[1]:.78)*H,0,0)},uFx:{value:new T.Vector4((cfg.sway?cfg.sway[0]:9)*H,0,cfg.flap?cfg.flap[0]:9,0)},uHd:{value:new T.Vector4((cfg.rid?cfg.rid[1]:.78)*H,Math.min(H,((cfg.rid?cfg.rid[1]:.78)+.14)*H),0,0)},uTyre:{value:new T.Vector4(tc.r,tc.g,tc.b,.8)},uFade:{value:1},uArm:{value:0},uProt:{value:new T.Vector4(.62,.95,1,0)}};
-  M.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+RDV0).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+RDV1).replace('#include <begin_vertex>','#include <begin_vertex>\n'+RDV2);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+RDF0).replace('#include <map_fragment>','#include <map_fragment>\n'+RDF1).replace('#include <dithering_fragment>',RDF2+'#include <dithering_fragment>')};
-  M.customProgramCacheKey=()=>'rider6';M.needsUpdate=true;
-  const fr=ws.find(w=>w.front)||ws[0],re=ws.find(w=>!w.front)||ws[0];
-  return {u,ws,H,rf:fr?fr.r:.33,rr:re?re.r:.33,sf:0,sr:0,st:0,sus:0,sv:0,pl:0,pv:0,pit:0,rol:0,pv2:0,rv:0,mx:cfg.car?.6:.2}}
-// per frame: wheel angles, steering lock (in a drift the front wheels point where the car is going = visible counter-steer), suspension, rider
-function riderAnim(r,m,dt,t){const d=m.rd,u=d.u,cfg=m.skin,sc=cfg.s||1,TAU=6.283185307;
-  const roll=r.stun>0?r.spd*.4:r.spd;d.sf=(d.sf+roll*dt/(d.rf*sc))%TAU;d.sr=(d.sr+roll*dt/(d.rr*sc))%TAU;
-  const slip=wrap(r.vh-r.h)-(r.vyw||0),tg=Math.max(-d.mx,Math.min(d.mx,slip*.95+r.steer*(cfg.car?OPT.radLenk:OPT.radLenkBike)));d.st+=(tg-d.st)*Math.min(1,dt*9);
-  for(let k=0;k<d.ws.length;k++){const f=d.ws[k].front;u.uWr.value[k].set(f?d.sf:d.sr,f?d.st:0)}
-  // suspension: a spring; landing pushes the body down onto the wheels, in the air the wheels hang a little
-  if(dt>0){if(r.land>d.pl+.01)d.sv+=1.1+Math.min(1.6,((r.landK||.05)-.05)*16);d.pl=r.land>0?r.land:0;
-    const rest=r.air?-.035:0;d.sv+=(-(d.sus-rest)*230-d.sv*13)*dt;d.sus=Math.max(-.05,Math.min(.11,d.sus+d.sv*dt));
-    // v15.1 weight: pitch and roll are springs (slightly under-damped), so the body settles onto the wheels like a real car:
-    // it squats on the throttle, dips its nose when the speed drops, rolls outwards with the sideways force (speed x turn rate)
-    // and swings back through the middle once in a quick slalom. Drawing only: the input reaches the wheels without delay.
-    const ds=Math.min(dt,.05),acc=(r.spd-d.pv)/dt;d.pv=r.spd;const chg=r.me&&!RACE.go&&RACE.charge?Math.min(1,(RACE.gasAt-RACE.cd)/1.2):0;if(r.boostEdge&&!d.be)d.pv2+=OPT.turboNicken;d.be=r.boostEdge;   // v19.1 mini-turbo: the nose lifts
-    const pt=Math.max(-.07,Math.min(.07,acc*OPT.nickAcc+(r.boost>0?.02:0)))+chg*(.05+Math.sin(t*60)*.008)+(r.air?Math.max(-.12,Math.min(.1,-r.vy*.012)):0);
-    d.pv2+=((pt-d.pit)*110-d.pv2*15)*ds;d.pit+=d.pv2*ds;
-    const rt=cfg.car&&r.ground?Math.max(-OPT.rollMax,Math.min(OPT.rollMax,r.spd*r.yr*OPT.rollKurve+r.dDir*OPT.rollDrift)):0;d.rv+=((rt-d.rol)*150-d.rv*OPT.rollDaempf)*ds;d.rol+=d.rv*ds}
-  // v19.1 life: road vibration by surface (grass > stone > asphalt) and a rhythmic rocking in a drift, more the harder you steer
-  const vib=r.ground&&!r.air?(r.gk>.3?OPT.vibGras:(r.y>.4||TUN[r.idx])?OPT.vibStein:OPT.vibAsphalt)*Math.min(1,r.spd/MAX)*(Math.sin(t*41+r.id)*.6+Math.sin(t*67.3+r.id*3)*.4):0,
-    wob=r.dDir&&r.ground?Math.sin(t*OPT.wippenHz*6.283+r.id)*(OPT.wippen+OPT.wippenLenk*Math.abs(r.steer)):0;
-  u.uBody.value.set((d.sus+vib+Math.abs(wob)*.5)/sc,d.rol+(cfg.car?wob:0),d.pit,u.uBody.value.w);
-  // rider: leans into the bend, tucks in on a boost, dips on landing; ears / hair / wings follow (each model has its own settings)
-  const sp=Math.min(1,r.spd/MAX),leanT=cfg.car?Math.max(-OPT.fahrerMax,Math.min(OPT.fahrerMax,r.yr*OPT.fahrerKurve+r.steer*OPT.fahrerLenk+r.dDir*OPT.fahrerDrift)):-r.lean*.12;
-  // v19.1: the rider's lean is a spring (a touch late, swings back once); the head looks into the next bend and at a rival right beside you
-  {const ds=Math.min(dt,.05);d.lv=(d.lv||0)+((leanT-(d.ln||0))*OPT.fahrerFeder-(d.lv||0)*OPT.fahrerDaempf)*ds;d.ln=(d.ln||0)+d.lv*ds;
-   let lk=wrap(yawAt(r.idx+18)-r.vh)*OPT.kopfKurve;const fx=Math.sin(r.vh),fz=Math.cos(r.vh);for(const o of racers){if(o===r||o.fall)continue;const dx=o.x-r.x,dz=o.z-r.z;if(dx*dx+dz*dz>20||Math.abs(dx*fx+dz*fz)>3)continue;lk+=Math.sign(dx*fz-dz*fx)*OPT.kopfGegner;break}
-   d.hd=(d.hd||0)+(Math.max(-1,Math.min(1,lk))-(d.hd||0))*Math.min(1,dt*5);u.uHd.value.z=d.hd*OPT.kopfMax*d.H;d.kb=(d.kb||0)+((r.kick>0?1:0)-(d.kb||0))*Math.min(1,dt*14)}
-  const lean=d.ln;
-  const chg2=r.me&&!RACE.go&&RACE.charge?Math.min(1,(RACE.gasAt-RACE.cd)/1.2):0;// start trick: rider crouches into the seat and trembles with the revving engine
-  u.uRid.value.z=lean+(r.trick&&r.air?Math.sin(t*14)*.1:0)+chg2*Math.sin(t*31)*.025;u.uRid.value.w=(r.boost>0?.07:0)-OPT.turboSitz*d.kb+chg2*.1+d.sus*.5+Math.sin(t*2.1+r.id)*.006+(r.stun>0?Math.sin(t*20)*.05:0);
-  if(cfg.sway)u.uFx.value.y=(-lean*.9+Math.sin(t*(5+sp*6)+r.id)*.05*(.3+sp))*cfg.sway[1]-d.sv*.02*cfg.sway[1];
-  if(cfg.flap)u.uFx.value.w=(Math.sin(t*cfg.flap[2]+r.id)*.5+.5)*cfg.flap[1]*(.25+sp*.75)+d.sus*.6;
-  u.uTyre.value.w=.9*(1-Math.min(1,Math.abs(r.spd)/14));
-  // v16 reactions (drawing only, input is never delayed): cheer = leans back, sways, held hand goes up; flinch = ducks and shakes.
-  // A flinch always wins over a cheer; both end with the hand back at the grip.
-  const q=r.react,hg=r.arm&&r.arm.hold&&r.arm.hold.g;let up=0;
-  if(q&&q.t>0){q.t-=dt;if(q.k==='cheer'){const k=Math.sin(Math.min(1,1-q.t/.9)*Math.PI);u.uRid.value.w-=.16*k;u.uRid.value.z+=Math.sin(t*16)*.09*k;up=.45*k}else{const k=Math.min(1,q.t/.5);u.uRid.value.w+=.18*k;u.uRid.value.z+=Math.sin(t*42)*.06*k}if(q.t<=0)r.react=null}
-  if(d.dv){drvAnim(d,u);if(d.dv.fc)faceAnim(d,r,dt,t);if(d.dv.rg)ayvePose(d,r,dt,t)}
-  if(hg&&cfg.grip)hg.position.y=cfg.grip[1]+up}
-// v20.4 split rider (AyVe): body, driver (hip pivot) and head (neck pivot) are separate nodes of the GLB (tools/wheels.py split_driver); arms and steering wheel are built here.
-// Everything below is in the driver's local space (origin = hip). Two-bone arms reach from the shoulders to the wheel rim, the wheel turns with the front wheels.
-function drvRig(d,root){const dr=root.getObjectByName('driver'),hd=root.getObjectByName('head');if(dr&&hd)d.dv={dr,hd,hip:dr.position.y}}
-function drvAnim(d,u){const v=d.dv,Z=u.uRid.value,B=u.uBody.value;
-  // the driver follows the body (roll, pitch, spring) and adds his own lean and nod (the numbers that shear a bike rider); the head tilts further into the bend and looks along it;
-  // arms and wheel turn about the wheel axis in the vertex shader (uArm, weighted per vertex by tools/wheels.py), the shoulders turn a little with it
-  v.dr.position.y=v.hip-B.x-.46*B.z;v.dr.rotation.set(-B.z+Z.w,-d.st*.18,B.y-Z.z);v.hd.rotation.set(0,d.hd*.5+d.st*.18,-(d.ln||0)*.8);Z.z=Z.w=0;u.uHd.value.z=0;u.uArm.value=-d.st*2.2}
-function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o.material&&o.material.isMeshBasicMaterial&&o.material.map===softT)){o.visible=false;o.userData.dead=true}});const g=new T.Group();g.add(root);if(cfg.s)g.scale.setScalar(cfg.s);if(cfg.y)g.position.y=cfg.y;m.B.add(g);
-  let tris=0;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;cullPad(o.geometry);if(o.material){const M=o.material;M.normalMap=M.roughnessMap=M.metalnessMap=null;M.roughness=.62;M.metalness=0;M.envMapIntensity=.7;if(o.material.map)o.material.map.anisotropy=4}tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3}});
-  // held item: floats beside the rider's right shoulder on a small glove (the model itself is one piece)
-  const hg=new T.Group(),an=new T.Group();hg.position.set(...cfg.grip);hg.add(an);const gl=add(new T.SphereGeometry(.13,12,10),mat('#f4ead8',{roughness:.6}),hg,0,-.2,0);gl.visible=false;m.B.add(hg);
-  const old=r.arm.hold.anchor;an.scale.copy(old.scale).multiplyScalar(.62);[...old.children].forEach(c=>{an.add(c);c.traverse(o=>{if(o.isMesh){o.visible=true;o.userData.dead=false}})});r.arm={bar:null,hold:{g:hg,anchor:an,gl}};
-  m.UB=new T.Group();m.head=new T.Group();m.wheels=[];m.anim=[];m.skin=cfg;m.skinRoot=g;r.hw=cfg.hw||(cfg.car?.95:.75);root.traverse(o=>{if(o.isMesh&&o.geometry.attributes._wheel&&o.userData.wheels&&!m.rd)m.rd=riderRig(o,cfg)});if(cfg.split&&m.rd){drvRig(m.rd,root);if(cfg.face&&m.rd.dv&&!cfg.rig)faceRig(m.rd,cfg.face);if(cfg.rig&&m.rd.dv){m.rd.dv.root=root;ayveAttach(m.rd,root,cfg.rig)}}SKIN_LOG.push({name:r.name,file:cfg.file,tris:Math.round(tris)})}
-
-// ---------- v21.8 rider choice: the chosen rider and the player swap looks (name, model, hands ...); everything else (grid slot, AI, physics state) stays ----------
+// grid order: the player starts second to last on the left, the computer drivers fill the other places from the front
+const PLAYER_SLOT=10,LINE_UP=['AyVe','Riff','Knospa','Kobalt','Fenn','Miso','Vela','Basalt','Nori','Orbi','Zapp','Queen Sirin'];
+LINE_UP.forEach((name,i)=>{const slot=i===0?PLAYER_SLOT:i-1<PLAYER_SLOT?i-1:i,def=RIDERS[name];
+  racers.push(Object.assign(mkState(i,...GRID[slot]),{me:i===0,name,col:def.col,vehicle:def.vehicle,wheels:def.wheels,model:racerFrame(),hw:MOUNT0.breit,hands:{}}))});
+// shows that take over the picture: podium, garage, and the camera they bring along (ui/podium.js)
 const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
-function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
-  for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
+// where the rear wheels touch the road (world x, z, width): tyre marks and drift sparks start there
+function rearWheels(r){const [x,,z,w]=r.model.mount.achsen[1],h=r.hv??r.h,s=Math.sin(h),c=Math.cos(h);return (x?[-x,x]:[0]).map(q=>({x:r.x+s*z+c*q,z:r.z+c*z-s*q,w}))}
+// ---------- the parts shelf: every rider, vehicle and wheel set as it was loaded ----------
+// Riders exist once (a skeleton can only sit in one seat); vehicles and wheels are shared: every racer builds his own meshes on the same geometry.
+const PARTS={rider:{},vehicle:{},wheels:{}};
+const partMesh=(root,name)=>{const o=root.getObjectByName(name);o.updateMatrix();return {geometry:o.geometry,material:o.material,matrix:o.matrix.clone()}};
+// textures of the two scanned riders and their vehicles: no extra shine, sharp at a flat angle
+function calmLook(root,scanned){root.traverse(o=>{if(!o.isMesh||o.geometry.attributes._mat)return;const m=o.material;m.envMapIntensity=.7;if(m.map)m.map.anisotropy=4;if(scanned&&m.map){m.roughness=1;m.metalness=1}})}
+
+// their wheels come with a painted-on tyre; the game draws it black, exact to the pixel (the vertex colour is the place on the wheel disc)
+function blackTyre(root){for(const n of ['rad','rad~']){const o=root.getObjectByName(n),m=o.material=o.material.clone();
+  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','{vec2 w=vColor.xy*2.-1.;float r=length(w),lug=step(0.,sin(atan(w.x,w.y)*16.))*smoothstep(.9,.96,r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0128)*(1.+.5*lug),smoothstep(.5,.56,r));}')};
+  m.customProgramCacheKey=()=>'tyre'}}
+
+function shelveRider(name,gltf){
+  const scene=gltf.scene,def=RIDERS[name],rig=RIG.make(scene,def.scale||1),B=rig.bones,skins=[],faces=[];calmLook(scene,true);
+  scene.traverse(o=>{if(!o.isMesh)return;o.name.includes('~')?rig.far=o:skins.push(o);if(o.morphTargetDictionary)faces.push(o)});
+  // the arm in numbers: where the shoulder sits and how long it is (driver_pose.js reaches for things with it); toe = how the foot stands at rest
+  const len=B.LeftArm.X0.distanceTo(B.LeftForeArm.X0)+B.LeftForeArm.X0.distanceTo(B.LeftHand.X0),s=B.LeftArm.X0;
+  Object.assign(rig,{near:skins,faces,swing:swingRig(B),arm:{x:s.x,y:s.y,z:s.z,len},toe:def.scale?.35:.1,toy:!def.scale});PARTS.rider[name]=rig}
+function shelveVehicle(id,gltf){
+  const s=gltf.scene;calmLook(s);PARTS.vehicle[id]={near:partMesh(s,'karosse'),far:partMesh(s,'karosse~'),steer:partMesh(s,'lenker'),mount:s.userData};
+  if(s.getObjectByName('rad')){blackTyre(s);shelveWheels(id,s,'rad')}}
+function shelveWheels(id,scene,name=id){PARTS.wheels[id]={near:partMesh(scene,name),far:partMesh(scene,name+'~')}}
+
+// a racer can only be built when his three parts are there
+const partsFor=r=>PARTS.rider[r.name]&&PARTS.vehicle[r.vehicle]&&PARTS.wheels[r.wheels];
+const racersReady=()=>racers.every(r=>r.model.built);
+// called whenever a file has arrived: build everybody who has become complete
+function partsArrived(){let fresh=false;for(const r of racers)if(!r.model.built&&partsFor(r)){assemble(r);fresh=true}if(fresh)retakeHeads()}
+function loadParts(){
+  for(const name in RIDERS)JOB.must(RIDERS[name].file,g=>{shelveRider(name,g);partsArrived()});
+  for(const id in VEHICLES)JOB.must('fahrzeuge/'+id,g=>{shelveVehicle(id,g);partsArrived()});
+  JOB.must('fahrzeuge/raeder',g=>{for(const id in WHEELS)if(g.scene.getObjectByName(id))shelveWheels(id,g.scene);partsArrived()})}
 // track residents: mechanical castle guards (own design) who push a tool cart slowly across one half of the road
 {const body=rim(mat('#c9773d',{metalness:.6,roughness:.35}),'#ffe2b8',.3),dark=mat('#2b2f38',{metalness:.5,roughness:.5}),eye=glow('#7ff6ff',2.4),lampM=glow('#ffd27a',3),cartM=mat('#7a5433',{roughness:.8}),wheelM=mat('#22252b',{roughness:.6}),toolM=mat('#cfd5dc',{metalness:.7,roughness:.3});
  for(const spot of SEC.critters)for(let k=0;k<spot.n;k++){const g=new T.Group();S.add(g);
@@ -2656,40 +2544,24 @@ const JOB={
   glb(file,use){bootJob(done=>LOADER.glb.load(fileUrl('models/'+file+'.glb'),g=>{safely(file,()=>use(g));done()},undefined,done))},
   tex(file,use){bootJob(done=>LOADER.tex.load(fileUrl('tex/'+file),t=>{safely(file,()=>{use(t);R.initTexture(t)});done()},undefined,done))},
   item(key){bootJob(done=>loadItemModel(key,done))},
+  // a file nobody can race without: a failed or hanging download is asked again up to five times (new URL each time: the loader merges
+  // identical requests); it still counts when it arrives after the start screen, and the countdown waits for it (racersReady)
+  must(file,use){bootJob(done=>{
+    let fin=false;const url=fileUrl('models/'+file+'.glb');
+    const end=g=>{if(fin)return;fin=true;if(g)safely(file,()=>use(g));done()};
+    const attempt=n=>{if(fin)return;
+      LOADER.glb.load(n?url+(url.includes('?')?'&':'?')+'r='+n:url,end,undefined,()=>{if(n<5)setTimeout(()=>attempt(n+1),1500);else end(null)});
+      setTimeout(()=>{if(!fin&&n<5)attempt(n+1)},n?20000:30000)};
+    attempt(0)})},
 };
 // v17 surface textures: each one is applied as soon as it is there (TXA: list of [name, colour texture?, use(texture)])
 function loadSurfaces(){
   for(const [name,srgb,use] of TXA)JOB.tex(name+'.jpg',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;TX[name]=t;use(t)});
 }
 
-// ---------- riders ----------
+// ---------- riders, vehicles, wheels (racers/parts.js) ----------
 // minimap heads are pictures of the models: taken again when a model arrives late
-function retakeHeads(){if(!BOOT.ready)return;clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];safely('heads',mkHeads)},300)}
-// a rider model that arrives after the start screen still replaces its placeholder; a failed or hanging download is asked again up to
-// five times (new URL each time: the loader merges identical requests). The countdown waits for all twelve (see step()).
-function loadRider(r){
-  const cfg=SKINS[r.name];if(!cfg||r.model.skin)return;
-  cfg.file=fileUrl('models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb');
-  bootJob(done=>{
-    let fin=false;
-    const end=g=>{if(fin)return;fin=true;if(g){safely('skin '+r.name,()=>{applySkin(r,g.scene,cfg);retakeHeads()})}done()};
-    const attempt=n=>{
-      if(fin)return;
-      LOADER.glb.load(cfg.file+(n?'&r='+n:''),end,undefined,()=>{if(n<5)setTimeout(()=>attempt(n+1),1500);else end(null)});
-      setTimeout(()=>{if(!fin&&n<5)attempt(n+1)},n?20000:30000);
-    };
-    attempt(0);
-  });
-}
-// v22: rigged drivers (skeleton + 25 face morphs; AyVe, Queen Sirin): the car stays its own model. Attached as soon as both files are there.
-const RIGS=[['ayve','ayve2/ayve_game'],['sirin','sirin2/sirin_game']];
-function loadRig(key,file){
-  JOB.glb(file,g=>{
-    AYG[key]=g;
-    for(const r of racers){const rd=r.model.rd;if(rd&&rd.dv&&(r.model.skin||{}).rig===key)ayveAttach(rd,rd.dv.root,key)}
-    retakeHeads();
-  });
-}
+function retakeHeads(){if(!BOOT.ready)return;clearTimeout(MM.re);MM.re=setTimeout(()=>safely('heads',mkHeads),300)}
 
 // ---------- item models ----------
 // Only the guard is needed for the countdown; the others stream in after the start screen is ready (one after the other, texture
@@ -2717,8 +2589,7 @@ MSH.next=()=>{const key=MSH.queue.shift();if(key)loadItemModel(key,()=>setTimeou
 
 function loadAll(){
   loadSurfaces();
-  racers.forEach(loadRider);
-  for(const [key,file] of RIGS)loadRig(key,file);
+  loadParts();
   JOB.glb('veg/bande_seg',g=>bandeBuild(firstGeometry(g)));
   JOB.item('guard');
   // v18: the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
@@ -2734,7 +2605,6 @@ function loadAll(){
 // ---------- warm-up ----------
 // one hidden frame with everything visible and nothing culled: every shader variant (colour + shadow pass), mesh and texture is
 // created now, so nothing has to be built when it first shows up mid-race (that was the freeze at the tunnel and at first sight of things)
-const skinsReady=()=>racers.every(r=>r.model.skin||!SKINS[r.name]);
 function warmUp(){
   const G=new T.Group(),show=make=>{try{const o=make();if(o)G.add(o)}catch(e){}};
   for(const k in HANDMK)show(HANDMK[k]);
@@ -2743,7 +2613,6 @@ function warmUp(){
   G.position.copy(cam.position);S.add(G);drawTidy(S);
   const hidden=[],culled=[];
   (function walk(o){
-    if(o.userData&&o.userData.dead)return;
     if(!o.visible){hidden.push(o);o.visible=true}
     if(o.frustumCulled){culled.push(o);o.frustumCulled=false}
     for(const c of o.children)walk(c);
@@ -2761,8 +2630,6 @@ function bootDone(){
   const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40;safely('menu',menuReady);
 }
 
-// v21.8: the saved rider takes the player's place BEFORE the models load (he gets the detailed lod0 file)
-try{const n=JSON.parse(localStorage.getItem('ta_save_v1')||'{}').rider;if(n)riderSet(n)}catch(e){}
 loadAll();
 
 // make sure the newest build is running: a home-screen app can hold on to the previous page for a few minutes after an update
@@ -2782,7 +2649,7 @@ addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Enter')&&!e.repeat
 
 // ---------- game: shared rules for all twelve riders ----------
 const LAPS=TRACK.laps;   // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in config/fahrwerte.js
-const big=$('big');let camInit=false,resT=0,PAUSED=false;
+const big=$('big');let resT=0,PAUSED=false;
 const fmt=t=>{const m=t/60|0,s=t%60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function shout(t){big.textContent=t;big.classList.remove('on');void big.offsetWidth;big.classList.add('on')}
 // v19.5: no feedback texts during the race ("Getroffen!", "Blauer Drift-Turbo!" ...): like MK8 the game speaks through sparks,
@@ -2827,20 +2694,37 @@ function setupMap(){
   TRACK.map((id,i0,i1,o=0)=>{let d='';for(let i=i0;i<=i1;i+=4){const p=at(i,o),[a,b]=MAPF(p.x,p.z);d+=(i===i0?'M':'L')+a+' '+b}$(id).setAttribute('d',d)});
   mmBuild()}
 let MAPF=null;
+// ---------- small pictures of riders, vehicles and wheels, taken once from the real models (minimap, results, garage) ----------
+const STUDIO=(()=>{
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(28,1,.05,60),light=new T.DirectionalLight('#fff4e0',2.6),rim=new T.DirectionalLight('#9db8ff',1.4);
+  light.position.set(.6,1.4,2);rim.position.set(-1.5,1,-2);scene.add(new T.HemisphereLight('#ffffff','#6a6f80',2.2),light,rim);
+  // things = what to show, at = point to look at, from = camera place relative to it
+  return (things,at,from,size)=>{
+    const rt=new T.WebGLRenderTarget(size,size,{samples:4}),px=new Uint8Array(size*size*4),cv=document.createElement('canvas'),old=new T.Color(),alpha=R.getClearAlpha();rt.texture.colorSpace=T.SRGBColorSpace;R.getClearColor(old);
+    const homes=things.map(o=>o.parent);scene.add(...things);scene.environment=S.environment;scene.updateMatrixWorld(true);
+    cam.position.copy(at).add(from);cam.lookAt(at);
+    R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(scene,cam);R.readRenderTargetPixels(rt,0,0,size,size,px);R.setRenderTarget(null);R.setClearColor(old,alpha);rt.dispose();
+    things.forEach((o,i)=>homes[i]?homes[i].add(o):scene.remove(o));
+    cv.width=cv.height=size;const c=cv.getContext('2d'),img=c.createImageData(size,size);for(let y=0;y<size;y++)img.data.set(px.subarray((size-1-y)*size*4,(size-y)*size*4),y*size*4);c.putImageData(img,0,0);return cv.toDataURL()}
+})();
+
+// head of a rider as he looks right now
+function headPicture(r,size=84){const m=r.model;if(!m.built)return '';
+  const K=m.K,was=[K.position.clone(),K.rotation.y,K.visible,m.near],hold=m.hold.visible;K.position.set(0,0,0);K.rotation.y=0;K.visible=true;m.hold.visible=false;detail(r,true);K.updateMatrixWorld(true);
+  const at=m.rider.bones.Head.bone.getWorldPosition(new T.Vector3());at.y+=m.rider.toy?.27:.16;const url=STUDIO([K],at,new T.Vector3(.42,.16,m.rider.toy?1.95:1.5),size);
+  K.position.copy(was[0]);K.rotation.y=was[1];K.visible=was[2];m.hold.visible=hold;detail(r,was[3]!==false);return url}
+// a vehicle with the wheels that belong to it, seen from the front left
+function vehiclePicture(id,size=150){const V=PARTS.vehicle[id],owner=Object.values(RIDERS).find(d=>d.vehicle===id),W=PARTS.wheels[owner.wheels];if(!V||!W)return '';
+  const g=new T.Group(),{paint}=racerPaint(),put=(p,parent)=>{const o=partOf(p,parent);paint(o);return o},L=V.mount.lenk;put(V.near,g);
+  const pivot=new T.Group();pivot.position.set(...L.c);if(L.art==='rad')pivot.rotation.set((L.neig-180)*Math.PI/180,0,Math.PI);g.add(pivot);put(V.steer,pivot);
+  for(const [x,radius,z,width] of V.mount.achsen)for(const side of x?[1,-1]:[1]){const h=new T.Group();h.position.set(x*side,radius,z);h.scale.set(width,radius,radius);if(side<0)h.rotation.y=Math.PI;g.add(h);put(W.near,h)}
+  return STUDIO([g],new T.Vector3(0,.5,0),new T.Vector3(3.1,1.7,4.1).multiplyScalar(L.art==='rad'?1.06:1),size)}
+function wheelPicture(id,size=150){const W=PARTS.wheels[id];if(!W)return '';const g=new T.Group(),h=new T.Group(),{paint}=racerPaint();h.scale.set(.8,1,1);g.add(h);paint(partOf(W.near,h));
+  return STUDIO([g],new T.Vector3(),new T.Vector3(4,1.1,2.5),size)}
 // ---------- v16 minimap: head portraits taken once from each rider's own model; position from race progress (so bridge and
 // underpass never mix up), smoothed; a confirmed hit wobbles the head once (separate from the position) ----------
 const MM={url:[],g:[],w:[],d:[]};
-function mkHeads(){const sz=72,rt=new T.WebGLRenderTarget(sz,sz);rt.texture.colorSpace=T.SRGBColorSpace;const sc=new T.Scene();sc.add(new T.HemisphereLight('#ffffff','#6a6f80',2.4));const dl=new T.DirectionalLight('#fff4e0',2.6);dl.position.set(.6,1.4,2);sc.add(dl);
-  const hc=new T.PerspectiveCamera(28,1,.05,60),px=new Uint8Array(sz*sz*4),cv=document.createElement('canvas');cv.width=cv.height=sz;const c2=cv.getContext('2d'),id=c2.createImageData(sz,sz),cc=new T.Color();R.getClearColor(cc);const ca=R.getClearAlpha(),v=new T.Vector3();
-  for(const r of racers){const m=r.model,K=m.K,par=K.parent,pos=K.position.clone(),ry=K.rotation.y,src=m.skinRoot||m.B;K.position.set(0,0,0);K.rotation.y=0;sc.add(K);K.updateMatrixWorld(true);
-    let y1=-1e9,y0=1e9;src.traverse(o=>{if(o.isMesh&&o.visible){const p=o.geometry.attributes.position;for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.y>y1)y1=v.y;if(v.y<y0)y0=v.y}}});
-    const hh=y1-y0,cut=y1-hh*.2;let sx=0,sz2=0,sy=0,n=0;src.traverse(o=>{if(o.isMesh&&o.visible){const p=o.geometry.attributes.position;for(let i=0;i<p.count;i+=2){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.y>cut){sx+=v.x;sy+=v.y;sz2+=v.z;n++}}}});
-    let hx=sx/n,hy=sy/n,hz=sz2/n,d=hh*.62;const rgh=m.rd&&m.rd.dv&&m.rd.dv.rg;if(rgh){const hp=rgh.bones.Head.getWorldPosition(new T.Vector3());hx=hp.x;hy=hp.y+.1;hz=hp.z+.03;d=.95}   // v22: AyVe's icon looks at his real head (bone), not at the top of the car
-    hc.position.set(hx+d*.18,hy+d*.12,hz+d);hc.lookAt(hx,hy-hh*.02,hz);
-    R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(sc,hc);R.readRenderTargetPixels(rt,0,0,sz,sz,px);R.setRenderTarget(null);
-    for(let y=0;y<sz;y++)id.data.set(px.subarray((sz-1-y)*sz*4,(sz-y)*sz*4),y*sz*4);c2.clearRect(0,0,sz,sz);c2.putImageData(id,0,0);MM.url.push(cv.toDataURL());
-    sc.remove(K);par.add(K);K.position.copy(pos);K.rotation.y=ry}
-  R.setClearColor(cc,ca);rt.dispose();mmBuild()}
+function mkHeads(){MM.url=racers.map(r=>headPicture(r));mmBuild()}
 function mmBuild(){const NS='http://www.w3.org/2000/svg',el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
   const g=$('mDots');g.innerHTML='';$('mMe').style.display='none';const defs=el('defs',{},g);el('circle',{r:1},el('clipPath',{id:'mmc',clipPathContentUnits:'objectBoundingBox'},defs));
   const order=racers.filter(r=>!r.me).concat(racers.filter(r=>r.me));MM.g=[];MM.w=[];
@@ -2860,7 +2744,7 @@ function setLamps(n,green){document.querySelectorAll('#lamps i').forEach((el,i)=
 // start grid: the player keeps the back row; the eleven rivals are drawn into a new order for every race
 function reset(){ceStop();const ord=[...Array(11).keys()];for(let i=10;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
   racers.forEach((r,k)=>{const q=k===0?0:ord[k-1],slot=k===0?PLAYER_SLOT:(q<PLAYER_SLOT?q:q+1);const s=mkState(r.id,...GRID[slot]);Object.assign(r,s);
-    r.hamMesh.visible=false;if(r.comet)r.comet.visible=false;r.model.B.visible=true;
+    if(r.comet)r.comet.visible=false;r.model.B.visible=true;
     if(!r.me){const q=r.id;r.ai={t:0,line:-7+((q*5.3)%14),wf:.12+((q*.37)%.25),ph:q*1.7,err:.018+((q*.013)%.03),boxSkill:.6+((q*.11)%.32),inside:2.5+((q*1.7)%4),padSkill:.5+((q*.23)%.45),rampSkill:.4+((q*.31)%.5),trickSkill:.5+((q*.19)%.45),sight:.6+((q*.07)%.35),react:.12+((q*.05)%.2),
       wide:0,wideO:0,boxRow:-1,boxGo:false,boxO:0,padI:-1,padGo:false,rampI:-1,rampGo:false,drift:0,driftCool:2+Math.random()*4,useT:0,hamAt:null,hamFor:null,pass:0,passO:0,trickWait:0}}});
   traps.splice(0).forEach(t=>S.remove(t.mesh));X16.splice(0).forEach(o=>S.remove(o.m));GUARD.list.forEach(q=>{q.r=null;q.g.visible=false});drones.splice(0).forEach(d=>S.remove(d.mesh));waves.splice(0).forEach(w=>S.remove(w.m));balls.splice(0).forEach(b=>S.remove(b.m));
@@ -2900,7 +2784,7 @@ function hangBlock(r,type,from){if(!from||!HANG.includes(r.item)||!['ball','mine
   r.item=null;r.icount=0;r.hitProt=Math.max(r.hitProt,.6);if(r.me||dist2(r,st)<900){burst(v3(r.x-Math.sin(r.vh)*2,r.ey+r.y+.8,r.z-Math.cos(r.vh)*2),'#ffd23a');sfx('clang')}
   if(r.me){promote(r);hudItem();flash('Anhänger hat den Treffer abgefangen','#ffe9a8')}return true}
 // hanging item position behind the kart (oil, bomb, fake box, Greifarm)
-function hangPos(r,t=0){const car=!!(r.model.skin&&r.model.skin.car),hk=r.item==='hook',d=(car?1.9:1.65)-(hk?.3:0);return v3(r.x-Math.sin(r.vh)*d,r.ey+r.y+(hk?.42:.7)+Math.sin(t*9+r.id)*.03*!hk,r.z-Math.cos(r.vh)*d)}   // the Greifarm sits low and tight on the rear (no hover)
+function hangPos(r,t=0){const hk=r.item==='hook',d=.95-r.model.mount.achsen[1][2]-(hk?.3:0);return v3(r.x-Math.sin(r.vh)*d,r.ey+r.y+(hk?.42:.7)+Math.sin(t*9+r.id)*.03*!hk,r.z-Math.cos(r.vh)*d)}   // the Greifarm sits low and tight on the rear (no hover)
 function hitRacer(r,type,src='item',by=null,from=null,coins=null){if(prot(r)||r.stun>0||r.recover>0||r.fin||r.fall)return false;if(src==='item'){if(r.hitProt>0)return false;if(hangBlock(r,type,from))return false;r.hitProt=GEM.prot}gemLoss(r,coins??(type==='drone'?PRJ.drone.coins:GEM.loss));hitEv(r,by);r.stun=DUR[type]*statsOf(r).erholung;r.stunType=type;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;
   if(type==='mine'||type==='drone'){r.vy=5.5;r.ground=false;r.air=false}if(type==='ball'){r.vy=3.2;r.ground=false;r.air=false}if(type==='slip')r.slideDir=Math.random()<.5?-1:1;
   hitFx(r,type);if(r.me){flash({slip:'Ausgerutscht!',mine:'Bumm!',drone:'Getroffen!',tumble:'Gerammt!',ball:'Getroffen!'}[type],'#ffd23a')}return true}
@@ -2924,7 +2808,6 @@ function gemTick(dt){for(let gk=0;gk<gems.length;gk++){const g=gems[gk];if(g.t>0
     if(r.me){gemHud();beep(1660,.08,.04);if(window.__gemLog)window.__gemLog.push(['pick',RACE.t,r.gems])}if(r.me||dist2(r,st)<900)for(let k=0;k<5;k++)emit(gp.clone(),'#7ff6ff',v3((Math.random()-.5)*4,2+Math.random()*2,(Math.random()-.5)*4),.4,.35,6,true);break}}}}
 // the rider directly ahead by race progress (Spürkugel target); null when leading
 function aheadOf(r){const s=standings();const q=s[r.place-2];return q&&!q.fin?q:null}
-function behindOf(r){const q=standings()[r.place];return q&&!q.fin?q:null}
 // the front slot; with the look-back button held (player only) a Ringkugel flies backwards and a Spürkugel hunts the rider behind
 function useItem(r){if(!r.item||r.stun>0||!RACE.go||r.fin)return;const back=r.me&&(lookBack()||aimY()>0),fwd=r.me&&aimY()<0;
   if((r.item==='rball'&&!back)||r.item==='beetle'||r.item==='hook'){if(!aheadOf(r)){if(r.me)flash('Niemand vor dir: Item bleibt in der Hand','#ffd0c8');return}}
@@ -3296,17 +3179,19 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   if(r.me&&!RACE.fw&&r.lap===LAPS&&r.cp&&!r.fin&&r.idx>=FW.at[0]&&r.idx<FW.at[1]){RACE.fw=true;FW.fire()}   // v18: the fireworks of the track, once per race
   r.prevPr=pr;
   const near=r.me||dist2(r,st)<1600;
-  // v16 drift charge: sparks come off the rear wheel contact (both rear wheels on cars, one on bikes), more and bigger as the
-  // charge rises inside each level; Zapp's are electric (cyan-white). The release burst sits on the same frame as the push.
-  if(r.dDir&&r.ground&&near&&(r.me||Math.random()<.35)){const hv=r.hv??r.h,hx=Math.sin(hv),hz=Math.cos(hv),sk=SKINS[r.name]||{},car=!!sk.car,el=r.name==='Zapp',rr=car?1.25:1.05,ch=Math.min(1,r.dT/LV[2]),nx=hz,nz=-hx,ws=car?[-.78,.78]:[0];
-    for(const o of ws){const wx=r.x-hx*rr+nx*o*(r.hw||.95),wz=r.z-hz*rr+nz*o*(r.hw||.95);for(let k=0;k<(r.me?1+Math.round(ch*2):1);k++){const fm=r.spd*OPT.funkenMit-3;tmpV.set(fx*fm+(Math.random()-.5)*5,2+Math.random()*3*(.6+ch),fz*fm+(Math.random()-.5)*5);emit(v3(wx+(Math.random()-.5)*.3,r.ey+r.y+.12,wz),el&&Math.random()<.5?'#e8fbff':lvl?LVC[lvl-1]:'#fff7d0',tmpV,.28+ch*.12,(lvl?1+lvl*.22:.55)*(.8+ch*.4))}
-      if(r.me&&lvl&&Math.random()<.35)emit(v3(wx,r.ey+r.y+.2,wz),el?'#bff6ff':LVC[lvl-1],v3(0,.4,0),.12,1.4+ch*1.2,0,true)}
+  // v16 drift charge: sparks come off the contact of the rear wheels, more and bigger as the charge rises inside each level; the
+  // release burst sits on the same frame as the push
+  if(r.dDir&&r.ground&&near&&(r.me||Math.random()<.35)){const ch=Math.min(1,r.dT/LV[2]);
+    for(const w of rearWheels(r)){
+      for(let k=0;k<(r.me?1+Math.round(ch*2):1);k++){const fm=r.spd*OPT.funkenMit-3;tmpV.set(fx*fm+(Math.random()-.5)*5,2+Math.random()*3*(.6+ch),fz*fm+(Math.random()-.5)*5);
+        emit(v3(w.x+(Math.random()-.5)*.3,r.ey+r.y+.12,w.z),lvl?LVC[lvl-1]:'#fff7d0',tmpV,.28+ch*.12,(lvl?1+lvl*.22:.55)*(.8+ch*.4))}
+      if(r.me&&lvl&&Math.random()<.35)emit(v3(w.x,r.ey+r.y+.2,w.z),LVC[lvl-1],v3(0,.4,0),.12,1.4+ch*1.2,0,true)}
     if(r.me&&!lvl&&Math.random()<.5)emit(v3(r.x-Math.sin(r.h)*1.1,r.ey+.3,r.z-Math.cos(r.h)*1.1),'#eef2f6',v3(fx*(r.spd*OPT.funkenMit-2)+(Math.random()-.5)*2,1+Math.random(),fz*(r.spd*OPT.funkenMit-2)+(Math.random()-.5)*2),.45,OPT.rauch*(1+Math.random()*.6),-1,false)}
   if(gk>.3&&r.ground&&r.spd>8&&(r.me?Math.random()<.2:near&&Math.random()<.03))emit(v3(r.x-fx*1.4+(Math.random()-.5),r.ey+.3,r.z-fz*1.4+(Math.random()-.5)),'#c8b48a',v3(-fx*2+(Math.random()-.5)*2,1+Math.random(),-fz*2+(Math.random()-.5)*2),.8,1.2+Math.random()*.6,-1,false); // v19 dust off the road
   if(onGrass&&r.me&&r.spd>12&&Math.random()<.5)emit(v3(r.x-fx*1.2,r.ey+.2,r.z-fz*1.2),Math.random()<.5?'#8fd14a':'#5f9e2e',v3((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3),.5,.5,9,false);
   if(!hadBoost&&r.boost>0)r.boostEdge=true}
 
-const massOf=r=>statsOf(r).gewicht;   // v23: rider × vehicle × tyres (config/fahrwerte.js)
+const massOf=r=>statsOf(r).gewicht;   // v23: rider × vehicle × tyres (config/garage.js)
 // v23 the ground under a rider: asphalt, wet (rain item, not for its caster), dirt (grass, blended in over the edge) or a test override;
 // the rider's traction softens everything that is worse than asphalt. One scratch object per rider, no garbage per step.
 function surfOf(r,gk,rs){const o=r.su||(r.su={}),A=UNTERGRUND.asphalt,B=UNTERGRUND[r.testSurf||(RACE.rain>0&&RACE.rainBy!==r?'nass':'asphalt')],E=UNTERGRUND.erde,t=2-rs.traktion;
@@ -3329,7 +3214,7 @@ function step(dt){const pc=playerCtl();
   if(RACE.wait)return;
   for(const r of racers)r.boostEdge=false;
   // the countdown only starts once all 12 riders have arrived (a slow connection shows a placeholder only on the start screen), at most 90 s
-  if(!RACE.go&&RACE.cd>3.5&&!skinsReady()&&(RACE.hold=(RACE.hold||0)+dt)<90){if(Math.floor(RACE.hold*2)!==RACE.holdN){RACE.holdN=Math.floor(RACE.hold*2);if(RACE.holdN%2===0)flash('Fahrer laden …','#ffffff')}return}
+  if(!RACE.go&&RACE.cd>3.5&&!racersReady()&&(RACE.hold=(RACE.hold||0)+dt)<90){if(Math.floor(RACE.hold*2)!==RACE.holdN){RACE.holdN=Math.floor(RACE.hold*2);if(RACE.holdN%2===0)flash('Fahrer laden …','#ffffff')}return}
   if(!RACE.go){RACE.cd-=dt;st.cd=RACE.cd;const c=Math.ceil(RACE.cd);if(c!==RACE.lastC&&c<=3&&c>0){shout(c);RACE.lastC=c;setLamps(4-c,false);if(!elPlay('cd'+c,.9))beep(440,.15)}
     st.gas=pc.gas;if(pc.gas&&RACE.gasAt===null)RACE.gasAt=RACE.cd;if(!pc.gas)RACE.gasAt=null;
     // rocket start: press gas when the "2" appears and hold it; a near miss is just a normal start
@@ -3446,7 +3331,7 @@ function sound(dt,T,E=ENG,X=SFX){if(T===undefined&&(!AC||!ENG))return;const t=T=
   E.update(t,dt,thr,spdF,st.boost>0,!muted&&!PAUSED&&!RACE.wait,inc?.5:1,TUN[st.idx]?1:0);
   // one shared voice for the nearest rival: close riders are heard briefly and in their direction, far ones fade
   {let nr=null,nd=1e9;for(const r of racers){if(r.me||r.fin)continue;const d=dist2(r,st);if(d<nd&&Math.abs((r.ey+r.y)-(st.ey+st.y))<5){nd=d;nr=r}}
-   if(nr){const d=Math.sqrt(nd),rx=nr.x-st.x,rz=nr.z-st.z,side=(rx*Math.cos(camYaw)-rz*Math.sin(camYaw))/Math.max(d,1);E.rival(t,!muted&&!PAUSED&&RACE.go,Math.max(0,1-d/26),Math.max(-1,Math.min(1,-side)),nr.spd/MAX,nr.boost>0,(SKINS[nr.name]||{}).car?.94:1.2)}else E.rival(t,false,0,0,0,false)}
+   if(nr){const d=Math.sqrt(nd),rx=nr.x-st.x,rz=nr.z-st.z,side=(rx*Math.cos(camYaw)-rz*Math.sin(camYaw))/Math.max(d,1);E.rival(t,!muted&&!PAUSED&&RACE.go,Math.max(0,1-d/26),Math.max(-1,Math.min(1,-side)),nr.spd/MAX,nr.boost>0,nr.model.kart?.94:1.2)}else E.rival(t,false,0,0,0,false)}
   if(X&&X.coast)X.coast(t,!muted&&!PAUSED&&RACE.go&&!st.gas&&st.ground&&st.stun<=0?Math.min(1,st.spd/MAX):0,Math.min(1,st.spd/MAX));
   X.skid(t,!PAUSED&&st.dDir&&st.ground&&st.stun<=0?1:st.grass&&st.spd>10?.35:0,st.lvl||0,muted,st.kn||0);
   X.crowd(t,muted||PAUSED?0:TRACK.crowd(st.idx)*(RACE.go?.5:.35));
@@ -3492,57 +3377,52 @@ function hudIncoming(){const inc=st.inc;if(!inc||PAUSED){incEl.classList.remove(
   const hw=PRJ[inc.type].hw;incEl.classList.toggle('now',inc.t<=hw);incEl.style.setProperty('--pd',Math.max(.09,Math.min(.5,inc.t*.3)).toFixed(2)+'s');
   $('incBar').style.transform='scaleX('+Math.max(0,Math.min(1,inc.t/PRJ[inc.type].fin)).toFixed(3)+')'}
 
-const camPos=new T.Vector3(),look=new T.Vector3(),want=new T.Vector3();const camV={acc:0,pv:0,bk:0,dip:0,dv:0,pl:0};let camBk=0,camYaw=0,fovB=0,fovKick=0,shake=0,camEl=0,camAir=0,camDK=0;
-// hanging item (Ringkugel, Spürkugel, Ölflasche, Mine, Falsche Box): a bigger copy of the hand model sits directly on the kart rear (no rope)
-// hangBlock() (items/hits.js) breaks it off when a hit comes from behind
-function hangTick(r,dt,t){const k=HANGV.includes(r.item)&&!r.fall&&!r.fin?r.item:null,h=r.hangM;
-  if(!k){if(h){h.visible=false;h.userData.rope.visible=false}return}
-  if(!h||h.userData.k!==k){if(h){S.remove(h);S.remove(h.userData.rope)}const g=new T.Group(),m=HANDMK[k]();m.scale.setScalar(k==='hook'?2.8:1.8);g.add(m);const rp=new T.Mesh(fxG.rope,fxM.rope);rp.frustumCulled=false;g.userData={k,rope:rp,item:g.children[0]};S.add(g);S.add(rp);r.hangM=g;g.userData.fresh=true;return}
-  const u=h.userData;
-  u.rope.visible=false;h.position.copy(hangPos(r,t));h.visible=true;h.rotation.y=r.vh;if(k==='hook'){if(!u.mesh)u.item.traverse(x=>{if(x.isMesh&&x.morphTargetInfluences)u.mesh=x});if(u.mesh)u.mesh.morphTargetInfluences[1]=.5+Math.sin(t*3+r.id)*.5}}
-// v20.4 Dreifach-Turbo: the capsules circle the car (one per charge left, evenly spaced); each use makes one disappear
-function orbTick(r,dt,t){const n=(r.item==='turbo3'||r.item==='turbo')&&!r.fall&&!r.fin&&(r.me||dist2(r,st)<3600)?r.item==='turbo'?1:r.icount||3:0;let o=r.orb;
+// ---------- items you can see on a racer: in his raised hand, hanging behind the vehicle, circling around it, his hologram ----------
+const CIRCLING=['turbo','turbo3'];
+// in the hand once the roulette has locked, gone the moment it is used; the hammer grows and swings down when it strikes (r.ham = seconds since)
+function handTick(r,t){const m=r.model,strikes=r.ham>=0,key=r.item&&!HANGV.includes(r.item)&&!CIRCLING.includes(r.item)?r.item:null;
+  m.holding=!!key||strikes;m.hold.visible=m.holding;
+  if(key&&!r.hands[key])m.hold.add(r.hands[key]=key==='hammer'?mkHammer():HANDMK[key]());
+  if(strikes&&!r.hands.hammer)m.hold.add(r.hands.hammer=mkHammer());
+  for(const k in r.hands){const h=r.hands[k];h.visible=k===key||(k==='hammer'&&strikes);if(!h.visible)continue;
+    if(k==='hammer'){const s=strikes?Math.min(1,r.ham/.18):0;h.rotation.x=strikes?-1.2+s*2.6:-.25;h.scale.setScalar(strikes?1.3:.8)}
+    else{h.rotation.y=Math.sin(t*2+r.id)*.4;h.position.y=.16+Math.sin(t*4+r.id)*.02}}}
+
+// hanging item (oil, bomb, fake box, grabber): sits directly on the rear; hangBlock() (items/hits.js) breaks it off when a hit comes from behind
+function hangTick(r,t){const key=HANGV.includes(r.item)&&!r.fall&&!r.fin?r.item:null;let h=r.hangM;
+  if(!key){if(h)h.visible=false;return}
+  if(!h||h.userData.key!==key){if(h)S.remove(h);h=r.hangM=new T.Group();const item=HANDMK[key]();item.scale.setScalar(key==='hook'?2.8:1.8);h.add(item);h.userData={key};
+    item.traverse(o=>{if(o.isMesh&&o.morphTargetInfluences)h.userData.claw=o});S.add(h)}
+  h.visible=true;h.position.copy(hangPos(r,t));h.rotation.y=r.vh;
+  if(h.userData.claw)h.userData.claw.morphTargetInfluences[1]=.5+Math.sin(t*3+r.id)*.5}
+
+// turbo capsules circle the vehicle, one per charge left; each use makes one disappear
+function orbTick(r,t){const n=CIRCLING.includes(r.item)&&!r.fall&&!r.fin&&(r.me||dist2(r,st)<3600)?(r.item==='turbo'?1:r.icount||3):0;let o=r.orb;
   if(!n){if(o)o.visible=false;return}
-  if(!o){o=r.orb=new T.Group();for(let k=0;k<3;k++){const w=new T.Group(),c=MSH.turbo?mshFit('turbo',1.05,false):mkCaps(.72);c.rotation.z=Math.PI/2;w.add(c);o.add(w)}S.add(o)}
-  o.visible=true;o.position.set(r.x,r.ey+r.y+.8,r.z);const R=r.model.skin&&r.model.skin.car?2.05:1.75;
-  o.children.forEach((w,k)=>{w.visible=k<n;const a=t*3.4+k*6.2832/n;w.position.set(Math.cos(a)*R,Math.sin(t*5+k*2)*.12,Math.sin(a)*R);w.rotation.y=-a-Math.PI/2})}
-function poseRider(r,dt,t){const m=r.model;
-  // a push from a rider contact moves the physics at once; the shown vehicle glides that way over ~0.1 s (no sideways pop)
-  if(r.vox||r.voh){const k=Math.exp(-Math.min(dt,.05)*16);r.vox*=k;r.voz*=k;r.voh*=k;const om=Math.hypot(r.vox,r.voz);if(om>.25){r.vox*=.25/om;r.voz*=.25/om}if(om+Math.abs(r.voh)<1e-3)r.vox=r.voz=r.voh=0}
-  m.K.position.set(r.x+(r.vox||0),r.ey,r.z+(r.voz||0));const ds=Math.min(dt,.05);
-  // v19.1 drift look: the model turns further into the bend than the real travel direction; an under-damped spring = a quick snap out, then calm gliding
-  {const tg=r.dDir&&!r.fall?r.dDir*(OPT.driftExtra+OPT.driftExtraLenk*Math.max(-1,Math.min(1,r.steer*r.dDir))):0;r.vyv=(r.vyv||0)+((tg-(r.vyw||0))*OPT.driftFeder-(r.vyv||0)*OPT.driftDaempf)*ds;r.vyw=(r.vyw||0)+r.vyv*ds;r.hv=r.h+r.vyw}
-  m.K.rotation.y=r.hv+r.spinA+(r.voh||0);
-  const wantLean=-Math.max(-OPT.bikeMax,Math.min(OPT.bikeMax,r.yr*OPT.bikeKurve+r.dDir*OPT.bikeDrift));
-  // v19: the whole vehicle tilts with uphill/downhill (ground height of the track 2 points ahead and behind, along the nose); level in the air
-  {let tg=0;if(r.ground&&!r.fall){const lat=latOf(r),i0=idw(r.idx-2),i1=idw(r.idx+2),ds=((L[i1]-L[i0])%LEN+LEN)%LEN||1;tg=-Math.atan((EL[i1]+rampH(i1,lat)-EL[i0]-rampH(i0,lat))/ds)*Math.cos(r.h-yawAt(r.idx))}
-   r.gp=(r.gp||0)+(Math.max(-FAHR.neigungMax,Math.min(FAHR.neigungMax,tg))-(r.gp||0))*Math.min(1,dt*FAHR.neigungFolgt);if(m.K.rotation.order!=='YXZ')m.K.rotation.order='YXZ';m.K.rotation.x=r.gp;
-   // banked bend: the vehicle lies on the slope (in the air it keeps the lean it had)
-   if(r.ground)r.gz=(r.gz||0)+(Math.atan(TRACK.bank(r.idx))*Math.cos(r.h-yawAt(r.idx))-(r.gz||0))*Math.min(1,dt*7)}
-  // v19 tyre marks while drifting: rear wheel(s), near the camera only
-  if(r.dDir&&r.ground&&!r.fall&&(r.me||dist2(r,st)<900)){const car=!!(m.skin&&m.skin.car),hx=Math.sin(r.hv),hz=Math.cos(r.hv),rr=car?1.25:1.05,y=r.ey+r.y+.03,ws=car?[-.74,.74]:[0];r.skP=r.skP||[];
-    ws.forEach((o,k)=>{const p={x:r.x-hx*rr+hz*o,y,z:r.z-hz*rr-hx*o},q=r.skP[k],d2=q?(p.x-q.x)**2+(p.z-q.z)**2:99;if(d2<9){if(d2>.25){SKID.add(q,p,hz,-hx,car?.13:.11);r.skP[k]=p}}else r.skP[k]=p})}else r.skP=null;r.lv=(r.lv||0)+((wantLean-r.lean)*OPT.fahrerFeder*.7-(r.lv||0)*OPT.fahrerDaempf)*ds;r.lean+=r.lv*ds;   // v19.1: a spring, leans in a touch late and swings back once
- r.ub+=(wantLean*.35-r.ub)*Math.min(1,dt*6);
-  if(r.land>0)r.land-=dt;const sq=r.land>0?Math.sin(Math.max(0,r.land)/(.16+.12*((r.landK||.05)-.05)/.09)*Math.PI)*(r.landK||.06):0;if(r.bump>0)r.bump-=dt;
-  // item-hit protection: a calm, soft light along the outline of vehicle and rider; fades out in the last half second
-  if(m.rd){m.rd.u.uProt.value.w=r.hitProt>0?Math.min(1,r.hitProt/.5)*(.85+.12*Math.sin(t*3.1)):0;m.B.position.y=r.y;m.B.rotation.z=(r.gz||0)+(m.skin.car?0:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.08:0);m.B.rotation.x=r.air?Math.max(-.2,Math.min(.16,-r.vy*.022)):0;riderAnim(r,m,dt,t)}
-  else{m.B.position.y=r.y+(r.go?Math.sin(t*38+r.id)*.008*Math.min(1,r.spd/10):0);m.B.rotation.z=(r.gz||0)+(m.skin&&m.skin.car?-r.lean*.22:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.12:0);m.B.rotation.x=(r.boost>0?-.03:0)+(r.air?Math.max(-.25,Math.min(.2,-r.vy*.03)):0);m.B.scale.set(1+sq,1-sq,1+sq)}
-  if(r.trick&&r.air)r.trickT=(r.trickT||0)+dt;const tk=r.trick&&r.air?Math.min(1,r.trickT/.42):0;m.B.rotation.y=tk*Math.PI*2*(r.id%2?1:-1);
-  m.UB.rotation.z=r.ub+(r.trick&&r.air?Math.sin(tk*Math.PI)*.35*(r.id%2?1:-1):0);m.UB.rotation.x=(r.boost>0?.12:0)-(r.trick&&r.air?Math.sin(tk*Math.PI)*.4:0);
-  // item in hand: visible once the roulette has locked, gone the moment it is used
-  // item in hand: visible once the roulette has locked, gone the moment it is used. Hanging items sit behind the kart instead.
-  const hand=r.item&&!HANGV.includes(r.item)?r.item:null,holding=!!hand||r.ham>=0;r.arm.hold.g.visible=holding;if(r.arm.bar)r.arm.bar.visible=!holding;
-  const hk=hand&&hand!=='hammer'?hand:null;if(hk&&!r.hands[hk]){r.hands[hk]=HANDMK[hk]();r.arm.hold.anchor.add(r.hands[hk])}
-  for(const k in r.hands)r.hands[k].visible=k===hk;if(r.arm.hold.gl)r.arm.hold.gl.visible=!!hand;if(hk){const hm=r.hands[hk];hm.rotation.y=Math.sin(t*2+r.id)*.4;hm.position.y=Math.sin(t*4+r.id)*.02}
-  if(r.hamMesh){const on=r.ham>=0;r.hamMesh.visible=on||r.item==='hammer';const k=on?Math.min(1,r.ham/.18):0;r.hamMesh.rotation.x=on?(-1.2+k*2.6):-.25;r.hamMesh.scale.setScalar(on?1:.62)}
-  hangTick(r,dt,t);orbTick(r,dt,t);
-  if(r.decoy>0){if(!r.holo){r.holo=m.skinRoot?m.skinRoot.clone():new T.Group();r.holo.traverse(o=>{if(o.isMesh){o.material=fxM.holo;if(o.isSkinnedMesh)o.visible=false}});S.add(r.holo)}const n=NL[r.idx],f=1-Math.exp(-Math.min(dt,.05)*10),H=r.holo;r.hs=(r.hs||0)+((latOf(r)>0?-1:1)-(r.hs||0))*(1-Math.exp(-Math.min(dt,.05)*3));const tx=r.x+n.x*r.hs*2.6,tz=r.z+n.z*r.hs*2.6,ty=r.ey+r.y;if(!H.userData.in||H.userData.in<t-.5){H.position.set(tx,ty,tz);H.rotation.y=r.h}H.userData.in=t;H.visible=true;fxM.holo.opacity=.3+Math.sin(t*3)*.06;H.position.x+=(tx-H.position.x)*f;H.position.y+=(ty-H.position.y)*f;H.position.z+=(tz-H.position.z)*f;H.rotation.y+=wrap(r.h-H.rotation.y)*f;H.scale.setScalar(m.skin&&m.skin.s||1)}else if(r.holo)r.holo.visible=false;
-  if(r.cap>0&&r.comet){r.comet.position.set(r.x,r.ey+r.y,r.z);r.comet.rotation.y=r.vh;r.comet.userData.fl.scale.set(1,.8+Math.random()*.5,1)}}
-// v19.3 turbo flame: small exhaust flames (two pipes on cars, one on bikes) instead of one hard cone. One shared shader:
-// a tapered tube whose radius bulges just behind the nozzle and wobbles along its length; the colour runs white-hot core ->
-// boost colour -> soft transparent edge (facing ratio), flickers all the time. Kept small (FLAMME) so drift sparks stay the
-// eye-catcher. v19.4: every pow() gets a clamped base and the output is clamped: on iPhone (Metal) pow() of a tiny
-// negative number gives NaN, and one NaN pixel turned the whole bloomed picture black. Burst on the kick at the start of each boost, a few sparks, a small smoke puff when the boost ends.
+  if(!o){o=r.orb=new T.Group();for(let k=0;k<3;k++){const w=new T.Group(),c=mkCaps(.8);c.rotation.z=Math.PI/2;w.add(c);o.add(w)}S.add(o)}
+  o.visible=true;o.position.set(r.x,r.ey+r.y+.8,r.z);const R=r.model.kart?1.75:1.5;
+  o.children.forEach((w,k)=>{w.visible=k<n;const a=t*3.4+k*Math.PI*2/n;w.position.set(Math.cos(a)*R,Math.sin(t*5+k*2)*.12,Math.sin(a)*R);w.rotation.y=-a-Math.PI/2})}
+
+// Doppel-Ich: a see-through twin drives beside him and copies every move. It borrows the light version of rider and vehicle and the very same
+// bones, only shifted sideways, so nothing has to be animated twice.
+function holoMake(r){const g=new T.Group(),m=r.model,parts=[];
+  const rider=m.rider.far?[m.rider.far]:m.rider.near;
+  for(const o of rider){const c=new T.SkinnedMesh(o.geometry,fxM.holo);c.bindMode='detached';c.bind(o.skeleton,new T.Matrix4());g.add(c)}
+  const car=new T.Mesh(m.chassisFar.geometry,fxM.holo),wheels=new T.InstancedMesh(m.wheelSet.far.geometry,fxM.holo,m.wheels.count);
+  for(const [o,from] of [[car,m.chassisFar],[wheels,m.wheels]]){o.matrixAutoUpdate=false;parts.push([o,from]);g.add(o)}
+  g.traverse(o=>{o.frustumCulled=false});g.userData={parts,of:m.own,side:0};S.add(g);return g}
+function holoTick(r,dt,t){let h=r.holo;
+  if(!(r.decoy>0)||!r.model.built){if(h)h.visible=false;return}
+  if(h&&h.userData.of!==r.model.own){S.remove(h);h=null}
+  if(!h)h=r.holo=holoMake(r);
+  const n=NL[r.idx],u=h.userData;if(!h.visible)u.side=0;h.visible=true;
+  u.side+=((latOf(r)>0?-1:1)-u.side)*(1-Math.exp(-Math.min(dt,.05)*3));
+  h.position.set(n.x*u.side*2.6,0,n.z*u.side*2.6);fxM.holo.opacity=.3+Math.sin(t*3)*.06;
+  for(const [o,from] of u.parts){from.updateWorldMatrix(true,false);o.matrix.copy(from.matrixWorld);if(o.isInstancedMesh){o.instanceMatrix.array.set(from.instanceMatrix.array);o.instanceMatrix.needsUpdate=true}}}
+// ---------- turbo flame: one small flame per exhaust pipe (the pipes are part of the vehicle: mount.auspuff) ----------
+// One shared shader: a tapered tube whose radius bulges just behind the nozzle and wobbles along its length; the colour runs white-hot core ->
+// boost colour -> soft transparent edge, flickering all the time. Kept small (FLAMME) so drift sparks stay the eye-catcher. Every pow() gets a
+// clamped base: on iPhone (Metal) pow() of a tiny negative number is NaN, and one NaN pixel turns the whole bloomed picture black.
 const FLM={geo:new T.CylinderGeometry(.05,1,1,12,8,true).translate(0,.5,0).rotateX(-Math.PI/2),
   vs:`uniform float uT,uLen,uSeed;varying float vT;varying vec3 vN,vV;
 void main(){vT=uv.y;vec3 p=position;float t=clamp(vT,0.,1.);float prof=sin(min(1.,t*2.4+.12)*1.5708)*pow(max(1.-t*.92,0.),.8);
@@ -3552,39 +3432,139 @@ void main(){vT=uv.y;vec3 p=position;float t=clamp(vT,0.,1.);float prof=sin(min(1
 void main(){float t=clamp(vT,0.,1.);float f=clamp(abs(dot(normalize(vN),normalize(vV))),0.,1.);float edge=mix(.45,1.,pow(f,1.3));float tail=pow(max(1.-t,0.),1.4);
   float fl=.82+.18*sin(uT*53.+uSeed*3.+t*11.);float core=smoothstep(.55,1.,f)*(1.-smoothstep(.05,.5,t));
   vec3 c=mix(uCol,vec3(1.,.97,.9),core*.9);float a=clamp(uA*edge*tail*fl,0.,1.);gl_FragColor=vec4(clamp(c*a,0.,1.),a);}`,
-  pool:new T.PlaneGeometry(1.6,2.2).rotateX(-Math.PI/2)};
-FLM.mat=(col)=>new T.ShaderMaterial({uniforms:{uCol:{value:new T.Color(col)},uA:{value:1},uT:{value:0},uLen:{value:1},uSeed:{value:Math.random()*6}},vertexShader:FLM.vs,fragmentShader:FLM.fs,
+  pool:new T.PlaneGeometry(1.6,2.2).rotateX(-Math.PI/2),p:new T.Vector3()};
+FLM.mat=col=>new T.ShaderMaterial({uniforms:{uCol:{value:new T.Color(col)},uA:{value:1},uT:{value:0},uLen:{value:1},uSeed:{value:Math.random()*6}},vertexShader:FLM.vs,fragmentShader:FLM.fs,
   transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor});
 {const d=new T.Mesh(FLM.geo,FLM.mat('#ffb020'));d.visible=false;d.frustumCulled=false;S.add(d)}   // compiled in the boot warm-up, nothing stalls mid-race
-function flameTick(r,t){const show=(r.boost>0||(r.me&&RACE.charge))&&r.cap<=0&&!r.fall&&r.model.K.visible&&(r.me||dist2(r,st)<3600);
-  if(!show){if(r.flm){if(r.flm.visible&&r.boost<=0&&(r.me||dist2(r,st)<900)){const p=r.flm.position;for(let k=0;k<(r.me?4:2);k++)emit(v3(p.x+(Math.random()-.5)*.5,p.y+.1,p.z+(Math.random()-.5)*.5),'#c9ccd2',v3((Math.random()-.5)*1.5,1+Math.random(),(Math.random()-.5)*1.5),.6,.5+Math.random()*.4,-1,false)}r.flm.visible=false}return}
-  if(!r.flm){const g=new T.Group(),sk=SKINS[r.name]||{},car=!!sk.car,s=sk.s||1,m=FLM.mat('#ffb020'),mp=new T.MeshBasicMaterial({map:softT,color:'#ffb020',transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false});
-    const ps=car?[-.3*s,.3*s]:[0],fs=ps.map(x=>{const f=new T.Mesh(FLM.geo,m);f.position.x=x;f.rotation.x=FLAMME.hoch;f.frustumCulled=false;g.add(f);return f}),gl=ps.map(x=>[flare('#ffb020',.5,g,x,0,-.12,.8),flare('#fff4dc',.22,g,x,0,-.08,.95)]);
-    const pl=new T.Mesh(FLM.pool,mp);pl.position.set(0,-.5,-.6);g.add(pl);const fl=flare('#ffd27a',.8,g,0,0,-.15,.45);
-    g.userData={fs,gl,m,mp,pl,fl,w:FLAMME.breite*s*(car?1:1.15),rear:(car?1.65:1.3)*s/1.2,hy:(car?.55:.7)*s/1.2};S.add(g);r.flm=g}
-  const g=r.flm,u=g.userData,kick=r.kick>0?1:0,on=r.me&&!RACE.go?.55:1,col=r.me&&!RACE.go?'#ffb020':r.bCol||'#ffb020';
-  const hv=r.hv??r.h;g.position.set(r.x-Math.sin(hv)*u.rear,r.ey+r.y+u.hy,r.z-Math.cos(hv)*u.rear);g.rotation.y=hv;
-  const U=u.m.uniforms;U.uT.value=t%600;U.uLen.value=FLAMME.laenge*(1+kick*FLAMME.kick)*on;U.uA.value=FLAMME.hell*(1+kick*.5);U.uCol.value.set(col);
-  for(const f of u.fs)f.scale.set(u.w*(1+kick*.35),u.w*(1+kick*.35),1);for(const [a,b] of u.gl){const k=FLAMME.glut*(.85+Math.random()*.3)*(1+kick*.6);a.scale.setScalar(.55*k);b.scale.setScalar(.26*k);a.material.color.set(col)}
-  u.mp.color.set(col);u.mp.opacity=.16+kick*.14;u.pl.position.y=-u.hy+.06;u.fl.scale.setScalar(.7+kick*.6+Math.random()*.15);u.fl.material.color.set(col);
-  if((r.me||dist2(r,st)<400)&&Math.random()<FLAMME.funken){const hx=Math.sin(hv),hz=Math.cos(hv),f=u.fs[(Math.random()*u.fs.length)|0],sx=Math.cos(hv)*f.position.x,sz=-Math.sin(hv)*f.position.x;
-    emit(v3(g.position.x+sx-hx*.3,g.position.y,g.position.z+sz-hz*.3),Math.random()<.5?col:'#fff1c0',v3(hx*(r.spd*.8-5)+(Math.random()-.5)*2,.6+Math.random()*1.4,hz*(r.spd*.8-5)+(Math.random()-.5)*2),.18,.22,4,true)}
-  g.visible=true}
+
+// a flame set belongs to the pipes of one vehicle: another vehicle, another set
+function flameMake(r){const g=new T.Group(),pipes=r.model.mount.auspuff,m=FLM.mat('#ffb020'),glow=new T.MeshBasicMaterial({map:softT,color:'#ffb020',transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false});
+  const jets=pipes.map(([x,y,z])=>{const f=new T.Mesh(FLM.geo,m);f.position.set(x,y,z);f.rotation.x=FLAMME.hoch;f.frustumCulled=false;g.add(f);
+    return {f,halo:flare('#ffb020',.5,g,x,y,z-.12,.8),core:flare('#fff4dc',.22,g,x,y,z-.08,.95)}});
+  const mid=pipes.reduce((a,p)=>a.map((v,i)=>v+p[i]/pipes.length),[0,0,0]),pool=new T.Mesh(FLM.pool,glow);pool.position.set(0,.06,mid[2]-.6);g.add(pool);
+  g.userData={jets,m,glow,mid,of:r.model.mount,big:flare('#ffd27a',.8,g,0,mid[1],mid[2]-.15,.45),w:FLAMME.breite*(pipes.length>1?1:1.2)};r.model.body.add(g);return g}
+function flameTick(r,t){
+  const near=r.me||dist2(r,st)<900,on=(r.boost>0||(r.me&&RACE.charge))&&r.cap<=0&&!r.fall&&r.model.K.visible&&(r.me||dist2(r,st)<3600);let g=r.flm;
+  if(g&&g.userData.of!==r.model.mount){g.removeFromParent();g=r.flm=null}
+  if(!on){if(!g)return;
+    if(g.visible&&r.boost<=0&&near){const p=r.model.body.localToWorld(FLM.p.fromArray(g.userData.mid));for(let k=0;k<(r.me?4:2);k++)emit(v3(p.x+(Math.random()-.5)*.5,p.y+.1,p.z+(Math.random()-.5)*.5),'#c9ccd2',v3((Math.random()-.5)*1.5,1+Math.random(),(Math.random()-.5)*1.5),.6,.5+Math.random()*.4,-1,false)}
+    g.visible=false;return}
+  if(!g)g=r.flm=flameMake(r);
+  const u=g.userData,U=u.m.uniforms,wait=r.me&&!RACE.go,kick=r.kick>0?1:0,col=wait?'#ffb020':r.bCol||'#ffb020';g.visible=true;
+  U.uT.value=t%600;U.uLen.value=FLAMME.laenge*(1+kick*FLAMME.kick)*(wait?.55:1);U.uA.value=FLAMME.hell*(1+kick*.5);U.uCol.value.set(col);
+  for(const j of u.jets){const k=FLAMME.glut*(.85+Math.random()*.3)*(1+kick*.6),w=u.w*(1+kick*.35);j.f.scale.set(w,w,1);j.halo.scale.setScalar(.55*k);j.core.scale.setScalar(.26*k);j.halo.material.color.set(col)}
+  u.glow.color.set(col);u.glow.opacity=.16+kick*.14;u.big.scale.setScalar(.7+kick*.6+Math.random()*.15);u.big.material.color.set(col);
+  if((r.me||dist2(r,st)<400)&&Math.random()<FLAMME.funken){const h=r.hv??r.h,hx=Math.sin(h),hz=Math.cos(h),p=r.model.body.localToWorld(FLM.p.copy(u.jets[(Math.random()*u.jets.length)|0].f.position));
+    emit(v3(p.x-hx*.3,p.y,p.z-hz*.3),Math.random()<.5?col:'#fff1c0',v3(hx*(r.spd*.8-5)+(Math.random()-.5)*2,.6+Math.random()*1.4,hz*(r.spd*.8-5)+(Math.random()-.5)*2),.18,.22,4,true)}}
+// ---------- every frame: put each racer where the physics has him, then let vehicle and rider move ----------
+const RFR={near:17,far:19.5,shade:34};      // metres from the camera: fine model up to near (back to the light one beyond far), shadow up to shade
+
+// place on the track: heading, slope, banked road, lean of a bike, stunt spin (drawing only, the physics never waits for it)
+function placeRacer(r,dt){const m=r.model,h=Math.min(dt,.05);
+  // a push from another racer moves the physics at once; the shown vehicle glides there within ~0.1 s (no sideways pop)
+  if(r.vox||r.voz||r.voh){const k=Math.exp(-h*16);r.vox*=k;r.voz*=k;r.voh*=k;const far=Math.hypot(r.vox,r.voz);if(far>.25){r.vox*=.25/far;r.voz*=.25/far}if(far+Math.abs(r.voh)<1e-3)r.vox=r.voz=r.voh=0}
+  m.K.position.set(r.x+r.vox,r.ey,r.z+r.voz);
+  // drift: the model turns further into the bend than it really travels; an under-damped spring = a quick snap out, then calm gliding
+  const out=r.dDir&&!r.fall?r.dDir*(OPT.driftExtra+OPT.driftExtraLenk*Math.max(-1,Math.min(1,r.steer*r.dDir))):0;
+  r.vyv+=((out-r.vyw)*OPT.driftFeder-r.vyv*OPT.driftDaempf)*h;r.vyw+=r.vyv*h;r.hv=r.h+r.vyw;m.K.rotation.y=r.hv+r.spinA+r.voh;
+  // uphill and downhill: slope of the road two points ahead and behind, along the nose; level in the air
+  let slope=0;if(r.ground&&!r.fall){const lat=latOf(r),a=idw(r.idx-2),b=idw(r.idx+2),len=((L[b]-L[a])%LEN+LEN)%LEN||1;slope=-Math.atan((EL[b]+rampH(b,lat)-EL[a]-rampH(a,lat))/len)*Math.cos(r.h-yawAt(r.idx))}
+  r.gp+=(Math.max(-FAHR.neigungMax,Math.min(FAHR.neigungMax,slope))-r.gp)*Math.min(1,dt*FAHR.neigungFolgt);m.K.rotation.x=r.gp;
+  // banked bend: the vehicle lies on the slope (in the air it keeps the lean it had)
+  if(r.ground)r.gz=(r.gz||0)+(Math.atan(TRACK.bank(r.idx))*Math.cos(r.h-yawAt(r.idx))-(r.gz||0))*Math.min(1,dt*7);
+  // a bike lies into the bend: a spring, a touch late, swings back once
+  const lean=-Math.max(-OPT.bikeMax,Math.min(OPT.bikeMax,r.yr*OPT.bikeKurve+r.dDir*OPT.bikeDrift));r.lv+=((lean-r.lean)*OPT.fahrerFeder*.7-r.lv*OPT.fahrerDaempf)*h;r.lean+=r.lv*h;
+  if(r.land>0)r.land-=dt;if(r.bump>0)r.bump-=dt;
+  r.trickT=r.trick&&r.air?(r.trickT||0)+dt:0;const spin=Math.min(1,r.trickT/.42);
+  m.B.position.y=r.y;
+  m.B.rotation.set(r.air?Math.max(-.2,Math.min(.16,-r.vy*.022)):0,spin*Math.PI*2*(r.id%2?1:-1),(r.gz||0)+(m.kart?0:r.lean)+(r.bump>0?Math.sin(r.bump*40)*.08:0))}
+
+// tyre marks while drifting, near the camera only
+function skidTick(r){
+  if(!r.dDir||!r.ground||r.fall||!(r.me||dist2(r,st)<900)){r.skP=null;return}
+  const last=r.skP||(r.skP=[]),y=r.ey+r.y+.03,h=r.hv,nx=Math.cos(h),nz=-Math.sin(h);
+  rearWheels(r).forEach((w,k)=>{const q=last[k],far=q?(w.x-q.x)**2+(w.z-q.z)**2:99;if(far<=.25)return;const p={x:w.x,y,z:w.z};if(far<9)SKID.add(q,p,nx,nz,w.w*.42);last[k]=p})}
+
+// what moves on the racer: springs and wheels, rider, face, ears and scarves
+const PUSH={back:0,side:0,up:0};
+function poseRacer(r,dt,t){const m=r.model,d=m.d,f=m.face;if(!m.rider)return;
+  motionTick(r,m,d,dt,t);faceTick(f,d,r,dt);driverPose(r,m,d,f,dt,t);
+  PUSH.back=d.acc;PUSH.side=r.spd*r.yr;PUSH.up=d.sv;swingTick(m.rider.swing,PUSH,Math.min(1,Math.abs(r.spd)/MAX),dt,t);
+  if(m.near)faceShow(f,m.rider,dt)}
+
+// one soft dark spot under every vehicle, all twelve in one draw call
+const SPOTS=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:softT,color:'#05030f',transparent:true,opacity:.6,depthWrite:false}),12);
+SPOTS.frustumCulled=false;SPOTS.renderOrder=1;S.add(SPOTS);
+const SPOT={m:new T.Matrix4(),p:new T.Vector3(),q:new T.Quaternion(),e:new T.Euler(0,0,0,'YXZ'),s:new T.Vector3()};
+function spotTick(r,k){const m=r.model,air=Math.max(0,1-r.y*.22),on=m.K.visible&&!r.fall&&m.B.visible&&air>0,[f,b]=m.mount.achsen;
+  SPOT.e.set(r.gp,r.hv??r.h,r.gz||0);SPOT.s.set(on?(m.mount.breit*2+.9)*air:0,1,on?(f[2]-b[2]+2)*air:0);
+  SPOTS.setMatrixAt(k,SPOT.m.compose(SPOT.p.set(r.x,r.ey+.05+(r.y<1.2&&r.ground?r.y:0),r.z),SPOT.q.setFromEuler(SPOT.e),SPOT.s))}
+
+// drawn at all? how fine? and how often does he move? (the twelfth racer far ahead needs no fresh pose sixty times a second)
+function racerFrameTick(r,dt,t){const m=r.model,d=m.d;placeRacer(r,dt);
+  if(r.kick>0)r.kick-=dt;m.wait=(m.wait||0)+dt;
+  if(!m.built||!m.K.visible){hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);return}
+  const dist=r.me?0:Math.hypot(r.x-cam.position.x,r.z-cam.position.z);detail(r,r.me||dist<(m.near?RFR.far:RFR.near));
+  const every=dist<30?1:dist<65?2:4;
+  if((FRAME+r.id)%every===0){handTick(r,t);poseRacer(r,Math.min(.1,m.wait),t);m.wait=0}
+  // protected after a hit: a calm, soft light along the outline that fades out in the last half second
+  const u=m.paint.u;u.uProt.value.w=r.hitProt>0?Math.min(1,r.hitProt/.5)*(.85+.12*Math.sin(t*3.1)):0;
+  // a rival between the camera and your own vehicle turns see-through, so he never blocks the view of the road (his item goes with him)
+  u.uFade.value=r.me||dist>6?1:Math.max(.2,(dist-2.6)/3.4);if(!r.me&&dist<4.4)m.hold.visible=false;
+  if(m.shade!==dist<RFR.shade){m.shade=dist<RFR.shade;for(const o of [m.chassis,m.chassisFar,m.wheels,...m.rider.near,...(m.rider.far?[m.rider.far]:[])])o.castShadow=m.shade}
+  skidTick(r);hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);
+  if(r.cap>0&&r.comet){r.comet.position.set(r.x,r.ey+r.y,r.z);r.comet.rotation.y=r.vh;r.comet.userData.fl.scale.set(1,.8+Math.random()*.5,1)}}
+// after the camera has moved: who is in the picture? (behind the camera or beyond 200 m nobody is drawn)
+const CVW=new T.Vector3();
+function racersCull(){cam.getWorldDirection(CVW);const wide=Math.tan(cam.fov*Math.PI/360)*cam.aspect*1.1,len=Math.hypot(CVW.x,CVW.z)||1,fx=CVW.x/len,fz=CVW.z/len;
+  if(!CER.on)for(const r of racers){const x=r.x-cam.position.x,z=r.z-cam.position.z,ahead=x*fx+z*fz;
+    r.model.K.visible=r.me||(!PICK.on&&ahead>-3&&ahead<200&&Math.abs(x*fz-z*fx)<Math.max(0,ahead)*wide+5)}
+  racers.forEach(spotTick);SPOTS.instanceMatrix.needsUpdate=true}
+// ---------- race camera: slightly raised chaser ----------
+// Looks into the bend ahead, follows the travel direction (so a drifting tail shows) and glides over jumps. All numbers: CAM in config/fahrwerte.js.
+const camPos=new T.Vector3(),look=new T.Vector3(),want=new T.Vector3();
+let camInit=false,camYaw=0,camEl=0,camAir=0,camDK=0,camBk=0,shake=0,fovB=0,fovKick=0;   // yaw, road height, height in the air, share of drift, looking back, shaking, wider view
+const camV={acc:0,pv:0,bk:0,dip:0,dv:0,pl:0};
+
+// springs: stays back a little while accelerating, comes closer when braking or hit, further back in a turbo; dips on a landing
+function cameraSprings(dt){const h=Math.min(dt,.05),acc=h>0?Math.max(-60,Math.min(60,(st.spd-camV.pv)/h)):0;
+  camV.pv=st.spd;camV.acc+=(acc-camV.acc)*Math.min(1,dt*6);
+  const back=Math.max(-CAM.zugMax*.6,Math.min(CAM.zugMax,camV.acc*CAM.zug))+(st.boost>0?CAM.turboZurueck:0);camV.bk+=(back-camV.bk)*Math.min(1,dt*CAM.federn);
+  if(st.land>camV.pl+.01)camV.dv-=CAM.landeDip*13.5*Math.min(1,(st.landK||.05)/.14);camV.pl=st.land>0?st.land:0;
+  camV.dv+=(-camV.dip*90-camV.dv*12)*h;camV.dip+=camV.dv*h}
+
+// in a tunnel the camera stays inside the walls
+function cameraWalls(){const i=nearestXZ(camPos.x,camPos.z,st.idx);if(!TUN[i])return;
+  const n=NL[i],side=(camPos.x-P[i].x)*n.x+(camPos.z-P[i].z)*n.z,lim=WF[i]-.2;
+  if(Math.abs(side)>lim){const push=Math.sign(side)*lim-side;camPos.x+=n.x*push;camPos.z+=n.z*push}}
+
+function raceCamera(dt,t){
+  const x=st.x+(st.vox||0),z=st.z+(st.voz||0);                                             // the shown vehicle: a push from a rival glides, the camera too
+  camDK+=((st.dDir?1:0)-camDK)*Math.min(1,dt*5);                                            // drift on/off blends in: no kink in the turn rate
+  const ahead=yawAt(st.idx+Math.round(14+st.spd*.45)),target=st.vh+wrap(ahead-st.vh)*(CAM.vorausschau-.04*camDK)+st.slip*(.1+(CAM.driftDreh-.1)*camDK);
+  camYaw+=wrap(target-camYaw)*Math.min(1,dt*(4.2-1.6*camDK));
+  if(!camInit){camYaw=target;camEl=st.ey;camAir=st.y;camDK=st.dDir?1:0;Object.assign(camV,{acc:0,pv:st.spd,bk:0,dip:0,dv:0,pl:0})}
+  cameraSprings(dt);
+  camEl+=(st.ey-camEl)*Math.min(1,dt*5);const y=st.fall?Math.max(st.y,-3):st.y;camAir+=(y-camAir)*Math.min(1,dt*(y>camAir?3.2:6.5));
+  // look back (button held): the camera jumps round to the front; after the finish it swings round to the rider's face
+  const back=lookBack()&&RACE.go&&!st.fin?1:0;if(st.fin)camBk+=(1-camBk)*Math.min(1,dt*2.5);else if(back!==camBk){camInit=false;camBk=back}
+  const yaw=camYaw+camBk*Math.PI,dist=CAM.d+camV.bk,sin=Math.sin(yaw),cos=Math.cos(yaw);
+  want.set(x-sin*dist,camEl+CAM.h+camV.dip+camAir*.55,z-cos*dist);if(!camInit){camPos.copy(want);camInit=true}
+  camPos.lerp(want,1-Math.exp(-dt*25));
+  const dx=camPos.x-x,dz=camPos.z-z,far=Math.hypot(dx,dz),most=dist*1.22;if(far>most){camPos.x=x+dx/far*most;camPos.z=z+dz/far*most}
+  cameraWalls();cam.position.copy(camPos);
+  if(st.boostEdge){shake=Math.max(shake,CAM.turboRuck);fovKick=1}
+  if(st.stun>0&&['mine','drone','ball'].includes(st.stunType))shake=.25;shake=Math.max(0,shake-dt);if(shake>0)cam.position.y+=(Math.random()-.5)*shake;
+  look.set(x+sin*CAM.la,camEl+CAM.ly+camAir*.3+camV.dip*.5,z+cos*CAM.la);cam.lookAt(look);if(st.gz)cam.rotateZ(-st.gz*CAM.kurvenNeigung*Math.cos(camBk*Math.PI));
+  if(window.__camHook)window.__camHook(cam,st);                                              // tests look from somewhere else
+  // field of view: wider with speed and in a turbo; on narrow screens the width of a 16:9 picture is kept
+  fovKick*=Math.exp(-dt*2.4);fovB+=((st.boost>0?CAM.fovTurbo:0)+(st.cap>0?CAM.fovKapsel:0)+CAM.fovKick*fovKick-fovB)*Math.min(1,dt*7);
+  const base=cam.aspect>=16/9?CAM.fov:2*Math.atan(Math.tan(CAM.fov*Math.PI/360)*(16/9)/cam.aspect)*180/Math.PI,fov=base+(st.spd/MAX)*CAM.fovTempo+fovB;
+  if(!RACE.go&&!fovB)cam.fov=fov;cam.fov+=(fov-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix()}
 let FRAME=0;const HUDC={lap:'',time:'',sl:-1,lapE:$('lapN'),timeE:$('time')};
 function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(ICQ.length&&(!RACE.go||PAUSED))bakeIcon(ICQ[0]);R.info.reset();
   const fx=Math.sin(st.vh),fz=Math.cos(st.vh);
-  poseRider(st,dt,t);
-  headG.rotation.z=-st.lean*.55-st.ub;headG.rotation.y=st.steer*.3;headG.position.y=.9+Math.sin(t*3)*.012;
-  wheels.forEach(w=>w.sp.rotation.x+=st.spd*dt/w.r);frontPiv.rotation.y=fork.rotation.y=bar.rotation.y=(st.dDir?st.dDir*.18+st.steer*.08:st.steer*.22);
-  contact.forEach(c=>{c.position.x=-st.lean*.45});blob.position.x=-st.lean*.9;blob.material.opacity=.5*Math.max(.25,1-st.y*.35);
-  scarf.forEach((g,i)=>{g.rotation.y=Math.sin(t*12-i*1.2)*.08*(1+st.spd/MAX);g.rotation.x=-.12-.3*(1-Math.min(1,st.spd/MAX))+Math.sin(t*9-i)*.08*Math.min(1,st.spd/MAX)});
-  hairBits.forEach((h,i)=>h.rotation.y=Math.sin(t*10+i)*.05*st.spd/MAX);
-  if(st.kick>0)st.kick-=dt;flameTick(st,t);
-  
-  for(const r of racers){if(r.me)continue;const m=r.model;const vis=dist2(r,st)<40000;m.K.visible=vis;if(!vis){if(r.flm)r.flm.visible=false;if(r.kick>0)r.kick-=dt;continue}poseRider(r,dt,t);if(r.kick>0)r.kick-=dt;flameTick(r,t);
-    // a rival between the camera and your own vehicle turns see-through (dithered), so it never blocks the view of the road
-    if(m.rd){const cx=r.x-cam.position.x,cz=r.z-cam.position.z,cd=Math.sqrt(cx*cx+cz*cz);m.rd.u.uFade.value=cd>6?1:Math.max(.2,(cd-2.6)/3.4);if(cd<4.4)r.arm.hold.g.visible=false}   // (and what it holds in its hand is not drawn that close: a hammer would fill the corner of the screen)
-    m.wheels.forEach(w=>w.sp.rotation.x+=r.spd*dt/w.r);m.anim.forEach(f=>f(r,t));m.head.rotation.z=-r.lean*.5}
+  for(const r of racers)racerFrameTick(r,dt,t);
   SKID.flush();
   for(const q of parts){if(q.life<=0)continue;q.life-=dt;q.v.y-=q.g*dt;q.m.position.addScaledVector(q.v,dt);const k=Math.max(0,q.life/q.max);q.m.scale.setScalar(q.sz*(q.g<0?1.6-k*.6:k));q.m.material.opacity=k;if(q.life<=0)q.m.visible=false}
   WAVE.value=t;CROWD.tick();FW.tick(dt);farTick();padT.offset.y-=dt*1.4;TRACK.frame(dt,t,CER.on?CER.foc:st);
@@ -3598,28 +3578,7 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(
   const place=st.place;if(place!==st.lastPlace){const pe=$('place');pe.innerHTML=place+'<sup>.</sup>';pe.classList.toggle('p1',place===1);pe.classList.add('pop');setTimeout(()=>pe.classList.remove('pop'),200);st.lastPlace=place}
   gems.forEach((g,gk)=>{g.m.rotation.y=t*2+g.i;g.m.position.y=g.y+Math.sin(t*3+g.i)*.15;if(g.m.visible){g.m.updateMatrix();gemI.setMatrixAt(gk,g.m.matrix)}else gemI.setMatrixAt(gk,ZEROM)});gemI.instanceMatrix.needsUpdate=true;
   mmTick(dt,t);guardTick(dt,t);bandeTick(dt);
-  // race camera: slightly raised chaser; looks into the bend ahead, follows the travel direction (so a drifting tail shows), soft over jumps
-  const dist=CAM.d+camV.bk, hgt=CAM.h+camV.dip, sx=st.x+(st.vox||0), sz=st.z+(st.voz||0); // follows the shown car (a contact push glides, the camera too)
-  const ahead=yawAt(st.idx+Math.round(14+st.spd*.45));
-  camDK+=((st.dDir?1:0)-camDK)*Math.min(1,dt*5);   // drift on/off blends in: no kink in the camera's turn rate when a drift starts or ends
-  const target=st.vh+wrap(ahead-st.vh)*(CAM.vorausschau-.04*camDK)+st.slip*(.1+(CAM.driftDreh-.1)*camDK);   // v19: turns a little more with the drift
-  camYaw+=wrap(target-camYaw)*Math.min(1,dt*(4.2-1.6*camDK));if(!camInit){camYaw=target;camEl=st.ey;camAir=st.y;camDK=st.dDir?1:0;Object.assign(camV,{acc:0,pv:st.spd,bk:0,dip:0,dv:0,pl:0})}
-  // v19 camera springs (drawing only): stays back a little while accelerating, comes closer when braking or hit, further back in a turbo; dips on landing
-  {const ds=Math.min(dt,.05),acc=ds>0?Math.max(-60,Math.min(60,(st.spd-camV.pv)/ds)):0;camV.pv=st.spd;camV.acc+=(acc-camV.acc)*Math.min(1,dt*6);
-   const tb=Math.max(-CAM.zugMax*.6,Math.min(CAM.zugMax,camV.acc*CAM.zug))+(st.boost>0?CAM.turboZurueck:0);camV.bk+=(tb-camV.bk)*Math.min(1,dt*CAM.federn);
-   if(st.land>camV.pl+.01)camV.dv-=CAM.landeDip*13.5*Math.min(1,(st.landK||.05)/.14);camV.pl=st.land>0?st.land:0;camV.dv+=(-camV.dip*90-camV.dv*12)*ds;camV.dip+=camV.dv*ds}
-  camEl+=(st.ey-camEl)*Math.min(1,dt*5);{const sy=st.fall?Math.max(st.y,-3):st.y;camAir+=(sy-camAir)*Math.min(1,dt*(sy>camAir?3.2:6.5))}
-  // look back (button held): the camera jumps (no swing) round to the front of the kart and looks back at it; throws then go backwards
-  {const b=lookBack()&&RACE.go&&!st.fin?1:0;if(st.fin)camBk+=(1-camBk)*Math.min(1,dt*2.5);else{if(b!==camBk)camInit=false;camBk=b}} /* v20.6: after the finish the camera swings round to AyVe's face (cheer or frown) */const cy=camYaw+camBk*Math.PI;
-  want.set(sx-Math.sin(cy)*dist,camEl+hgt+camAir*.55,sz-Math.cos(cy)*dist);
-  if(!camInit){camPos.copy(want);camInit=true}
-  camPos.lerp(want,1-Math.exp(-dt*25));{const dx=camPos.x-sx,dz=camPos.z-sz,dd=Math.hypot(dx,dz),mx=dist*1.22;if(dd>mx){camPos.x=sx+dx/dd*mx;camPos.z=sz+dz/dd*mx}}
-  {const ci=nearestXZ(camPos.x,camPos.z,st.idx),n=NL[ci],cl=(camPos.x-P[ci].x)*n.x+(camPos.z-P[ci].z)*n.z,lm=WF[ci]-.2;if(TUN[ci]&&Math.abs(cl)>lm){const cc=Math.sign(cl)*lm-cl;camPos.x+=n.x*cc;camPos.z+=n.z*cc}}
-  cam.position.copy(camPos);
-  if(st.boostEdge)shake=Math.max(shake,CAM.turboRuck);if(st.stun>0&&(st.stunType==='mine'||st.stunType==='drone'||st.stunType==='ball'))shake=.25;shake=Math.max(0,shake-dt);if(shake>0)cam.position.y+=(Math.random()-.5)*shake;
-  look.set(sx+Math.sin(cy)*CAM.la,camEl+CAM.ly+camAir*.3+camV.dip*.5,sz+Math.cos(cy)*CAM.la);cam.lookAt(look);if(st.gz)cam.rotateZ(-st.gz*CAM.kurvenNeigung*Math.cos(camBk*Math.PI));if(window.__camHook)window.__camHook(cam,st);
-  if(st.boostEdge)fovKick=1;fovKick*=Math.exp(-dt*2.4);fovB+=((st.boost>0?CAM.fovTurbo:0)+(st.cap>0?CAM.fovKapsel:0)+CAM.fovKick*fovKick-fovB)*Math.min(1,dt*7);
-  const asp=cam.aspect,baseF=asp>=16/9?CAM.fov:2*Math.atan(Math.tan(CAM.fov*Math.PI/360)*(16/9)/asp)*180/Math.PI;const tf=baseF+(st.spd/MAX)*CAM.fovTempo+fovB;if(!RACE.go&&!fovB)cam.fov=tf;cam.fov+=(tf-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();if(SHOW.cam)SHOW.cam(dt,t);
+  raceCamera(dt,t);if(SHOW.cam)SHOW.cam(dt,t);racersCull();
   // the light follows the rider in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while driving
   const sf=CER.on?CER.foc:st;
   {const tx=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x,a=sf.x*SHX.x+sf.ey*SHX.y+sf.z*SHX.z,b=sf.x*SHY.x+sf.ey*SHY.y+sf.z*SHY.z,da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b,
@@ -3693,16 +3652,27 @@ $('pGfx').addEventListener('click',()=>{GFX.v=(GFX.v+1)%4;gfxApply(true)});$('sG
 $('pFps').addEventListener('click',()=>{PERF.on=!PERF.on;try{localStorage.setItem('ta_fps',PERF.on?'1':'0')}catch(e){}perfUI()});perfUI();$('ver').textContent='Version '+BUILD;
 // ---------- garage: rider, vehicle, wheels and track are chosen on tabs before the race ----------
 // Every tab is one entry of TABS: what there is to choose, what is chosen now, what a tap does. The middle of the screen shows the real
-// rider on the grid (camera: ui/podium.js, PICK), the bars show the values of the whole set (statsOf, config/fahrwerte.js).
-const RIDERS=['AyVe','Fenn','Orbi','Basalt','Queen Sirin','Nori','Vela','Kobalt','Knospa','Riff','Miso','Zapp'];
+// rider on the grid (camera: ui/podium.js, PICK), the bars show the values of the whole set (statsOf, config/garage.js).
 const BARS=[['Tempo','tempo',.95,.1],['Beschleunigung','antritt',.88,.24],['Gewicht','gewicht',.7,.85],['Handling','lenk',.92,.16],['Traktion','traktion',.85,.3],['Mini-Turbo','mini',.94,.14]];   // name, value, empty at, range (Erholung stays hidden)
-const GARAGE={tab:'fahrer',heads:{},bars:{}};
+const GARAGE={tab:'fahrer',heads:{},parts:{},bars:{}};
+// pictures of vehicles and wheels are taken when their tab is opened for the first time
+function partPicture(kind,id){const k=kind+id;return GARAGE.parts[k]||(GARAGE.parts[k]=kind==='vehicle'?vehiclePicture(id):wheelPicture(id))}
 const TABS={
   fahrer:{label:'Fahrer',cols:4,
-    list:()=>RIDERS.map(n=>({id:n,name:n.replace('Queen ',''),img:GARAGE.heads[n]})),
+    list:()=>Object.keys(RIDERS).map(n=>({id:n,name:n.replace('Queen ',''),img:GARAGE.heads[n]})),
     now:()=>racers[0].name,
-    pick(name){if(name!==racers[0].name)riderSet(name);SAVE.d.rider=name;SAVE.save()},
-    head:()=>[racers[0].name,statsOf(racers[0].name).txt]},
+    pick(name){chooseRider(name);SAVE.d.rider=name;SAVE.save()},
+    head:()=>[racers[0].name,RIDERS[racers[0].name].txt]},
+  fahrzeug:{label:'Fahrzeug',cols:4,
+    list:()=>Object.keys(VEHICLES).map(id=>({id,name:VEHICLES[id].name,img:partPicture('vehicle',id)})),
+    now:()=>racers[0].vehicle,
+    pick(id){choosePart('vehicle',id);SAVE.save()},
+    head:()=>[VEHICLES[racers[0].vehicle].name,VEHICLES[racers[0].vehicle].txt]},
+  raeder:{label:'Räder',cols:4,
+    list:()=>Object.keys(WHEELS).map(id=>({id,name:WHEELS[id].name,img:partPicture('wheels',id)})),
+    now:()=>racers[0].wheels,
+    pick(id){choosePart('wheels',id);SAVE.save()},
+    head:()=>[WHEELS[racers[0].wheels].name,WHEELS[racers[0].wheels].txt]},
   strecke:{label:'Strecke',cols:2,wide:true,
     list:()=>STRECKEN.map(s=>({id:s.id,html:trackCard(s)})),
     now:()=>TRACK.id,
@@ -3723,7 +3693,7 @@ function garagePick(tab,id){TABS[tab].pick(id);if(tab!=='strecke'){sfx('tick');g
 function garageOpen(tab=GARAGE.tab){if(!BOOT.ready)return;
   if(!Object.keys(GARAGE.heads).length&&MM.url.length)racers.forEach((r,k)=>{if(MM.url[k])GARAGE.heads[r.name]=MM.url[k]});
   PICK.on=true;PICK.a=Math.PI;$('pick').classList.add('on');garageShow(tab)}
-function garageClose(){PICK.on=false;$('pick').classList.remove('on');MM.url=[];safely('heads',mkHeads);menuLabels()}
+function garageClose(){PICK.on=false;$('pick').classList.remove('on');safely('heads',mkHeads);menuLabels()}
 function menuLabels(){$('sPick').textContent='Fahrer: '+racers[0].name;$('sTrack').textContent='Strecke: '+TRACK.name;const l=$('trackLine');if(l)l.textContent=TRACK.name+' · '+LAPS+' Runden'}
 
 // ---------- another track is another game file: remember the choice, show the travel picture, load the page again ----------
@@ -3741,7 +3711,8 @@ $('pkGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 // drag beside the panels to turn the vehicle
 {const p=$('pick');let x=null;p.addEventListener('pointerdown',e=>{if(!e.target.closest('.gBox')){x=e.clientX;PICK.dn=true}});addEventListener('pointerup',()=>{x=null;PICK.dn=false});
  p.addEventListener('pointermove',e=>{if(x!==null){PICK.a-=(e.clientX-x)*.012;x=e.clientX}})}
-menuLabels();
+// the saved choice counts from the first moment on (the models are put together as soon as their files are there)
+if(RIDERS[SAVE.d.rider])chooseRider(SAVE.d.rider);dress(racers[0]);menuLabels();
 // ----- podium -----
 const PODH=[0,1.5,1.05,.75];
 {const g=new T.Group(),cols=['','#f2c230','#c9d3e0','#cf8a4a'];CER.g=g;g.visible=false;S.add(g);
@@ -3765,7 +3736,7 @@ $('cerBtn').addEventListener('click',ceCard);
 function ceSave(){CER.sv=[];racers.forEach(r=>{const o={};for(const k of CEK)o[k]=r[k];CER.sv.push(o)})}
 function pkPre(){ceSave();for(let k=1;k<racers.length;k++){racers[k].ey=-400;racers[k].y=0}}   // the other riders are drawn far below the world while you choose
 function ceTick(dt,t){CER.t+=Math.min(dt,.05);const T0=CER.t,top=CER.top;ceSave();
-  racers.forEach(r=>{r.spd=0;r.boost=0;r.stun=0;r.dDir=0;r.steer=0;r.yr=0;r.vy=0;r.fall=false;r.cap=0;r.trick=false;r.ground=false;r.air=false;r.vox=r.voz=r.voh=0;r.vyw=0;r.spinA=0;r.hitProt=0;r.hamMesh.visible=false;
+  racers.forEach(r=>{r.spd=0;r.boost=0;r.stun=0;r.dDir=0;r.steer=0;r.yr=0;r.vy=0;r.fall=false;r.cap=0;r.trick=false;r.ground=false;r.air=false;r.vox=r.voz=r.voh=0;r.vyw=0;r.spinA=0;r.hitProt=0;r.ham=-1;
     const k=top.indexOf(r),K=r.model.K;
     if(k<0){K.visible=false;r.x=CER.c.x;r.z=CER.c.z-400;r.ey=-400;r.y=0;return}   // everybody else (and what hangs on them) is drawn far away, not on the podium
     const d=T0-[1.4,.8,.3][k],u=Math.max(0,Math.min(1,d/.6)),e=1-Math.pow(1-u,3)*(1+(1-u)*1.2),
@@ -3786,7 +3757,7 @@ SHOW.cam=(dt,t)=>{
     cam.fov=46-e*6;cam.updateProjectionMatrix();cam.lookAt(c.x,cy+1.9+e*.4,c.z)}}
 // ---------- self-test (?bench=1): the AI drives a seeded lap, frame times are logged per section (see bench.js) ----------
 let last=performance.now();let AUTO=false;
-if(/[?&]bench=/.test(location.search)){window.__G={get st(){return st},CER,PICK,ceStart,riderSet,racers,RACE,R,BOOT,PERF,QA,setTier,SEC,N,TIERS,BUILD,restart,set auto(v){AUTO=!!v},setPR(v){PR=v;R.setPixelRatio(PR);resize()}};import('./bench.js').catch(()=>{})}
+if(/[?&]bench=/.test(location.search)){window.__G={get st(){return st},CER,PICK,ceStart,chooseRider,choosePart,racers,RACE,R,BOOT,PERF,QA,setTier,SEC,N,TIERS,BUILD,restart,set auto(v){AUTO=!!v},setPR(v){PR=v;R.setPixelRatio(PR);resize()}};import('./bench.js').catch(()=>{})}
 let sndAcc=0,sndN=0;
 // even motion: browsers report frame times with noise (Safari rounds them to whole milliseconds: 16, 17, 17, 16 ...).
 // The game advances by the display's real frame interval instead, so every frame moves exactly the same distance.
