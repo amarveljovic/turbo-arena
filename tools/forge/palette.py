@@ -17,7 +17,7 @@ MATERIALS = {
     'nacht': ('#232a63', .55, 0, 0), 'tiefblau': ('#1a1f4a', .6, 0, 0), 'violett': ('#6a4bd0', .5, 0, 0), 'flieder': ('#a78be8', .55, 0, 0),
     'creme': ('#fff1d6', .5, 0, 0), 'weiss': ('#f6f8ff', .45, 0, 0), 'schwarz': ('#15172b', .5, 0, 0),
     # --- Metalle
-    'gold': ('#f2b84b', .28, .85, 0), 'messing': ('#c98f3a', .35, .8, 0), 'silber': ('#cfd8ea', .25, .85, 0), 'eisen': ('#4a5170', .45, .6, 0), 'kupfer': ('#d07a4a', .35, .75, 0),
+    'gold': ('#f2b84b', .28, .85, 0), 'abzeichen': ('#ffcb52', .3, .35, .14), 'messing': ('#c98f3a', .35, .8, 0), 'silber': ('#cfd8ea', .25, .85, 0), 'eisen': ('#4a5170', .45, .6, 0), 'kupfer': ('#d07a4a', .35, .75, 0),
     # --- Leuchtendes
     'kristall': ('#6ff2ff', .15, 0, .85), 'kristallviolett': ('#b98cff', .15, 0, .75), 'kristallpink': ('#ff8fd0', .15, 0, .75), 'sternlicht': ('#fff3b8', .3, 0, 1),
     'laterne': ('#ffc45c', .3, 0, .95), 'fenster': ('#ffb347', .4, 0, .9), 'glut': ('#ff7a2e', .4, 0, .9), 'neongruen': ('#7dff9a', .3, 0, .8), 'neonrot': ('#ff4d5e', .3, 0, .85),

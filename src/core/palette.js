@@ -9,6 +9,7 @@ const PALETTE={
   weiss:['#f6f8ff',0.45,0,0],
   schwarz:['#15172b',0.5,0,0],
   gold:['#f2b84b',0.28,0.85,0],
+  abzeichen:['#ffcb52',0.3,0.35,0.14],
   messing:['#c98f3a',0.35,0.8,0],
   silber:['#cfd8ea',0.25,0.85,0],
   eisen:['#4a5170',0.45,0.6,0],
