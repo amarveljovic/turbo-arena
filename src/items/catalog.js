@@ -17,9 +17,7 @@ const ITEMS = {
   weather: { n: 'Wetterumschwung' }
 };
 const IKEYS = Object.keys(ITEMS);
-// v20: 14 fixed items (ITEMS.md; Turbo-Kapsel has a single and a 3-charge form). Group: T tempo, V defence, N trap, A
-// attack, S super-rare.
-// Weights per place band 1-2 / 3-5 / 6-7 / 8-12 (percent, ITEMS.md table, every band sums to 100).
+// group: T tempo, V defence, N trap, A attack, S super-rare (Turbo-Kapsel has a single and a 3-charge form)
 const IG = {
   turbo: 'T',
   turbo3: 'T',
@@ -37,6 +35,7 @@ const IG = {
   curse: 'S',
   weather: 'S'
 };
+// chances per place band 1-2 / 3-5 / 6-7 / 8-12 in percent, every band sums to 100 (the same table in words: ITEMS.md)
 const WT = {
   turbo: [22, 19, 18, 14],
   turbo3: [0, 3, 7, 12],
@@ -54,13 +53,13 @@ const WT = {
   curse: [0, 0, 4, 9],
   weather: [0, 0, 4, 7]
 };
-// these five hang behind the kart right after pickup (while in the front slot) and absorb one hit from behind until
-// used
+// radius of the hammer blow
 const HAM_R = 7;
-// hammer slam radius; items 1st place cannot use (nobody ahead) are discarded at the next item box
+// the first place cannot use these (nobody ahead): discarded at the next item box
 const NOUSE1 = ['hook', 'rball', 'beetle'];
+// these hang behind the vehicle as soon as they are in the front slot and catch one hit from behind
 const HANG = ['oil', 'mine', 'fakebox'];
-// HANGV = what is drawn on the kart rear; only HANG blocks hits (the Greifarm sits there but does not block)
+// everything drawn at the rear; the Greifarm sits there too but does not block
 const HANGV = [...HANG, 'hook'];
 const band = p => (p <= 2 ? 0 : p <= 5 ? 1 : p <= 7 ? 2 : 3);
 // box draw: weights of the place band. No duplicate of a held item (single and 3er Turbo-Kapsel count as one), no

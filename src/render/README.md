@@ -1,5 +1,7 @@
-# render – Zeichnen, Kamera, Nachbearbeitung, Qualitätsstufen
-- `static_batching.js` Statik zusammenfassen (`bakeStatic/plainBake`), Culling-Helfer.
-- `racer_frame.js` Kamera-Zustand + Bildupdate je Fahrer: `hangTick` (hängendes Item), `orbTick`, `poseRider`, Turbo-Flamme `flameTick`.
-- `render.js` `render()` (Kamera inkl. Rückblick, Tunnel-Licht), Composer/Bloom/Farbkorrektur `comp/bloom/grade`.
-- `quality_perf.js` Stufen `TIERS`, `quality()`, FPS-Anzeige `PERF`, Grafik-Menü `GFX`. Budgets: Skill `rendering-and-performance`.
+# render – ein Bild
+- `render.js` `render()`: Fahrer, Kamera, Licht, dann Leuchten und Farbkorrektur.
+- `racer_frame.js` setzt jeden Fahrer dorthin, wo ihn die Physik hat, und lässt Fahrzeug und Figur sich bewegen; ferne Fahrer seltener.
+- `race_camera.js` Verfolgerkamera mit Federn, Rückblick, Wand- und Sturzverhalten, Zittern.
+- `view.js` was die Kamera sieht: feste Teile außerhalb des Bildes werden nicht gezeichnet.
+- `static_batching.js` fasst feste Kulissen nach Material und Kartenfeld zusammen, spart Shader-Wechsel.
+- `quality_perf.js` Qualitätsstufen `TIERS`, automatische Anpassung, FPS-Anzeige. Budgets stehen im Skill `rendering-and-performance`.

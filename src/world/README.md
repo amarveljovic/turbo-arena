@@ -1,9 +1,9 @@
-# world – alles, was man auf der Strecke sieht (Gelände, Bauten, Deko)
-Nur Zeichnen/Aufbauen beim Start; keine Rennregeln. Reihenfolge ist wichtig (spätere Dateien lesen frühere).
-- `sky_light.js` Himmel, Sonne, Licht. `textures.js` Fototexturen `TX`, Asphalt `roadM`, Randsteine.
-- `map_models.js` Meshy-Modelle streamen (`mapAdd`), Boden, Stein, Kupfer, Kronen-Geometrie. `kit.js` Bausatz `KIT` (Mauerteile, Bögen, Laternen, Pflanzen).
-- `rampart.js` Wehrgang/zweite Linie, `freeOk` (Bäume), `rnd4`. `crowd_fans.js` Zuschauer `CROWD`/`FAN`. `stands.js` Tribünen.
-- `tunnel.js` Burgtor, Werkstatt-Tunnel `MECH`. `bell_tower.js` Glockenturm `BELLG`. `outer_wall.js` linke Außenmauer.
-- `ramp_pads_ring.js` Zielrampe, Boost-Pads, Lichtinseln, Burg-Ring. `trees_bande.js` Bäume, Reifenbande `BANDE`, Hecken `vegBuild`.
-- `garden.js` Schlossgarten `GARD`. `scenery.js` Bäume, Wasser, Wolken, Vögel, Sonne, Mühle.
-- `critters.js` Tunnel-Arbeiter `critters` (+ `critterSwap` für das Blender-Modell).
+# world – Baukasten für das Aussehen einer Strecke
+Geteilte Bausteine ohne Ortsangaben: Was wo steht, sagt das Streckenpaket.
+- `land.js` Gelände als Höhenfeld, das die Straße trägt und zu Bergen anwächst (`landBuild`, Rauschen `fbm`, `ridged`).
+- `road.js` Straße als Band mit eigenem Aussehen je Ort, Steilkurven, Rampen (`roadBuild`, `rampsBuild`).
+- `forge_build.js` Geometrie im Browser bauen, im selben Format wie die Modelle aus `tools/forge` (`forgeBuilder`).
+- `lamplight.js` Lampenlicht ohne echte Lampen: Jede Lampe wird in Straße, Land und Teile eingerechnet (`addLamp`, `litAt`, `lampHalos`).
+- `prop_field.js` `PROPS`: tausende Teile (Bäume, Häuser, Laternen) in wenigen Zeichenaufrufen, mit Fernstufen.
+- `crowd_fans.js` Zuschauer (acht Figuren, Jubel im Shader). `bande.js` Reifenbande an Kurven.
+- `surfaces.js` Fototexturen `TX`. `model_stream.js` Kulissen, die nach dem Start nachladen (`mapAdd`).

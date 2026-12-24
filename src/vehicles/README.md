@@ -1,3 +1,4 @@
-# vehicles – Fahrzeuge und Räder
-- `kaito.js` Kaitos Motorrad + Figur (Fallback-Optik). `rivals.js` die elf Gegner-Fahrzeuge `RIVALS`, `mkBike`.
-- `rider_rig.js` Räder, Federung, Nicken/Rollen und Fahrer-Bewegung im Vertex-Shader (`riderRig`, `riderAnim`; `tools/wheels.py` markiert die Räder im GLB).
+# vehicles – wie sich ein Fahrzeug auf seinen Rädern bewegt
+- `motion.js` Federn, Nicken, Rollen, Lenkeinschlag und Raddrehung (`motionTick`), Räder an ihre Plätze (`wheelsPlace`). Nur Optik: Die Physik wartet nie darauf.
+
+Modelle: `tools/forge/fahrzeuge.py` und `raeder.py`, Werte: `config/garage.js`.

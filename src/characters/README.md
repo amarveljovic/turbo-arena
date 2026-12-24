@@ -1,4 +1,8 @@
-# characters – Fahrer: Skelett, Gesicht
-- `ayve_rig.js` Skelettfahrer (AyVe, Queen Sirin): Rig laden `AYG`, `ayveAttach`, Zwei-Knochen-IK für Arme/Beine, Posen/Gesicht `ayvePose` (Bau des GLB: `tools/ayve_game.py`, Autos: `tools/kart_split.py`, `tools/sirin_car.py`).
-- `face.js` lebendiges Gesicht: Atlas `faceDraw/faceRig`, Ausdrücke nach Spielzustand `faceAnim`.
-- `driver_split.js` geteiltes Modell (Körper/Fahrer/Kopf) `drvRig/drvAnim`.
+# characters – was ein Fahrer mit dem Körper tut
+Alle zwölf haben dieselben 24 Knochen und 25 Gesichtsformen, darum gilt jede Datei für alle.
+- `rig.js` `RIG`: ein Skelett-Löser für Arme, Beine, Rumpf und Kopf.
+- `driver_pose.js` `driverPose`: Hände am Lenkrad oder Lenker, Lehnen, Blick, Jubel, Ducken, Item halten.
+- `face.js` Ereignis im Rennen → Ausdruck → Gesichtsformen (`faceTick`).
+- `swing.js` was am Fahrer hängt und nachschwingt: Ohren, Schweife, Schals, Flügel.
+
+AyVe und Queen Sirin sind eigene Modelle des Owners (`tools/ayve_game.py`), die anderen zehn entstehen in `tools/forge/fahrer.py`.

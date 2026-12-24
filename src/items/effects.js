@@ -35,7 +35,7 @@ function homeTo(p, to, v, dt, o, key = 't') {
     o[key] = (L - 0.9) / v;
   }
 }
-const X16 = []; // flying v16 items: boomerang, barrel, beetle, hook, curse
+const X16 = []; // special items on their way: beetle, hook, curse
 const IDUR = { double: 7, beetle: 5, curse: 8, weather: 5 };
 // one hit event for pose, minimap, sound and gems (gems are inside hitRacer); blocked hits give no reaction at all
 function hitEv(v, by) {
@@ -74,11 +74,7 @@ function use16(r, it) {
   const near = me || dist2(r, st) < 900;
   switch (it) {
     case 'turbo3':
-      r.boost = Math.max(r.boost, 1.05);
-      r.bMul = 1.38;
-      r.bCol = '#2fe0c8';
-      r.kick = 0.35;
-      if (me) sfx('turbo', 'item');
+      capsuleBoost(r);
       r.icount = (r.icount || 3) - 1;
       if (r.icount > 0) {
         r.item = 'turbo3';

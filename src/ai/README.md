@@ -1,2 +1,2 @@
-# ai – Gegner-KI
-- `ai.js` `aiCtl(r,dt)`: Lenken, Gas, Drift, Item-Einsatz der elf Gegner (und des Spielers im Autopilot-Test).
+# ai – Gegner
+- `ai.js` `aiCtl(r, dt)`: Linie, Drift, Rampen, Ausweichen und Item-Einsatz. Besondere Orte erklärt die Strecke über `TRACK.aiLane`, `aiDodge`, `aiDrift`.

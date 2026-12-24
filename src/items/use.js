@@ -24,11 +24,7 @@ function useItem(r) {
   const it = r.item;
   r.item = null;
   if (it === 'turbo') {
-    r.boost = Math.max(r.boost, 1.05);
-    r.bMul = 1.38;
-    r.bCol = '#2fe0c8';
-    r.kick = 0.35;
-    if (r.me) sfx('turbo', 'item');
+    capsuleBoost(r);
   } else if (it === 'oil' || it === 'mine') {
     throwTrap(r, it, fwd);
   } else if (it === 'drone') {
@@ -64,6 +60,7 @@ function useItem(r) {
     r.model.B.visible = false;
     if (r.me || dist2(r, st) < 900) sfx('use_comet');
   } else if (it === 'gball' || (it === 'rball' && back)) {
+    // Ringkugel and backwards Spürkugel fly straight (no aiming), bounce off the walls, break on the 4th contact
     const d = back ? -1 : 1;
     const hx = Math.sin(r.h) * d;
     const hz = Math.cos(r.h) * d;
@@ -84,8 +81,7 @@ function useItem(r) {
       bn: 0
     });
     if (r.me || dist2(r, st) < 900) sfx('use_' + it);
-  } // v25: Ringkugel and backwards Spürkugel fly straight (no aiming), bounce off the walls, break on the 4th contact
-  else if (it === 'rball') {
+  } else if (it === 'rball') {
     const d = back ? -1 : 1;
     const tg = aheadOf(r);
     const m = itemModel('rball');
@@ -116,8 +112,14 @@ function useItem(r) {
   if (r.me) hudItem();
 }
 
-// v24 Bombe: explosion with a small smoke cloud and sparks; hits everyone within ~3 m (the carrier is spared when it
-// was carrying it)
+// one Turbo-Kapsel: a short, strong push
+function capsuleBoost(r) {
+  Object.assign(r, { boost: Math.max(r.boost, 1.05), bMul: 1.38, bCol: '#2fe0c8', kick: 0.35 });
+  if (r.me) sfx('turbo', 'item');
+}
+
+// the bomb goes off: smoke, sparks, a hit for everyone within 5.5 m (31 = 5.5 squared); whoever carried it is spared.
+// It also blows away a Spürkugel that is just arriving.
 function bombBlow(p, owner, skip) {
   for (let i = balls.length - 1; i >= 0; i--) {
     const b = balls[i];

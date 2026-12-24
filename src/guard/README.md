@@ -1,2 +1,2 @@
-# guard – Kronenwächter (Propeller-Roboter)
-- `guard.js` `GUARD`, `mkGuard/guardInit/guardTick/guardCall`: Countdown über dem Start, fängt gestürzte Fahrer auf.
+# guard – Kronenwächter
+- `guard.js` kleiner Propeller-Roboter: zeigt den Countdown und holt gestürzte Fahrer zurück (`guardCall`, Zielpunkt `rsTarget`).

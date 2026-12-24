@@ -152,91 +152,88 @@ const partOf = (p, parent) => {
   parent.add(o);
   return o;
 };
-// ---------- FAHRWERTE (v19, Fahrphysik neu in v23) – alles, was man beim Fahren spürt, an einer Stelle ----------
-// Zum Feintunen nur hier Zahlen ändern, dann `python3 tools/build.py`. Gilt für alle zwölf Fahrer gleich (du und die
-// KI).
+// ---------- Fahrwerte: alles, was man beim Fahren spürt, an einer Stelle ----------
+// Zum Feintunen nur hier Zahlen ändern, dann `python3 tools/build.py`. Gilt für alle zwölf Fahrer gleich (du und die KI);
+// was Fahrer, Fahrzeuge und Räder unterscheidet, steht in garage.js.
 // Einheiten: Meter, Sekunden, m/s (37,7 m/s ≈ 136 km/h), Winkel in Radiant (0,1 rad ≈ 6°).
 
-// --- Tempo und Antritt ---
-const MAX = 37.7; // Höchsttempo
+// Höchsttempo
+const MAX = 37.7;
+
 const FAHR = {
-  antritt: 36, // Schub aus dem Stand (m/s²): höher = spritzigerer Antritt
-  // Schub kurz vor dem Höchsttempo: kleiner = weicheres Einlaufen (heute: 90 % nach 1,1 s, voll nach 2 s)
-  antrittRest: 15,
-  ausrollen: 6, // ohne Gas: so stark rollt es aus (m/s²); klein = rollt lange weiter
-  bremse: 34, // Bremse (Pfeil runter oder S) in m/s²
-  // nach einem Turbo: so schnell fällt das Tempo wieder aufs Höchsttempo (m/s²), Schwere halten ihren Schwung länger
-  // (GEWICHT.schwung)
-  ueberTempo: 26,
-  gras: 0.4, // Gras: Höchsttempo minus 40 %
-  grasRand: 1.6, // über so viele Meter blendet das Gras weich ein (kein harter Ruck an der Kante)
-  grasBremse: 10, // so schnell bremst Gras auf sein Tempo herunter (m/s²)
+  // --- Antritt und Bremse (m/s²) ---
+  antritt: 36, // Schub aus dem Stand: höher = spritziger
+  antrittRest: 15, // Schub kurz vor dem Höchsttempo: kleiner = läuft weicher ein
+  ausrollen: 6, // ohne Gas: klein = rollt lange weiter
+  bremse: 34,
+  ueberTempo: 26, // nach einem Turbo zurück aufs Höchsttempo (Schwere halten ihren Schwung länger: GEWICHT.schwung)
+
+  // --- Gras ---
+  gras: 0.4, // Höchsttempo minus 40 %
+  grasRand: 1.6, // über so viele Meter blendet es weich ein (kein Ruck an der Kante)
+  grasBremse: 10, // so schnell bremst es herunter (m/s²)
+
   // --- Lenkung ---
-  // Eingabe-Glättung beim Einlenken: höher = direkter (26 ≈ 40 ms, bis die Räder folgen; zappelt trotzdem nicht)
-  lenkGlaett: 26,
-  lenkZurueck: 18, // v23: Rückkehr zur Mitte beim Loslassen, etwas sanfter als das Einlenken (18 ≈ 55 ms)
-  lenkKraft: 1.65, // Drehrate bei voll eingeschlagen (rad/s): höher = engere Kurven
-  lenkTempo: 0.2, // bei Höchsttempo lenkt es um diesen Anteil ruhiger (0,2 = 20 % weniger) …
-  // … und im Turbo noch etwas ruhiger (bis 125 % des Höchsttempos), damit Boosts kontrollierbar bleiben
-  lenkTempoMax: 1.25,
-  lenkFolgt: 15, // wie schnell die Drehung des Fahrzeugs der Lenkung folgt (Trägheit um die Hochachse)
-  // Grip-Kurven (ohne Drift) kosten etwas Tempo: so lohnt sich Driften mit Mini-Turbo mehr (m/s² bei voll
-  // eingeschlagen)
-  kurvenBremse: 5,
-  // --- Haftung (v23): die Lenkung dreht das FAHRZEUG, die Fahrtrichtung folgt ihm mit der Seitenhaftung des
-  // Untergrunds (Tabelle UNTERGRUND).
-  // Viel Haftung = fährt wie auf Schienen-nah, wenig = die Nase dreht vor, das Heck schiebt. Nie mehr Schräglage als
-  // maxRutsch. ---
-  // größter Winkel zwischen Nase und Fahrtrichtung ohne Drift (rad, ≈ 26°): so geht die Kontrolle nie ganz verloren
-  maxRutsch: 0.45,
-  luftLenk: 0.8, // in der Luft (Rampen) dreht sich die Nase so stark wie am Boden mal diesen Faktor …
-  // … aber die Flugbahn folgt ihr nur träge (Anteil der Haftung am Boden): du zielst in der Luft und beißt bei der
-  // Landung zu
-  luftGrip: 0.12,
-  luftSchub: 0.5, // in der Luft schiebt der Motor nur so stark (kein Tempoverlust, nur weniger Zuwachs)
+  lenkGlaett: 26, // Glättung beim Einlenken: höher = direkter (26 ≈ 40 ms)
+  lenkZurueck: 18, // Rückkehr zur Mitte beim Loslassen, etwas sanfter (18 ≈ 55 ms)
+  lenkKraft: 1.65, // Drehrate bei vollem Einschlag (rad/s): höher = engere Kurven
+  lenkTempo: 0.2, // bei Höchsttempo lenkt es um diesen Anteil ruhiger …
+  lenkTempoMax: 1.25, // … und im Turbo noch etwas ruhiger, bis zu diesem Vielfachen des Höchsttempos
+  lenkFolgt: 15, // wie schnell die Drehung der Lenkung folgt (Trägheit um die Hochachse)
+  kurvenBremse: 5, // Kurven ohne Drift kosten Tempo (m/s² bei vollem Einschlag), damit sich Driften lohnt
+
+  // --- Haftung: Die Lenkung dreht das Fahrzeug, die Fahrtrichtung folgt mit der Seitenhaftung (UNTERGRUND) ---
+  maxRutsch: 0.45, // größter Winkel zwischen Nase und Fahrtrichtung ohne Drift: So geht die Kontrolle nie ganz verloren
+
+  // --- In der Luft ---
+  luftLenk: 0.8, // die Nase dreht sich so stark wie am Boden mal diesen Faktor …
+  luftGrip: 0.12, // … die Flugbahn folgt ihr aber nur träge: Man zielt in der Luft und beißt bei der Landung zu
+  luftSchub: 0.5, // der Motor schiebt nur so stark
+
   // --- Bodenhaftung und Sprünge ---
-  schwerkraft: 27, // m/s² (echte Erde 9,8): hoch = kurze, satte Sprünge. Rampen über Lücken sind darauf abgestimmt
-  kleben: 0.45, // Kuppen und Kanten bis zu dieser Höhe (m): bleibt am Boden statt abzuheben (Rampen ausgenommen)
-  neigungFolgt: 10, // wie schnell sich das Fahrzeug sichtbar an Steigung und Gefälle ausrichtet
-  neigungMax: 0.3, // größte sichtbare Neigung nach vorn/hinten (rad)
-  // --- Drift (Werte seit v13.1, von dir als „top“ bewertet) ---
-  hop: 2.6, // Hüpfer beim Driftstart (m/s nach oben, ≈ 19 cm, 0,24 s wie MK8)
+  schwerkraft: 27, // m/s² (Erde 9,8): hoch = kurze, satte Sprünge. Die Rampen über Lücken sind darauf abgestimmt
+  kleben: 0.45, // über Kuppen und Kanten bis zu dieser Höhe bleibt es am Boden (Rampen ausgenommen)
+  neigungFolgt: 10, // wie schnell es sich sichtbar an die Steigung legt
+  neigungMax: 0.3, // größte sichtbare Neigung nach vorn und hinten
+
+  // --- Drift (Winkel, Radien und Ladetempo je Bauart: DRIFTART) ---
+  hop: 2.6, // Hüpfer beim Driftstart (m/s nach oben, ≈ 19 cm, 0,24 s)
   driftFolgt: 10, // wie schnell der Drift dem Stick folgt
-  driftKick: 0.06, // Gegenlenken: so stark nimmt eine Stickbewegung im Drift die Richtung sofort mit
-  driftWinkelLenk: 0.05, // so viel mehr/weniger Schräglage, wenn du enger/weiter lenkst
-  driftRutschFolgt: 3.5, // wie schnell sich die Drift-Schräglage aufbaut (Drift-Einstieg)
-  // v23: Drift kostet Tempo: Höchsttempo im Drift minus bis zu 3 % (eng mehr, weit weniger) – der Mini-Turbo zahlt es
-  // zurück
-  driftTempo: 0.03,
-  // beim Loslassen übernimmt die Fahrtrichtung diesen Anteil der Drift-Schräglage (das Fahrzeug schießt leicht nach
-  // innen raus)
-  driftAusgang: 0.2,
-  driftErholung: 6, // so schnell richtet sich die Nase danach gerade (1/s)
-  nachDriftGrip: 0.6,
-  nachDriftZeit: 0.3, // kurz nach dem Drift etwas weniger Seitenhaftung: weicher Übergang statt Einrasten
-  // --- Windschatten: dicht hinter einem Gegner herfahren lädt einen kleinen Schub ---
-  windAbstand: 16, // höchstens so weit hinter dem Gegner (m)
-  windBreite: 1.7, // seitlich höchstens so weit daneben (m)
-  windZeit: 1.1, // so lange dranbleiben, bis der Schub kommt (s)
-  windDauer: 0.8, // Länge des Schubs (s)
-  windMul: 1.15, // Schub-Tempo (1,15 = 15 % über Höchsttempo)
+  driftKick: 0.06, // Gegenlenken: so stark nimmt eine Stickbewegung die Richtung sofort mit
+  driftWinkelLenk: 0.05, // so viel mehr oder weniger Schräglage, wenn man enger oder weiter lenkt
+  driftRutschFolgt: 3.5, // wie schnell sich die Schräglage aufbaut
+  driftTempo: 0.03, // ein enger Drift kostet bis zu 3 % Höchsttempo, der Drift-Turbo zahlt es zurück
+  driftAusgang: 0.2, // beim Loslassen geht dieser Anteil der Schräglage in die Fahrtrichtung (schießt leicht nach innen)
+  driftErholung: 6, // so schnell wird die Nase danach gerade (1/s)
+  nachDriftGrip: 0.6, // kurz nach dem Drift etwas weniger Seitenhaftung: weicher Übergang statt Einrasten …
+  nachDriftZeit: 0.3, // … so lange
+
+  // --- Windschatten: dicht hinter einem Gegner lädt sich ein kleiner Schub auf ---
+  windAbstand: 16, // höchstens so weit dahinter
+  windBreite: 1.7, // höchstens so weit daneben
+  windZeit: 1.1, // so lange dranbleiben
+  windDauer: 0.8, // Länge des Schubs
+  windMul: 1.15, // 15 % über Höchsttempo
   windMinTempo: 0.6, // erst ab 60 % des Höchsttempos
+
   // --- Trick über einer Rampe: Landeboost, länger je länger der Flug war ---
-  trickBoost: [0.4, 0.9], // Dauer nach einem kurzen und nach einem langen Flug (s)
-  trickFlug: 1.5, // ab so vielen Sekunden in der Luft gibt es den vollen Boost
-  trickMul: 1.24, // Tempo im Landeboost
+  trickBoost: [0.4, 0.9], // Dauer nach einem kurzen und nach einem langen Flug
+  trickFlug: 1.5, // ab dieser Flugzeit gibt es den vollen Boost
+  trickMul: 1.24,
+
   // --- Raketenstart: Gas drücken, wenn die „2“ erscheint ---
-  startTempo: 12, // Tempo beim Losfahren (m/s)
-  startDauer: 0.9, // Länge des Start-Turbos (s)
-  startMul: 1.12 // Start-Turbo-Tempo (1,12 = 12 % über Höchsttempo)
+  startTempo: 12, // Tempo beim Losfahren
+  startDauer: 0.9,
+  startMul: 1.12
 };
-// --- Drift-Charakter: wie ein Fahrzeug um die Kurve rutscht (VEHICLES[...].drift in garage.js wählt eine Art) ---
-//   breit = Karts: das Heck schwingt weit aus, der Wagen schiebt erst nach außen und beißt sich dann in die Kurve
-//   eng   = Bikes: kippt sofort hinein, zieht engere Bögen mit weniger Schräglage, lädt dafür etwas langsamer
-// innen/mitte/aussen = Radius in Metern, je nachdem ob der Stick in die Kurve, neutral oder dagegen zeigt; winkel =
-// Schräglage (rad);
-// schub = Anteil der Kurve, der am Anfang noch fehlt (minus = Extra-Biss), schubZeit = so schnell verschwindet er (s);
-// laden = Ladetempo
+
+// ---------- Drift ----------
+// Wie ein Fahrzeug um die Kurve rutscht. VEHICLES[...].drift in garage.js wählt die Art.
+//   breit = Karts: Das Heck schwingt weit aus, der Wagen schiebt erst nach außen und beißt sich dann in die Kurve.
+//   eng   = Bikes: kippen sofort hinein, ziehen engere Bögen mit weniger Schräglage und laden dafür etwas langsamer.
+// innen, mitte, aussen = Kurvenradius, je nachdem ob der Stick in die Kurve, neutral oder dagegen zeigt
+// winkel = Schräglage; laden = Ladetempo
+// schub = Anteil der Kurve, der am Anfang noch fehlt (minus = beißt extra); schubZeit = so schnell verschwindet er
 const DRIFTART = {
   breit: {
     txt: 'Kart: driftet weit, lädt schneller',
@@ -259,30 +256,54 @@ const DRIFTART = {
     laden: 0.93
   }
 };
-// v23 Drift-Ladung in Einheiten (Schwellen wie in der MK8DX-Tabelle bei Mini-Turbo-Stufe 18: 216 / 462 / 708).
-// MK8 zählt pro Bild 2 (locker) oder 5 (fest) Einheiten; wir zählen stufenlos nach der tatsächlich gefahrenen Kurve:
-// Einheiten pro 1/60 s = weit .. eng (proBild), mal Tempo-Anteil (unter tempoMin nichts, ab tempoVoll alles), mal
-// Mini-Turbo-Wert.
-// Ergebnis bei Stick neutral (R 80 m): blau ≈ 1,0 s, orange ≈ 2,1 s, lila ≈ 3,2 s ab dem Hüpfer (MK8-Video: 0,9–1,0 /
-// 2,1–2,3 s); eng ≈ 25 % schneller, weit ≈ 20 % langsamer. Wand oder Stillstand: keine Ladung. Halten über die Stufe
-// hinaus bringt nichts extra.
+
+// Ladung: Einheiten je 1/60 s von weit bis eng (proBild), mal Tempo-Anteil (unter tempoMin nichts, ab tempoVoll alles),
+// mal Mini-Turbo-Wert des Sets. Gezählt wird die Kurve, die man wirklich fährt; an der Wand zählt nichts.
+// Ergebnis mit neutralem Stick: blau nach ≈ 1,0 s, orange ≈ 2,1 s, lila ≈ 3,2 s ab dem Hüpfer.
 const LADUNG = { proBild: [3.2, 4.9], tempoMin: 10, tempoVoll: 24, miniAnteil: 0.5 };
-const LV = [216, 462, 708]; // Einheiten bis Stufe 1/2/3 (blau, orange, lila)
+// Stufen 1, 2, 3: nötige Einheiten, Funkenfarbe, Name
+const LV = [216, 462, 708];
 const LVC = ['#3fa9ff', '#ff8a1f', '#c04dff'];
-const LVN = ['Blauer', 'Oranger', 'Lila']; // Funkenfarben und Namen der Stufen
-// Mini-Turbo je Stufe: [Dauer s, Tempo-Faktor, Schub 1/s]. Dauer = MK8 (38/106/174 Bilder bei 60 FPS = 0,633/1,767/2,9
-// s).
-// MK8 gibt allen Stufen dasselbe Tempo (×1,14 bei MT-Stufe 18); unser Faktor 1,25 ist eigene Skala (unsere
-// Grundgeschwindigkeit und Kamera wirken ruhiger, 1,14 fühlte sich im Test zu schwach an). Die Stufen unterscheiden
-// sich in Länge, Funken, Klang und Schub.
+const LVN = ['Blauer', 'Oranger', 'Lila'];
+// Drift-Turbo je Stufe: [Dauer, Tempo-Faktor, Schub 1/s]
 const BOOST = [
   [0.633, 1.25, 14],
   [1.767, 1.25, 16],
   [2.9, 1.25, 18]
 ];
-// --- Treffer: was ein Item mit dem Fahrzeug macht, solange man benommen ist ---
-// bis = langsamer wird er dadurch nicht (m/s), bremst = m/s², dreht = rad/s, schiebt = rutscht so schnell zur Seite
-// (m/s)
+
+// ---------- Straße ----------
+// Berg und Tal: bergab wird es schneller, bergauf langsamer (Schwere merken beides mehr: GEWICHT.hang)
+const GEFAELLE = {
+  tempo: 1.1, // je 1 % Steigung so viel % Höchsttempo weniger, bergab genauso viel mehr
+  zug: 27, // so stark zieht der Hang beim Anfahren und Ausrollen (m/s², mal Steigung)
+  turbo: 0.4 // im Turbo zählt der Berg nur so viel: Er zieht einen hinauf
+};
+
+// Steilkurven: Zur tieferen Seite lenkt es sich leichter, nach oben hinaus schwerer (Anteil je Neigung)
+const STEIL = {
+  hinein: 1.7,
+  hinaus: 0.7,
+  bremse: 5 // so viel weniger kostet die Kurve Tempo
+};
+
+// Untergründe. Welcher wo liegt, sagt jede Strecke mit surface(i) in ihrer layout.js; nass macht das Wetter-Item.
+// seite = Seitenhaftung (1/s, wie schnell die Fahrtrichtung der Nase folgt), laengs = Antritt und Bremse,
+// lenk = Drehfreude, drift = wie fest der Drift greift, tempo = Höchsttempo.
+// Die Traktion eines Sets mildert alles, was kein Asphalt ist.
+const UNTERGRUND = {
+  asphalt: { seite: 36, laengs: 1, lenk: 1, drift: 1, tempo: 1 },
+  nass: { seite: 11, laengs: 0.85, lenk: 0.85, drift: 0.8, tempo: 0.97 },
+  erde: { seite: 14, laengs: 0.8, lenk: 0.9, drift: 0.85, tempo: 1 },
+  schnee: { seite: 12, laengs: 0.85, lenk: 0.95, drift: 0.85, tempo: 0.985 },
+  eis: { seite: 5.5, laengs: 0.7, lenk: 0.95, drift: 0.72, tempo: 1 }
+};
+// so schnell gehen die Werte ineinander über, wenn der Untergrund wechselt (1/s)
+const UNTERGRUND_WECHSEL = 7;
+
+// ---------- Berührungen ----------
+// Was ein Item mit dem Fahrzeug macht, solange man benommen ist:
+// bis = langsamer wird man dadurch nicht, bremst = m/s², dreht = rad/s, schiebt = rutscht so schnell zur Seite
 const TREFFER = {
   slip: { bis: 9, bremst: 26, dreht: 13, schiebt: 3.2 },
   mine: { bis: 0.8, bremst: 95, dreht: 9 },
@@ -291,114 +312,93 @@ const TREFFER = {
   tumble: { bis: MAX * 0.5, bremst: 45, dreht: 9 },
   ball: { bis: MAX * 0.3, bremst: 70, dreht: 11 }
 };
-// --- Wände ---
+
 const WAND = {
-  abprall: 0.05, // wie stark die Wand dich weg schubst (rad)
-  verlust: 0.04,
-  verlustWinkel: 0.8, // Tempoverlust: Grundwert + je steiler du reinfährst
-  driftVerlust: 0.03,
-  driftWinkel: 0.5, // dasselbe im Drift (weniger, damit lange Drifts an der Kante überleben)
-  schleifen: 6
-}; // Tempoverlust pro Sekunde beim Entlangschleifen
-// --- Fahrer gegeneinander: jedes Fahrzeug = zwei Kreise (Radius r, Abstand o von der Mitte) ---
-// turn = wie stark ein Rempler die Richtung dreht, loss = Tempoverlust
-const CONT = { r: 0.95, o: 0.8, turn: 0.05, loss: 0.05 };
-// v23 Gewicht = Fahrer × Fahrzeug × Reifen (statsOf). ref = Mittelwert. Schwer: schiebt andere weg, prallt weniger von
-// Wänden ab, reagiert minimal träger beim Einlenken (lenk), federt bei Landungen tiefer ein. Leicht: agiler, wird
-// leichter geschoben.
-// Höchsttempo und Lenkradius hängen NICHT am Gewicht (das tun tempo/lenk), damit beide Klassen Spaß machen.
-// Hochzahlen: 0 = Gewicht egal, 1 = doppelt so schwer wirkt doppelt so stark
-const GEWICHT = { ref: 1.15, lenk: 0.25, wand: 0.5, lande: 0.5, schwung: 0.6, hang: 0.5 };
-// --- Berg und Tal: bergab wird es schneller, bergauf langsamer (Schwere merken beides mehr: GEWICHT.hang) ---
-const GEFAELLE = {
-  tempo: 1.1, // je 1 % Steigung so viel % Höchsttempo weniger, bergab genauso viel mehr
-  zug: 27, // so stark zieht der Hang beim Anfahren und Ausrollen (m/s², mal Steigung)
-  turbo: 0.4
-}; // im Turbo zählt der Berg nur so viel: er zieht dich hinauf
-// --- Steilkurven: Wer zur tieferen Seite lenkt, hat mehr Halt und kommt enger herum; nach oben hinaus lenkt es sich
-// schwerer ---
-// Lenkkraft je Neigung (0,15 = 15 %), und so viel weniger kostet die Kurve Tempo
-const STEIL = { hinein: 1.7, hinaus: 0.7, bremse: 5 };
-// --- Untergründe (v23): seite = Seitenhaftung (1/s, wie schnell die Fahrtrichtung der Nase folgt), laengs =
-// Antritt/Bremse,
-// lenk = Drehfreude, drift = wie fest der Drift greift, tempo = Höchsttempo. Traktion der Fahrer mildert alles außer
-// Asphalt.
-// Asphalt: Strecke. nass: Regen-Item (Wetterumschwung). erde: Gras/Seitenstreifen (dazu FAHR.gras fürs Tempo). schnee,
-// eis: Traumgipfel
-//     (welcher Untergrund wo liegt, sagt jede Strecke mit surface(i) in ihrer layout.js). ---
-const UNTERGRUND = {
-  asphalt: { seite: 36, laengs: 1, lenk: 1, drift: 1, tempo: 1 },
-  nass: { seite: 11, laengs: 0.85, lenk: 0.85, drift: 0.8, tempo: 0.97 },
-  erde: { seite: 14, laengs: 0.8, lenk: 0.9, drift: 0.85, tempo: 1 },
-  schnee: { seite: 12, laengs: 0.85, lenk: 0.95, drift: 0.85, tempo: 0.985 },
-  eis: { seite: 5.5, laengs: 0.7, lenk: 0.95, drift: 0.72, tempo: 1 }
+  abprall: 0.05, // so stark schubst die Wand zurück (rad)
+  verlust: 0.04, // Tempoverlust: Grundwert …
+  verlustWinkel: 0.8, // … und mehr, je steiler man hineinfährt
+  driftVerlust: 0.03, // im Drift weniger, damit lange Drifts an der Kante überleben
+  driftWinkel: 0.5,
+  schleifen: 6 // Tempoverlust pro Sekunde beim Entlangschleifen
 };
-const UNTERGRUND_WECHSEL = 7; // so schnell gehen die Werte ineinander über, wenn der Untergrund wechselt (1/s)
-// Werte der Fahrer, Fahrzeuge und Räder: src/config/garage.js (statsOf multipliziert sie)
-// --- Kamera ---
+
+// Fahrzeuge stoßen als je zwei Kreise zusammen: r = Radius, o = Abstand von der Mitte nach vorn und hinten,
+// turn = so stark dreht ein Rempler die Richtung, loss = Tempoverlust
+const CONT = { r: 0.95, o: 0.8, turn: 0.05, loss: 0.05 };
+
+// Gewicht des Sets (statsOf), ref = Mittelwert. Schwer: schiebt andere weg, prallt weniger ab, lenkt minimal träger ein,
+// federt tiefer. Höchsttempo und Kurvenradius hängen NICHT am Gewicht, damit beide Klassen Spaß machen.
+// Hochzahlen: 0 = Gewicht egal, 1 = doppelt so schwer wirkt doppelt so stark.
+const GEWICHT = { ref: 1.15, lenk: 0.25, wand: 0.5, lande: 0.5, schwung: 0.6, hang: 0.5 };
+
+// ---------- Kamera ----------
 const CAM = {
-  d: 6.6,
-  h: 3.7,
-  la: 8,
-  ly: 0.4,
-  fov: 60, // Abstand, Höhe, Blickpunkt voraus, Blickhöhe, Blickfeld (Grad)
-  fovTempo: 3,
-  fovTurbo: 1.5,
-  fovKick: 6,
-  fovKapsel: 6, // Blickfeld weiter: mit Tempo, im Turbo, kurzer Stoß am Turbo-Start, Turbo-Kapsel
-  zug: 0.022,
+  d: 6.6, // Abstand
+  h: 3.7, // Höhe
+  la: 8, // Blickpunkt voraus
+  ly: 0.4, // Höhe des Blickpunkts
+  fov: 60, // Blickfeld (Grad); es wird weiter: …
+  fovTempo: 3, // … mit Tempo
+  fovTurbo: 1.5, // … im Turbo
+  fovKick: 6, // … als kurzer Stoß am Turbo-Start
+  fovKapsel: 6, // … mit der Turbo-Kapsel
+  zug: 0.022, // bleibt beim Beschleunigen zurück und kommt beim Bremsen näher
   zugMax: 0.8,
-  turboZurueck: 0.45,
-  federn: 3.5, // Kamera bleibt beim Beschleunigen etwas zurück, kommt beim Bremsen näher, im Turbo weiter weg
-  landeDip: 0.32, // Kamera federt bei der Landung nach unten (m bei harter Landung)
-  driftDreh: 0.5, // Kamera dreht im Drift so stark mit (Anteil der Schräglage)
-  vorausschau: 0.36, // Kamera schwenkt schon vor der Kurve mit (Anteil; 0,3 = vorher)
-  kurvenNeigung: 0.5, // in Steilkurven neigt sich das Bild mit (Anteil der Straßenneigung)
-  turboRuck: 0.12,
-  wackeln: 0.2
-}; // kleines Wackeln beim Turbo-Start (s); Ausschlag bei einem harten Treffer (m)
-// --- Gewicht durch Optik (nur Zeichnung, die Steuerung wird nie verzögert) ---
+  turboZurueck: 0.45, // im Turbo weiter weg
+  federn: 3.5,
+  landeDip: 0.32, // federt bei einer harten Landung so weit nach unten (m)
+  driftDreh: 0.5, // dreht im Drift mit (Anteil der Schräglage)
+  vorausschau: 0.36, // schwenkt schon vor der Kurve mit (Anteil)
+  kurvenNeigung: 0.5, // neigt sich in Steilkurven mit (Anteil der Straßenneigung)
+  turboRuck: 0.12, // Wackeln beim Turbo-Start (s)
+  wackeln: 0.2 // Ausschlag bei einem harten Treffer (m)
+};
+
+// ---------- Bewegung, die man nur sieht: Die Steuerung wartet nie darauf ----------
 const OPT = {
+  // Karts: Die Karosserie neigt sich mit der Fliehkraft, im Drift etwas mehr, und federt nach (kleiner = schwingt mehr)
   rollKurve: 0.0017,
   rollDrift: 0.03,
-  rollMax: 0.11, // Auto-Karosserie neigt sich mit der Fliehkraft, im Drift etwas mehr
+  rollMax: 0.11,
+  rollDaempf: 12,
+  // Bikes legen sich in die Kurve
+  bikeKurve: 0.32,
+  bikeDrift: 0.14,
+  bikeMax: 0.6,
+  // Fahrer im Kart lehnen sich hinein und schwingen kurz nach (Feder, Dämpfung)
   fahrerKurve: 0.09,
   fahrerLenk: 0.05,
   fahrerDrift: 0.1,
-  fahrerMax: 0.26, // Fahrer im Auto lehnt sich in die Kurve
-  bikeKurve: 0.32,
-  bikeDrift: 0.14,
-  bikeMax: 0.6, // Bikes legen sich in die Kurve
-  spuren: 900, // Anzahl Reifenspur-Stücke auf der Strecke
-  // v19.1 mehr Leben (alles nur Zeichnung):
-  radLenk: 0.42,
-  radLenkBike: 0.2, // so weit schlagen die Vorderräder sichtbar ein (rad)
+  fahrerMax: 0.26,
   fahrerFeder: 70,
-  fahrerDaempf: 14, // Fahrer lehnt sich leicht verzögert rein und schwingt kurz nach (Feder / Dämpfung)
-  rollDaempf: 12, // Karosserie-Roll federt nach (kleiner = schwingt mehr)
-  driftExtra: 0.06,
-  driftExtraLenk: 0.02, // im Drift zeigt das Modell stärker in die Kurve als die echte Fahrtrichtung (rad)
-  driftFeder: 90,
-  driftDaempf: 16, // Heck schwingt beim Driftstart erst mit Ruck raus, dann ruhiges Gleiten
-  wippen: 0,
-  wippenLenk: 0,
-  wippenHz: 7, // Wippen im Drift, mehr je stärker gelenkt
-  nickAcc: 0.0035, // Nase hebt beim Antritt, taucht beim Bremsen
-  turboNicken: 0.9,
-  turboSitz: 0.12, // Mini-Turbo: Nase hebt sich, Fahrer wird in den Sitz gedrückt
-  vibAsphalt: 0.002,
-  vibStein: 0.01,
-  vibGras: 0.016, // Fahrbahn-Vibration bei Tempo je Untergrund
-  funkenMit: 0.85, // Driftfunken fliegen so stark mit dem Fahrzeug mit (1 = kleben am Rad, wie MK8; 0 = lange Spur)
-  rauch: 0.55, // Größe der Driftrauch-Puffs (nur bis die ersten Funken kommen, wie MK8)
+  fahrerDaempf: 14,
+  // der Kopf schaut in die nächste Kurve und zu Gegnern direkt daneben
   kopfKurve: 0.9,
   kopfGegner: 0.5,
-  kopfMax: 0.05
-}; // Kopf schaut in die nächste Kurve und zu Gegnern direkt neben dir
+  // so weit schlagen die Vorderräder sichtbar ein (rad)
+  radLenk: 0.42,
+  radLenkBike: 0.2,
+  // im Drift zeigt das Fahrzeug stärker in die Kurve, als es fährt (rad); beim Driftstart schwingt das Heck mit einem Ruck aus
+  driftExtra: 0.06,
+  driftExtraLenk: 0.02,
+  driftFeder: 90,
+  driftDaempf: 16,
+  // die Nase hebt sich beim Antritt und taucht beim Bremsen; im Drift-Turbo drückt es den Fahrer in den Sitz
+  nickAcc: 0.0035,
+  turboNicken: 0.9,
+  turboSitz: 0.12,
+  // Zittern der Fahrbahn bei Tempo
+  vibAsphalt: 0.002,
+  vibStein: 0.01,
+  vibGras: 0.016,
+  // Reifenspuren (Anzahl Stücke), Driftfunken (1 = kleben am Rad, 0 = lange Spur), Größe des Driftrauchs
+  spuren: 900,
+  funkenMit: 0.85,
+  rauch: 0.55
+};
 
-// Turbo-Flamme hinten (dezent, damit die Driftfunken das Auffälligste bleiben)
-// Länge m, Radius m, Extra-Länge beim Turbo-Start, Helligkeit, Neigung nach oben (rad), Glut-Größe an der Düse,
-// Funken-Anteil pro Bild
+// Turbo-Flamme am Auspuff, dezent, damit die Driftfunken das Auffälligste bleiben: Länge, Radius, Extra-Länge am Start,
+// Helligkeit, Neigung nach oben (rad), Größe der Glut, Funken je Bild
 const FLAMME = { laenge: 1.3, breite: 0.15, kick: 0.7, hell: 1.3, hoch: 0, glut: 1, funken: 0.35 };
 // ---------- everything you can choose in the garage: riders, vehicles, wheels ----------
 // Driving values multiply: rider x vehicle x wheels (statsOf). 1 = standard; a value that is not named is 1. The steps
@@ -671,74 +671,72 @@ const STRECKEN = [
 // ---------- the contract between the shared game and one race track ----------
 // The shared packages (physics, ai, hud, render, game ...) never name a building of one particular track. They read
 //   - the geometry arrays from track/core.js (P, TG, NL, L, EL, CURV, at(), yawAt() ...),
-// - the section data the track package defines in its layout.js (SEC, WL, WF, TUN, ELV, GRASS, okR, inGap, openEdge,
-// EDGE),
+//   - the section data the track package defines in its layout.js (SEC, WL, WF, TUN, ELV, GRASS, okR, inGap, openEdge, EDGE),
 //   - and TRACK below: a few facts and hooks. A track package sets what it needs with Object.assign(TRACK, {...}).
 // tools/build.py checks that every track package defines the names it owes. See src/track/README.md.
 const TRACK = {
-  id: '', // folder name in src/tracks/, also the key of the best times
-  name: '', // shown in the menu and on the pause card
+  // --- facts ---
+  // folder name in src/tracks/, also the key of the best times
+  id: '',
+  // shown in the menu and on the pause card
+  name: '',
   laps: 3,
-  podium: 40, // point index where the winners' podium stands
-  hemi: [1.15, 0.6], // strength of the sky light: outside, in a tunnel
-  grade: {}, // overrides for the final picture (render/render.js): sat, vig, wb, con, bloom
-  ground: {}, // colours of what the wheels throw up: {dust, grass:[two]} (fx/recipes.js)
-  sharedMats: [], // building materials used by many meshes (render/static_batching.js keeps instanced copies apart)
-  // --- race logic (called in the fixed world step, same for all riders)
-  step(dt) {}, // moving obstacles and what they hit
-  reset() {}, // before every race
-  floor(i, lat) {
-    return 0;
-    // extra road height besides the ramps (upper level, banked bend), metres above EL; set it in layout.js, building uses
-    // it
-  },
-  bank(i) {
-    return 0;
-  }, // side slope of the road at point i (+ = driver's left side higher): vehicles and camera lean with it
-  gapBack(r) {
-    return null;
-  }, // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}; null = the guard carries him
-  deepGap(i) {
-    return false;
-  }, // a gap without a bottom: whoever drops into it falls and is carried back by the guard
-  rescueIdx(r, i) {
-    return i;
-  }, // last safe point -> point where the guard sets the rider down (behind a gap, never across a tower)
-  surface(i) {
-    return 'asphalt';
-  }, // what the road is made of here: a name from UNTERGRUND (config/fahrwerte.js)
-  gravity(r) {
-    return 1;
-  }, // share of the usual gravity here
-  aiDodge(r, lat, to) {
-    return to;
-  }, // AI sees this obstacle: lane beside it
-  aiLane(r, a, lat, to) {
-    return to;
-  }, // AI at special places: which lane to take
-  aiDrift(i) {
-    return true;
-  }, // may the AI drift here
-  // --- drawing, sound, menu
-  frame(dt, t, f) {}, // moving scenery, once per picture; f = what the camera follows (x, ey, z)
-  tier(k) {}, // graphics step 0..2 changed
-  ready() {}, // all files are there, just before the shader warm-up
-  load(job) {}, // files the track needs before the start: job.glb, job.tex, job.item (game/loading.js)
-  crowd(i) {
-    return 0;
-  }, // how loud the audience is at point i (0..1)
-  wind(i) {
-    return 0;
-  }, // how much wind one hears at point i (0..1), audio/ambience.js
-  chimes(i) {
-    return 0;
-  }, // how many little crystal bells ring at point i (0..1)
-  // race music in assets/sfx; loop:[start, end] in seconds if the file has a run-in (tools/musik_schleife.py)
+  // point index where the winners' podium stands
+  podium: 40,
+  // strength of the sky light: outside, in a tunnel
+  hemi: [1.15, 0.6],
+  // overrides for the final picture (render/render.js): sat, vig, wb, con, bloom
+  grade: {},
+  // colours of what the wheels throw up: {dust, grass: [two]} (fx/recipes.js)
+  ground: {},
+  // building materials used by many meshes (render/static_batching.js keeps instanced copies apart)
+  sharedMats: [],
+  // race music in assets/sfx; loop: [start, end] in seconds if the file has a run-in (tools/musik_schleife.py)
   music: { file: 'music_race' },
-  section(i) {
-    return '';
-  }, // name of the place, for the performance read-out
-  map(line) {} // extra lines on the mini map: line(svgId, i0, i1, side offset)
+
+  // --- race logic: called in the fixed world step, the same for all riders ---
+  // moving obstacles and what they hit
+  step(dt) {},
+  // before every race
+  reset() {},
+  // extra road height besides the ramps (upper level, banked bend), metres above EL; set it in layout.js, building needs it
+  floor: (i, lat) => 0,
+  // side slope of the road (+ = driver's left side higher): vehicles and camera lean with it
+  bank: i => 0,
+  // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}; null = the guard carries him
+  gapBack: r => null,
+  // a gap without a bottom: whoever drops into it falls and is carried back by the guard
+  deepGap: i => false,
+  // last safe point -> point where the guard sets the rider down (behind a gap, never across a tower)
+  rescueIdx: (r, i) => i,
+  // what the road is made of: a name from UNTERGRUND (config/fahrwerte.js)
+  surface: i => 'asphalt',
+  // share of the usual gravity
+  gravity: r => 1,
+  // the AI sees an obstacle: lane beside it
+  aiDodge: (r, lat, to) => to,
+  // the AI at special places: which lane to take
+  aiLane: (r, a, lat, to) => to,
+  // may the AI drift here
+  aiDrift: i => true,
+
+  // --- drawing, sound, menu ---
+  // moving scenery, once per picture; f = what the camera follows (x, ey, z)
+  frame(dt, t, f) {},
+  // graphics step 0..2 changed
+  tier(k) {},
+  // all files are there, just before the shader warm-up
+  ready() {},
+  // files the track needs before the start: job.glb, job.tex, job.item (game/loading.js)
+  load(job) {},
+  // 0..1: how loud the audience is, how much wind one hears, how many crystal bells ring (audio/ambience.js)
+  crowd: i => 0,
+  wind: i => 0,
+  chimes: i => 0,
+  // name of the place, for the performance read-out
+  section: i => '',
+  // extra lines on the mini map: line(svgId, i0, i1, side offset)
+  map(line) {}
 };
 // ---------- track path: control points [x, z, height] -> evenly spaced points, 0.6 m apart ----------
 // Every track package hands its control points to trackPath() (src/tracks/<id>/points.js). `start` says where index 0
@@ -9749,9 +9747,7 @@ const ITEMS = {
   weather: { n: 'Wetterumschwung' }
 };
 const IKEYS = Object.keys(ITEMS);
-// v20: 14 fixed items (ITEMS.md; Turbo-Kapsel has a single and a 3-charge form). Group: T tempo, V defence, N trap, A
-// attack, S super-rare.
-// Weights per place band 1-2 / 3-5 / 6-7 / 8-12 (percent, ITEMS.md table, every band sums to 100).
+// group: T tempo, V defence, N trap, A attack, S super-rare (Turbo-Kapsel has a single and a 3-charge form)
 const IG = {
   turbo: 'T',
   turbo3: 'T',
@@ -9769,6 +9765,7 @@ const IG = {
   curse: 'S',
   weather: 'S'
 };
+// chances per place band 1-2 / 3-5 / 6-7 / 8-12 in percent, every band sums to 100 (the same table in words: ITEMS.md)
 const WT = {
   turbo: [22, 19, 18, 14],
   turbo3: [0, 3, 7, 12],
@@ -9786,13 +9783,13 @@ const WT = {
   curse: [0, 0, 4, 9],
   weather: [0, 0, 4, 7]
 };
-// these five hang behind the kart right after pickup (while in the front slot) and absorb one hit from behind until
-// used
+// radius of the hammer blow
 const HAM_R = 7;
-// hammer slam radius; items 1st place cannot use (nobody ahead) are discarded at the next item box
+// the first place cannot use these (nobody ahead): discarded at the next item box
 const NOUSE1 = ['hook', 'rball', 'beetle'];
+// these hang behind the vehicle as soon as they are in the front slot and catch one hit from behind
 const HANG = ['oil', 'mine', 'fakebox'];
-// HANGV = what is drawn on the kart rear; only HANG blocks hits (the Greifarm sits there but does not block)
+// everything drawn at the rear; the Greifarm sits there too but does not block
 const HANGV = [...HANG, 'hook'];
 const band = p => (p <= 2 ? 0 : p <= 5 ? 1 : p <= 7 ? 2 : 3);
 // box draw: weights of the place band. No duplicate of a held item (single and 3er Turbo-Kapsel count as one), no
@@ -12929,11 +12926,7 @@ function useItem(r) {
   const it = r.item;
   r.item = null;
   if (it === 'turbo') {
-    r.boost = Math.max(r.boost, 1.05);
-    r.bMul = 1.38;
-    r.bCol = '#2fe0c8';
-    r.kick = 0.35;
-    if (r.me) sfx('turbo', 'item');
+    capsuleBoost(r);
   } else if (it === 'oil' || it === 'mine') {
     throwTrap(r, it, fwd);
   } else if (it === 'drone') {
@@ -12969,6 +12962,7 @@ function useItem(r) {
     r.model.B.visible = false;
     if (r.me || dist2(r, st) < 900) sfx('use_comet');
   } else if (it === 'gball' || (it === 'rball' && back)) {
+    // Ringkugel and backwards Spürkugel fly straight (no aiming), bounce off the walls, break on the 4th contact
     const d = back ? -1 : 1;
     const hx = Math.sin(r.h) * d;
     const hz = Math.cos(r.h) * d;
@@ -12989,8 +12983,7 @@ function useItem(r) {
       bn: 0
     });
     if (r.me || dist2(r, st) < 900) sfx('use_' + it);
-  } // v25: Ringkugel and backwards Spürkugel fly straight (no aiming), bounce off the walls, break on the 4th contact
-  else if (it === 'rball') {
+  } else if (it === 'rball') {
     const d = back ? -1 : 1;
     const tg = aheadOf(r);
     const m = itemModel('rball');
@@ -13021,8 +13014,14 @@ function useItem(r) {
   if (r.me) hudItem();
 }
 
-// v24 Bombe: explosion with a small smoke cloud and sparks; hits everyone within ~3 m (the carrier is spared when it
-// was carrying it)
+// one Turbo-Kapsel: a short, strong push
+function capsuleBoost(r) {
+  Object.assign(r, { boost: Math.max(r.boost, 1.05), bMul: 1.38, bCol: '#2fe0c8', kick: 0.35 });
+  if (r.me) sfx('turbo', 'item');
+}
+
+// the bomb goes off: smoke, sparks, a hit for everyone within 5.5 m (31 = 5.5 squared); whoever carried it is spared.
+// It also blows away a Spürkugel that is just arriving.
 function bombBlow(p, owner, skip) {
   for (let i = balls.length - 1; i >= 0; i--) {
     const b = balls[i];
@@ -13077,7 +13076,7 @@ function homeTo(p, to, v, dt, o, key = 't') {
     o[key] = (L - 0.9) / v;
   }
 }
-const X16 = []; // flying v16 items: boomerang, barrel, beetle, hook, curse
+const X16 = []; // special items on their way: beetle, hook, curse
 const IDUR = { double: 7, beetle: 5, curse: 8, weather: 5 };
 // one hit event for pose, minimap, sound and gems (gems are inside hitRacer); blocked hits give no reaction at all
 function hitEv(v, by) {
@@ -13116,11 +13115,7 @@ function use16(r, it) {
   const near = me || dist2(r, st) < 900;
   switch (it) {
     case 'turbo3':
-      r.boost = Math.max(r.boost, 1.05);
-      r.bMul = 1.38;
-      r.bCol = '#2fe0c8';
-      r.kick = 0.35;
-      if (me) sfx('turbo', 'item');
+      capsuleBoost(r);
       r.icount = (r.icount || 3) - 1;
       if (r.icount > 0) {
         r.item = 'turbo3';

@@ -1,4 +1,10 @@
-# physics – Fahrphysik (feste Schritte, 1/120 s)
-Werte stehen in `config/fahrwerte.js`; Modell in `docs/ARCHITEKTUR.md`. Skill: `gameplay-and-physics`.
-- `walls_respawn.js` Wandgrenzen `wallLim/wallKeep`, Sturz `startFall`, `respawn`, `edgePush` (v24.9: Pfeiler, Pfosten und Türme an der offenen Kante der Glockenbrücke sind fest, Liste `EDGE` in `track/track.js`). `drive.js` `drive(r,dt,c)` die Fahrphysik eines Fahrers.
-- `step.js` `step(dt)` (Eingabe, KI, Physik, Items, Treffer), `statsOf`-Hilfen `massOf/surfOf`, `PHYS`, `physLerp` (Zeichnen zwischen Schritten), `incoming` (Warnung).
+# physics – das Fahrmodell (feste Schritte, 1/120 s)
+Zahlen in `config/fahrwerte.js`, das Modell in Worten in `docs/ARCHITEKTUR.md`.
+- `step.js` ein Schritt des ganzen Rennens je Bild: Eingabe, KI, Fahren, Items, Hindernisse, Regeln.
+- `clock.js` zerlegt die Zeit in feste Schritte (`driveAll`) und glättet nur fürs Zeichnen (`physLerp`).
+- `drive.js` ein Schritt für einen Fahrer. Ruft der Reihe nach die Bausteine; was alle brauchen, steht in `CAR`.
+  - `steering.js` Lenkung, Haftung, Steilkurven. `drift.js` Hüpfer, Drift, Ladung, Drift-Turbo, Trick.
+  - `speed.js` Turbo-Felder, Gras, Höchsttempo, Motor, Bremse, Steigung. `height.js` Rampen, Lücken, Sprung und Landung.
+  - `walls.js` Mauern und Pfosten. `fall.js` Sturz und Rückkehr.
+  - `surface.js` kleine Helfer: Untergrund unter den Rädern, Masse, Steigung.
+- `contact.js` Rempler und Windschatten zwischen Fahrern.

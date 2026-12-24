@@ -1,2 +1,4 @@
-# ui – Menüs und Zeremonien
-- `rider_select.js` Fahrerauswahl (`pkOpen/pkSel`). `podium.js` Siegerehrung (`ceStart/ceTick`). `screen_pause.js` Größe, Vollbild, Startknopf, Pause-Menü `setPause`.
+# ui – Menüs und Siegerehrung
+- `garage.js` die vier Tabs Fahrer, Fahrzeug, Räder, Strecke mit Werte-Balken; Streckenwechsel lädt die Seite neu.
+- `portraits.js` kleine Bilder von Fahrern, Fahrzeugen, Rädern und Items, einmal vom echten Modell aufgenommen.
+- `podium.js` Siegerehrung. `screen_pause.js` Bildgröße, Vollbild, Startbildschirm, Pause.
