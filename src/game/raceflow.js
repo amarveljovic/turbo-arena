@@ -21,40 +21,7 @@ function reset() {
     Object.assign(r, s);
     if (r.comet) r.comet.visible = false;
     r.model.B.visible = true;
-    if (!r.me) {
-      const q = r.id;
-      r.ai = {
-        t: 0,
-        line: -7 + ((q * 5.3) % 14),
-        wf: 0.12 + ((q * 0.37) % 0.25),
-        ph: q * 1.7,
-        err: 0.018 + ((q * 0.013) % 0.03),
-        boxSkill: 0.6 + ((q * 0.11) % 0.32),
-        inside: 2.5 + ((q * 1.7) % 4),
-        padSkill: 0.5 + ((q * 0.23) % 0.45),
-        rampSkill: 0.4 + ((q * 0.31) % 0.5),
-        trickSkill: 0.5 + ((q * 0.19) % 0.45),
-        sight: 0.6 + ((q * 0.07) % 0.35),
-        react: 0.12 + ((q * 0.05) % 0.2),
-        wide: 0,
-        wideO: 0,
-        boxRow: -1,
-        boxGo: false,
-        boxO: 0,
-        padI: -1,
-        padGo: false,
-        rampI: -1,
-        rampGo: false,
-        drift: 0,
-        driftCool: 2 + Math.random() * 4,
-        useT: 0,
-        hamAt: null,
-        hamFor: null,
-        pass: 0,
-        passO: 0,
-        trickWait: 0
-      };
-    }
+    if (!r.me) r.ai = aiNew(r.id);
   });
   clearItems();
   GUARD.list.forEach(q => {

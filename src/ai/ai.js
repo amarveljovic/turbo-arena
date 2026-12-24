@@ -1,11 +1,47 @@
 // ---------- the computer drivers: own lines, pads and ramps by choice, dodging what they see, sometimes a mistake ----------
-// r.ai is the character of one driver (racers/racers.js: his line, his skills, how fast he reacts) and what he has in
-// mind right now. Once per picture: where to go > steer there > drift, shake off a beetle, trick > use the item.
+// r.ai is the character of one driver and what he has in mind right now (aiNew). Once per picture: where to go > steer
+// there > drift, shake off a beetle, trick > use the item.
 const AI_TRAPS = ['oil', 'mine', 'fakebox'];
+
+// every racer number has its own fixed character, so the field always drives with different lines and skills
+function aiNew(id) {
+  return {
+    // his own line: metres to the left of the middle, with a slow sway (speed, phase)
+    line: -7 + ((id * 5.3) % 14),
+    wf: 0.12 + ((id * 0.37) % 0.25),
+    ph: id * 1.7,
+    inside: 2.5 + ((id * 1.7) % 4), // metres further inside in bends
+    // how likely he goes for a box, a boost pad, a ramp, a trick
+    boxSkill: 0.6 + ((id * 0.11) % 0.32),
+    padSkill: 0.5 + ((id * 0.23) % 0.45),
+    rampSkill: 0.4 + ((id * 0.31) % 0.5),
+    trickSkill: 0.5 + ((id * 0.19) % 0.45),
+    sight: 0.6 + ((id * 0.07) % 0.35), // how likely he sees in one picture what is in his way
+    react: 0.12 + ((id * 0.05) % 0.2), // s until he reacts
+    err: 0.018 + ((id * 0.013) % 0.03), // mistakes per second
+    // what he has in mind: a bend taken too wide, a box, a pad, a ramp, a rival to pass, a drift, a trick, his item
+    wide: 0,
+    wideO: 0,
+    boxRow: -1,
+    boxGo: false,
+    boxO: 0,
+    padI: -1,
+    padGo: false,
+    rampI: -1,
+    rampGo: false,
+    pass: 0,
+    passO: 0,
+    drift: 0,
+    driftCool: 2 + Math.random() * 4,
+    trickWait: 0,
+    useT: 0,
+    hamAt: null,
+    hamFor: null
+  };
+}
 
 function aiCtl(r, dt) {
   const a = r.ai;
-  a.t += dt;
   const lat = latOf(r);
   const wish = { steer: aiSteer(r, a, lat, aiLane(r, a, dt, lat)), drift: false, gas: true };
   aiDrift(r, a, dt, wish);
