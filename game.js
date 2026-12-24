@@ -378,6 +378,9 @@ const TRACK={
   ready(){},                   // all files are there, just before the shader warm-up
   load(job){},                 // files the track needs before the start: job.glb, job.tex, job.item (game/loading.js)
   crowd(i){return 0},          // how loud the audience is at point i (0..1)
+  wind(i){return 0},           // how much wind one hears at point i (0..1), audio/ambience.js
+  chimes(i){return 0},         // how many little crystal bells ring at point i (0..1)
+  music:{file:'music_race'},   // race music in assets/sfx; loop:[start, end] in seconds if the file has a run-in (tools/musik_schleife.py)
   section(i){return ''},       // name of the place, for the performance read-out
   map(line){},                 // extra lines on the mini map: line(svgId, i0, i1, side offset)
 };
@@ -1955,8 +1958,8 @@ const ELS={},MUS={g:null,s:null,mg:null,ms:null};
 const elGet=(n,ext='mp3')=>fetch('assets/sfx/'+n+'.'+ext+'?v='+BUILD).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)));
 function loadEL(){
   ['turbo','pickup','lock','tick','pad','boom','hit','throw','splat','zap','clang','land','shield','launch','pop','bump','finish','cd3','cd2','cd1','cdgo'].forEach(n=>elGet(n).then(b=>{ELS[n]=b;if(SFX)SFX.SB[n]=b}).catch(()=>{}));
-  const loop=(n,k)=>elGet(n).then(b=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=0;s.buffer=b;s.loop=true;s.connect(g);g.connect(AC.destination);s.start();MUS[k+'g']=g;MUS[k+'s']=s}).catch(()=>{});
-  loop('music_race','');loop('music_menu','m')}
+  const loop=(n,k,part)=>elGet(n).then(b=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=0;s.buffer=b;s.loop=true;if(part)[s.loopStart,s.loopEnd]=part;s.connect(g);g.connect(AC.destination);s.start(0,part?part[0]:0);MUS[k+'g']=g;MUS[k+'s']=s}).catch(()=>{});
+  loop(TRACK.music.file,'',TRACK.music.loop);loop('music_menu','m')}
 // plays a recorded one-shot; false if it is not loaded (yet)
 function elPlay(n,v=.7){if(!AC||muted||!ELS[n])return false;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=ELS[n];g.gain.value=v;s.connect(g);g.connect(AC.destination);s.start();return true}
 const beep=(f,d,v)=>{if(AC&&!muted)ENG.beep(AC.currentTime,f,d,v)};
@@ -1973,8 +1976,8 @@ function makeSfx(ctx,out){const g0=ctx.createGain();g0.gain.value=.9;g0.connect(
   const cr=ctx.createBufferSource();cr.buffer=nb;cr.loop=true;cr.playbackRate.value=.5;const crF=ctx.createBiquadFilter();crF.type='bandpass';crF.Q.value=.7;crF.frequency.value=900;const crG=ctx.createGain();crG.gain.value=0;cr.connect(crF);crF.connect(crG);crG.connect(g0);cr.start();
   const sk=ctx.createBufferSource();sk.buffer=nb;sk.loop=true;const skF=ctx.createBiquadFilter();skF.type='bandpass';skF.Q.value=2.2;skF.frequency.value=900;const skG=ctx.createGain();skG.gain.value=0;sk.connect(skF);skF.connect(skG);skG.connect(g0);sk.start();
   return{SB,
-    skid(t,on,lvl,mute,kn=0){if(on&&!this.skOn){this.skAcc=.35}this.skOn=!!on;if(this.skAcc>0)this.skAcc-=.016;const lvlUp=lvl!==this.skL;this.skL=lvl;if(on&&lvlUp&&lvl)this.skAcc=.25;
-      skG.gain.setTargetAtTime(mute?0:on*(.008+.004*kn+(this.skAcc>0?.03*this.skAcc/.35:0)),t,.05);skF.frequency.setTargetAtTime(700+lvl*260+kn*200,t,.06)},
+    skid(t,on,lvl,mute,kn=0,tone=1){if(on&&!this.skOn){this.skAcc=.35}this.skOn=!!on;if(this.skAcc>0)this.skAcc-=.016;const lvlUp=lvl!==this.skL;this.skL=lvl;if(on&&lvlUp&&lvl)this.skAcc=.25;
+      skG.gain.setTargetAtTime(mute?0:on*(.008+.004*kn+(this.skAcc>0?.03*this.skAcc/.35:0)),t,.05);skF.frequency.setTargetAtTime((700+lvl*260+kn*200)*tone,t,.06)},
     crowd(t,v){crG.gain.setTargetAtTime(v*.028,t,.6);crF.frequency.setTargetAtTime(900+Math.sin(t*.7)*120,t,.3)},
     bell(t,v){[[1,1],[2.0,.5],[2.38,.42],[3.0,.25],[4.16,.18],[5.43,.1]].forEach(([m,a])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=196*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07*a*v,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+2.6/m+.4);o.connect(g);g.connect(g0);o.start(t);o.stop(t+3.2)})},
     wbeep(t,type,tti,hw){// own warning tone per incoming item: pitch, waveform and the interval of the second note
@@ -2635,6 +2638,7 @@ Object.assign(TRACK,{
     waterT.offset.y+=dt*1.6;if(millSails)millSails.rotation.z+=dt*.6;clouds[0].rotation.y+=dt*.0022},
   tier(k){GARD.near=[125,100,75][k];GARD.fade.value.set([88,70,52][k],[116,94,72][k])},
   crowd:i=>i>N-320||i<700?1:0,
+  wind:i=>i>SEC.bridge0&&i<SEC.bridge1?.6:0,
   section:secName,
   map(line){
     for(const id of['mBrO','mBrW','mBr'])line(id,SEC.bridge0-60,SEC.bridge1+60);
@@ -3751,7 +3755,33 @@ function rainTick(dt,t){const u=RAIN.u,on=RACE.rain>0;u.uShow.value+=((on?.95:0)
   if(!RAIN.mesh.visible)return;
   u.uT.value=t%900;u.uEye.value.copy(cam.position);
   if(on)for(let k=0;k<3;k++){const i=idw(st.idx+4+Math.floor(dice()*70)),lat=spread(2*W);emit(RING,at(i,lat,rampH(i,lat)+.05),'#bfe2ff',STILL,.34,.07)}}
+// ---------- the sound of a place: wind on open heights, little crystal bells in a cave (own synthesis, no files) ----------
+// TRACK.wind(i) and TRACK.chimes(i) say how much of it there is at point i (0..1).
+const AMBIENCE={wind:null,echo:null,next:0},CHIME_NOTES=[1047,1175,1319,1568,1760,2093,2349];   // C major without the half tones: any two of them sound good together
+
+function windVoice(ctx,out){
+  const seconds=3,noise=ctx.createBuffer(1,ctx.sampleRate*seconds,ctx.sampleRate),data=noise.getChannelData(0);let slow=0;
+  for(let i=0;i<data.length;i++){slow+=(Math.random()*2-1-slow)*.06;data[i]=slow*3*Math.min(1,i/2000,(data.length-i)/2000)}
+  const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;s.loop=true;f.type='bandpass';f.Q.value=1.6;f.frequency.value=420;g.gain.value=0;
+  s.connect(f);f.connect(g);g.connect(out);s.start();return {f,g}}
+function echoRoom(ctx,out){const d=ctx.createDelay(1),back=ctx.createGain();d.delayTime.value=.27;back.gain.value=.42;d.connect(back);back.connect(d);d.connect(out);return d}
+
+function chime(ctx,t,loud){
+  const f=CHIME_NOTES[dice()*CHIME_NOTES.length|0],pan=ctx.createStereoPanner?ctx.createStereoPanner():null,g=ctx.createGain();
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(loud,t+.006);g.gain.exponentialRampToValueAtTime(.0004,t+1.5);
+  for(const [times,share] of [[1,1],[2.76,.28]]){const o=ctx.createOscillator(),part=ctx.createGain();part.gain.value=share;o.frequency.value=f*times;o.connect(part);part.connect(g);o.start(t);o.stop(t+1.6)}
+  if(pan){pan.pan.value=dice()*1.6-.8;g.connect(pan);pan.connect(ctx.destination)}else g.connect(ctx.destination);
+  g.connect(AMBIENCE.echo)}
+
+function ambience(t){
+  const quiet=muted||PAUSED,A=AMBIENCE;
+  if(!A.wind){A.wind=windVoice(AC,AC.destination);A.echo=echoRoom(AC,AC.destination)}
+  const gust=.75+.25*Math.sin(t*.9)*Math.sin(t*.37+1);
+  A.wind.g.gain.setTargetAtTime(quiet?0:TRACK.wind(st.idx)*(.1+.14*Math.min(1,st.spd/MAX))*gust,t,.5);A.wind.f.frequency.setTargetAtTime(320+260*gust,t,.4);
+  const share=quiet?0:TRACK.chimes(st.idx);
+  if(share>0&&t>=A.next){chime(AC,t+.02,.035*share);A.next=t+(.25+dice()*.9)/share}}
 let warnNext=0;
+const TYRE_SOUND={asphalt:[1,0],schnee:[.45,.5],eis:[2.1,.12]};   // ground: pitch of the tyre noise, how much of it one hears while just rolling
 // (T, E, X: a test can pass its own clock, engine and effects, e.g. from an OfflineAudioContext, to render the sound of a recorded drive)
 function sound(dt,T,E=ENG,X=SFX){if(T===undefined&&(!AC||!ENG))return;const t=T===undefined?AC.currentTime:T;const inc=st.inc;
   if(T===undefined){const off=muted||PAUSED,v=VOL.mus,fin=RACE.fin||RACE.wait;
@@ -3764,8 +3794,10 @@ function sound(dt,T,E=ENG,X=SFX){if(T===undefined&&(!AC||!ENG))return;const t=T=
   {let nr=null,nd=1e9;for(const r of racers){if(r.me||r.fin)continue;const d=dist2(r,st);if(d<nd&&Math.abs((r.ey+r.y)-(st.ey+st.y))<5){nd=d;nr=r}}
    if(nr){const d=Math.sqrt(nd),rx=nr.x-st.x,rz=nr.z-st.z,side=(rx*Math.cos(camYaw)-rz*Math.sin(camYaw))/Math.max(d,1);E.rival(t,!muted&&!PAUSED&&RACE.go,Math.max(0,1-d/26),Math.max(-1,Math.min(1,-side)),nr.spd/MAX,nr.boost>0,nr.model.kart?.94:1.2)}else E.rival(t,false,0,0,0,false)}
   if(X&&X.coast)X.coast(t,!muted&&!PAUSED&&RACE.go&&!st.gas&&st.ground&&st.stun<=0?Math.min(1,st.spd/MAX):0,Math.min(1,st.spd/MAX));
-  X.skid(t,!PAUSED&&st.dDir&&st.ground&&st.stun<=0?1:st.grass&&st.spd>10?.35:0,st.lvl||0,muted,st.kn||0);
+  const [tone,roll]=TYRE_SOUND[TRACK.surface(st.idx)]||TYRE_SOUND.asphalt;
+  X.skid(t,PAUSED||!st.ground||st.stun>0?0:st.dDir?1:st.grass&&st.spd>10?.35:roll*Math.min(1,st.spd/MAX),st.lvl||0,muted,st.kn||0,tone);
   X.crowd(t,muted||PAUSED?0:TRACK.crowd(st.idx)*(RACE.go?.5:.35));
+  if(T===undefined)ambience(t);
   // warning tone: beeps get denser exactly as the projectile closes in (time to impact)
   if(inc&&!PAUSED){if(t>=warnNext){if(T!==undefined)X.wbeep(t,inc.type,inc.t,PRJ[inc.type].hw);else sfx('wbeep',inc.type,inc.t,PRJ[inc.type].hw);warnNext=t+Math.max(.065,Math.min(.42,inc.t*.26))}}else warnNext=0}
 // ---------- HUD: item window roulette, item button, incoming warning ----------

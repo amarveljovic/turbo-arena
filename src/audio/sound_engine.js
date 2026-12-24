@@ -45,8 +45,8 @@ const ELS={},MUS={g:null,s:null,mg:null,ms:null};
 const elGet=(n,ext='mp3')=>fetch('assets/sfx/'+n+'.'+ext+'?v='+BUILD).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)));
 function loadEL(){
   ['turbo','pickup','lock','tick','pad','boom','hit','throw','splat','zap','clang','land','shield','launch','pop','bump','finish','cd3','cd2','cd1','cdgo'].forEach(n=>elGet(n).then(b=>{ELS[n]=b;if(SFX)SFX.SB[n]=b}).catch(()=>{}));
-  const loop=(n,k)=>elGet(n).then(b=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=0;s.buffer=b;s.loop=true;s.connect(g);g.connect(AC.destination);s.start();MUS[k+'g']=g;MUS[k+'s']=s}).catch(()=>{});
-  loop('music_race','');loop('music_menu','m')}
+  const loop=(n,k,part)=>elGet(n).then(b=>{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=0;s.buffer=b;s.loop=true;if(part)[s.loopStart,s.loopEnd]=part;s.connect(g);g.connect(AC.destination);s.start(0,part?part[0]:0);MUS[k+'g']=g;MUS[k+'s']=s}).catch(()=>{});
+  loop(TRACK.music.file,'',TRACK.music.loop);loop('music_menu','m')}
 // plays a recorded one-shot; false if it is not loaded (yet)
 function elPlay(n,v=.7){if(!AC||muted||!ELS[n])return false;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=ELS[n];g.gain.value=v;s.connect(g);g.connect(AC.destination);s.start();return true}
 const beep=(f,d,v)=>{if(AC&&!muted)ENG.beep(AC.currentTime,f,d,v)};

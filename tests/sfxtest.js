@@ -23,4 +23,9 @@ wav(c,out+'/ausrollen.wav');
 const live=await p.evaluate(async kinds=>{const G=window.__G;G.audio();await new Promise(r=>setTimeout(r,2500));const AC=G.AC;if(!AC)return{err:'no AudioContext'};
  G.reset();G.RACE.wait=false;G.RACE.cd=.05;G.st.ai=Object.assign({},G.racers.find(r=>!r.me).ai);let acc=0,n=0,calls=0;for(let i=0;i<1500;i++){G.step(1/60);acc+=1/60;if(++n%3===0){G.sound(acc);acc=0;calls++}if(i%150===149)G.sfx('turbo',kinds[(i/150|0)%6])}
  return{state:AC.state,calls,els:Object.keys(G.ELS).length,sb:Object.keys(G.SFX.SB).length,coast:!!G.SFX.coN,idx:G.st.idx,go:G.RACE.go}},kinds);
-console.log(JSON.stringify(live),'errors',errs.length);await b.close();process.exit(errs.length?2:0)})();
+console.log(JSON.stringify(live),'errors',errs.length);
+// 4) the sound of a place: level (dB) of wind and little bells at every tenth of the lap, and which music runs
+const places=await p.evaluate(async()=>{const G=window.__G,A=G.AMBIENCE,db=async node=>{const an=G.AC.createAnalyser();an.fftSize=32768;node.connect(an);await new Promise(r=>setTimeout(r,900));const d=new Float32Array(an.fftSize);an.getFloatTimeDomainData(d);node.disconnect(an);return Math.round(10*Math.log10(d.reduce((s,v)=>s+v*v,0)/d.length+1e-9))};
+ const rows=[];for(let k=0;k<10;k++){G.st.idx=Math.round(G.N*(k+.5)/10);G.st.spd=G.MAX;const id=setInterval(()=>G.sound(1/60),16);await new Promise(r=>setTimeout(r,1300));const [wind,bells]=await Promise.all([db(A.wind.g),db(A.echo)]);clearInterval(id);rows.push((G.TRACK.section(G.st.idx)||G.st.idx)+' Wind '+wind+' Glöckchen '+bells)}
+ return {rows,musik:G.TRACK.music.file,von:G.MUS.s&&G.MUS.s.loopStart,bis:G.MUS.s&&G.MUS.s.loopEnd,laenge:G.MUS.s&&+G.MUS.s.buffer.duration.toFixed(2)}});
+console.log(places.rows.join('\n'));console.log(JSON.stringify({...places,rows:undefined}));await b.close();process.exit(errs.length?2:0)})();

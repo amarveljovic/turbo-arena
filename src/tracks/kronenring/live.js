@@ -45,6 +45,7 @@ Object.assign(TRACK,{
     waterT.offset.y+=dt*1.6;if(millSails)millSails.rotation.z+=dt*.6;clouds[0].rotation.y+=dt*.0022},
   tier(k){GARD.near=[125,100,75][k];GARD.fade.value.set([88,70,52][k],[116,94,72][k])},
   crowd:i=>i>N-320||i<700?1:0,
+  wind:i=>i>SEC.bridge0&&i<SEC.bridge1?.6:0,
   section:secName,
   map(line){
     for(const id of['mBrO','mBrW','mBr'])line(id,SEC.bridge0-60,SEC.bridge1+60);

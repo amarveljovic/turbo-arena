@@ -32,6 +32,9 @@ const TRACK={
   ready(){},                   // all files are there, just before the shader warm-up
   load(job){},                 // files the track needs before the start: job.glb, job.tex, job.item (game/loading.js)
   crowd(i){return 0},          // how loud the audience is at point i (0..1)
+  wind(i){return 0},           // how much wind one hears at point i (0..1), audio/ambience.js
+  chimes(i){return 0},         // how many little crystal bells ring at point i (0..1)
+  music:{file:'music_race'},   // race music in assets/sfx; loop:[start, end] in seconds if the file has a run-in (tools/musik_schleife.py)
   section(i){return ''},       // name of the place, for the performance read-out
   map(line){},                 // extra lines on the mini map: line(svgId, i0, i1, side offset)
 };

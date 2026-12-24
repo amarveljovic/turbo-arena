@@ -10,8 +10,8 @@ function makeSfx(ctx,out){const g0=ctx.createGain();g0.gain.value=.9;g0.connect(
   const cr=ctx.createBufferSource();cr.buffer=nb;cr.loop=true;cr.playbackRate.value=.5;const crF=ctx.createBiquadFilter();crF.type='bandpass';crF.Q.value=.7;crF.frequency.value=900;const crG=ctx.createGain();crG.gain.value=0;cr.connect(crF);crF.connect(crG);crG.connect(g0);cr.start();
   const sk=ctx.createBufferSource();sk.buffer=nb;sk.loop=true;const skF=ctx.createBiquadFilter();skF.type='bandpass';skF.Q.value=2.2;skF.frequency.value=900;const skG=ctx.createGain();skG.gain.value=0;sk.connect(skF);skF.connect(skG);skG.connect(g0);sk.start();
   return{SB,
-    skid(t,on,lvl,mute,kn=0){if(on&&!this.skOn){this.skAcc=.35}this.skOn=!!on;if(this.skAcc>0)this.skAcc-=.016;const lvlUp=lvl!==this.skL;this.skL=lvl;if(on&&lvlUp&&lvl)this.skAcc=.25;
-      skG.gain.setTargetAtTime(mute?0:on*(.008+.004*kn+(this.skAcc>0?.03*this.skAcc/.35:0)),t,.05);skF.frequency.setTargetAtTime(700+lvl*260+kn*200,t,.06)},
+    skid(t,on,lvl,mute,kn=0,tone=1){if(on&&!this.skOn){this.skAcc=.35}this.skOn=!!on;if(this.skAcc>0)this.skAcc-=.016;const lvlUp=lvl!==this.skL;this.skL=lvl;if(on&&lvlUp&&lvl)this.skAcc=.25;
+      skG.gain.setTargetAtTime(mute?0:on*(.008+.004*kn+(this.skAcc>0?.03*this.skAcc/.35:0)),t,.05);skF.frequency.setTargetAtTime((700+lvl*260+kn*200)*tone,t,.06)},
     crowd(t,v){crG.gain.setTargetAtTime(v*.028,t,.6);crF.frequency.setTargetAtTime(900+Math.sin(t*.7)*120,t,.3)},
     bell(t,v){[[1,1],[2.0,.5],[2.38,.42],[3.0,.25],[4.16,.18],[5.43,.1]].forEach(([m,a])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=196*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07*a*v,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+2.6/m+.4);o.connect(g);g.connect(g0);o.start(t);o.stop(t+3.2)})},
     wbeep(t,type,tti,hw){// own warning tone per incoming item: pitch, waveform and the interval of the second note

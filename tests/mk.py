@@ -21,7 +21,7 @@ NAMES = '''
     PICK CER RFR RIDERS VEHICLES WHEELS PARTS statsOf chooseRider choosePart garageOpen garagePick garageClose ceStart
     THREE S R cam comp CAM DRIFTART GEFAELLE STEIL LV GFX TIERS gfxApply setTier bakeStatic perfReport
     $ hudItem hudIncoming incArr MM PADK padSet stickShow AUTOGAS setAuto
-    AC SFX ENG ELS makeEngine makeSfx audio sound sfx'''.split()
+    AC SFX ENG ELS MUS AMBIENCE makeEngine makeSfx audio sound sfx'''.split()
 HOOK = ('{const o=window.__G;window.__G={' + ','.join(f"get {n}(){{return typeof {n}!=='undefined'?{n}:null}}" for n in NAMES) + '};\n'
         'if(o)for(const k of Object.getOwnPropertyNames(o))if(!(k in window.__G))Object.defineProperty(window.__G,k,Object.getOwnPropertyDescriptor(o,k))}\n')
 
