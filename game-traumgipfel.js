@@ -2741,7 +2741,8 @@ const WLIM=[0,0],stepUp=(i,j,l,y)=>rampH(i,l)>y||rampH(j,l)>y;
 function wallLim(r,i,lat){const hw=r.hw||.95,lim=WF[i]-hw;let hi=lim,lo=-lim;
   if(openEdge(i)){WLIM[0]=-EDGE.face-3;WLIM[1]=EDGE.face+3;return WLIM}   // v24.9 open edge: no wall line, the posts are solid (edgePush) and the middle past the post line falls
   const j=idw(i+1),y=r.y+.6; // this and the next point: the nose reaches past the point's border
-  if(rampH(i,lat)<=y)for(const s of[1,-1]){const e=lat+s*hw;if(stepUp(i,j,e,y)){let a=lat,b=e;for(let k=0;k<7;k++){const m=(a+b)/2;if(stepUp(i,j,m,y))b=m;else a=m}
+  // a step right in front of his middle (far side of a gap) is no side wall: stepAhead() in height.js stops him there
+  if(!stepUp(i,j,lat,y))for(const s of[1,-1]){const e=lat+s*hw;if(stepUp(i,j,e,y)){let a=lat,b=e;for(let k=0;k<7;k++){const m=(a+b)/2;if(stepUp(i,j,m,y))b=m;else a=m}
     if(s>0)hi=Math.min(hi,a-hw);else lo=Math.max(lo,a+hw)}}
   WLIM[0]=lo;WLIM[1]=hi;return WLIM}
 // after a shove from another rider: back inside the walls at once (the bridge's open edge stays open)
