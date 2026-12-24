@@ -10,7 +10,8 @@ description: Turbo Arena rendering quality, speed and all asset budgets (polygon
 
 ## Wo
 Renderer und Helfer `src/core/base.js`, Himmel und Licht je Strecke in `src/tracks/<strecke>/`, Batching `src/render/static_batching.js`, Qualitätsstufen
-`TIERS` und FPS in `src/render/quality_perf.js`, Vorwärmen `warmUp` in `src/game/loading.js`, Messwerkzeuge in `tests/README.md`.
+`TIERS` und FPS in `src/render/quality_perf.js`, Vorwärmen `warmUp` in `src/game/loading.js`, gepackte Modelle `src/core/loader.js`, Messwerkzeuge
+in `tests/README.md`.
 
 ## Budgets (messbare Zielwerte)
 Zielgerät: aktuelles iPhone im Browser/PWA, Qualitätsstufe „Hoch“, Stromsparmodus aus. Die Zahlen sind Ziele, keine Naturgesetze.
@@ -22,7 +23,7 @@ Zielgerät: aktuelles iPhone im Browser/PWA, Qualitätsstufe „Hoch“, Stromsp
 | Übrig nach „Nochmal fahren“ | nichts | `tests/neustart.js` | nichts (v27.0) |
 | Zeichenaufrufe, alle 12 Fahrer im Bild | ≤ letzter Stand +5 % | `tests/leistung.js` | Mittel 279 Kronenring, 254 Traumgipfel, höchstens 366 (v27.0) |
 | Dreiecke, alle 12 Fahrer im Bild | ≤ letzter Stand +5 % | wie oben | Mittel 0,66 Mio Kronenring, 0,64 Mio Traumgipfel, höchstens 0,83 Mio (v27.0) |
-| Download bis Startbildschirm | ≤ letzter Stand, Zuwachs begründet | `tests/loadsize.js` | ca. 11,4 MB (v18.4) |
+| Download bis zum Startknopf | ≤ letzter Stand, Zuwachs begründet | `tests/loadsize.js` | 12,6 MB Kronenring, 12,8 MB Traumgipfel (v27.0, Modelle gepackt; davor 20,2 und 23,6 MB) |
 | Fahrer-Modell | lod0 ≤ 1 MB, lod1 ≤ 0,6 MB | Dateigröße | ca. 0,8–1,0 / 0,3–0,6 MB |
 | Item-Modell | ≤ 3.000 Dreiecke, Textur ≤ 512 px | Blender / `glbio.py` | – |
 | Fahrer-Textur | ≤ 1024 px, eine Grundfarbtextur | `glb_slim.py` | – |

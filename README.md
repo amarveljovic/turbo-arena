@@ -37,7 +37,7 @@ index.html, style.css      Seite und Gestaltung (Farben und Maße als Variablen 
 src/<paket>/*.js           der Spielcode, ein Paket je Aufgabe; Einstieg: CODEMAP.md
 src/tracks/<strecke>/      ein Paket je Strecke
 game.js, game-*.js         gebauter Spielcode, eine Datei je Strecke (mit committen, nie von Hand ändern)
-tools/build.py             baut die Spieldateien aus src/
+tools/build.py             baut die Spieldateien aus src/ und packt die Modelle
 tools/forge/               Modell-Werkstatt: Fahrer, Fahrzeuge, Räder, Items, Bauten (README dort)
 tests/                     Prüfungen: Rennen, Wände, Bergung, Items, Touch, Fahrgefühl ... (README dort)
 assets/                    Modelle, Texturen, Sounds, Schrift

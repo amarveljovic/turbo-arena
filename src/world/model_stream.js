@@ -27,10 +27,9 @@ function mapNext() {
   MAPM.busy = true;
   const [file, spots0, after, em] = e;
   const groups = spots0.some(s => s.length && Array.isArray(s[0])) ? spots0 : [spots0];
-  const L = MAPM.L || (MAPM.L = new GLTFLoader());
   const nx = () => setTimeout(mapNext, 60);
-  L.load(
-    'assets/models/map/' + file + '.glb?v=' + BUILD,
+  LOADER.glb.load(
+    modelUrl('map/' + file),
     g => {
       try {
         let src = null;

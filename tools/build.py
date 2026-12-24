@@ -7,8 +7,10 @@ Je Strecke entsteht eine Datei (game.js = Kronenring, game-<strecke>.js = alle w
 geteilten Paketen plus dem Streckenpaket src/tracks/<strecke>/. Die Quelldateien werden OHNE Umschreiben
 hintereinandergehängt (kein Bundler, kein Modulsystem): alle teilen sich einen Namensraum, die Reihenfolge unten ist die
 Reihenfolge im Spiel (Konstanten müssen vor ihrer ersten Ausführung stehen). Neue Dateien hier eintragen.
-Danach zieht das Skript die Versionsnummer (const BUILD in src/core/version.js) in index.html und sw.js nach.
+Danach zieht das Skript die Versionsnummer (const BUILD in src/core/version.js) in index.html und sw.js nach und packt die
+Modelle (assets/models/**/*.glb -> .glb.gz, die lädt das Spiel).
 """
+import gzip
 import os
 import re
 import sys
@@ -18,7 +20,7 @@ HEAD = 'core/imports'  # die import-Zeilen; danach öffnet build.py den gemeinsa
 
 # Paket/Datei. "@name" = Platz für die Dateien, die das Streckenpaket unter diesem Namen liefert (siehe TRACKS).
 ORDER = '''
-core/imports core/version core/base core/forge config/fahrwerte config/garage config/strecken
+core/imports core/version core/base core/forge core/loader config/fahrwerte config/garage config/strecken
 track/track_api track/spline @sky @points track/core @layout track/surface track/walkers
 world/surfaces world/model_stream world/crowd_fans world/bande track/boost_pads @world
 gems/gem_meshes render/static_batching render/view @finish
@@ -121,6 +123,29 @@ def write_version(version):
             f.write(text)
 
 
+def pack_models():
+    """Legt neben jedes Modell die gepackte Fassung. Geschrieben wird nur, was sich geändert hat; Verwaistes fliegt raus."""
+    plain = packed = 0
+    for folder, _, names in os.walk('assets/models'):
+        if os.path.basename(folder) == 'src':  # Vorlagen, die das Spiel nicht lädt
+            continue
+        for name in names:
+            path = os.path.join(folder, name)
+            if name.endswith('.glb.gz') and name[:-3] not in names:
+                os.remove(path)
+            if not name.endswith('.glb'):
+                continue
+            with open(path, 'rb') as f:
+                data = f.read()
+            target = path + '.gz'
+            if not os.path.exists(target) or gzip.decompress(open(target, 'rb').read()) != data:
+                with open(target, 'wb') as f:
+                    f.write(gzip.compress(data, 9, mtime=0))
+            plain += len(data)
+            packed += os.path.getsize(target)
+    print('Modelle: %.1f MB, gepackt %.1f MB' % (plain / 1e6, packed / 1e6))
+
+
 def main():
     os.chdir(ROOT)
     lists = {track: file_list(track) for track in TRACKS}
@@ -133,6 +158,7 @@ def main():
             f.write(text)
         print('%s: %d Bytes aus %d Dateien' % (TRACKS[track]['out'], len(text), len(files)))
     write_version(version)
+    pack_models()
     print('BUILD', version)
 
 

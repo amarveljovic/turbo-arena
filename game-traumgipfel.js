@@ -152,6 +152,75 @@ const partOf = (p, parent) => {
   parent.add(o);
   return o;
 };
+// ---------- loading files: packed models, a second try for downloads that hang or fail ----------
+// tools/build.py writes a packed copy next to every model (vela.glb -> vela.glb.gz, about half the download).
+// An old browser that cannot unpack gets the plain file.
+const UNPACKS = 'DecompressionStream' in window;
+const modelUrl = file => fileUrl('models/' + file + (UNPACKS ? '.glb.gz' : '.glb'));
+
+// some servers unpack on their own: the first two bytes say what has arrived
+const isPacked = data => {
+  const [a, b] = new Uint8Array(data, 0, 2);
+  return a === 0x1f && b === 0x8b;
+};
+async function fetchModel(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw Error(res.status + ' ' + url);
+  const data = await res.arrayBuffer();
+  if (!isPacked(data)) return data;
+  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+const GLTF = new GLTFLoader();
+const modelLoader = {
+  load(url, ok, progress, fail) {
+    fetchModel(url)
+      .then(data => GLTF.parse(data, '', ok, fail))
+      .catch(fail);
+  }
+};
+
+// a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after
+// 0.8 s (once)
+function hardy(loader) {
+  const load = loader.load.bind(loader);
+  const again = u => u + (u.includes('?') ? '&' : '?') + 'r=1';
+  loader.load = (u, ok, progress, fail) => {
+    let done = false;
+    let tries = 0;
+    const go = url => {
+      const timer = setTimeout(() => {
+        if (!done && tries < 1) {
+          tries++;
+          go(again(u));
+        }
+      }, 20000);
+      load(
+        url,
+        res => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          ok(res);
+        },
+        progress,
+        e => {
+          if (done) return;
+          clearTimeout(timer);
+          if (tries < 1) {
+            tries++;
+            setTimeout(() => go(again(u)), 800);
+          } else {
+            done = true;
+            if (fail) fail(e);
+          }
+        }
+      );
+    };
+    go(u);
+  };
+  return loader;
+}
+const LOADER = { glb: hardy(modelLoader), tex: hardy(new T.TextureLoader()) };
 // ---------- Fahrwerte: alles, was man beim Fahren spürt, an einer Stelle ----------
 // Zum Feintunen nur hier Zahlen ändern, dann `python3 tools/build.py`. Gilt für alle zwölf Fahrer gleich (du und die KI);
 // was Fahrer, Fahrzeuge und Räder unterscheidet, steht in garage.js.
@@ -1684,10 +1753,9 @@ function mapNext() {
   MAPM.busy = true;
   const [file, spots0, after, em] = e;
   const groups = spots0.some(s => s.length && Array.isArray(s[0])) ? spots0 : [spots0];
-  const L = MAPM.L || (MAPM.L = new GLTFLoader());
   const nx = () => setTimeout(mapNext, 60);
-  L.load(
-    'assets/models/map/' + file + '.glb?v=' + BUILD,
+  LOADER.glb.load(
+    modelUrl('map/' + file),
     g => {
       try {
         let src = null;
@@ -8306,48 +8374,6 @@ function safely(what, fn) {
   }
 }
 
-// a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after
-// 0.8 s (once)
-function hardy(loader) {
-  const load = loader.load.bind(loader);
-  const again = u => u + (u.includes('?') ? '&' : '?') + 'r=1';
-  loader.load = (u, ok, progress, fail) => {
-    let done = false;
-    let tries = 0;
-    const go = url => {
-      const timer = setTimeout(() => {
-        if (!done && tries < 1) {
-          tries++;
-          go(again(u));
-        }
-      }, 20000);
-      load(
-        url,
-        res => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          ok(res);
-        },
-        progress,
-        e => {
-          if (done) return;
-          clearTimeout(timer);
-          if (tries < 1) {
-            tries++;
-            setTimeout(() => go(again(u)), 800);
-          } else {
-            done = true;
-            if (fail) fail(e);
-          }
-        }
-      );
-    };
-    go(u);
-  };
-  return loader;
-}
-const LOADER = { glb: hardy(new GLTFLoader()), tex: hardy(new T.TextureLoader()) };
 const firstGeometry = gltf => {
   let geo = null;
   gltf.scene.traverse(o => {
@@ -8375,7 +8401,7 @@ const JOB = {
   glb(file, use) {
     bootJob(done =>
       LOADER.glb.load(
-        fileUrl('models/' + file + '.glb'),
+        modelUrl(file),
         g => {
           safely(file, () => use(g));
           done();
@@ -8401,13 +8427,13 @@ const JOB = {
       )
     );
   },
-  // a file nobody can race without: a failed or hanging download is asked again up to five times (new URL each time:
-  // the loader merges identical requests); it still counts when it arrives after the start screen, and the countdown
+  // a file nobody can race without: a failed or hanging download is asked again up to five times (new URL each time,
+  // so that no half-finished answer is used); it still counts when it arrives after the start screen, and the countdown
   // waits for it (racersReady)
   must(file, use) {
     bootJob(done => {
       let fin = false;
-      const url = fileUrl('models/' + file + '.glb');
+      const url = modelUrl(file);
       const end = g => {
         if (fin) return;
         fin = true;

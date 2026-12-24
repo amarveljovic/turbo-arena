@@ -56,6 +56,8 @@ Ein Schritt (`drive.js`) ruft der Reihe nach die Bausteine; was alle brauchen (L
 
 ## Asset-Pipeline
 - **Eigene Modelle:** Baupläne in `tools/forge/` (Python + `bpy`) → GLB ohne Texturen. Anleitung: `tools/forge/README.md`.
+- **Auslieferung:** `tools/build.py` packt jedes Modell (`vela.glb` → `vela.glb.gz`, zusammen rund halb so groß). Das Spiel lädt die gepackte Datei
+  und entpackt sie selbst (`core/loader.js`), ein alter Browser bekommt die ungepackte. Wer ein Modell ändert, ändert nur die `.glb` und baut neu.
 - **Modelle des Owners** (AyVe, Queen Sirin): `tools/ayve_game.py`, `tools/forge/originale.py`. Kulissen des Kronenrings: Meshy → `tools/glb_slim.py`.
 - **Klänge:** ElevenLabs-MP3s in `assets/sfx/`, nahtlose Musikschleifen mit `tools/musik_schleife.py`, erzeugte Klänge in `audio/`. Quellen: `AUDIO_QUELLEN.md`.
 

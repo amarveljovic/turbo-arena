@@ -7,12 +7,12 @@
   Jede Datei hat eine Aufgabe und beginnt mit einem Satz, der sie nennt.
 - `python3 tools/build.py` hängt die Dateien in der Reihenfolge der Liste `ORDER` hintereinander, einmal je Strecke
   (`game.js` = Kronenring, `game-traumgipfel.js`). Nichts wird umgeschrieben, es gibt keinen Bundler und keine Module.
-  Das Skript prüft, ob jede Datei eingetragen ist und jede Strecke ihren Vertrag erfüllt, und trägt die Version aus
-  `src/core/version.js` in `index.html` und `sw.js` ein.
+  Das Skript prüft, ob jede Datei eingetragen ist und jede Strecke ihren Vertrag erfüllt, trägt die Version aus
+  `src/core/version.js` in `index.html` und `sw.js` ein und packt die Modelle (`.glb` → `.glb.gz`, die lädt das Spiel).
 - Welche Strecke geladen wird, entscheidet das kleine Startskript in `index.html` (gemerkt unter `ta_track`).
 
 **Ablauf bei jeder Änderung:** in `src/` ändern → `python3 tools/build.py` → passenden Test laufen lassen (`tests/README.md`) →
-`game*.js`, `index.html` und `sw.js` mit committen. Geht etwas live, vorher `BUILD` in `src/core/version.js` erhöhen (sonst zeigen Handys den alten Stand).
+`game*.js`, `index.html`, `sw.js` und geänderte `.glb.gz` mit committen. Geht etwas live, vorher `BUILD` in `src/core/version.js` erhöhen (sonst zeigen Handys den alten Stand).
 
 ## Regeln für alle Pakete
 - Alle Dateien teilen sich **einen** Namensraum. Eine Konstante darf erst benutzt werden, wenn ihre Datei in `ORDER` weiter vorn steht;
@@ -21,7 +21,7 @@
 - Zahlen zum Feintunen stehen in `config/`, nicht im Ablauf. Physik und Items sagen nur, **was** passiert ist
   (`turboFx`, `hitFx` …); wie es aussieht, klingt und sich anfühlt, steht in `fx/`, `audio/` und `fx/haptics.js`.
 - Kronenring: Es gibt einen Zufallsstrom `rnd()`. Neue Deko nimmt `rnd4` (`tracks/kronenring/rampart.js`), sonst verschieben sich alle Plätze.
-- Schreibweise: Prettier mit `.prettierrc.json` (`npx prettier --write "src/**/*.js"`). Kommentare sagen, warum etwas so ist.
+- Schreibweise: Prettier mit `.prettierrc.json` (`npx prettier --write "src/**/*.js" "tests/**/*.js"`). Kommentare sagen, warum etwas so ist.
 
 ## Pakete
 | Paket | Aufgabe | Skill |

@@ -9,48 +9,6 @@ function safely(what, fn) {
   }
 }
 
-// a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after
-// 0.8 s (once)
-function hardy(loader) {
-  const load = loader.load.bind(loader);
-  const again = u => u + (u.includes('?') ? '&' : '?') + 'r=1';
-  loader.load = (u, ok, progress, fail) => {
-    let done = false;
-    let tries = 0;
-    const go = url => {
-      const timer = setTimeout(() => {
-        if (!done && tries < 1) {
-          tries++;
-          go(again(u));
-        }
-      }, 20000);
-      load(
-        url,
-        res => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          ok(res);
-        },
-        progress,
-        e => {
-          if (done) return;
-          clearTimeout(timer);
-          if (tries < 1) {
-            tries++;
-            setTimeout(() => go(again(u)), 800);
-          } else {
-            done = true;
-            if (fail) fail(e);
-          }
-        }
-      );
-    };
-    go(u);
-  };
-  return loader;
-}
-const LOADER = { glb: hardy(new GLTFLoader()), tex: hardy(new T.TextureLoader()) };
 const firstGeometry = gltf => {
   let geo = null;
   gltf.scene.traverse(o => {
@@ -78,7 +36,7 @@ const JOB = {
   glb(file, use) {
     bootJob(done =>
       LOADER.glb.load(
-        fileUrl('models/' + file + '.glb'),
+        modelUrl(file),
         g => {
           safely(file, () => use(g));
           done();
@@ -104,13 +62,13 @@ const JOB = {
       )
     );
   },
-  // a file nobody can race without: a failed or hanging download is asked again up to five times (new URL each time:
-  // the loader merges identical requests); it still counts when it arrives after the start screen, and the countdown
+  // a file nobody can race without: a failed or hanging download is asked again up to five times (new URL each time,
+  // so that no half-finished answer is used); it still counts when it arrives after the start screen, and the countdown
   // waits for it (racersReady)
   must(file, use) {
     bootJob(done => {
       let fin = false;
-      const url = fileUrl('models/' + file + '.glb');
+      const url = modelUrl(file);
       const end = g => {
         if (fin) return;
         fin = true;

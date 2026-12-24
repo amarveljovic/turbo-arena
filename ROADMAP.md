@@ -365,7 +365,7 @@ Kein App Store, einfach per Link oder Raum-Code.
 
 - [ ] 60 FPS auf dem iPhone halten, auch mit mehr Strecken und Fahrern
 - [x] Strecken einzeln laden statt alles auf einmal – v26.0
-- [ ] Ladegröße vor dem Start wieder senken: v18.3 lädt 11,4 MB bis zum Startknopf (v17.2: 9,0 MB). Ansatz: Fan-Modelle quantisieren, Fan-Atlas kleiner, Schlossgarten erst nach dem Start nachladen
+- [~] Ladegröße vor dem Start senken: Modelle werden gepackt ausgeliefert, 12,6 statt 20,2 MB (Kronenring) und 12,8 statt 23,6 MB (Traumgipfel) – v27.0. Weiter: Fan-Modelle quantisieren, Fan-Atlas kleiner, Schlossgarten erst nach dem Start nachladen
 - [x] Automatische Tests für jede Strecke mit einem Befehl (`tests/alle.js`) – v27.0
 - [ ] Offline spielbar (PWA) bleibt erhalten
 - [x] Code in Module aufteilen – v24.8, einheitliche Schreibweise und Anleitung je Paket v27.0
@@ -385,7 +385,7 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 - (deine nächste Idee …)
 
 ## Änderungslog der Roadmap
-- 24.12.2026: v27.0: neue Fahrphysik (Berg und Tal, Steilkurven, Schnee und Eis, eigener Drift für Karts und Bikes, Gewicht zählt), Musik und Klang für den Traumgipfel, alle Anzeigen und Menüs in einer Gestaltung, lesbarer Code mit Anleitung je Paket, ein Befehl für alle Tests.
+- 24.12.2026: v27.0: neue Fahrphysik (Berg und Tal, Steilkurven, Schnee und Eis, eigener Drift für Karts und Bikes, Gewicht zählt), Musik und Klang für den Traumgipfel, alle Anzeigen und Menüs in einer Gestaltung, lesbarer Code mit Anleitung je Paket, ein Befehl für alle Tests, rund 40 % weniger Download bis zum Startknopf.
 - 24.12.2026: v26.2: neue Effekte im Rennen, Vibration mit Schalter, weniger Dreiecke im vollen Feld, kein Nachladen von Grafik im Rennen.
 - 24.12.2026: v26.1: zehn neue Fahrer (AyVe und Queen Sirin bleiben), zehn Fahrzeuge und acht Radsätze frei kombinierbar mit Werte-Balken, alle 14 Items neu gestaltet.
 - 24.12.2026: v26.0: zweite Strecke „Traumgipfel“ (Märchengebirge bei Nacht), Strecken als austauschbare Pakete, Streckenwahl im Menü.
