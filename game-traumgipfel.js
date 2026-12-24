@@ -10792,135 +10792,144 @@ function wallKeep(r) {
     r.z += n.z * (t - lat);
   }
 }
-// solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
-// (nose and tail, CONT) against boxes (and round towers) in track coordinates. It is pushed out along the nearest face
-// in small steps (no snap); the part of the motion into the face is taken away: while driving the travel direction
-// turns along it (like the wall), while falling the fall velocity loses that part. Returns true when it touched
-// something.
+
+// ---------- open edge: posts, pillars and towers are solid ----------
+// The vehicle counts as two circles (front and rear). Whoever touches something is pushed out in small steps (no snap),
+// and loses the part of his motion that goes into it: while driving, his way turns along it like at a wall; while
+// falling, only the fall is slowed. Returns true when he touched something.
 function edgePush(r) {
-  const i = r.idx;
-  if (!EDGE.near(i)) return false;
-  const p = P[i];
-  const n = NL[i];
-  const t = TG[i];
-  const dx = r.x - p.x;
-  const dz = r.z - p.z;
-  const sK = dx * t.x + dz * t.z;
-  const lat = dx * n.x + dz * n.z;
-  const hx = Math.sin(r.h);
-  const hz = Math.cos(r.h);
-  const fa = hx * t.x + hz * t.z;
-  const fl = hx * n.x + hz * n.z;
-  let ps = 0;
-  let pl = 0;
-  let hit = false;
-  let fw = 0;
-  let bw = 0;
-  let lq = 0;
-  let sg = 0;
-  for (const o of EDGE.obs) {
-    const sd = L[o.i] + (o.ds || 0) - L[i];
-    if (Math.abs(sd) > (o.cr ? o.cr + 3 : 14) || r.y + 1.3 < o.y0 || r.y > o.y1) continue;
-    for (const c of [-1, 1]) {
-      const cs = sK + ps + c * CONT.o * fa - sd;
-      const cl = lat + pl + c * CONT.o * fl;
-      let es, el, d;
-      if (o.cr) {
-        const b = cl - o.o;
-        const dd = Math.hypot(cs, b) || 1e-4;
-        es = cs / dd;
-        el = b / dd;
-        d = dd - o.cr;
-      } // round tower: distance to its wall
-      else {
-        const qs = Math.max(-o.hs, Math.min(o.hs, cs));
-        const ql = Math.max(o.o - o.hl, Math.min(o.o + o.hl, cl));
-        es = cs - qs;
-        el = cl - ql;
-        d = Math.hypot(es, el);
-        if (d < 1e-4) {
-          es = 0;
-          el = Math.abs(o.o) > Math.abs(cl) ? -Math.sign(o.o) : Math.sign(o.o);
-        } else {
-          es /= d;
-          el /= d;
-        }
-      } // middle inside a box: out to the nearer side
-      if (d >= CONT.r) continue;
-      const k = CONT.r - d;
-      ps += es * k;
-      pl += el * k;
-      hit = true;
-      if (es > 0.3) fw = 1;
-      if (es < -0.3) bw = 1;
-      if (!o.cr) {
-        const g = Math.sign(o.o);
-        const ao = Math.max(0, Math.abs(cs) - o.hs);
-        lq = Math.max(lq, g * cl - (Math.abs(o.o) - o.hl - Math.sqrt(Math.max(0, CONT.r * CONT.r - ao * ao))));
-        sg = g;
-      }
-    }
-  }
-  if (!hit) return false;
-  if (fw && bw && sg) {
-    ps = 0;
-    pl = -sg * lq;
-  } // wedged between two posts (the gap is shorter than the vehicle): out sideways onto the deck
-  const L2 = Math.hypot(ps, pl);
-  const ns = ps / L2;
-  const nl = pl / L2;
-  const wx = t.x * ns + n.x * nl;
-  const wz = t.z * ns + n.z * nl;
-  const px = t.x * ps + n.x * pl;
-  const pz = t.z * ps + n.z * pl;
+  if (!EDGE.near(r.idx) || !edgeOverlap(r)) return false;
+  const t = TG[r.idx];
+  const n = NL[r.idx];
+  const far = Math.hypot(SHIFT.s, SHIFT.l);
+  const px = t.x * SHIFT.s + n.x * SHIFT.l;
+  const pz = t.z * SHIFT.s + n.z * SHIFT.l;
+  // the direction out of it, one metre long
+  const outX = t.x * (SHIFT.s / far) + n.x * (SHIFT.l / far);
+  const outZ = t.z * (SHIFT.s / far) + n.z * (SHIFT.l / far);
   r.x += px;
   r.z += pz;
   r.postHit = 1;
-  if (!r.fall) {
-    r.vox = (r.vox || 0) - px;
-    r.voz = (r.voz || 0) - pz;
-  } // the drawn vehicle glides out (like a contact push), no snap
   if (r.fall) {
-    const vn = r.fvx * wx + r.fvz * wz;
-    if (vn < 0) {
-      r.fvx -= vn * wx;
-      r.fvz -= vn * wz;
+    const into = r.fvx * outX + r.fvz * outZ;
+    if (into < 0) {
+      r.fvx -= into * outX;
+      r.fvz -= into * outZ;
     }
     return true;
   }
-  const vx = Math.sin(r.vh);
-  const vz = Math.cos(r.vh);
-  const vn = vx * wx + vz * wz;
-  if (vn < 0) {
-    // along the face (the side nearer to the way it was going; head-on: the way of the track), turned off it a little
-    // like the wall
-    let tx = vx - vn * wx;
-    let tz = vz - vn * wz;
-    const tl = Math.hypot(tx, tz);
-    if (tl < 0.2) {
-      const sg = Math.sign(t.x * -wz + t.z * wx) || 1;
-      tx = -wz * sg;
-      tz = wx * sg;
-    } else {
-      tx /= tl;
-      tz /= tl;
-    }
-    const dfl = Math.min(WAND.abprall, Math.asin(Math.min(1, -vn)) * 0.2);
-    const nx = tx * Math.cos(dfl) + wx * Math.sin(dfl);
-    const nz = tz * Math.cos(dfl) + wz * Math.sin(dfl);
-    const dv = wrap(Math.atan2(nx, nz) - r.vh);
-    r.vh += dv;
-    r.h += dv;
-    r.voh = (r.voh || 0) - dv * 0.85;
-    if (r.hit <= 0) {
-      const loss = Math.min(0.45, WAND.verlust + WAND.verlustWinkel * -vn);
-      r.spd *= 1 - loss;
-      r.hit = 0.3;
-      r.wallHit = (r.wallHit || 0) + 1;
-      if (loss > 0.1 && r.me) sfx('bump');
+  // the drawn vehicle glides out, like after a push by a rival
+  r.vox = (r.vox || 0) - px;
+  r.voz = (r.voz || 0) - pz;
+  edgeSlide(r, outX, outZ);
+  return true;
+}
+
+// How far he has to move to touch nothing any more, in track coordinates: s = metres along the track, l = to the left.
+// The result is in SHIFT; false = he touches nothing.
+const SHIFT = { s: 0, l: 0 };
+function edgeOverlap(r) {
+  const t = TG[r.idx];
+  const n = NL[r.idx];
+  const dx = r.x - P[r.idx].x;
+  const dz = r.z - P[r.idx].z;
+  const ownS = dx * t.x + dz * t.z;
+  const ownL = dx * n.x + dz * n.z;
+  const hx = Math.sin(r.h);
+  const hz = Math.cos(r.h);
+  const noseS = hx * t.x + hz * t.z;
+  const noseL = hx * n.x + hz * n.z;
+  let hit = false;
+  let pushedOn = false; // something behind him pushes him on
+  let pushedBack = false; // something ahead pushes him back
+  let postSide = 0; // side of the road the touched post stands on
+  let toDeck = 0; // metres sideways until he is free of it
+  SHIFT.s = SHIFT.l = 0;
+  for (const o of EDGE.obs) {
+    const away = L[o.i] + (o.ds || 0) - L[r.idx];
+    if (Math.abs(away) > (o.cr ? o.cr + 3 : 14) || r.y + 1.3 < o.y0 || r.y > o.y1) continue;
+    for (const end of [-1, 1]) {
+      const s = ownS + SHIFT.s + end * CONT.o * noseS - away;
+      const l = ownL + SHIFT.l + end * CONT.o * noseL;
+      if (o.cr) outOfTower(o, s, l);
+      else outOfBox(o, s, l);
+      if (OUTWARD.far >= CONT.r) continue;
+      const deep = CONT.r - OUTWARD.far;
+      SHIFT.s += OUTWARD.s * deep;
+      SHIFT.l += OUTWARD.l * deep;
+      hit = true;
+      if (OUTWARD.s > 0.3) pushedOn = true;
+      if (OUTWARD.s < -0.3) pushedBack = true;
+      if (o.cr) continue;
+      postSide = Math.sign(o.o);
+      const past = Math.max(0, Math.abs(s) - o.hs);
+      const free = Math.abs(o.o) - o.hl - Math.sqrt(Math.max(0, CONT.r * CONT.r - past * past));
+      toDeck = Math.max(toDeck, postSide * l - free);
     }
   }
-  return true;
+  // wedged between two posts (the gap is shorter than the vehicle): out sideways onto the deck
+  if (pushedOn && pushedBack && postSide) {
+    SHIFT.s = 0;
+    SHIFT.l = -postSide * toDeck;
+  }
+  return hit;
+}
+
+// from a point (s, l) to the nearest side of an obstacle: OUTWARD = direction away from it and distance
+const OUTWARD = { s: 0, l: 0, far: 0 };
+function outOfTower(o, s, l) {
+  const beside = l - o.o;
+  const middle = Math.hypot(s, beside) || 1e-4;
+  OUTWARD.s = s / middle;
+  OUTWARD.l = beside / middle;
+  OUTWARD.far = middle - o.cr;
+}
+function outOfBox(o, s, l) {
+  const ds = s - Math.max(-o.hs, Math.min(o.hs, s));
+  const dl = l - Math.max(o.o - o.hl, Math.min(o.o + o.hl, l));
+  OUTWARD.far = Math.hypot(ds, dl);
+  if (OUTWARD.far < 1e-4) {
+    // the point is inside the box: out to the nearer side
+    OUTWARD.s = 0;
+    OUTWARD.l = Math.abs(o.o) > Math.abs(l) ? -Math.sign(o.o) : Math.sign(o.o);
+    return;
+  }
+  OUTWARD.s = ds / OUTWARD.far;
+  OUTWARD.l = dl / OUTWARD.far;
+}
+
+// his way turns along the face, to the side nearer to where he was going (head-on: the way of the track), and a little
+// off it, like at a wall; the steeper the hit, the more speed is lost
+function edgeSlide(r, outX, outZ) {
+  const vx = Math.sin(r.vh);
+  const vz = Math.cos(r.vh);
+  const into = vx * outX + vz * outZ;
+  if (into >= 0) return;
+  let alongX = vx - into * outX;
+  let alongZ = vz - into * outZ;
+  const along = Math.hypot(alongX, alongZ);
+  if (along < 0.2) {
+    const t = TG[r.idx];
+    const way = Math.sign(t.x * -outZ + t.z * outX) || 1;
+    alongX = -outZ * way;
+    alongZ = outX * way;
+  } else {
+    alongX /= along;
+    alongZ /= along;
+  }
+  const off = Math.min(WAND.abprall, Math.asin(Math.min(1, -into)) * 0.2);
+  const newX = alongX * Math.cos(off) + outX * Math.sin(off);
+  const newZ = alongZ * Math.cos(off) + outZ * Math.sin(off);
+  const turn = wrap(Math.atan2(newX, newZ) - r.vh);
+  r.vh += turn;
+  r.h += turn;
+  r.voh = (r.voh || 0) - turn * 0.85;
+  if (r.hit > 0) return;
+  const loss = Math.min(0.45, WAND.verlust + WAND.verlustWinkel * -into);
+  r.spd *= 1 - loss;
+  r.hit = 0.3;
+  r.wallHit = (r.wallHit || 0) + 1;
+  if (loss > 0.1 && r.me) sfx('bump');
 }
 
 // false = he has fallen over an open edge or had to be put back on the track
