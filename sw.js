@@ -6,8 +6,8 @@
 //    das erste Mal holt. So läuft während eines Rennens kein großer Download im Hintergrund.
 //  - Es wird nur im Cache DIESER Version gesucht; Modelle und Sounds tragen ?v=BUILD, alte Dateien können nicht mehr
 //    unter gleichem Namen wieder auftauchen.
-const VERSION='turbo-arena-v26-2';
-const CORE=['./','index.html','style.css?v=26.2','game.js?v=26.2','game-traumgipfel.js?v=26.2',
+const VERSION='turbo-arena-v27-0';
+const CORE=['./','index.html','style.css?v=27.0','game.js?v=27.0','game-traumgipfel.js?v=27.0',
   'assets/fonts/lilita-one-latin-400-normal.woff2',
   'assets/fonts/lilita-one-latin-ext-400-normal.woff2',
   'assets/fonts/lilita-one.css',
