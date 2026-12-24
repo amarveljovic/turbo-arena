@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Turbo Arena</title>
-<meta name="claude:search" content="Turbo Arena: ein spielbares 3D-Rennspiel im Querformat für Handy und Laptop. Man fährt mit AyVe im cremefarbenen Coupé drei Runden gegen elf Computergegner (sechs Autos, sechs Bikes) auf zwei Strecken: Kronenring und Traumgipfel. Stadion, Burgtor, Werkstatt-Tunnel, Wehrmauer, Glockenbrücke und Schlussrampe. Zehn eigene Items: Turbo-Kapsel, Prisma-Schild, Ölklecks, Puck-Mine, Jäger-Drohne, Gewitterhammer, Komet, Blitz, Ringkugel und Spürkugel. Kristalle sammeln, Außen-Drift mit dreistufigem Drift-Turbo, Sprünge mit Landeschub, Minikarte, Platzierung, Rundenzeiten und Zielscreen.">
+<meta name="claude:search" content="Turbo Arena: ein spielbares 3D-Rennspiel im Querformat für Handy und Laptop. Zwölf Fahrer, zwölf Fahrzeuge und Radsätze frei kombinierbar, zwei Strecken: der Kronenring um eine Burg und der Traumgipfel, eine märchenhafte Bergwelt bei Nacht. Vierzehn eigene Items, Kristalle, Drift mit dreistufigem Drift-Turbo, Sprünge mit Landeschub, Schnee und Eis, Minikarte, Bestzeiten und Siegerehrung.">
 <link rel="stylesheet" href="assets/fonts/lilita-one.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#05070f">
@@ -14,61 +14,61 @@
 <meta name="apple-mobile-web-app-title" content="Turbo Arena">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=26.1">
+<link rel="stylesheet" href="style.css?v=27.0">
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="lines"></div>
 <div id="item" aria-label="Item-Slot leer"><div id="itemIcon"></div></div><div id="item2"><div id="item2Icon"></div></div><div id="ikey" class="o">E</div><div id="itemName" class="o"></div>
-<div id="topr"><div id="time" class="o">0:00.00</div><button id="mute" aria-label="Ton an oder aus">TON</button><button id="fsBtn" style="display:none" aria-label="Vollbild"><svg viewBox="0 0 24 24" fill="none" stroke="#1b2a4a" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="#1b2a4a"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="#1b2a4a"/></svg></button></div>
+<div id="topr"><div id="time" class="o">0:00.00</div><button id="mute" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.6v4.8h3.4L12 18.2V5.8L7.4 9.6z" fill="currentColor"/><path class="an" d="M15.6 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.8 7.8 0 0 1 0 10.8"/><path class="aus" d="M16 9.6l4.8 4.8M20.8 9.6L16 14.4"/></svg></button><button id="fsBtn" style="display:none" aria-label="Vollbild"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.8"/><rect x="14" y="4" width="5" height="16" rx="1.8"/></svg></button></div>
 <svg id="map" viewBox="-60 -60 120 120" aria-label="Minikarte">
-  <circle r="58" fill="rgba(8,12,28,.4)"/>
-  <path id="mT0" fill="none" stroke="#1b2a4a" stroke-width="13" opacity=".55" stroke-linejoin="round"/>
+  <circle r="58" fill="rgba(22,15,72,.62)" stroke="#e2ad4f" stroke-width="2"/>
+  <path id="mT0" fill="none" stroke="#170d42" stroke-width="13" opacity=".55" stroke-linejoin="round"/>
   <path id="mT1" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
-  <path id="mT2" fill="none" stroke="#9a948c" stroke-width="5.5" stroke-linejoin="round"/>
+  <path id="mT2" fill="none" stroke="#8478d8" stroke-width="5.5" stroke-linejoin="round"/>
   <path id="mTun" fill="none" stroke="#5a4636" stroke-width="5.5"/>
   <path id="mDeck" fill="none" stroke="#ffd23a" stroke-width="3" stroke-dasharray="3 3" stroke-linecap="round"/>
-  <path id="mBrO" fill="none" stroke="#1b2a4a" stroke-width="13"/><path id="mBrW" fill="none" stroke="#fff" stroke-width="9"/><path id="mBr" fill="none" stroke="#c9773d" stroke-width="5.5"/>
-  <rect id="mStart" x="-6" y="-1.5" width="12" height="3" fill="#fff" stroke="#1b2a4a" stroke-width="1"/>
+  <path id="mBrO" fill="none" stroke="#170d42" stroke-width="13"/><path id="mBrW" fill="none" stroke="#fff" stroke-width="9"/><path id="mBr" fill="none" stroke="#c9773d" stroke-width="5.5"/>
+  <rect id="mStart" x="-6" y="-1.5" width="12" height="3" fill="#fff" stroke="#170d42" stroke-width="1"/>
   <g id="mDots"></g>
   <g id="mMe"><circle class="me-ring" r="9" fill="none" stroke="#fff" stroke-width="3"/><circle r="8" fill="#7b3cff" stroke="#fff" stroke-width="3"/><text y="3.4" text-anchor="middle" font-size="10" fill="#fff" font-family="Lilita One,sans-serif">A</text></g>
 </svg>
 <div id="bl2" class="o">
-  <span id="gemBox"><svg viewBox="0 0 24 24"><path d="M12 1.5 20 9l-8 13.5L4 9z" fill="#5ff2ff" stroke="#1b2a4a" stroke-width="2" stroke-linejoin="round"/><path d="M12 1.5 9 9h6zM4 9h16" fill="#c9fbff" stroke="#1b2a4a" stroke-width="1.2" stroke-linejoin="round"/></svg><b id="gemN">00</b></span>
-  <span><svg viewBox="0 0 24 24"><path d="M5 22V3" stroke="#1b2a4a" stroke-width="3" stroke-linecap="round"/><path d="M5 3h15l-3 5 3 5H5z" fill="#fff" stroke="#1b2a4a" stroke-width="2" stroke-linejoin="round"/><path d="M8 3h4v5H8zM12 8h4v5h-4z" fill="#1b2a4a"/></svg><b id="lapN">1/3</b></span>
+  <span id="gemBox"><svg viewBox="0 0 24 24"><path d="M12 1.5 20 9l-8 13.5L4 9z" fill="#5ff2ff" stroke="#170d42" stroke-width="2" stroke-linejoin="round"/><path d="M12 1.5 9 9h6zM4 9h16" fill="#c9fbff" stroke="#170d42" stroke-width="1.2" stroke-linejoin="round"/></svg><b id="gemN">00</b></span>
+  <span><svg viewBox="0 0 24 24"><path d="M5 22V3" stroke="#170d42" stroke-width="3" stroke-linecap="round"/><path d="M5 3h15l-3 5 3 5H5z" fill="#fff" stroke="#170d42" stroke-width="2" stroke-linejoin="round"/><path d="M8 3h4v5H8zM12 8h4v5h-4z" fill="#170d42"/></svg><b id="lapN">1/3</b></span>
 </div>
 <div id="place" class="o p1">1<sup>.</sup></div>
-<div id="warn"><svg viewBox="0 0 24 24"><path d="M5 7l14 10M19 7L5 17" stroke="#fff" stroke-width="2.4"/><g fill="#bfe6ff"><ellipse cx="5" cy="7" rx="3.3" ry="1.4"/><ellipse cx="19" cy="7" rx="3.3" ry="1.4"/><ellipse cx="5" cy="17" rx="3.3" ry="1.4"/><ellipse cx="19" cy="17" rx="3.3" ry="1.4"/></g><circle cx="12" cy="12" r="4.6" fill="#fff"/><circle cx="12" cy="12" r="2" fill="#1f6fff"/></svg><b class="o">Drohne!</b></div>
 <div id="inc" aria-hidden="true"><div class="ring"><div id="incIcon"></div></div><div class="ex">!</div><div class="bar"><div id="incBar"></div></div></div>
-<div id="tint"></div><div id="fade"></div>
+<div id="incArr"><svg viewBox="0 0 40 40"><path d="M20 3L36 34 20 27 4 34z"/></svg><i></i></div>
+<div id="tint"></div>
 <div id="lamps"><i></i><i></i><i></i></div>
 <div id="mid"><div id="big" class="o"></div></div>
 <div id="msg" class="o"></div>
+<div id="lapB">Letzte Runde</div>
 <div id="tip" class="o">Pfeiltasten oder A/D: Lenken · W/Pfeil hoch: Gas · Leertaste: Drift (loslassen = Drift-Turbo) · E: Item · Q halten: zurückschauen</div>
 <div id="lz" class="tz"></div><div id="rz" class="tz"></div>
 <div id="pad" class="ctl" aria-label="Lenken"><i id="padTrack"></i><i id="padFill"></i><i id="padDot"></i></div>
-<div id="ib" role="button" aria-label="Item benutzen"><div id="ibIcon"></div></div><div id="bb" role="button" aria-label="Zurückschauen (halten)"><svg viewBox="0 0 24 24"><path d="M8 8h7.5a4.5 4.5 0 0 1 0 9H7M8 8l3.2-3.2M8 8l3.2 3.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div id="ib" role="button" aria-label="Item benutzen"><div id="ibIcon"></div></div><div id="bb" role="button" aria-label="Zurückschauen (halten)"><svg viewBox="0 0 24 24"><path d="M8 8h7.5a4.5 4.5 0 0 1 0 9H7M8 8l3.2-3.2M8 8l3.2 3.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div id="right" class="ctl">
-  <div class="b o" id="drift">DRIFT</div>
-  <div class="b o" id="gas">GAS</div>
+  <div id="drift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.5c7-.6 11.4-4.6 12.4-12.5M10 21.5c5-1.5 8.4-5 9.6-9.5"/><path d="M10.8 9.2 15.7 4l3.6 5.8"/></svg>DRIFT</div>
+  <div id="gas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l7-7 7 7M5 19.5l7-7 7 7"/></svg>GAS</div>
   <div id="auto" aria-label="Automatisch Gas geben an oder aus"><span><i></i>AUTO</span></div>
 </div>
 <div id="res"><div class="card"><div class="rl"><div id="zbanner" class="gold">ZIEL!</div><div id="podium"></div><div class="tot" id="rTot"></div><p id="rBest"></p><p id="rGems" class="gemline"></p><div class="rbtn"><button id="again">Nochmal</button><button id="rMenu">Menü</button></div><div id="rRec">REKORD!</div></div><ol id="rLaps"></ol></div><div id="rConf"></div></div>
-<div id="start" class="on"><div id="gemPl"><svg viewBox="0 0 24 24"><path d="M12 1.5 20 9l-8 13.5L4 9z" fill="#5ff2ff" stroke="#1b2a4a" stroke-width="2" stroke-linejoin="round"/><path d="M12 1.5 9 9h6zM4 9h16" fill="#c9fbff" stroke="#1b2a4a" stroke-width="1.2" stroke-linejoin="round"/></svg><b id="bank">0</b><i></i></div><div class="in"><div class="logo"><h1 class="gold">Turbo Arena</h1></div><p id="trackLine"></p><button id="startBtn" disabled>Lädt …</button><div class="srow"><button id="sPick" class="small">Fahrer</button><button id="sTrack" class="small">Strecke</button><button id="sGfx" class="small">Grafik: Automatisch</button></div><p class="ver">Sounds: elevenlabs.io · <span id="ver"></span></p></div></div>
+<div id="start" class="on"><div id="gemPl"><svg viewBox="0 0 24 24"><path d="M12 1.5 20 9l-8 13.5L4 9z" fill="#5ff2ff" stroke="#170d42" stroke-width="2" stroke-linejoin="round"/><path d="M12 1.5 9 9h6zM4 9h16" fill="#c9fbff" stroke="#170d42" stroke-width="1.2" stroke-linejoin="round"/></svg><b id="bank">0</b></div><div class="in"><div class="logo"><h1 class="gold">Turbo Arena</h1></div><p id="trackLine"></p><button id="startBtn" disabled>Lädt …</button><div class="srow"><button id="sPick" class="small"><i class="gi gi-fahrer"></i><span>Fahrer</span></button><button id="sTrack" class="small"><i class="gi gi-strecke"></i><span>Strecke</span></button><button id="sGfx" class="small"><i class="gi gi-grafik"></i><span>Grafik: Automatisch</span></button></div><p class="ver">Sounds: elevenlabs.io · <span id="ver"></span></p></div></div>
 <div id="pick"><div id="gTabs" class="gBox"></div><div class="gHead gBox"><div id="pkName"></div><p id="pkTxt"></p><div id="pkBars"></div></div><div id="pkGrid" class="gBox"></div><button id="pkOk" class="gBox">Fertig</button></div>
 <div id="travel"><div><span>Auf zum</span><b id="travelName"></b><i><u id="travelBar"></u></i></div></div>
 <button id="cerBtn">Weiter ▸</button>
-<div id="pause"><div class="card"><h2 class="gold">Pause</h2><button id="pResume" class="main">Weiter</button><button id="pRestart">Rennen neu starten</button><button id="pSound">Ton: an</button><label class="vol">Musik <input id="vMus" type="range" min="0" max="1" step=".05"></label><label class="vol">Motor <input id="vEng" type="range" min="0" max="1" step=".05"></label><button id="pGfx">Grafik: Automatisch</button><button id="pFps">FPS-Anzeige: aus</button><p id="pHelp"></p><pre id="perfRep"></pre></div></div>
+<div id="pause"><div class="card"><h2 class="gold">Pause</h2><button id="pResume" class="main">Weiter</button><button id="pRestart">Rennen neu starten</button><button id="pSound">Ton: an</button><label class="vol">Musik <input id="vMus" type="range" min="0" max="1" step=".05"></label><label class="vol">Motor <input id="vEng" type="range" min="0" max="1" step=".05"></label><button id="pBuzz" hidden>Vibration: an</button><button id="pGfx">Grafik: Automatisch</button><button id="pFps">FPS-Anzeige: aus</button><p id="pHelp"></p><pre id="perfRep"></pre></div></div>
 <div id="fps"></div>
-<div id="rot"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="44" rx="6" fill="#2b4fd8" stroke="#ffd23a" stroke-width="4"/><rect x="25" y="12" width="14" height="28" rx="2" fill="#16257a"/><circle cx="32" cy="45" r="2.5" fill="#ffd23a"/><path d="M50 58a22 22 0 0 0 10-14M60 44l-1-6M60 44l-6 1" fill="none" stroke="#ff2fa0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="gold">Handy drehen</span></div>
+<div id="rot"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="44" rx="6" fill="#5b48c4" stroke="#e2ad4f" stroke-width="4"/><rect x="25" y="12" width="14" height="28" rx="2" fill="#1d1458"/><circle cx="32" cy="45" r="2.5" fill="#fff0c2"/><path d="M50 58a22 22 0 0 0 10-14M60 44l-1-6M60 44l-6 1" fill="none" stroke="#6fe9ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="gold">Handy drehen</span></div>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 <script id="boot">
 // Jede Strecke ist eine eigene Spieldatei (tools/build.py). Welche geladen wird, merkt sich das Menü unter "ta_track"; nach einem
 // Streckenwechsel (ta_travel) deckt das Reisebild das Laden zu, bis das Menü bereit ist (ui/garage.js).
-(function(){var FILE={kronenring:'game.js?v=26.1',traumgipfel:'game-traumgipfel.js?v=26.1'},t=null,on=null;
+(function(){var FILE={kronenring:'game.js?v=27.0',traumgipfel:'game-traumgipfel.js?v=27.0'},t=null,on=null;
   try{t=localStorage.getItem('ta_track');on=sessionStorage.getItem('ta_travel')}catch(e){}
   if(!FILE[t])t='kronenring';
-  if(on===t){var v=document.getElementById('travel');v.style.backgroundImage='url(assets/tex/strecken/'+t+'.webp?v=26.1)';v.className='on'}
+  if(on===t){var v=document.getElementById('travel');v.style.backgroundImage='url(assets/tex/strecken/'+t+'.webp?v=27.0)';v.className='on'}
   var s=document.createElement('script');s.type='module';s.src=FILE[t];document.body.appendChild(s)})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>

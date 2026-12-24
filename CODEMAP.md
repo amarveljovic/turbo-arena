@@ -1,52 +1,61 @@
-# CODEMAP – wo steht was (seit v24.8: 19 Pakete)
+# CODEMAP – wo steht was
 
-**Zuerst diese Karte lesen, dann nur das `README.md` des einen Pakets und dessen Dateien.** `game.js` nie lesen.
+**Zuerst diese Karte, dann nur das `README.md` des einen Pakets und dessen Dateien.** `game*.js` nie lesen oder ändern (gebaut).
 
-**Arbeitsweise:** Der Spielcode liegt in `src/<paket>/<datei>.js` (19 Pakete, 65 Dateien, je Paket ein kurzes `README.md`).
-`python3 tools/build.py` hängt die Dateien in der festen Reihenfolge der Liste `ORDER` in `tools/build.py` einfach hintereinander zu
-`game.js` (nichts wird umgeschrieben, kein Bundler, keine Module) und trägt die Version (`const BUILD` in `src/game/loading.js`) in
-`index.html` und `sw.js` nach. **Immer in `src/` ändern, bauen, `game.js` mit committen.** `index.html` = Seite/HUD-Markup, `style.css` = Gestaltung.
+## So ist der Code aufgebaut
+- Der Spielcode liegt in `src/<paket>/<datei>.js`: 19 geteilte Pakete und je Strecke ein Paket unter `src/tracks/<strecke>/`.
+  Jede Datei hat eine Aufgabe und beginnt mit einem Satz, der sie nennt.
+- `python3 tools/build.py` hängt die Dateien in der Reihenfolge der Liste `ORDER` hintereinander, einmal je Strecke
+  (`game.js` = Kronenring, `game-traumgipfel.js`). Nichts wird umgeschrieben, es gibt keinen Bundler und keine Module.
+  Das Skript prüft, ob jede Datei eingetragen ist und jede Strecke ihren Vertrag erfüllt, trägt die Version aus
+  `src/core/version.js` in `index.html` und `sw.js` ein und packt die Modelle (`.glb` → `.glb.gz`, die lädt das Spiel).
+- Welche Strecke geladen wird, entscheidet das kleine Startskript in `index.html` (gemerkt unter `ta_track`).
 
-**Regeln für alle Pakete**
-- Alle Dateien teilen sich **einen** Namensraum (ein Block `{ … }`): Namen aus früheren Dateien sind in späteren sichtbar. Eine Konstante
-  darf erst benutzt werden, wenn ihre Datei in `ORDER` weiter vorn steht (Funktionen dürfen später aufgerufen werden, weil sie erst im Rennen laufen).
-- Neue Datei: in das passende Paket legen, in `ORDER` eintragen (`build.py` meldet es, wenn eine Datei fehlt oder nicht existiert), im Paket-README ergänzen.
-- Zufallsstrom `rnd()` ist einer: neue Deko nimmt `rnd4` (`world/rampart.js`), sonst verschieben sich alle Zufallsplätze.
-- Zahlen zum Feintunen gehören nach `config/fahrwerte.js`, Budgets in den Skill `rendering-and-performance`.
+**Ablauf bei jeder Änderung:** in `src/` ändern → `python3 tools/build.py` → passenden Test laufen lassen (`tests/README.md`) →
+`game*.js`, `index.html`, `sw.js` und geänderte `.glb.gz` mit committen. Geht etwas live, vorher `BUILD` in `src/core/version.js` erhöhen (sonst zeigen Handys den alten Stand).
 
-| Paket | Besitzt | Skill |
+## Regeln für alle Pakete
+- Alle Dateien teilen sich **einen** Namensraum. Eine Konstante darf erst benutzt werden, wenn ihre Datei in `ORDER` weiter vorn steht;
+  Funktionen dürfen später stehen, weil sie erst im Rennen laufen.
+- Geteilte Pakete nennen **nie** ein Bauwerk einer bestimmten Strecke. Was eine Strecke besonders macht, geht über `TRACK` (`track/track_api.js`).
+- Zahlen zum Feintunen stehen in `config/`, nicht im Ablauf. Physik und Items sagen nur, **was** passiert ist
+  (`turboFx`, `hitFx` …); wie es aussieht, klingt und sich anfühlt, steht in `fx/`, `audio/` und `fx/haptics.js`.
+- Kronenring: Es gibt einen Zufallsstrom `rnd()`. Neue Deko nimmt `rnd4` (`tracks/kronenring/rampart.js`), sonst verschieben sich alle Plätze.
+- Schreibweise: Prettier mit `.prettierrc.json` (`npx prettier --write "src/**/*.js" "tests/**/*.js"`). Kommentare sagen, warum etwas so ist.
+
+## Pakete
+| Paket | Aufgabe | Skill |
 |---|---|---|
-| `core` | three.js-Imports, Renderer `R`, Szene `S`, Helfer `mat/add/canvasTex/rnd/v3/RB` | rendering |
-| `config` | **alle Fahr-, Drift-, Kamera-, Fahrerwerte** (`MAX`, `FAHR`, `STATS`, `CAM`, `OPT` …) | gameplay-and-physics |
-| `track` | Strecke: Punkte `PTS`, `at(i,d)`, `SEC`, `EL`, Tunnel, Rampen, Glockenbrücke | environment |
-| `world` | Himmel, Texturen, Bausatz, Wehrgang, Tribünen, Tunnel, Glockenturm, Mauer, Garten, Bäume, Kulissen, Tunnel-Arbeiter | environment |
-| `gems` | Edelsteine: Modelle auf der Strecke + Zähler/Verlust | gameplay |
-| `render` | `render()`, Kamera, Nachbearbeitung, Qualitätsstufen/FPS, Statik-Batching, Bildupdate je Fahrer | rendering |
-| `vehicles` | Kaitos Motorrad, die Gegner-Fahrzeuge, Räder/Federung im Shader (`riderRig/riderAnim`) | vehicle |
-| `characters` | Skelettfahrer (AyVe, Sirin), Gesicht, geteiltes Fahrermodell | character, animation |
-| `racers` | die zwölf Fahrer als Zustand `racers`, Skins, Auswahl-Tausch `riderSet` | character |
-| `fx` | Partikel, Reifenspuren, Feuerwerk, Treffer-Effekte | vfx-and-audio |
-| `input` | Tasten, Daumen-Stick, Touch-Knöpfe, Auto-Gas, Rückblick | gameplay |
-| `audio` | Audio-Kontext, Motor, MP3s, Synth-Klänge `SFX`, Motor-/Warn-Ton je Bild | vfx-and-audio |
-| `items` | Katalog, Boxen, Modelle, Treffer, Einsatz, Wirkung/Flug, Item-Plätze | item-production |
-| `ai` | Gegner-KI `aiCtl` | gameplay |
-| `guard` | Kronenwächter (fängt gestürzte Fahrer auf, Countdown) | gameplay |
-| `physics` | `drive()`, `step()`, Wände, Sturz/Respawn | gameplay-and-physics |
-| `hud` | Item-Fenster, Warnpfeil, Minikarte | item / ui |
-| `ui` | Fahrerauswahl, Siegerehrung, Pause/Vollbild | – |
-| `game` | Laden (`BUILD`), Zustand `st/RACE`, Regeln, Spielstand, Rennablauf, Hauptschleife | production |
+| `core` | three.js, Renderer, Szene, kleine Helfer, Version, das eine Material aller eigenen Modelle | rendering |
+| `config` | **alle Zahlen**: Fahrwerte, Garage (Fahrer, Fahrzeuge, Räder), Streckenliste | gameplay-and-physics |
+| `track` | was jede Strecke gemeinsam hat: Vertrag `TRACK`, Weg, Geometrie, Rampen, bewegte Hindernisse, Fußgänger | environment |
+| `tracks/kronenring`, `tracks/traumgipfel` | je eine Strecke: Punkte, Abschnitte, Aussehen, Leben | environment |
+| `world` | Baukasten für Strecken: Land, Straße, Lampenlicht, tausende Teile, Zuschauer, Reifenbande | environment |
+| `racers` | die zwölf Fahrer als Spielzustand, Teile-Regal, Zusammenbau Fahrer + Fahrzeug + Räder, Lack | character, vehicle |
+| `characters` | was ein Fahrer mit dem Körper tut: Skelett, Haltung, Gesicht, Schwingendes | character, animation |
+| `vehicles` | wie ein Fahrzeug auf seinen Rädern wippt, neigt und lenkt (nur Optik) | vehicle |
+| `physics` | Fahrmodell in festen Schritten von 1/120 s | gameplay-and-physics |
+| `items` | die 14 Items: Katalog, Modelle, Boxen, Einsatz, Flug, Treffer | item-production |
+| `gems` | Edelsteine auf der Straße und Zähler | gameplay-and-physics |
+| `ai` | Gegner | gameplay-and-physics |
+| `guard` | Kronenwächter: Countdown und Bergung nach einem Sturz | gameplay-and-physics |
+| `fx` | Effekte: ein Partikel-Netz, Rezepte je Ereignis, Spuren, Flammen, Feuerwerk, Regen, Haptik | vfx-and-audio |
+| `audio` | Motor, Reifen, Umgebung, Item-Klänge, Musik | vfx-and-audio |
+| `render` | ein Bild: Fahrer an ihren Platz, Kamera, Licht, Nachbearbeitung, Qualitätsstufen | rendering |
+| `hud` | Anzeigen im Rennen | – |
+| `ui` | Garage, kleine Bilder, Siegerehrung, Pause | – |
+| `input` | Tasten, Daumen-Stick, Knöpfe | – |
+| `game` | Laden, Rennablauf, Regeln, Spielstand, Hauptschleife | production |
 
-## Lade-Reihenfolge (so steht sie in `tools/build.py`)
-`core` → `config` → `world`/`track` (Himmel, Strecke, Texturen, Modelle, Bausatz, Wehrgang, Tribünen, Tunnel, Glocke, Mauer, Ring, Bäume, Garten, Szenerie) →
-`gems/gem_meshes` → `render/static_batching` → `vehicles` (Kaito, Gegner) → `fx` → `input` → `audio` → `items` (Katalog, Boxen, Modelle) →
-`characters` → `racers` → `vehicles/rider_rig` → `game/loading`, `game/state` → Regeln, Spielstand, Tunnel-Arbeiter, Karte → `hud/minimap`, `game/raceflow` →
-`items` (Treffer, Einsatz, Wirkung, Plätze) → `ai` → `guard` → `physics` → `audio/engine_drive` → `hud/items_hud` → `render` → `ui` → `game/loop` (startet das Spiel).
+## Ein Bild, der Reihe nach
+`game/loop` → `physics/step` (Eingabe, KI, `driveAll` in festen Schritten, Items, Hindernisse, Regeln) → `audio/engine_drive` →
+`render/render` (Fahrer zeichnen, Kamera, Effekte, Nachbearbeitung).
 
-## Aus dem Paket heraus: wer benutzt wen (grob)
-`physics/step` ruft `ai`, `items`, `guard`, `fx`, `audio`; `render/render` liest `racers`, `track`, `world`; `game/raceflow` setzt Rennen zurück und beendet es;
-`items` liest `physics`-Zustand der Fahrer (`racers[i]`), nie umgekehrt außer über `hitRacer`. Daten (Strecke, Werte) werden nur gelesen, nicht von außen verändert.
-
-## Tests
-`tests/README.md`. Testkopie: `python3 tests/mk.py "$PWD/index.html"` (setzt `game.js`/`style.css` wieder in die Seite ein).
-Gleichheits-Prüfung nach Umbauten ohne Spieländerung: gleiche Szene (Objekt-/Dreieckszahl, Hash) und gleiche Rennsimulation mit festem Zufall vorher/nachher, siehe `tests/same.js`.
-Nach Strecken-/Szenenänderungen `tests/hitch.js`, `tests/perf18.js`, `tests/loadsize.js`.
+## Wo fange ich an?
+- **Fahrgefühl:** `config/fahrwerte.js`. Wirkung messen mit `tests/physik.js`, `tests/gelaende.js`, Sets vergleichen mit `tests/balance.js`.
+- **Neuer Fahrer, neues Fahrzeug, neue Räder:** Modell in `tools/forge/` bauen, Eintrag in `config/garage.js`. Mehr ist nicht nötig, jedes Teil passt zu jedem.
+- **Neues Item:** Eintrag in `items/catalog.js`, Aussehen in `items/models.js`, Einsatz in `USE` (`items/use.js`), Wirkung in `items/traps.js`, `flyers.js` oder `specials.js`, wann die KI es benutzt in `ai/ai.js` (`AI_WAIT`, `AI_MOMENT`).
+- **Neue Strecke:** `src/track/README.md`, Abschnitt „Neue Strecke“.
+- **Neuer Effekt:** Rezept in `fx/recipes.js`, Vibration in `fx/haptics.js`.
+- **Farben und Modelle:** `tools/forge/README.md`.
+- **Aussehen der Anzeigen:** `style.css`, ganz oben stehen Farben und Maße als Variablen.

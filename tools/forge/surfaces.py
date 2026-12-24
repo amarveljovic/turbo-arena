@@ -77,6 +77,18 @@ def stones(nx, ny, seed, jitter=.8, offset=0., warp=0.):
     return edge, ident, ident2
 
 
+def ruts(lanes, wobble, seed):
+    """Weiche Fahrrinnen längs der Strecke: (Tiefe 0..1, aufgeworfener Rand 0..1); lanes = ((Lage quer, halbe Breite), ...)."""
+    deep, ridge = np.zeros((N, N)), np.zeros((N, N))
+    for k, (lane, wide) in enumerate(lanes):
+        bend = lane + .02 * np.sin(Y * 6.283 * (1 + k % 2) + k * 1.9) + (wobble - .5) * .03
+        d = np.abs((X - bend + .5) % 1 - .5)
+        press = smooth(.2, .75, noise(4, seed + k, 2))
+        deep = np.maximum(deep, smooth(wide, wide * .2, d) * press)
+        ridge = np.maximum(ridge, np.exp(-((d - wide * 1.25) / .011) ** 2) * press)
+    return deep, ridge
+
+
 def sparkle(cx, cy, r):
     """Vierzackiger Stern (0..1) bei cx, cy; kachelt."""
     dx, dy = np.abs((X - cx + .5) % 1 - .5) / r, np.abs((Y - cy + .5) % 1 - .5) / r
@@ -100,15 +112,27 @@ def stern():
 
 
 def weg():
-    n, f = noise(6, 21, 5), noise(64, 24, 3)
-    e, a, _ = stones(46, 46, 25, .95)
-    peb = smooth(0, .3, e) * (a > .55)
-    col = mix(rgb('#5a4f92'), rgb('#7566ac'), n)
-    col = col * (.86 + .3 * f)[..., None]
-    col = mix(col, rgb('#8d83c4'), peb * .4 * a)
-    lane = np.exp(-((X - .5) / .16) ** 2)
-    col = col * (1 - .05 * lane)[..., None]
-    return f * .28 + peb * .3 + n * .2, col
+    """Waldweg: glatt gefahrene Erde mit weichen Rinnen, eingesunkene Trittsteine, Kiesel und ein paar leuchtende Blütenblätter."""
+    n, wind, f = noise(4, 21, 4), noise(2, 27, 2), noise(40, 24, 2)
+    e, a, b = stones(8, 8, 25, .85, warp=.12)
+    pe, pa, _ = stones(40, 40, 29, .95)
+    r, _ = ruts(((.12, .040), (.30, .034), (.62, .040), (.80, .036)), n, 101)
+    step = smooth(.05, .13, e) * smooth(.60, .66, a + (wind - .5) * .5)
+    pebble = smooth(.06, .3, pe) * (pa > .86) * (1 - step)
+    col = mix(rgb('#574b94'), rgb('#7f70bb'), smooth(.2, .8, n * .65 + wind * .35))
+    col = col * (.95 + .1 * f)[..., None]
+    col = mix(col, rgb('#463c80'), r * .5)
+    col = mix(col, mix(rgb('#7f86c9'), rgb('#a39be0'), b), step * .85)
+    col = mix(col, rgb('#a79bdc'), pebble * .7)
+    height = .4 + n * .22 + f * .05 - r * .2 + step * .3 + pebble * .14
+    rng = np.random.default_rng(33)
+    for k in range(46):   # Blütenblätter der Leuchtpilze
+        x, y, turn, size = rng.random(), rng.random(), rng.random() * 3.14, .006 + .005 * rng.random()
+        dx, dy = (X - x + .5) % 1 - .5, (Y - y + .5) % 1 - .5
+        u, v = dx * np.cos(turn) + dy * np.sin(turn), dy * np.cos(turn) - dx * np.sin(turn)
+        leaf = smooth(1, .7, (u / size) ** 2 + (v / (size * .5)) ** 2)
+        col = mix(col, rgb(('#8ff0ff', '#ff9ad0', '#d9c7ff')[k % 3]), leaf * .9)
+    return height, col
 
 
 def kristall():
@@ -160,6 +184,23 @@ def eis():
     return .5 - crack * .3 + snow * .35 + f * .08, col
 
 
+def schnee():
+    """Festgefahrener Schnee: weiche Fahrrinnen längs der Strecke, an dünnen Stellen scheinen alte Pflastersteine durch."""
+    n, f, wind = noise(5, 71, 5), noise(48, 74, 3), noise(3, 78, 2)
+    e, a, _ = stones(26, 26, 88, .7, warp=.2)
+    deep, ridge = ruts(((.10, .034), (.22, .030), (.45, .036), (.57, .030), (.79, .034), (.91, .028)), n, 90)
+    tread = .5 + .5 * np.sin((Y * 72 + np.abs(X * 20 % 1 - .5) * 2.4) * 6.283)
+    thin = smooth(.60, .74, noise(4, 81, 5) + deep * .12)
+    stone = thin * smooth(.02, .16, e)
+    col = mix(rgb('#9aa8de'), rgb('#cfd9f8'), smooth(.25, .75, n * .7 + wind * .3))
+    col = col * (.92 + .14 * f)[..., None]
+    col = mix(col, rgb('#8391d2'), deep * (.55 + .2 * tread))
+    col = mix(col, rgb('#eef3ff'), ridge * .55)
+    col = mix(col, mix(rgb('#6d66aa'), rgb('#857cc0'), a), stone * .75)
+    col = mix(col, rgb('#ffffff'), (noise(200, 85, 1) > .985) * .8)
+    return .5 + n * .25 + f * .12 + ridge * .16 - deep * (.22 + .06 * tread) - thin * .1 + stone * .14, col
+
+
 def pflaster():
     e, a, b = stones(18, 24, 61, .42, offset=.5)
     n, f = noise(6, 63, 4), noise(80, 65, 2)
@@ -179,7 +220,7 @@ def normal(h, strength):
     return np.stack([-dx / ln, dy / ln, 1 / ln], -1) * .5 + .5
 
 
-LOOKS = {'stern': (stern, 5), 'weg': (weg, 5), 'kristall': (kristall, 6), 'holz': (holz, 6), 'eis': (eis, 4), 'pflaster': (pflaster, 7)}
+LOOKS = {'stern': (stern, 5), 'weg': (weg, 5), 'kristall': (kristall, 6), 'holz': (holz, 6), 'eis': (eis, 4), 'schnee': (schnee, 5), 'pflaster': (pflaster, 7)}
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)

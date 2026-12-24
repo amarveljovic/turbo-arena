@@ -27,6 +27,16 @@ Wenn eine Datei fehlt oder nicht lädt, nimmt das Spiel automatisch die älteren
 
 Der Motor (v21.7) ist keine Aufnahme mehr, sondern ein kleiner Synthesizer im Code (zwei leicht verstimmte Sägezahnwellen plus Dreieck, Tonhöhe 110 bis 420 Hz nach Drehzahl, Filter öffnet mit dem Gas). Keine Lizenzfragen. Freie Motoraufnahmen (CC0) von OpenGameArt, Freesound oder Kenney waren aus der Entwicklungsumgebung nicht erreichbar.
 
+## v27.0 (24.12.2026): eigener Klang für den Traumgipfel
+
+| Datei / Klang | Was | Quelle |
+|---|---|---|
+| music_traum.mp3 | Rennmusik des Traumgipfels: Spieluhr, Flöte, gezupfte Streicher, Schellen, C-Dur, 145 Schläge je Minute, 16 Takte | ElevenLabs, Sound-Modell (`eleven_text_to_sound_v2`), Free-Plan, Namensnennung wie oben; mit `tools/musik_schleife.py` auf ganze Takte geschnitten |
+| Wind, Glöckchen (`src/audio/ambience.js`) | Wind auf Grat und Himmelsbrücke, Kristallglöckchen in Höhle, Sternwarte und Traumbaum | eigene WebAudio-Synthese |
+| Reifen auf Schnee und Eis (`TYRE_SOUND` in `src/audio/engine_drive.js`) | tieferes Knirschen auf Schnee, helles Kratzen auf Eis | eigene WebAudio-Synthese |
+
+Geprüft durch Messung (Tempo, Tonart, Naht der Schleife, Pegel je Streckenteil mit `tests/sfxtest.js`), nicht durch Anhören.
+
 ## Ältere Aufnahmen (Ersatz, falls eine ElevenLabs-Datei fehlt)
 
 Alle Klangdateien stammen aus dem **SFX Kit by Wyzowl** (https://github.com/wyzowl/sfx-kit, Commit 92780e7ab0cdfb557497a988089c47f46e8c7412).

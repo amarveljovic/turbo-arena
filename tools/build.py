@@ -7,8 +7,10 @@ Je Strecke entsteht eine Datei (game.js = Kronenring, game-<strecke>.js = alle w
 geteilten Paketen plus dem Streckenpaket src/tracks/<strecke>/. Die Quelldateien werden OHNE Umschreiben
 hintereinandergehängt (kein Bundler, kein Modulsystem): alle teilen sich einen Namensraum, die Reihenfolge unten ist die
 Reihenfolge im Spiel (Konstanten müssen vor ihrer ersten Ausführung stehen). Neue Dateien hier eintragen.
-Danach zieht das Skript die Versionsnummer (const BUILD in src/core/version.js) in index.html und sw.js nach.
+Danach zieht das Skript die Versionsnummer (const BUILD in src/core/version.js) in index.html und sw.js nach und packt die
+Modelle (assets/models/**/*.glb -> .glb.gz, die lädt das Spiel).
 """
+import gzip
 import os
 import re
 import sys
@@ -18,19 +20,19 @@ HEAD = 'core/imports'  # die import-Zeilen; danach öffnet build.py den gemeinsa
 
 # Paket/Datei. "@name" = Platz für die Dateien, die das Streckenpaket unter diesem Namen liefert (siehe TRACKS).
 ORDER = '''
-core/imports core/version core/base core/palette core/forge config/fahrwerte config/garage config/strecken
+core/imports core/version core/base core/forge core/loader config/fahrwerte config/garage config/strecken
 track/track_api track/spline @sky @points track/core @layout track/surface track/walkers
-world/surfaces world/model_stream world/emblems world/soft_lights world/crowd_fans world/bande track/boost_pads @world
-gems/gem_meshes render/static_batching @finish
-fx/particles fx/fireworks
+world/surfaces world/model_stream world/crowd_fans world/bande track/boost_pads @world
+gems/gem_meshes render/static_batching render/view @finish
+fx/particles fx/skid_marks fx/fireworks
 input/input audio/sound_engine audio/sfx_synth
 items/catalog items/models items/boxes
 characters/rig characters/face characters/swing characters/driver_pose
 vehicles/motion racers/racer_paint racers/assemble racers/racers racers/parts @live game/loading game/state
 input/item_button game/rules game/save hud/setup_map
-ui/portraits hud/minimap game/raceflow items/hits gems/gems items/use items/effects items/slots ai/ai
-guard/guard physics/walls_respawn physics/drive physics/step fx/hit_effects audio/engine_drive
-hud/items_hud items/worn fx/exhaust_flame render/racer_frame render/race_camera render/render ui/screen_pause render/quality_perf
+ui/portraits hud/minimap game/raceflow game/countdown items/in_play items/hits gems/gems items/use items/specials items/slots items/traps items/flyers ai/ai
+guard/guard physics/surface physics/clock physics/walls physics/fall physics/drive physics/drift physics/speed physics/steering physics/height physics/contact physics/step fx/haptics fx/recipes fx/rain audio/ambience audio/engine_drive
+hud/items_hud hud/drift_ring items/worn fx/exhaust_flame render/racer_frame render/race_camera hud/race_hud render/render ui/screen_pause render/quality_perf
 ui/garage ui/podium game/loop
 '''.split()
 
@@ -39,10 +41,11 @@ ui/garage ui/podium game/loop
 TRACKS = {
     'kronenring': {
         'out': 'game.js',
-        '@sky': 'sky_light',
+        '@sky': 'helpers sky_light',
         '@points': 'points',
         '@layout': 'layout',
-        '@world': 'ramps textures materials kit rampart stands tunnel bell_tower outer_wall castle_ring trees garden scenery',
+        '@world': '''box_textures emblems soft_lights ramps textures materials kit rampart stands tunnel bell_tower outer_wall
+            castle_ring trees garden scenery''',
         '@finish': 'finish',
         '@live': 'critters bell_model fireworks_show live',
     },
@@ -51,7 +54,7 @@ TRACKS = {
         '@sky': 'night_sky',
         '@points': 'points',
         '@layout': 'layout',
-        '@world': '''track/hazards world/lamplight world/forge_build world/land world/road world/prop_field
+        '@world': '''core/palette track/hazards world/lamplight world/forge_build world/land world/road world/prop_field
             road_looks land_shape edges props crowd planting figures lake''',
         '@finish': 'finish',
         '@live': 'fireworks_show live',
@@ -114,17 +117,40 @@ def write_version(version):
         with open(path, encoding='utf-8') as f:
             text = f.read()
         text = re.sub(asset, r'\1?v=' + version, text)
-        text = re.sub(r"VERSION='turbo-arena-v[\d-]+'", "VERSION='turbo-arena-v" + version.replace('.', '-') + "'", text)
+        text = re.sub(r"VERSION = 'turbo-arena-v[\d-]+'", "VERSION = 'turbo-arena-v" + version.replace('.', '-') + "'", text)
         text = re.sub(r"(data-build=\")[\d.]+", r'\g<1>' + version, text)
         with open(path, 'w', encoding='utf-8') as f:
             f.write(text)
+
+
+def pack_models():
+    """Legt neben jedes Modell die gepackte Fassung. Geschrieben wird nur, was sich geändert hat; Verwaistes fliegt raus."""
+    plain = packed = 0
+    for folder, _, names in os.walk('assets/models'):
+        if os.path.basename(folder) == 'src':  # Vorlagen, die das Spiel nicht lädt
+            continue
+        for name in names:
+            path = os.path.join(folder, name)
+            if name.endswith('.glb.gz') and name[:-3] not in names:
+                os.remove(path)
+            if not name.endswith('.glb'):
+                continue
+            with open(path, 'rb') as f:
+                data = f.read()
+            target = path + '.gz'
+            if not os.path.exists(target) or gzip.decompress(open(target, 'rb').read()) != data:
+                with open(target, 'wb') as f:
+                    f.write(gzip.compress(data, 9, mtime=0))
+            plain += len(data)
+            packed += os.path.getsize(target)
+    print('Modelle: %.1f MB, gepackt %.1f MB' % (plain / 1e6, packed / 1e6))
 
 
 def main():
     os.chdir(ROOT)
     lists = {track: file_list(track) for track in TRACKS}
     check_files(lists)
-    version = re.search(r"const BUILD='([\d.]+)'", read('core/version')).group(1)
+    version = re.search(r"const BUILD = '([\d.]+)'", read('core/version')).group(1)
     for track, files in lists.items():
         check_contract(track, files)
         text = bundle(files)
@@ -132,6 +158,7 @@ def main():
             f.write(text)
         print('%s: %d Bytes aus %d Dateien' % (TRACKS[track]['out'], len(text), len(files)))
     write_version(version)
+    pack_models()
     print('BUILD', version)
 
 

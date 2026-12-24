@@ -1,21 +1,134 @@
-// the rider directly ahead by race progress (Spürkugel target); null when leading
-function aheadOf(r){const s=standings();const q=s[r.place-2];return q&&!q.fin?q:null}
-// the front slot; with the look-back button held (player only) a Ringkugel flies backwards and a Spürkugel hunts the rider behind
-function useItem(r){if(!r.item||r.stun>0||!RACE.go||r.fin)return;const back=r.me&&(lookBack()||aimY()>0),fwd=r.me&&aimY()<0;
-  if((r.item==='rball'&&!back)||r.item==='beetle'||r.item==='hook'){if(!aheadOf(r)){if(r.me)flash('Niemand vor dir: Item bleibt in der Hand','#ffd0c8');return}}
-  if(r.item==='hook'&&aheadOf(r).prog-r.prog>35){if(r.me)flash('Greifarm: zu weit weg (bis 35 m)','#ffd0c8');return}
-  const it=r.item;r.item=null;
-  if(it==='turbo'){r.boost=Math.max(r.boost,1.05);r.bMul=1.38;r.bCol='#2fe0c8';r.kick=.35;if(r.me)sfx('turbo','item')}
-  else if(it==='oil'||it==='mine')throwTrap(r,it,fwd);
-  else if(it==='drone'){const lead=standings().find(q=>q!==r&&!q.fin);if(lead){const m=itemModel('drone');S.add(m);m.position.set(r.x,r.ey+2.2,r.z);drones.push({type:'drone',owner:r,target:lead,prog:r.prog+2,mesh:m,phase:'fly',t:0,from:new T.Vector3(),lat:latOf(r)});if(r.me||lead.me||dist2(r,st)<900)sfx('use_drone');if(r.me)flash('Jäger-Drohne auf '+lead.name+'!','#7fd0ff')}}
-  else if(it==='hammer'){r.ham=0;if(r.me||dist2(r,st)<900)sfx('swing')}
-  else if(it==='comet'){r.cap=3.2;r.dDir=0;r.pick=false;r.stun=0;if(!r.comet)S.add(r.comet=rocketModel());r.comet.visible=true;r.model.B.visible=false;if(r.me||dist2(r,st)<900)sfx('use_comet')}
-  else if(it==='gball'||(it==='rball'&&back)){const d=back?-1:1,hx=Math.sin(r.h)*d,hz=Math.cos(r.h)*d,m=itemModel(it);S.add(m);balls.push({type:it,str:true,owner:r,m,x:r.x+hx*1.9,z:r.z+hz*1.9,dx:hx,dz:hz,v:Math.max(48,r.spd+18),idx:r.idx,age:0,bn:0});if(r.me||dist2(r,st)<900)sfx('use_'+it)}   // v25: Ringkugel and backwards Spürkugel fly straight (no aiming), bounce off the walls, break on the 4th contact
-  else if(it==='rball'){const d=back?-1:1,tg=aheadOf(r),m=itemModel('rball');S.add(m);m.position.set(r.x,r.ey+.6,r.z);balls.push({type:'rball',owner:r,target:tg,m,dir:d,prog:r.prog+5*d,lat:latOf(r),phase:'fly',t:0,from:new T.Vector3(),idx:r.idx,age:0,s0:m.position.clone(),v:Math.max(66,r.spd+22)});if(r.me||tg.me||dist2(r,st)<900)sfx('use_rball');if(r.me)flash('Spürkugel auf '+tg.name+'!','#ff9a8a')}
-  else use16(r,it);
-  promote(r);if(r.me)hudItem()}
+// ---------- using an item: what happens when the button is pressed ----------
+// the rider directly ahead by race progress; null when leading
+function aheadOf(r) {
+  const s = standings();
+  const q = s[r.place - 2];
+  return q && !q.fin ? q : null;
+}
+// the front slot. The player throws backwards with the look-back button or the stick pulled down, and traps far ahead
+// with the stick pushed up.
+function useItem(r) {
+  if (!r.item || r.stun > 0 || !RACE.go || r.fin) return;
+  const back = r.me && (lookBack() || aimY() > 0);
+  const ahead = r.me && aimY() < 0;
+  if (!hasTarget(r, back)) return; // it stays in the hand
+  const item = r.item;
+  r.item = null;
+  USE[item](r, { back, ahead });
+  promote(r);
+  if (r.me) hudItem();
+}
+// Spürkugel, beetle and grabber need somebody ahead; the grabber reaches 35 m
+function hasTarget(r, back) {
+  if (!['rball', 'beetle', 'hook'].includes(r.item) || (r.item === 'rball' && back)) return true;
+  const aim = aheadOf(r);
+  return !!aim && (r.item !== 'hook' || aim.prog - r.prog <= 35);
+}
+const leaderBut = r => standings().find(q => q !== r && !q.fin);
 
-// v24 Bombe: explosion with a small smoke cloud and sparks; hits everyone within ~3 m (the carrier is spared when it was carrying it)
-function bombBlow(p,owner,skip){for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.type==='rball'&&!b.str&&dist2(b.m.position,p)<31&&Math.abs(b.m.position.y-p.y)<3){shatter(b.m.position,'#ff4a3a');if(b.target&&b.target.me)flash('Abgewehrt!','#9ff3ff');S.remove(b.m);balls.splice(i,1)}}
-  for(const q of racers)if(q!==skip&&dist2(q,p)<31&&Math.abs(q.ey+q.y-p.y)<3)hitRacer(q,'mine','item',owner,p);
-  if(dist2(p,st)<2500){boom(p,'#ffb020');for(let k=0;k<30;k++)emit(v3(p.x,p.y+.4,p.z),k%2?'#6b6f7a':'#3a3d46',v3((Math.random()-.5)*8,1.5+Math.random()*3.5,(Math.random()-.5)*8),1.8,1.8+Math.random()*1.2,-1.2,false);sfx('boom')}}
+const USE = {
+  turbo: capsuleBoost,
+  // three capsules: it comes back into the hand until all are used up
+  turbo3(r) {
+    capsuleBoost(r);
+    r.icount = (r.icount || 3) - 1;
+    if (r.icount <= 0) return;
+    r.item = 'turbo3';
+    if (!r.me) r.ai.useT = 1 + Math.random() * 1.5;
+  },
+  oil: (r, to) => throwTrap(r, 'oil', to.ahead),
+  mine: (r, to) => throwTrap(r, 'mine', to.ahead),
+  fakebox: r => throwTrap(r, 'fakebox'),
+  gball: (r, to) => rollBall(r, 'gball', to.back),
+  rball(r, to) {
+    if (to.back) rollBall(r, 'rball', true);
+    else launch(balls, 'rball', r, aheadOf(r), { up: 0.6, ahead: 5, v: Math.max(66, r.spd + 22) });
+  },
+  drone(r) {
+    const aim = leaderBut(r);
+    if (aim) launch(drones, 'drone', r, aim, { up: 2.2, ahead: 2, v: 62 });
+  },
+  beetle: r => launch(specials, 'beetle', r, aheadOf(r), { up: r.y + 1.6, ahead: 5, v: Math.max(72, r.spd + 24) }),
+  hook(r) {
+    const mesh = new T.Group();
+    const hose = new T.Mesh(fxG.hose, fxM.hose);
+    const claw = itemModel('hook');
+    hose.frustumCulled = false;
+    mesh.add(hose, claw);
+    S.add(mesh);
+    const aim = aheadOf(r);
+    specials.push({
+      type: 'hook',
+      owner: r,
+      target: aim,
+      mesh,
+      hose,
+      claw,
+      phase: 'final',
+      left: PRJ.hook.fin,
+      age: 0
+    });
+    startSound(r, 'use_hook', aim);
+  },
+  curse(r) {
+    const aim = leaderBut(r);
+    if (!aim) return;
+    const mesh = itemModel('curse');
+    mesh.position.copy(crownSeat(aim));
+    mesh.scale.setScalar(0.01);
+    S.add(mesh);
+    specials.push({ type: 'curse', owner: r, target: aim, mesh, phase: 'final', left: PRJ.curse.fin, age: 0 });
+    RACE.cursed = new Set([r.id, aim.id]);
+    RACE.rareBusy = 999;
+    sfx('use_curse');
+  },
+  hammer(r) {
+    r.ham = 0;
+    startSound(r, 'swing');
+  },
+  comet(r) {
+    Object.assign(r, { cap: 3.2, dDir: 0, pick: false, stun: 0 });
+    if (!r.comet) S.add((r.comet = rocketModel()));
+    r.comet.visible = true;
+    r.model.B.visible = false;
+    startSound(r, 'use_comet');
+  },
+  double(r) {
+    r.decoy = IDUR.double;
+    startSound(r, 'shield');
+  },
+  weather(r) {
+    RACE.rain = IDUR.weather;
+    RACE.rainBy = r;
+    rareOver(IDUR.weather);
+    sfx('use_weather');
+  }
+};
+
+// one Turbo-Kapsel: a short, strong push
+function capsuleBoost(r) {
+  Object.assign(r, { boost: Math.max(r.boost, 1.05), bMul: 1.38, bCol: '#2fe0c8', kick: 0.35 });
+  if (r.me) sfx('turbo', 'item');
+}
+
+// something that follows the track to its target (chase in items/flyers.js): v in m/s, up and ahead = where it starts
+function launch(list, type, r, target, { up, ahead, v }) {
+  const mesh = itemModel(type);
+  mesh.position.set(r.x, r.ey + up, r.z);
+  S.add(mesh);
+  const start = mesh.position.clone();
+  list.push({ type, owner: r, target, mesh, start, phase: 'fly', prog: r.prog + ahead, lat: latOf(r), v, age: 0 });
+  startSound(r, 'use_' + type, target);
+}
+
+// a ball without a target goes straight on along the nose, or backwards
+function rollBall(r, type, back) {
+  const way = back ? -1 : 1;
+  const dx = Math.sin(r.h) * way;
+  const dz = Math.cos(r.h) * way;
+  const mesh = itemModel(type);
+  S.add(mesh);
+  const v = Math.max(48, r.spd + 18);
+  balls.push({ type, owner: r, mesh, x: r.x + dx * 1.9, z: r.z + dz * 1.9, dx, dz, v, idx: r.idx, age: 0, bounces: 0 });
+  startSound(r, 'use_' + type);
+}

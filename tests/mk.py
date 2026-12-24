@@ -15,21 +15,21 @@ SITE = '/tmp/harness/site'
 NAMES = '''
     st racers RACE inp BOOT PERF QA TRACK SAVE MAX DUR FAHR UNTERGRUND LADUNG BOOST STATS GEWICHT PHYS
     reset restart step render drive standings finish fillResults respawn startFall edgePush progOf latOf idw yawAt rampH at
-    P N LEN SEC W WL KB EL NL TG EDGE BELL MECH GUARD CROWD WF
+    P N LEN SEC W WL KB EL NL TG EDGE BELL MECH GUARD CROWD WF SETS
     IKEYS ITEMS WT HANG drawItem giveItem grant promote useItem hitRacer decoyHit aheadOf behindOf fairPlace bombBlow passCurse
-    boxes gems traps drones balls X16 itemModel trapModel LOOK ITEM_PIC emit burst
-    PICK CER RFR RIDERS VEHICLES WHEELS PARTS statsOf chooseRider choosePart garageOpen garagePick garageClose ceStart
-    THREE S R cam comp CAM DR LV GFX TIERS gfxApply setTier bakeStatic perfReport
+    boxes gems traps drones balls specials itemModel trapModel LOOK ITEM_PIC emit burst
+    PICK CER RFR RIDERS VEHICLES WHEELS PARTS statsOf racersReady chooseRider choosePart garageOpen garagePick garageClose ceStart
+    THREE S R cam comp CAM DRIFTART GEFAELLE STEIL LV GFX TIERS gfxApply setTier bakeStatic perfReport
     $ hudItem hudIncoming incArr MM PADK padSet stickShow AUTOGAS setAuto
-    AC SFX ENG ELS makeEngine makeSfx audio sound sfx'''.split()
+    AC SFX ENG ELS MUS AMBIENCE makeEngine makeSfx audio sound sfx'''.split()
 HOOK = ('{const o=window.__G;window.__G={' + ','.join(f"get {n}(){{return typeof {n}!=='undefined'?{n}:null}}" for n in NAMES) + '};\n'
         'if(o)for(const k of Object.getOwnPropertyNames(o))if(!(k in window.__G))Object.defineProperty(window.__G,k,Object.getOwnPropertyDescriptor(o,k))}\n')
 
 # Tests können jeden Ton mithören, statt ihn abzuspielen (window.__sfxTap / __elTap / __beepTap)
-TAPS = [('const sfx=(n,...a)=>{', 'if(window.__sfxTap)window.__sfxTap(n,a);'),
-        ('function elPlay(n,v=.7){', 'if(window.__elTap)return window.__elTap(n,v);'),
-        ('const beep=(f,d,v)=>{', 'if(window.__beepTap)return window.__beepTap(f,d,v);')]
-LOOP = 'requestAnimationFrame(loop);\n}\n'
+TAPS = [('const sfx = (n, ...a) => {', 'if(window.__sfxTap)window.__sfxTap(n,a);'),
+        ('function elPlay(n, v = 0.7) {', 'if(window.__elTap)return window.__elTap(n,v);'),
+        ('const beep = (f, d, v) => {', 'if(window.__beepTap)return window.__beepTap(f,d,v);')]
+LOOP = '\nrequestAnimationFrame(loop);\n}\n'   # die letzte Zeile des Spiels
 
 
 def swap(text, old, new):
@@ -41,7 +41,7 @@ def swap(text, old, new):
 def hooked(folder, page, game):
     """Die Seite mit eingesetztem Spiel, Gestaltung und Testhaken."""
     code = open(os.path.join(folder, game)).read()
-    code = swap(code, LOOP, HOOK + 'if(!window.__noloop)requestAnimationFrame(loop);\n}\n')
+    code = swap(code, LOOP, '\n' + HOOK + 'if(!window.__noloop)requestAnimationFrame(loop);\n}\n')
     for start, tap in TAPS:
         code = swap(code, start, start + tap)
     page = re.sub(r'(?s)<script id="boot">.*?</script>', lambda m: f'<script type="module">\n{code}</script>', page)
@@ -63,7 +63,7 @@ def main(source, root='', outfile=''):
         os.symlink(os.path.join(root, name), link)
     ring = hooked(folder, page, 'game.js')
     open(f'{SITE}/index.html', 'w').write(ring)
-    open(f'{SITE}/mirror.html', 'w').write(swap(ring, '[-x*S,z*S,y]', '[x*S,z*S,y]'))
+    open(f'{SITE}/mirror.html', 'w').write(swap(ring, '[-x * S, z * S, y]', '[x * S, z * S, y]'))
     for game in sorted(os.listdir(folder)):
         track = re.fullmatch(r'game-([a-z]+)\.js', game)
         if track:

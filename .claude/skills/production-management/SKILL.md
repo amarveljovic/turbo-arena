@@ -30,7 +30,7 @@ Ablage nur bei Bedarf: `design/studio/plans/sprint-N.md`. Häkchen in `ROADMAP.m
 
 ## Git und Release
 - Branch `claude/...`, Commits mit klarer Versionsangabe (`vX.Y: Was`). Nie direkt auf `main`.
-- `src/` ändern, dann `python3 tools/build.py`, `game.js` mit committen. Für ein Release `BUILD` in `src/game/loading.js` erhöhen.
+- `src/` ändern, dann `python3 tools/build.py`, `game*.js`, `index.html`, `sw.js` mit committen. Für ein Release `BUILD` in `src/core/version.js` erhöhen.
 - PR-Beschreibung nach Vorlage der Sitzung. **Merge nur nach Freigabe des Owners** (pro PR). Danach den Pages-Deploy über den Actions-Run prüfen.
 - Bestehende fremde Branches nicht anfassen. Veraltete PRs dem Owner zum Schließen vorschlagen.
 

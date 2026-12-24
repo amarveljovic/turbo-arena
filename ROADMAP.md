@@ -1,7 +1,7 @@
 # Turbo Arena – Roadmap zum besten Handy-Rennspiel
 
 > Unser fester Plan. Wir haken hier ab, was fertig ist, und schreiben jede neue Idee sofort dazu.
-> Stand: v18.3 (Kronenring nach neun Vorlagen: Stadiontor mit Rundtürmen, Schlossgarten, Fantribüne mit acht Fan-Figuren vor der Burgmauer, Eingang Burgwerkstatt, Werkstatttunnel mit Glockenmechanik, Roboter und Fuchs, Außenmauer mit Strebepfeilern, Glockenbogen mit Kupferglocke, Feuerwerk hinter den Schlössern in Runde 3; Kronenring-Optik: Abendlicht mit Dunst, echte Texturen, Tribünen mit 8 Zuschauer-Figuren, Märchenschloss und Burgen aus Meshy, Uhrwerk-Tunnel mit Dampfmaschinen, Eichen, Tannen, Blütenbüsche, Item-Box als Goldkäfig; schneller Start, alle 12 Meshy-Fahrer abgesichert, Item-Modi, Siegerehrung, 25 Meshy-Modelle für Items, Kronenwächter und Glocke, Reifenbande, neue Turboflamme, Kronenring, 12 Fahrer: 6 Autos und 6 Bikes, 25 Items mit Rotation 12 pro Runde, AUTO-Gas, Minimap mit Fahrerköpfen, Kronenwächter, Edelsteine, Spielstand, Daumen-Stick). Zuletzt aktualisiert: 12.12.2026.
+> Stand: v27.0. Zwei Strecken (Kronenring und Traumgipfel), Baukasten aus Fahrer, Fahrzeug und Rädern, 14 Items in neuer Gestaltung, neue Fahrphysik. Was wann dazukam, steht unten im Änderungslog.
 
 **So benutzen wir die Liste**
 
@@ -9,7 +9,7 @@
 - Jede Phase endet mit einer spielbaren Version auf GitHub Pages, die du auf dem iPhone testest.
 - Neue Ideen landen erst im **Ideen-Parkplatz** ganz unten und wandern in eine Phase, wenn wir sie einplanen.
 - Grundregel: alles bleibt unser eigenes Design. Keine Namen, Figuren, Strecken oder Grafiken aus fremden Spielen.
-- Fahrgefühl und Drift (Stand v13.1) bleiben, wie sie sind, außer du willst es ausdrücklich ändern.
+- Fahrgefühl und Drift (Stand v27.0) bleiben, wie sie sind, außer du willst es ausdrücklich ändern.
 - Weitere Plan-Dateien (Projektdateien, Ordner roadmap/): `IDEEN_SPIELSPASS.md` (Ideenliste Spielspaß & Feinschliff, wird nach und nach hier übernommen) und `AYVE_PLAN.md` (AyVe komplett fertig machen: Punkte 1–4 Modell, Fahr-Animationen, Item-Animationen, Emotionen; „Ideen extra“ daraus stehen im Ideen-Parkplatz).
 
 ---
@@ -145,15 +145,15 @@ Idee: Der Ausschlag des Joysticks bestimmt, wie eng du driftest, genauer abgestu
 
 ## Phase 2 – Fahrer, Fahrzeuge, Werte
 
-- [ ] Fahrerwerte: Tempo, Beschleunigung, Gewicht, Handling, Drift, Item-Glück
-- [ ] Autos und Bikes fahren sich spürbar anders (Bikes: engerer Drift, leichter rempelbar)
-- [ ] Werte im Auswahlbildschirm als Balken anzeigen
+- [x] Fahrerwerte: Tempo, Antritt, Gewicht, Lenkung, Drift – v26.1 (Item-Glück bewusst weggelassen, Items verteilt nur der Platz)
+- [x] Autos und Bikes fahren sich spürbar anders: Karts driften weit, Bikes eng – v27.0
+- [x] Werte im Auswahlbildschirm als Balken anzeigen – v26.1
 - [ ] Fahrerauswahl-Bildschirm mit drehendem 3D-Modell und Pose
 - [ ] Eigene Siegerposen und Jubel-Animationen pro Fahrer
 - [ ] Fahrer-Persönlichkeit: Sprüche/Sounds bei Überholen, Treffer, Sieg
 - [ ] Neue Fahrer (Ziel: 24 bis 30), jeweils mit Board-Bild, Modell, Werten
 - [ ] Neue Fahrzeugklassen: z. B. Buggy, Hover-Kart, Trike, Mini-Truck
-- [ ] Fahrzeug-Baukasten (optional): Karosserie + Räder + Flügel ändern die Werte
+- [x] Fahrzeug-Baukasten: jeder Fahrer, jedes Fahrzeug und jeder Radsatz frei kombinierbar, alle Teile ändern die Werte – v26.1
 
 ## Phase 3a – Fahrgefühl auf Mario-Kart-8-Niveau (v19)
 
@@ -284,15 +284,15 @@ Startet erst, wenn Phase 4b abgeschlossen ist. Die Asset-Werkzeuge aus 4b nutzen
 
 Ziel: mindestens **16 Strecken** (4 Cups à 4), später 32. Jede mit eigenem Look, Musik und einer Besonderheit.
 
-- [ ] Strecken größer, länger, deutlich breiter und kreativer bauen (mehr Platz zum Überholen, Driften und für Items; gilt auch für einen Kronenring-Umbau) (Amar 12.12.2026)
+- [x] Strecken größer, länger, deutlich breiter und kreativer bauen – Traumgipfel v26.0 (mehr Platz zum Überholen, Driften und für Items; gilt auch für einen Kronenring-Umbau) (Owner 12.12.2026)
 - [ ] Strecken-Werkzeug: Strecke aus Raster/Skizze schneller bauen (Pfad, Breite, Höhen, Deko-Sets)
 - [ ] Kronenring als Cup-Strecke 1 fertig
 - [ ] Ideen für neue Welten (eigene Designs): Wüsten-Canyon, Eis-Gipfel, Neon-Stadt bei Nacht, Dschungel-Tempel, Unterwasser-Tunnel, Vulkan, Wolken-Burg, Spielzeug-Werkstatt, Strand-Hafen, Weltraum-Station, Herbstwald, Süßigkeiten-Fabrik
 - [ ] Abkürzungen und Risiko-Linien pro Strecke (nur mit Turbo oder Drift)
 - [ ] Dynamische Strecke: bewegliche Hindernisse, Rampen die nur manchmal offen sind, Zeitschaltungen
-- [ ] Wetter und Tageszeit: Regen, Nacht, Nebel, Schnee (verändern Grip)
+- [~] Wetter und Tageszeit: Regen, Nacht, Nebel, Schnee (verändern Grip) – Nacht v26.0, Schnee und Eis mit eigenem Grip v27.0
 - [ ] Spiegel-Modus für alle Strecken
-- [ ] Eigene Musik pro Strecke, letzte Runde schneller
+- [x] Eigene Musik pro Strecke, letzte Runde schneller – v27.0
 
 ## Phase 6 – Cups, Fortschritt, Belohnungen
 
@@ -352,11 +352,11 @@ Kein App Store, einfach per Link oder Raum-Code.
 
 - [ ] Hauptmenü mit 3D-Szene, Musik, Animation
 - [ ] Ladebildschirm mit Tipps
-- [ ] HUD überarbeiten: Platz, Runde, Item-Slot, Minimap, Münzen
+- [x] HUD überarbeiten: Platz, Runde, Item-Slot, Minimap, Edelsteine, Pause und Ergebnis – v27.0
 - [x] Minimap: Köpfe der 12 Fahrer, beim Laden aus den eigenen Modellen fotografiert, Position aus dem Rennfortschritt (Brücke/Unterführung sauber), weich nachgeführt – v16.0
 - [x] Minimap: Wird ein Fahrer getroffen, wackelt sein Kopf einmal (getrennt von der Position, die einfach dem Fahrer folgt), abgewehrt = nichts – v16.0
 - [x] AUTO-Gas: Schalter knapp über GAS, Standard manuell, Tipp an/aus, Starttrick bleibt manuell – v16.0
-- [ ] Einstellungen: Steuerung, Lautstärke, Grafikstufe, Kamera, Vibration
+- [~] Einstellungen: Grafikstufe v15.0, Vibration v26.2, offen sind Lautstärke, Steuerung und Kamera
 - [ ] Tutorial / erste Fahrt mit Hinweisen
 - [ ] Wiederholung (Replay) und Foto-Modus
 - [ ] Eigenes Logo, App-Icon, Startbildschirm
@@ -364,11 +364,11 @@ Kein App Store, einfach per Link oder Raum-Code.
 ## Phase 11 – Technik und Qualität (läuft immer mit)
 
 - [ ] 60 FPS auf dem iPhone halten, auch mit mehr Strecken und Fahrern
-- [ ] Strecken einzeln nachladen statt alles auf einmal
-- [ ] Ladegröße vor dem Start wieder senken: v18.3 lädt 11,4 MB bis zum Startknopf (v17.2: 9,0 MB). Ansatz: Fan-Modelle quantisieren, Fan-Atlas kleiner, Schlossgarten erst nach dem Start nachladen
-- [ ] Automatische Tests für jede Strecke (Drift, Rennen, Items, Abnahmefahrt)
+- [x] Strecken einzeln laden statt alles auf einmal – v26.0
+- [~] Ladegröße vor dem Start senken: Modelle werden gepackt ausgeliefert, 12,6 statt 20,2 MB (Kronenring) und 12,8 statt 23,6 MB (Traumgipfel) – v27.0. Weiter: Fan-Modelle quantisieren, Fan-Atlas kleiner, Schlossgarten erst nach dem Start nachladen
+- [x] Automatische Tests für jede Strecke mit einem Befehl (`tests/alle.js`) – v27.0
 - [ ] Offline spielbar (PWA) bleibt erhalten
-- [ ] Code in Module aufteilen, wenn index.html zu groß wird
+- [x] Code in Module aufteilen – v24.8, einheitliche Schreibweise und Anleitung je Paket v27.0
 
 ---
 
@@ -385,6 +385,10 @@ Hier kommt alles rein, was uns einfällt. Später sortieren wir es in eine Phase
 - (deine nächste Idee …)
 
 ## Änderungslog der Roadmap
+- 24.12.2026: v27.0: neue Fahrphysik (Berg und Tal, Steilkurven, Schnee und Eis, eigener Drift für Karts und Bikes, Gewicht zählt), Musik und Klang für den Traumgipfel, alle Anzeigen und Menüs in einer Gestaltung, lesbarer Code mit Anleitung je Paket, ein Befehl für alle Tests, rund 40 % weniger Download bis zum Startknopf.
+- 24.12.2026: v26.2: neue Effekte im Rennen, Vibration mit Schalter, weniger Dreiecke im vollen Feld, kein Nachladen von Grafik im Rennen.
+- 24.12.2026: v26.1: zehn neue Fahrer (AyVe und Queen Sirin bleiben), zehn Fahrzeuge und acht Radsätze frei kombinierbar mit Werte-Balken, alle 14 Items neu gestaltet.
+- 24.12.2026: v26.0: zweite Strecke „Traumgipfel“ (Märchengebirge bei Nacht), Strecken als austauschbare Pakete, Streckenwahl im Menü.
 - 12.12.2026: v19.3.1 nahm die neue Flamme zurück (schwarzes Flackern auf dem iPhone); v19.4 bringt sie mit Fix zurück (NaN aus pow() im Flammen-Shader färbte über den Bloom das ganze Bild schwarz).
 - 12.12.2026: v19.3: neue, dezente Turbo-Flamme (zwei Auspuff-Flammen statt orangem Kegel).
 - 12.12.2026: Ergänzt: Strecken größer/länger/breiter/kreativer (Phase 5), 2 Item-Slots, neue Item-3D-Modelle mit mehr Tiefe/Textur, Rückblick-Kamera (Phase 1); Links zu IDEEN_SPIELSPASS.md und AYVE_PLAN.md.

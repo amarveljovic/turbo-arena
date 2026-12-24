@@ -1,79 +1,78 @@
-# Technische Architektur (Stand v21.9)
+# Technische Architektur (Stand v27.0)
 
 Kurzfassung für alle Fachbereiche. Wo genau etwas im Code steht, sagt `CODEMAP.md`.
 
 ## Technik, die wirklich benutzt wird
-- **Three.js r158**: liegt lokal in `vendor/three/` und wird per Import-Map in `index.html` geladen. Von den Zusatzteilen
-  (`examples/jsm`) werden genutzt: EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass (+ ihre Shader),
-  GLTFLoader, BufferGeometryUtils, RoundedBoxGeometry.
-- **WebGL 2** in der Praxis (r158 fällt nur auf alten Geräten auf WebGL 1 zurück). Es gibt keinen eigenen WebGL-Code.
-- **JavaScript** als Browser-Modul, kein TypeScript, kein npm, kein Bundler. Die Bausteine `src/<paket>/*.js` (Übersicht `CODEMAP.md`) teilen sich einen
-  gemeinsamen Bereich, `tools/build.py` hängt sie hintereinander zu `game.js`.
-- **Eigene Physik**, keine Physik-Engine. **Web Audio API** für Synth-Klänge und MP3s.
-- PWA: `sw.js` (Cache-Version kommt aus dem Build), `manifest.webmanifest`, GitHub Pages aus `main`.
-- **Nur Werkzeuge, nicht im Spiel:** `tests/*` (Playwright aus der Test-Umgebung, headless Chromium), `tools/*.py`
-  (Build, GLB-Bearbeitung, teils mit `bpy`). Es gibt kein `package.json`.
+- **Three.js r158** liegt in `vendor/three/` und wird per Import-Map in `index.html` geladen. Dazu EffectComposer, RenderPass,
+  UnrealBloomPass, OutputPass, ShaderPass, GLTFLoader, BufferGeometryUtils und RoundedBoxGeometry.
+- **JavaScript im Browser**, kein TypeScript, kein npm, kein Bundler. `tools/build.py` hängt die Dateien aus `src/` hintereinander,
+  je Strecke zu einer Datei. Alle teilen sich einen Namensraum.
+- **Eigene Physik**, keine Physik-Engine. **Web Audio** für erzeugte Klänge und MP3s.
+- **App:** `sw.js` (Offline-Cache, Version kommt aus dem Build), `manifest.webmanifest`, GitHub Pages aus `main`.
+- **Nur Werkzeuge, nicht im Spiel:** `tests/` (Playwright, Chromium ohne Bildschirm) und `tools/` (Build, Modell-Werkstatt mit `bpy`).
 
-## Spielschleife (`src/game/loop.js`, `step()` in `src/physics/step.js`)
-`requestAnimationFrame` → `loop()`: Die Frame-Zeit wird auf den echten Bildschirmtakt eingerastet (`pace()`) und auf höchstens
-0,05 s begrenzt. `step(dt)` holt Eingabe und KI einmal pro Frame. Seit v23 rechnet es `drive()` mit **festem Zeitschritt**
-(`PHYS.h` = 1/120 s, Zeitspeicher `PHYS.acc`): bei 30/60/120 FPS sind es genau 4/2/1 Schritte, bei 90/144 FPS wechselnd. Die Physik
-darf dabei höchstens einen Schritt vorlaufen; `render()` zeichnet Position und Ausrichtung dazwischen (`physLerp` in `physics/step.js`, nur für
-das Zeichnen, danach wird der echte Zustand zurückgesetzt). Glättungen rechnen exakt mit `ek(k,dt) = 1 − e^(−k·dt)`.
+## Strecken als Pakete
+Das Spiel kennt keine Strecke beim Namen. Ein Streckenpaket liefert drei Dinge: Punkte (`points.js` → `track/spline.js` → Felder `P`, `TG`,
+`NL`, `EL` … alle 0,6 m), Abschnitte (`layout.js`: Breite, Mauern, Tunnel, Rampen, Boxen) und Haken im Vertrag `TRACK`
+(`track/track_api.js`: Untergrund, Schwerkraft, Steilkurven, Hindernisse, Klang, KI an besonderen Orten). Der Build prüft den Vertrag.
+Ein Streckenwechsel im Menü lädt die Seite mit der anderen Spieldatei neu, so liegt immer nur eine Welt im Speicher.
 
-## Fahrphysik (`drive()` in `src/physics/drive.js`, Werte in `src/config/fahrwerte.js`)
-Fahrer-Zustand: `spd` (Tempo), `vh` (Fahrtrichtung = wohin es wirklich fährt), `h` (Nase = `vh` + `slip`), `yr` (Drehrate),
-`y/vy` (Höhe), `dDir` und `dT` (Driftrichtung und -ladung in Einheiten). `slip` = `gsl` (Haftungs-Nachlauf) + `dsl` (Driftwinkel).
-Fahrerwerte = Fahrer × Fahrzeug × Reifen (`statsOf`, Tabellen `STATS`, `FAHRZEUGE`, `REIFEN`, `SET`).
-- **Antritt:** `x = 1 − spd/top`, `spd += (antritt·x + antrittRest·√x)·laengs·dt` (in der Luft × `luftSchub`). Ausrollen, Bremse,
-  Gras und Kurvenbremse wirken als feste Verzögerung. Im Drift sinkt `top` um bis zu `driftTempo` (eng mehr).
-- **Lenken (v23):** Ziel-Drehrate = Lenkung · `lenkKraft` · Untergrund-`lenk`, bei Tempo (bis 125 % im Turbo) weniger. `yr` folgt mit
-  Trägheit (`lenkFolgt`, schwere Fahrer minimal träger). Die Drehrate dreht die **Nase**; die Fahrtrichtung folgt ihr mit der
-  Seitenhaftung des Untergrunds (`UNTERGRUND[..].seite`, Asphalt 36/s, Eis 4/s), höchstens `maxRutsch` Abstand. Einlenken 40 ms,
-  Zurück zur Mitte etwas weicher (`lenkZurueck`).
-- **Untergrund:** `surfOf()` mischt Asphalt / nass (Regen-Item) / Erde (Gras, weich überblendet) / Eis (nur Test: `r.testSurf`);
-  `traktion` der Fahrer mildert die Abweichung von Asphalt.
-- **Drift:** Hüpfer → Richtung wählen → der Stick stellt den Radius ein (`DR` 36/80/220 m, linear in 1/R), Drehrate = Tempo/Radius,
-  Nase im Driftwinkel. Gegenlenken verschiebt die Richtung sofort ein wenig (`DR.kick`). Loslassen: der Winkel baut sich mit
-  `driftErholung` ab, `driftAusgang` davon geht in die Fahrtrichtung, kurz weniger Seitenhaftung (`nachDriftGrip`).
-- **Ladung (v23):** Einheiten pro 1/60 s = `LADUNG.proBild` (weit..eng, nach gefahrener Krümmung) × Tempo-Anteil × Mini-Turbo-Wert,
-  ab dem Hüpfer, nie an der Wand, nichts über Stufe 3 hinaus. Schwellen `LV` 216/462/708, Turbo `BOOST` [Dauer, Faktor, Schub].
-- **Strecke:** Die Fahrer bewegen sich frei in x/z. Ihre Lage zur Strecke ergibt sich aus Mittellinien-Punkten (`P`, `NL`,
-  seitlicher Abstand `lat`). Wände, Gras, Rampen, Brücken und Sprünge sind eigene Rechnungen. Rempler zwischen Fahrern:
-  je zwei Kreise (`CONT`), gewichtet mit `GEWICHT`/`STATS`.
-- **Optik getrennt von Physik:** Rollen, Neigen, Fahrer-Lehnen, Wippen und Räder entstehen nur beim Zeichnen
-  (`riderAnim()` in `vehicles/rider_rig.js`, Kamera und Drift-Optik in `render/`). Sie verzögern die Steuerung nie.
+## Garage: Fahrer, Fahrzeug, Räder
+Drei getrennte Teile aus einem Regal (`racers/parts.js`), zusammengesetzt von `racers/assemble.js`. Das Fahrzeugmodell nennt Ankerpunkte
+(Sitz, Griffe, Radplätze, Auspuff), der Fahrer hat dasselbe Skelett wie alle anderen, das Rad kennt nur seine Nabe. Darum passt alles
+zusammen, ohne dass eine Mischung im Code vorkommt. Werte: `config/garage.js`, `statsOf(r)` = Fahrer × Fahrzeug × Räder.
+
+## Spielschleife (`game/loop.js`)
+`requestAnimationFrame` → `loop()`: Die Bildzeit rastet auf den Bildschirmtakt ein und ist auf 0,05 s begrenzt. `step(dt)`
+(`physics/step.js`) holt Eingabe und KI einmal je Bild. Gefahren wird in **festen Schritten** von 1/120 s (`physics/clock.js`), also bei jeder
+Bildrate gleich. Gezeichnet wird dazwischen (`physLerp`), danach gilt wieder der echte Zustand. Glättungen rechnen exakt mit
+`ek(k, dt) = 1 − e^(−k·dt)`.
+
+## Fahrmodell (`physics/`, Werte in `config/fahrwerte.js`)
+Zustand je Fahrer: `spd` Tempo, `vh` Fahrtrichtung, `h` Nase, `yr` Drehrate, `y`/`vy` Höhe über der Straße, `dDir`/`dT` Drift und Ladung.
+Ein Schritt (`drive.js`) ruft der Reihe nach die Bausteine; was alle brauchen (Lage, Untergrund, Werte des Sets), steht in `CAR`.
+- **Tempo:** Schub fällt mit dem Tempo ab. Gras, Bremse, Kurven und enger Drift bremsen. **Steigung** verschiebt das Höchsttempo
+  (`GEFAELLE`: bergauf 5 bis 9 % langsamer, bergab 4 bis 7 % schneller auf den steilsten Stücken, Schwere merken es stärker).
+- **Lenkung und Haftung:** Der Stick dreht das Fahrzeug, die Fahrtrichtung folgt mit der Seitenhaftung des **Untergrunds** (Asphalt, nass, Erde,
+  Schnee, Eis; die Traktion des Sets mildert). In **Steilkurven** lenkt es sich zur tieferen Seite leichter.
+- **Drift:** Hüpfer → Seite wählen → Radius mit dem Stick stellen → loslassen = Turbo. Zwei Arten (`DRIFTART`): Karts schwingen weit aus
+  (36 bis 220 m), Bikes kippen sofort hinein (31 bis 190 m) und laden etwas langsamer. Geladen wird nach der wirklich gefahrenen Kurve.
+- **Sprung:** Rampen, Lücken und Landungen in `height.js`. Ein Trick in der Luft gibt bei der Landung einen Boost, länger je länger der Flug.
+- **Mauern:** Grenze ist die gezeichnete Mauer minus halbe Fahrzeugbreite, jede Stufe neben dem Fahrzeug zählt wie eine Mauer. An offenen
+  Kanten sind Pfosten fest, dazwischen fällt man.
+- **Rempler:** je Fahrzeug zwei Kreise, gewichtet mit dem Gewicht des Sets.
+- **Optik getrennt:** Federn, Neigen, Lehnen und Räder entstehen beim Zeichnen (`vehicles/motion.js`, `characters/`). Sie verzögern die Steuerung nie.
 
 ## Rendering
-- WebGLRenderer ohne MSAA, Pixelratio höchstens 1,6 (Stufen `TIERS` in `render/quality_perf.js`), ACES-Tonemapping, PCF-Schatten von einer Sonne,
-  Bloom über EffectComposer, Nebel, Umgebungs-Map über PMREMGenerator.
-- Materialien: meist MeshStandard/MeshBasic (wenige Physical), viele per `onBeforeCompile` erweitert (Wind, Zuschauer,
-  Fahrer-Kontur), dazu wenige eigene ShaderMaterials (z. B. Turbo-Flamme). **Regel:** In eigenen Shadern jede `pow()`-Basis
-  und jede Ausgabe begrenzen, sonst gibt es NaN und schwarze Bilder auf iPhone/Metal (v19.3).
-- Modelle: GLB (Meshy oder Blender) über GLTFLoader. `*_lod0.glb` für den Spieler, `*_lod1.glb` für Gegner. Deko läuft viel
-  über InstancedMesh, Statisches wird zusammengefasst (`render/static_batching.js`). Shader werden vor dem Start vorgewärmt (`warmUp`), nach dem Start
-  dürfen keine neuen Programme entstehen (`tests/hitch.js`).
-- Animation: **keine Skelette, kein AnimationMixer.** Alles ist prozedural: Räder, Lenken, Fahrer-Rig mit Zwei-Knochen-Armen,
-  Gesicht als Decal-Atlas (`characters/face.js`), Zuschauer über Vertex-Gewichte im Shader.
+- WebGL ohne MSAA, Pixelratio höchstens 1,6 (Stufen in `render/quality_perf.js`), ACES-Tonemapping, ein Schattenlicht, Bloom, Nebel.
+- **Ein Material für alles Selbstgebaute** (`core/forge.js`): Farbe, Rauheit, Metall, Leuchten und Wind stehen in den Ecken. Deshalb lassen
+  sich Netze zusammenfassen, und ein Fahrzeug kostet wenige Zeichenaufrufe.
+- **Nachtlicht ohne Lampen** (`world/lamplight.js`): Alle Laternen werden beim Laden in Straße, Land und Teile eingerechnet.
+- **Tausende Teile, wenige Aufrufe** (`world/prop_field.js`, `render/view.js`): nach Kartenfeld gruppiert, ferne Teile einfacher, Unsichtbares gar nicht.
+- **Effekte** sind Vierecke eines einzigen Netzes (`fx/particles.js`).
+- Alle Shader werden vor dem Start übersetzt (`warmUp` in `game/loading.js`). Danach darf kein neues Programm entstehen, sonst ruckelt es.
+- **Regel für eigene Shader:** jede `pow()`-Basis und jede Ausgabe begrenzen, sonst gibt es NaN und schwarze Bilder auf iPhone/Metal.
+- **Animation:** Skelett mit 24 Knochen und 25 Gesichtsformen je Fahrer, bewegt durch Code (`characters/`), keine fertigen Clips.
 
 ## Asset-Pipeline
-Meshy oder Blender (über Blender-MCP auf dem Rechner des Owners) → GLB → `tools/glb_slim.py` (nur Grundfarbe, kleinere
-Texturen) → teils `tools/wheels.py` / `glbio.py` (Teile trennen: Karosserie, Fahrer, Kopf, Räder) → `assets/models/`.
-Originale: `assets/models/map/src/`, `.blend`-Dateien bleiben beim Owner gesichert.
-Klänge: ElevenLabs-MP3s in `assets/sfx/` plus Synth-Klänge in `src/audio/sfx_synth.js`. Quellen und Lizenzen stehen in `AUDIO_QUELLEN.md`.
+- **Eigene Modelle:** Baupläne in `tools/forge/` (Python + `bpy`) → GLB ohne Texturen. Anleitung: `tools/forge/README.md`.
+- **Auslieferung:** `tools/build.py` packt jedes Modell (`vela.glb` → `vela.glb.gz`, zusammen rund halb so groß). Das Spiel lädt die gepackte Datei
+  und entpackt sie selbst (`core/loader.js`), ein alter Browser und jeder zweite Versuch
+  nach einem Fehler bekommen die ungepackte. Wer ein Modell ändert, ändert nur die `.glb` und baut neu.
+- **Modelle des Owners** (AyVe, Queen Sirin): `tools/ayve_game.py`, `tools/forge/originale.py`. Kulissen des Kronenrings: Meshy → `tools/glb_slim.py`.
+- **Klänge:** ElevenLabs-MP3s in `assets/sfx/`, nahtlose Musikschleifen mit `tools/musik_schleife.py`, erzeugte Klänge in `audio/`. Quellen: `AUDIO_QUELLEN.md`.
 
 ## Engine-Portabilität (falls später Unity)
-| Teil | Bei Unity wiederverwendbar? |
+| Teil | Wiederverwendbar? |
 |---|---|
-| GLB-Modelle, Texturen, `.blend`-Originale, MP3s | ja, direkt importierbar |
-| Fahrwerte `config/fahrwerte.js`, `STATS`, `ITEMS.md`-Tabellen, Streckenpunkte `PTS` | ja als Daten (nach C#/JSON übertragen) |
-| Physik-Formeln (`drive()`), KI-Logik, Item-Regeln | Logik übertragbar, Code muss neu geschrieben werden (JS → C#) |
-| Rendering, eigene Shader, `onBeforeCompile`-Tricks, prozedurale Animation, HUD/Menüs (HTML/CSS), Touch-Stick, PWA | neu bauen |
+| GLB-Modelle, Baupläne, Texturen, MP3s | ja, direkt |
+| `config/`, `ITEMS.md`, Streckenpunkte und `layout.js` | ja, als Daten |
+| Fahrmodell, KI, Item-Regeln | Logik übertragbar, Code neu (JS → C#) |
+| Rendering, Shader, Animation im Code, Anzeigen, Touch-Stick, PWA | neu bauen |
 
-Grundregel ab jetzt: Spielregeln und Werte als **Daten** halten (Tabellen in `config/fahrwerte.js` und `.md`) und nicht in
-Zeichencode verstecken. Neue Animationen nach Möglichkeit als exportierbare glTF-Clips planen.
+Grundregel: Spielregeln und Werte als **Daten** halten und nicht in Zeichencode verstecken.
 
-## Werkzeug-Grenzen (Stand 2026-12-13, veränderliche Punkte vor Nutzung neu prüfen)
+## Werkzeug-Grenzen (Stand 2026-12-24, veränderliche Punkte vor Nutzung neu prüfen)
 - Die Cloud-Sitzung hat **keine echte GPU**. Chromium läuft mit SwiftShader, Leistungswerte taugen also nur für Vorher/Nachher.
   Echte FPS gibt es nur auf dem Zielgerät.
 - Claude **kann nicht hören und keine Videos ansehen**. Ton wird über Spektren und Pegel gemessen, Videos über Standbilder

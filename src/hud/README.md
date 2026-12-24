@@ -1,2 +1,6 @@
 # hud – Anzeigen im Rennen
-- `items_hud.js` Item-Fenster, Rolle, 3D-Item-Bilder `bakeIcon`, `hudItem`, Warnpfeil `hudIncoming`. `minimap.js` Minikarte `MM` mit Fahrer-Köpfen. `setup_map.js` Streckenform für Karte/Menü (`setupMap`, `MAPF`).
+- `race_hud.js` `hudTick()` je Bild: Platz, Runde, Zeit, Schleier bei Regen, offene Ergebniskarte. Schreibt nur, was sich geändert hat.
+- `items_hud.js` Itemfenster, Warnpfeil. `drift_ring.js` Ring um den Driftknopf: Farbe = Stufe jetzt, darüber wächst die nächste.
+- `minimap.js` Minikarte mit Köpfen der Fahrer. `setup_map.js` Streckenform für Minikarte und Menü.
+
+Aussehen: `style.css`, Aufbau: `index.html`.

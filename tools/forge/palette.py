@@ -49,11 +49,11 @@ def get(name):
 
 def write_js(path):
     """Dieselbe Tabelle für das Spiel (src/core/palette.js), damit jede Farbe nur an einer Stelle steht."""
-    rows = ',\n'.join("  %s:['%s',%g,%g,%g]" % (k, c, r, m, g) for k, (c, r, m, g) in MATERIALS.items())
+    rows = ',\n'.join("  %s: ['%s', %g, %g, %g]" % (k, c, r, m, g) for k, (c, r, m, g) in MATERIALS.items())
     with open(path, 'w', encoding='utf-8') as f:
         f.write('// ---------- colour world of the game: name -> [colour, roughness, metal, glow] ----------\n'
                 '// Written by tools/forge/palette.py (python3 tools/forge/palette.py). Change colours there, not here.\n'
-                'const PALETTE={\n' + rows + '};\n')
+                'const PALETTE = {\n' + rows + '\n};\n')
 
 
 if __name__ == '__main__':
