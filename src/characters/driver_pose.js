@@ -38,7 +38,7 @@ function driverPose(r,m,d,f,dt,t){
   const up=Math.max(cheer*.85,win,stunt*.95),A=m.rider.arm;
   for(const side of [1,-1]){
     const p=gripSpot(m.mount,side,steer,side>0?HAND.L:HAND.R).sub(seat.position).applyQuaternion(HAND.q);
-    if(up>0)p.lerp(HAND.spot.set(side*(A.x+.1),A.y+A.len*.86+Math.sin(t*17+side)*.04*up,A.z+.06),Math.min(1,up));
+    if(up>0)p.lerp(HAND.spot.set(side*(A.x+A.len*(m.rider.toy?.55:.3)),A.y+A.len*(m.rider.toy?.7:.86)+Math.sin(t*17+side)*.04*up,A.z+(m.rider.toy?.16:.06)),Math.min(1,up));
     if(side<0&&d.raise>.01)p.lerp(HAND.spot.set(-A.x-A.len*.34,A.y+A.len*.52,A.z+A.len*.32),d.raise);
     if(side<0&&swing>0)p.lerp(HAND.spot.set(-.08,A.y+.02,A.z+A.len*.95),Math.sin(swing*Math.PI)*.95);
     if(side<0&&strike>=0)p.set(-A.x*(1-.6*strike),A.y+A.len*(.7-.95*strike),A.z+A.len*(-.1+.95*strike));   // hammer: from behind the head down to the front

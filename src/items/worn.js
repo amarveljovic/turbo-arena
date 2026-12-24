@@ -3,24 +3,21 @@ const CIRCLING=['turbo','turbo3'];
 // in the hand once the roulette has locked, gone the moment it is used; the hammer grows and swings down when it strikes (r.ham = seconds since)
 function handTick(r,t){const m=r.model,strikes=r.ham>=0,key=r.item&&!HANGV.includes(r.item)&&!CIRCLING.includes(r.item)?r.item:null;
   m.holding=!!key||strikes;m.hold.visible=m.holding;
-  if(key&&!r.hands[key])m.hold.add(r.hands[key]=key==='hammer'?mkHammer():HANDMK[key]());
-  if(strikes&&!r.hands.hammer)m.hold.add(r.hands.hammer=mkHammer());
+  for(const k of [key,strikes&&'hammer'])if(k&&!r.hands[k])m.hold.add(r.hands[k]=itemModel(k,'hand'));
   for(const k in r.hands){const h=r.hands[k];h.visible=k===key||(k==='hammer'&&strikes);if(!h.visible)continue;
-    if(k==='hammer'){const s=strikes?Math.min(1,r.ham/.18):0;h.rotation.x=strikes?-1.2+s*2.6:-.25;h.scale.setScalar(strikes?1.3:.8)}
-    else{h.rotation.y=Math.sin(t*2+r.id)*.4;h.position.y=.16+Math.sin(t*4+r.id)*.02}}}
+    if(k==='hammer'){const s=strikes?Math.min(1,r.ham/.18):0;h.rotation.set(strikes?-1.2+s*2.6:-.25,strikes?Math.min(1,s*2)*Math.PI/2:0,0);h.scale.setScalar(strikes?1.35:.85)}   // the head turns so that its face hits the ground
+    else{h.rotation.y=Math.sin(t*2+r.id)*.4;h.position.y=.16+Math.sin(t*4+r.id)*.02;itemMove(h,t+r.id,.3)}}}
 
 // hanging item (oil, bomb, fake box, grabber): sits directly on the rear; hangBlock() (items/hits.js) breaks it off when a hit comes from behind
 function hangTick(r,t){const key=HANGV.includes(r.item)&&!r.fall&&!r.fin?r.item:null;let h=r.hangM;
   if(!key){if(h)h.visible=false;return}
-  if(!h||h.userData.key!==key){if(h)S.remove(h);h=r.hangM=new T.Group();const item=HANDMK[key]();item.scale.setScalar(key==='hook'?2.8:1.8);h.add(item);h.userData={key};
-    item.traverse(o=>{if(o.isMesh&&o.morphTargetInfluences)h.userData.claw=o});S.add(h)}
-  h.visible=true;h.position.copy(hangPos(r,t));h.rotation.y=r.vh;
-  if(h.userData.claw)h.userData.claw.morphTargetInfluences[1]=.5+Math.sin(t*3+r.id)*.5}
+  if(!h||h.userData.key!==key){if(h)S.remove(h);h=r.hangM=itemModel(key,'rear');h.userData.key=key;S.add(h)}
+  h.visible=true;h.position.copy(hangPos(r,t));h.rotation.y=r.vh;itemMove(h,t,.5+Math.sin(t*3+r.id)*.5)}
 
 // turbo capsules circle the vehicle, one per charge left; each use makes one disappear
 function orbTick(r,t){const n=CIRCLING.includes(r.item)&&!r.fall&&!r.fin&&(r.me||dist2(r,st)<3600)?(r.item==='turbo'?1:r.icount||3):0;let o=r.orb;
   if(!n){if(o)o.visible=false;return}
-  if(!o){o=r.orb=new T.Group();for(let k=0;k<3;k++){const w=new T.Group(),c=mkCaps(.8);c.rotation.z=Math.PI/2;w.add(c);o.add(w)}S.add(o)}
+  if(!o){o=r.orb=new T.Group();for(let k=0;k<3;k++){const w=new T.Group(),c=itemModel('turbo');c.rotation.z=-Math.PI/2;w.add(c);o.add(w)}S.add(o)}
   o.visible=true;o.position.set(r.x,r.ey+r.y+.8,r.z);const R=r.model.kart?1.75:1.5;
   o.children.forEach((w,k)=>{w.visible=k<n;const a=t*3.4+k*Math.PI*2/n;w.position.set(Math.cos(a)*R,Math.sin(t*5+k*2)*.12,Math.sin(a)*R);w.rotation.y=-a-Math.PI/2})}
 
@@ -40,3 +37,5 @@ function holoTick(r,dt,t){let h=r.holo;
   u.side+=((latOf(r)>0?-1:1)-u.side)*(1-Math.exp(-Math.min(dt,.05)*3));
   h.position.set(n.x*u.side*2.6,0,n.z*u.side*2.6);fxM.holo.opacity=.3+Math.sin(t*3)*.06;
   for(const [o,from] of u.parts){from.updateWorldMatrix(true,false);o.matrix.copy(from.matrixWorld);if(o.isInstancedMesh){o.instanceMatrix.array.set(from.instanceMatrix.array);o.instanceMatrix.needsUpdate=true}}}
+// everything that is under way on the track turns its own parts: rotors, rings, wings
+function flyingTick(t){for(const o of balls)itemMove(o.m,t);for(const o of drones)itemMove(o.mesh,t);for(const r of racers)if(r.comet&&r.comet.visible)itemMove(r.comet,t)}

@@ -1,3 +1,13 @@
+// ---------- the two Blender models of this track (bell, tunnel workers) ----------
+// workers: more saturated and a little self-light, so they look bright in the shade; bell: warm bronze
+function tuneModel(root,bright){root.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.castShadow=false;m.envMapIntensity=.8;
+  if(!bright){Object.assign(m,{metalness:.3,roughness:.35,envMapIntensity:1.3,emissiveMap:m.map,emissiveIntensity:.45});m.emissive.set('#b0602a');return}
+  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float lq=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=clamp(mix(vec3(lq),diffuseColor.rgb,1.55)*1.1,0.,1.);}')};
+  m.customProgramCacheKey=()=>'bright';if(m.map){m.emissive.set('#ffffff');m.emissiveMap=m.map;m.emissiveIntensity=.2}});return root}
+// a copy as large as wanted (longest side), standing on its lowest point in the middle
+function fitModel(root,size){const o=root.clone();o.updateMatrixWorld(true);const box=new T.Box3().setFromObject(o),d=box.getSize(new T.Vector3()),c=box.getCenter(new T.Vector3()),s=size/Math.max(d.x,d.y,d.z);
+  o.scale.setScalar(s);o.position.set(-c.x*s,-box.min.y*s,-c.z*s);const g=new T.Group();g.add(o);return g}
+
 // v18: the big bell on the bridge. The streamed model becomes as wide as its hit circle (lip = 2 x BELL.r), gets a light patina (own
 // material, the item bell keeps its look) and a subtle crown relief on both faces that follows the curved surface.
 function bell18(m){m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert(),bb=new T.Box3().setFromObject(m).applyMatrix4(inv),sz=bb.getSize(new T.Vector3()),H=sz.y,sx=2*BELL.r*1.04/Math.max(sz.x,sz.z),sy=1.12;

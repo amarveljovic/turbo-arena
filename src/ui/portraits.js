@@ -18,10 +18,13 @@ function headPicture(r,size=84){const m=r.model;if(!m.built)return '';
   const at=m.rider.bones.Head.bone.getWorldPosition(new T.Vector3());at.y+=m.rider.toy?.27:.16;const url=STUDIO([K],at,new T.Vector3(.42,.16,m.rider.toy?1.95:1.5),size);
   K.position.copy(was[0]);K.rotation.y=was[1];K.visible=was[2];m.hold.visible=hold;detail(r,was[3]!==false);return url}
 // a vehicle with the wheels that belong to it, seen from the front left
-function vehiclePicture(id,size=150){const V=PARTS.vehicle[id],owner=Object.values(RIDERS).find(d=>d.vehicle===id),W=PARTS.wheels[owner.wheels];if(!V||!W)return '';
+function vehiclePicture(id,size=220){const V=PARTS.vehicle[id],owner=Object.values(RIDERS).find(d=>d.vehicle===id),W=PARTS.wheels[owner.wheels];if(!V||!W)return '';
   const g=new T.Group(),{paint}=racerPaint(),put=(p,parent)=>{const o=partOf(p,parent);paint(o);return o},L=V.mount.lenk;put(V.near,g);
   const pivot=new T.Group();pivot.position.set(...L.c);if(L.art==='rad')pivot.rotation.set((L.neig-180)*Math.PI/180,0,Math.PI);g.add(pivot);put(V.steer,pivot);
   for(const [x,radius,z,width] of V.mount.achsen)for(const side of x?[1,-1]:[1]){const h=new T.Group();h.position.set(x*side,radius,z);h.scale.set(width,radius,radius);if(side<0)h.rotation.y=Math.PI;g.add(h);put(W.near,h)}
-  return STUDIO([g],new T.Vector3(0,.5,0),new T.Vector3(3.1,1.7,4.1).multiplyScalar(L.art==='rad'?1.06:1),size)}
-function wheelPicture(id,size=150){const W=PARTS.wheels[id];if(!W)return '';const g=new T.Group(),h=new T.Group(),{paint}=racerPaint();h.scale.set(.8,1,1);g.add(h);paint(partOf(W.near,h));
-  return STUDIO([g],new T.Vector3(),new T.Vector3(4,1.1,2.5),size)}
+  return STUDIO([g],new T.Vector3(0,.5,0),new T.Vector3(3.1,1.7,4.1).multiplyScalar(L.art==='rad'?1.0:.94),size)}
+function wheelPicture(id,size=220){const W=PARTS.wheels[id];if(!W)return '';const g=new T.Group(),h=new T.Group(),{paint}=racerPaint();h.scale.set(.8,1,1);g.add(h);paint(partOf(W.near,h));
+  return STUDIO([g],new T.Vector3(),new T.Vector3(3.9,1.1,2.4).multiplyScalar(1.5),size)}
+// an item, turned the way its shape reads best (LOOK.pic)
+function itemPicture(key,size=170){const m=itemModel(key,'picture');m.rotation.set(...LOOK[key].pic);itemMove(m,.2,.55);m.updateMatrixWorld(true);
+  const box=new T.Box3().setFromObject(m),at=box.getCenter(new T.Vector3()),d=box.getSize(new T.Vector3());return STUDIO([m],at,new T.Vector3(0,0,Math.max(d.x,d.y)*2.12+d.z*.5),size)}

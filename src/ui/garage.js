@@ -11,12 +11,12 @@ const TABS={
     now:()=>racers[0].name,
     pick(name){chooseRider(name);SAVE.d.rider=name;SAVE.save()},
     head:()=>[racers[0].name,RIDERS[racers[0].name].txt]},
-  fahrzeug:{label:'Fahrzeug',cols:4,
+  fahrzeug:{label:'Fahrzeug',cols:3,things:true,
     list:()=>Object.keys(VEHICLES).map(id=>({id,name:VEHICLES[id].name,img:partPicture('vehicle',id)})),
     now:()=>racers[0].vehicle,
     pick(id){choosePart('vehicle',id);SAVE.save()},
     head:()=>[VEHICLES[racers[0].vehicle].name,VEHICLES[racers[0].vehicle].txt]},
-  raeder:{label:'Räder',cols:4,
+  raeder:{label:'Räder',cols:3,things:true,
     list:()=>Object.keys(WHEELS).map(id=>({id,name:WHEELS[id].name,img:partPicture('wheels',id)})),
     now:()=>racers[0].wheels,
     pick(id){choosePart('wheels',id);SAVE.save()},
@@ -31,7 +31,7 @@ const trackCard=s=>{const b=SAVE.d.best[s.id];return '<span class="gPic" style="
 function garageShow(tab){const T0=TABS[tab];GARAGE.tab=tab;const now=T0.now(),[title,text]=T0.head(),p=$('pick');p.classList.toggle('wide',!!T0.wide);
   $('gTabs').innerHTML=Object.entries(TABS).map(([id,t])=>'<button data-tab="'+id+'" class="'+(id===tab?'on':'')+'"><i class="gi gi-'+id+'"></i>'+t.label+'</button>').join('');
   const g=$('pkGrid');g.style.setProperty('--cols',T0.cols);
-  g.innerHTML=T0.list().map(e=>'<button data-id="'+e.id+'" class="'+(e.id===now?'on':'')+'" aria-label="'+(e.name||e.id)+'">'+(e.html||(e.img?'<img alt="" src="'+e.img+'">':'')+'<span>'+e.name+'</span>')+'</button>').join('');
+  g.innerHTML=T0.list().map(e=>'<button data-id="'+e.id+'" class="'+(e.id===now?'on':'')+'" aria-label="'+(e.name||e.id)+'">'+(e.html||(e.img?'<img alt=""'+(T0.things?' class="gThing"':'')+' src="'+e.img+'">':'')+'<span>'+e.name+'</span>')+'</button>').join('');
   $('pkName').textContent=title;$('pkTxt').textContent=text;garageBars()}
 // the six values of rider x vehicle x wheels; a short green or red tail shows what the last tap changed
 function garageBars(){const s=statsOf(racers[0]);
@@ -42,7 +42,7 @@ function garageOpen(tab=GARAGE.tab){if(!BOOT.ready)return;
   if(!Object.keys(GARAGE.heads).length&&MM.url.length)racers.forEach((r,k)=>{if(MM.url[k])GARAGE.heads[r.name]=MM.url[k]});
   PICK.on=true;PICK.a=Math.PI;$('pick').classList.add('on');garageShow(tab)}
 function garageClose(){PICK.on=false;$('pick').classList.remove('on');safely('heads',mkHeads);menuLabels()}
-function menuLabels(){$('sPick').textContent='Fahrer: '+racers[0].name;$('sTrack').textContent='Strecke: '+TRACK.name;const l=$('trackLine');if(l)l.textContent=TRACK.name+' · '+LAPS+' Runden'}
+function menuLabels(){$('sPick').textContent='Garage: '+racers[0].name;$('sTrack').textContent='Strecke: '+TRACK.name;const l=$('trackLine');if(l)l.textContent=TRACK.name+' · '+LAPS+' Runden'}
 
 // ---------- another track is another game file: remember the choice, show the travel picture, load the page again ----------
 function travelTo(id){const s=STRECKEN.find(q=>q.id===id);if(!s||id===TRACK.id)return;

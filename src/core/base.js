@@ -1,4 +1,4 @@
-const T=THREE, $=id=>document.getElementById(id);const ZEROM=new T.Matrix4().makeScale(0,0,0);
+const T=THREE, $=id=>document.getElementById(id);
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});
 let PR=Math.min(devicePixelRatio,1.6);R.setPixelRatio(PR);
 R.info.autoReset=false;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
@@ -8,14 +8,12 @@ S.fog=new T.Fog('#cfe9fb',220,900);
 
 // ---------- helpers ----------
 const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.5,metalness:0,...o});
-const phys=(c,o={})=>new T.MeshPhysicalMaterial({color:c,roughness:.35,metalness:0,clearcoat:1,clearcoatRoughness:.12,...o});
 const glow=(c,i=1.6)=>mat(c,{emissive:c,emissiveIntensity:i,roughness:.3});
 function add(geo,m,parent,x=0,y=0,z=0,sh=true){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;parent.add(o);return o}
 function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const UP=new T.Vector3(0,1,0), v3=(x,y,z)=>new T.Vector3(x,y,z);
 const RB=(w,h,d,r,s=2)=>new RoundedBoxGeometry(w,h,d,s,r);
-function limb(a,b,r,m,parent,r2){const d=b.clone().sub(a),l=d.length();const o=add(new T.CapsuleGeometry(r,Math.max(.01,l-r*2+.1),8,18),m,parent);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(UP,d.normalize());if(r2)o.scale.set(r2,1,r2);return o}
 const FONT='"Lilita One",sans-serif';
 const dm=new T.Object3D(), col=new T.Color();
 // rim light: soft bright edges, like toys in sunlight

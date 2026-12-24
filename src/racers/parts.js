@@ -1,7 +1,6 @@
 // ---------- the parts shelf: every rider, vehicle and wheel set as it was loaded ----------
 // Riders exist once (a skeleton can only sit in one seat); vehicles and wheels are shared: every racer builds his own meshes on the same geometry.
 const PARTS={rider:{},vehicle:{},wheels:{}};
-const partMesh=(root,name)=>{const o=root.getObjectByName(name);o.updateMatrix();return {geometry:o.geometry,material:o.material,matrix:o.matrix.clone()}};
 // textures of the two scanned riders and their vehicles: no extra shine, sharp at a flat angle
 function calmLook(root,scanned){root.traverse(o=>{if(!o.isMesh||o.geometry.attributes._mat)return;const m=o.material;m.envMapIntensity=.7;if(m.map)m.map.anisotropy=4;if(scanned&&m.map){m.roughness=1;m.metalness=1}})}
 

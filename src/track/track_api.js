@@ -29,7 +29,6 @@ const TRACK={
   tier(k){},                   // graphics step 0..2 changed
   ready(){},                   // all files are there, just before the shader warm-up
   load(job){},                 // files the track needs before the start: job.glb, job.tex, job.item (game/loading.js)
-  model(key){return false},    // a streamed item model that belongs to the scenery; true = taken
   crowd(i){return 0},          // how loud the audience is at point i (0..1)
   section(i){return ''},       // name of the place, for the performance read-out
   map(line){},                 // extra lines on the mini map: line(svgId, i0, i1, side offset)

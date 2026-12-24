@@ -19,7 +19,7 @@ const res=await p.evaluate(()=>{const G=window.__G,dt=1/60,out=[];const ok=(name
   const v9=topAt(st,9),v10=topAt(st,10);ok('Tempo bei 10 = +7 % ggü. Grundtempo',Math.abs(v10/G.MAX-1.07)<.003&&Math.abs(v9/G.MAX-1)<.003,{v9:+v9.toFixed(2),v10:+v10.toFixed(2),MAX:G.MAX});
   // real-time sequence through the simulation: 10 -> hit -> 7 (bonus ends) -> 2nd hit inside the protection: nothing -> after it: 4 -> 1 -> 0
   let T=0;const run=(sec,f)=>{for(let k=0;k<Math.round(sec*60);k++){G.inp.steer=0;G.inp.gas=true;G.inp.drift=false;calm();if(f)f();G.step(dt);T+=dt;if(G.render)G.render(dt,T);if(st.idx>2000||st.idx<5)setup(st,10,-8,st.spd)}};
-  const glow=()=>st.model.rd?+st.model.rd.u.uProt.value.w.toFixed(2):null;
+  const glow=()=>st.model.paint?+st.model.paint.u.uProt.value.w.toFixed(2):null;
   setup(st,10,-8,G.MAX);st.gems=10;G.step(dt);const seq=[st.gems,hud()];
   const h1=G.hitRacer(st,'mine'),h1b=G.hitRacer(st,'ball');seq.push(st.gems,hud());   // two items arriving in the same moment
   ok('Treffer bei 10 -> 7 (zwei gleichzeitige Items zählen einmal), HUD zeigt 7',h1&&!h1b&&seq.join(',')==='10,10,7,7',seq);
@@ -48,7 +48,7 @@ const res=await p.evaluate(()=>{const G=window.__G,dt=1/60,out=[];const ok=(name
   // obstacle: critter contact once per approach
   // (critters: one contact per approach is already enforced by c.hit; here: gemLoss is called from that branch)
   // items: no Blitz anywhere
-  const draws={};for(let k=0;k<6000;k++){const pl=1+(k%12);const it=G.drawItemT?G.drawItemT(pl):null;if(it)draws[it]=(draws[it]||0)+1}
+  const draws={};for(let k=0;k<6000;k++){const pl=1+(k%12);const it=G.drawItem?G.drawItem(pl):null;if(it)draws[it]=(draws[it]||0)+1}
   ok('Blitz nicht in der Roulette-Liste',!G.IKEYS||!G.IKEYS.includes('zap'),G.IKEYS);
   ok('Blitz wird nie gezogen',!draws.zap,draws);
   // real pickup in the simulation: place a rider on a gem

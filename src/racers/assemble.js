@@ -9,7 +9,6 @@ function racerFrame(){
   const K=node(S,'YXZ'),B=node(K),body=node(B),seat=node(body),hold=node(seat);
   return {K,B,body,seat,hold,steer:node(body),paint:racerPaint(),d:motionState(),face:faceState(),mount:MOUNT0,kart:true,near:null,holding:false,built:false}}
 
-const partOf=(p,parent)=>{const o=new T.Mesh(p.geometry,p.material);p.matrix.decompose(o.position,o.quaternion,o.scale);parent.add(o);return o};
 function assemble(r){
   const m=r.model,V=PARTS.vehicle[r.vehicle],W=PARTS.wheels[r.wheels],F=PARTS.rider[r.name],{paint}=m.paint;
   // take off what was there before (the old rider may already sit in another seat)

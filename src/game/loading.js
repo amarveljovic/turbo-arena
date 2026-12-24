@@ -34,7 +34,6 @@ function bootJob(run){BOOT.left++;BOOT.tot++;run(bootStep)}
 const JOB={
   glb(file,use){bootJob(done=>LOADER.glb.load(fileUrl('models/'+file+'.glb'),g=>{safely(file,()=>use(g));done()},undefined,done))},
   tex(file,use){bootJob(done=>LOADER.tex.load(fileUrl('tex/'+file),t=>{safely(file,()=>{use(t);R.initTexture(t)});done()},undefined,done))},
-  item(key){bootJob(done=>loadItemModel(key,done))},
   // a file nobody can race without: a failed or hanging download is asked again up to five times (new URL each time: the loader merges
   // identical requests); it still counts when it arrives after the start screen, and the countdown waits for it (racersReady)
   must(file,use){bootJob(done=>{
@@ -54,35 +53,11 @@ function loadSurfaces(){
 // minimap heads are pictures of the models: taken again when a model arrives late
 function retakeHeads(){if(!BOOT.ready)return;clearTimeout(MM.re);MM.re=setTimeout(()=>safely('heads',mkHeads),300)}
 
-// ---------- item models ----------
-// Only the guard is needed for the countdown; the others stream in after the start screen is ready (one after the other, texture
-// uploaded at once), so the riders get all the bandwidth. A model that is not there yet just uses its code shape.
-const PLAIN_LOOK=['bell','keep','guard'];   // no extra colour boost for these
-function loadItemModel(key,done){
-  LOADER.glb.load(fileUrl('models/items/'+key+'.glb'),g=>{
-    safely('item '+key,()=>{
-      g.scene.traverse(o=>{
-        if(!o.isMesh)return;
-        const m=o.material;o.castShadow=false;m.envMapIntensity=.8;
-        if(!PLAIN_LOOK.includes(key))knall(m);
-        if(key==='curse'){m.vertexColors=true;m.emissive.set('#1c0c30');m.emissiveIntensity=.5;m.metalness=.7;m.roughness=.3}
-        if(key==='bell'){m.metalness=.3;m.roughness=.35;m.envMapIntensity=1.3;m.emissive.set('#b0602a');m.emissiveMap=m.map;m.emissiveIntensity=.45}
-      });
-      if(key==='curse')curseEyes(g.scene);
-      MSH[key]=g.scene;mshLoaded(key);
-      g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)});
-    });
-    done();
-  },undefined,done);
-}
-MSH.queue=['hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
-MSH.next=()=>{const key=MSH.queue.shift();if(key)loadItemModel(key,()=>setTimeout(MSH.next,30))};
-
 function loadAll(){
   loadSurfaces();
   loadParts();
   JOB.glb('veg/bande_seg',g=>bandeBuild(firstGeometry(g)));
-  JOB.item('guard');
+  JOB.must('items/items',shelveItems);
   // v18: the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
   JOB.glb('map/fans',g=>fanBuild(g.scene));
   JOB.tex('fans_atlas.webp',fanTex);
@@ -98,8 +73,8 @@ function loadAll(){
 // created now, so nothing has to be built when it first shows up mid-race (that was the freeze at the tunnel and at first sight of things)
 function warmUp(){
   const G=new T.Group(),show=make=>{try{const o=make();if(o)G.add(o)}catch(e){}};
-  for(const k in HANDMK)show(HANDMK[k]);
-  [mkDrone,()=>mkBall('gball'),()=>mkBall('rball'),mkMine,mkOil,mkHammer,mkBug,mkFake,()=>mkCrownM(1),mkComet,()=>mkCaps(1)].forEach(show);
+  for(const k in LOOK)show(()=>itemModel(k));
+  [()=>trapModel('oil'),rocketModel].forEach(show);
   for(const k in fxM)for(const sh of [false,true]){const m=new T.Mesh(PG,fxM[k]);m.castShadow=m.receiveShadow=sh;G.add(m)}
   G.position.copy(cam.position);S.add(G);drawTidy(S);
   const hidden=[],culled=[];
@@ -114,9 +89,8 @@ function warmUp(){
 }
 function bootDone(){
   if(BOOT.ready)return;BOOT.ready=true;
-  safely('track',TRACK.ready);safely('guard',guardInit);safely('warm-up',warmUp);
-  IKEYS.forEach(bakeIcon);safely('heads',mkHeads);
-  if(MSH.next)setTimeout(MSH.next,200);
+  safely('track',TRACK.ready);safely('guard',guardInit);safely('podium',podiumBuild);safely('warm-up',warmUp);
+  IKEYS.forEach(k=>safely('picture '+k,()=>{ITEM_PIC[k]=itemPicture(k)}));safely('heads',mkHeads);
   setTimeout(mapNext,60);
   const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40;safely('menu',menuReady);
 }

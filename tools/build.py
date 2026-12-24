@@ -24,7 +24,7 @@ world/surfaces world/model_stream world/emblems world/soft_lights world/crowd_fa
 gems/gem_meshes render/static_batching @finish
 fx/particles fx/fireworks
 input/input audio/sound_engine audio/sfx_synth
-items/catalog items/boxes items/meshes
+items/catalog items/models items/boxes
 characters/rig characters/face characters/swing characters/driver_pose
 vehicles/motion racers/racer_paint racers/assemble racers/racers racers/parts @live game/loading game/state
 input/item_button game/rules game/save hud/setup_map
