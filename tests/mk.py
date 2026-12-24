@@ -15,7 +15,7 @@ SITE = '/tmp/harness/site'
 NAMES = '''
     st racers RACE inp BOOT PERF QA TRACK SAVE MAX DUR FAHR UNTERGRUND LADUNG BOOST STATS GEWICHT PHYS
     reset restart step render drive standings finish fillResults respawn startFall edgePush progOf latOf idw yawAt rampH at
-    P N LEN SEC W WL KB EL NL TG EDGE BELL MECH GUARD CROWD WF
+    P N LEN SEC W WL KB EL NL TG EDGE BELL MECH GUARD CROWD WF SETS
     IKEYS ITEMS WT HANG drawItem giveItem grant promote useItem hitRacer decoyHit aheadOf behindOf fairPlace bombBlow passCurse
     boxes gems traps drones balls X16 itemModel trapModel LOOK ITEM_PIC emit burst
     PICK CER RFR RIDERS VEHICLES WHEELS PARTS statsOf chooseRider choosePart garageOpen garagePick garageClose ceStart
