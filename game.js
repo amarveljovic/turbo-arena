@@ -16527,16 +16527,64 @@ function raceCamera(dt, t) {
   cam.fov += (fov - cam.fov) * Math.min(1, dt * 6);
   cam.updateProjectionMatrix();
 }
+// ---------- the display during the race, once per picture: place, lap, time, colour veil, result card ----------
+// Only what has changed is written into the page: every write costs time on the phone.
+const HUDC = { lap: '', time: '', tint: '', lapE: $('lapN'), timeE: $('time') };
+
+function hudTick(dt, t) {
+  hudRoll(dt);
+  hudDrift();
+  hudIncoming();
+  mmTick(dt, t);
+  hudTint();
+  hudPlace();
+  hudLap();
+  hudResult(dt);
+}
+
+// veil over the picture: rain, or slowed down
+function hudTint() {
+  const tint = RACE.rain > 0 ? 'rain on' : st.slow > 0 ? 'blue on' : '';
+  if (HUDC.tint === tint) return;
+  HUDC.tint = tint;
+  $('tint').className = tint;
+}
+
+function hudPlace() {
+  if (st.place === st.lastPlace) return;
+  st.lastPlace = st.place;
+  const el = $('place');
+  el.innerHTML = st.place + '<sup>.</sup>';
+  el.className = 'o pop p' + st.place;
+  setTimeout(() => el.classList.remove('pop'), 200);
+}
+
+// lap and time; the time in every second picture is enough
+function hudLap() {
+  const lap = `${Math.min(st.lap, LAPS)}/${LAPS}`;
+  if (lap !== HUDC.lap) HUDC.lapE.textContent = HUDC.lap = lap;
+  if (FRAME & 1) return;
+  const time = fmt(st.tot);
+  if (time !== HUDC.time) HUDC.timeE.textContent = HUDC.time = time;
+}
+
+// the open result card is refreshed twice a second while rivals are still driving
+function hudResult(dt) {
+  if (!RACE.fin || !$('res').classList.contains('on')) return;
+  resT += dt;
+  if (resT <= 0.5) return;
+  resT = 0;
+  fillResults();
+}
 // ---------- draws one picture: moving things, camera, light, then bloom and colour grading ----------
 let FRAME = 0;
-const HUDC = { lap: '', time: '', sl: -1, lapE: $('lapN'), timeE: $('time') };
 function render(dt, t) {
   FRAME++;
   if (CER.on) ceTick(dt, t);
   else if (PICK.on) pkPre();
   R.info.reset();
-  const fx = Math.sin(st.vh);
-  const fz = Math.cos(st.vh);
+  const centre = CER.on ? CER.foc : st; // what the picture is about: the podium or the player
+  // everything that moves
   partTick(dt);
   JETS.mesh.count = 0;
   for (const r of racers) racerFrameTick(r, dt, t);
@@ -16547,97 +16595,66 @@ function render(dt, t) {
   FW.tick(dt);
   farTick();
   padT.offset.y -= dt * 1.4;
-  TRACK.frame(dt, t, CER.on ? CER.foc : st);
+  TRACK.frame(dt, t, centre);
   cam.getWorldDirection(EYE);
   boxTick(dt, t);
   gemsDraw(t);
   flyingTick(t);
-  hudRoll(dt);
-  hudDrift();
-  {
-    const tc = RACE.rain > 0 ? 'rain on' : st.slow > 0 ? 'blue on' : '';
-    if (HUDC.tint !== tc) {
-      HUDC.tint = tc;
-      $('tint').className = tc;
-    }
-  }
-  const place = st.place;
-  if (place !== st.lastPlace) {
-    const pe = $('place');
-    pe.innerHTML = place + '<sup>.</sup>';
-    pe.className = 'o pop p' + place;
-    setTimeout(() => pe.classList.remove('pop'), 200);
-    st.lastPlace = place;
-  }
-  mmTick(dt, t);
   guardTick(dt, t);
   bandeTick(dt);
+  // the camera, and what it can see
   raceCamera(dt, t);
   if (SHOW.cam) SHOW.cam(dt, t);
   racersCull();
   setsTick();
-  // the light follows the rider in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while
-  // driving
-  const sf = CER.on ? CER.foc : st;
-  {
-    const tx = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x;
-    const a = sf.x * SHX.x + sf.ey * SHX.y + sf.z * SHX.z;
-    const b = sf.x * SHY.x + sf.ey * SHY.y + sf.z * SHY.z;
-    const da = Math.round(a / tx) * tx - a;
-    const db = Math.round(b / tx) * tx - b;
-    const px = sf.x + SHX.x * da + SHY.x * db;
-    const py = sf.ey + SHX.y * da + SHY.y * db;
-    const pz = sf.z + SHX.z * da + SHY.z * db;
-    sun.position.set(px + SUND.x * 100, py + SUND.y * 100, pz + SUND.z * 100);
-    sun.target.position.set(px, py, pz);
-  }
-  // tunnel: warm fill light that travels with the rider, so riders and items stay readable
-  {
-    const it = TUN[st.idx] || TUN[idw(st.idx + 12)];
-    tunL.intensity += ((it ? 60 : 0) - tunL.intensity) * Math.min(1, dt * 4);
-    tunL.position.set(st.x + fx * 4, st.ey + 5.5, st.z + fz * 4);
-    hemi.intensity += (TRACK.hemi[it ? 1 : 0] - hemi.intensity) * Math.min(1, dt * 3);
-  }
-  {
-    const a = Math.min(st.lap, LAPS) + '/' + LAPS;
-    if (a !== HUDC.lap) {
-      HUDC.lap = a;
-      HUDC.lapE.textContent = a;
-    }
-    if ((FRAME & 1) === 0) {
-      const b = fmt(st.tot);
-      if (b !== HUDC.time) {
-        HUDC.time = b;
-        HUDC.timeE.textContent = b;
-      }
-    }
-  }
-  if (RACE.fin && $('res').classList.contains('on')) {
-    resT += dt;
-    if (resT > 0.5) {
-      resT = 0;
-      fillResults();
-    }
-  }
-  {
-    const u = grade.uniforms;
-    const o = st.boost > 0 ? Math.min(0.8, st.boost * 2) : 0;
-    u.ln.value += (o - u.ln.value) * Math.min(1, dt * 18);
-    if (u.ln.value < 0.004) u.ln.value = 0;
-    if (o > 0) u.lr.value = Math.random() * 0.14;
-    u.asp.value = cam.aspect;
-  }
-  hudIncoming();
-  if (SHN > 1) {
-    R.shadowMap.needsUpdate = FRAME % SHN === 0;
-  }
+  // light, display, picture
+  sunFollows(centre);
+  tunnelLight(dt);
+  hudTick(dt, t);
+  speedLines(dt);
+  if (SHN > 1) R.shadowMap.needsUpdate = FRAME % SHN === 0;
   rainTick(dt, t);
   partFlush();
   if (!window.__norender) comp.render();
   if (CER.on || PICK.on) ceRestore();
 }
+
+// the light follows in whole shadow-map pixels; a freely gliding light makes every shadow edge crawl while driving
+function sunFollows(who) {
+  const view = sun.shadow.camera;
+  const pixel = (view.right - view.left) / sun.shadow.mapSize.x;
+  const a = who.x * SHX.x + who.ey * SHX.y + who.z * SHX.z;
+  const b = who.x * SHY.x + who.ey * SHY.y + who.z * SHY.z;
+  const da = Math.round(a / pixel) * pixel - a;
+  const db = Math.round(b / pixel) * pixel - b;
+  const x = who.x + SHX.x * da + SHY.x * db;
+  const y = who.ey + SHX.y * da + SHY.y * db;
+  const z = who.z + SHX.z * da + SHY.z * db;
+  sun.position.set(x + SUND.x * 100, y + SUND.y * 100, z + SUND.z * 100);
+  sun.target.position.set(x, y, z);
+}
+
+// tunnel: a warm fill light travels with the rider, so riders and items stay readable
 const tunL = new T.PointLight('#ffc27a', 0, 34, 1.6);
 S.add(tunL);
+function tunnelLight(dt) {
+  const inside = TUN[st.idx] || TUN[idw(st.idx + 12)];
+  tunL.intensity += ((inside ? 60 : 0) - tunL.intensity) * Math.min(1, dt * 4);
+  tunL.position.set(st.x + Math.sin(st.vh) * 4, st.ey + 5.5, st.z + Math.cos(st.vh) * 4);
+  hemi.intensity += (TRACK.hemi[inside ? 1 : 0] - hemi.intensity) * Math.min(1, dt * 3);
+}
+
+// white lines from the edges of the picture during a boost (drawn by the last pass, grade)
+function speedLines(dt) {
+  const u = grade.uniforms;
+  const want = st.boost > 0 ? Math.min(0.8, st.boost * 2) : 0;
+  u.ln.value += (want - u.ln.value) * Math.min(1, dt * 18);
+  if (u.ln.value < 0.004) u.ln.value = 0;
+  if (want > 0) u.lr.value = Math.random() * 0.14;
+  u.asp.value = cam.aspect;
+}
+
+// ---------- passes over the finished picture: bloom, output, colour grading ----------
 const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 });
 const comp = new EffectComposer(R, rt);
 comp.renderTarget1.samples = 0;
