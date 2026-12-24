@@ -18,4 +18,4 @@ function useItem(r){if(!r.item||r.stun>0||!RACE.go||r.fin)return;const back=r.me
 // v24 Bombe: explosion with a small smoke cloud and sparks; hits everyone within ~3 m (the carrier is spared when it was carrying it)
 function bombBlow(p,owner,skip){for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.type==='rball'&&!b.str&&dist2(b.m.position,p)<31&&Math.abs(b.m.position.y-p.y)<3){shatter(b.m.position,'#ff4a3a');if(b.target&&b.target.me)flash('Abgewehrt!','#9ff3ff');S.remove(b.m);balls.splice(i,1)}}
   for(const q of racers)if(q!==skip&&dist2(q,p)<31&&Math.abs(q.ey+q.y-p.y)<3)hitRacer(q,'mine','item',owner,p);
-  if(dist2(p,st)<2500){boom(p,'#ffb020');for(let k=0;k<30;k++)emit(v3(p.x,p.y+.4,p.z),k%2?'#6b6f7a':'#3a3d46',v3((Math.random()-.5)*8,1.5+Math.random()*3.5,(Math.random()-.5)*8),1.8,1.8+Math.random()*1.2,-1.2,false);sfx('boom')}}
+  if(dist2(p,st)<2500){boom(FXP.set(p.x,p.y+.5,p.z),'#ffb020');sfx('boom')}}

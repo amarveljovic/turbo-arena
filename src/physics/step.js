@@ -26,7 +26,7 @@ function step(dt){const pc=playerCtl();
     st.gas=pc.gas;if(pc.gas&&RACE.gasAt===null)RACE.gasAt=RACE.cd;if(!pc.gas)RACE.gasAt=null;
     // rocket start: press gas when the "2" appears and hold it; a near miss is just a normal start
     RACE.charge=pc.gas&&RACE.gasAt!==null&&RACE.gasAt<=2.02&&RACE.gasAt>=1.35;
-    if(RACE.charge){const hx=Math.sin(st.h),hz=Math.cos(st.h),k=Math.min(1,(RACE.gasAt-RACE.cd)/1.4);if(Math.random()<.5+k)emit(v3(st.x-hx*1.5+(Math.random()-.5)*.3,st.ey+.55,st.z-hz*1.5),Math.random()<.5?'#ffb020':'#ff5a1f',v3(-hx*(2+k*4)+(Math.random()-.5),1+Math.random()*1.5,-hz*(2+k*4)+(Math.random()-.5)),.3,.35+k*.5)}
+    if(RACE.charge){const k=Math.min(1,(RACE.gasAt-RACE.cd)/1.4);if(dice()<.5+k)revFx(st,k)}
     if(RACE.cd<=0){RACE.go=true;racers.forEach(r=>r.go=true);setLamps(3,true);shout('LOS!');if(!elPlay('cdgo',.9))beep(880,.3);setTimeout(()=>{if(RACE.go&&!st.fin)big.classList.remove('on')},700);
       if(RACE.charge){st.spd=FAHR.startTempo;st.boost=FAHR.startDauer;st.bMul=FAHR.startMul;st.bSoft=true;st.bCol='#ffb020';st.kick=.35;st.boostEdge=true;sfx('turbo','start');flash('Raketenstart!')}
       racers.forEach(r=>{if(!r.me&&Math.random()<.4){r.spd=FAHR.startTempo;r.boost=FAHR.startDauer;r.bMul=FAHR.startMul;r.bSoft=true;r.bCol='#ffb020'}})}
@@ -57,7 +57,7 @@ function step(dt){const pc=playerCtl();
     if(ok){const fx=Math.sin(r.vh),fz=Math.cos(r.vh);for(const o of racers){if(o===r||o.fall||o.spd<MAX*.5)continue;const dx=o.x-r.x,dz=o.z-r.z,al=dx*fx+dz*fz;if(al<2.5||al>FAHR.windAbstand||Math.abs(dx*fz-dz*fx)>FAHR.windBreite||Math.abs(o.y-r.y)>1)continue;hit=true;break}}
     r.ws=hit?(r.ws||0)+dt:Math.max(0,(r.ws||0)-dt*2);
     if(r.ws>=FAHR.windZeit){r.ws=0;r.wsCd=1.5;r.boost=FAHR.windDauer;r.bMul=FAHR.windMul;r.bSoft=true;r.bCol='#dff6ff';r.kick=.15;r.boostEdge=true;if(r.me){sfx('pad');flash('Windschatten!','#dff6ff')}}
-    if(r.me&&r.ws>.25&&Math.random()<.6){const hx=Math.sin(r.h),hz=Math.cos(r.h),sd=Math.random()<.5?-1:1;emit(v3(r.x+hz*sd*1.3+hx*2,r.ey+r.y+.6+Math.random()*.8,r.z-hx*sd*1.3+hz*2),'#e8f6ff',v3(-hx*30,0,-hz*30),.16,.22,0,true)}}
+    if(r.me&&r.ws>.25&&dice()<.6)slipstreamFx(r)}
   gemTick(dt);gemHud();
   standings();
   TRACK.step(dt);   // moving obstacles of the track
@@ -65,7 +65,7 @@ function step(dt){const pc=playerCtl();
   for(let k=order.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[order[k],order[j]]=[order[j],order[k]]}
   for(const b of boxes){if(b.t>0){b.t-=dt;continue}if(RACE.t<BOX_APPEAR||b.tw)continue;
     for(const k of order){const r=racers[k];if(r.fin)continue;const dx=r.x-b.p.x,dz=r.z-b.p.z,d2=dx*dx+dz*dz;if(r===b.who&&d2<BOX_R2*1.6)continue;if(d2<BOX_R2&&r.y<2.8){b.t=BOX_BACK;b.who=r;const full=r.item2||r.roll>0;if(full){if(r.me){flash('Box weggeschnappt!','#ffe9a8');sfx('pop')}}else{if(r.place===1&&NOUSE1.includes(r.item)){r.item=null;r.icount=0;if(r.me){hudItem();flash('Item weggeworfen: neue Chance','#ffe9a8')}}giveItem(r,b.dbl)}if(b.dbl)boxes.find(q=>q.tw===b).t=BOX_BACK;
-      const near=r.me||dist2(r,st)<1200;if(near){emit(b.p.clone(),'#ffffff',v3(0,0,0),.18,3.2,0,true);for(let q=0;q<8;q++)emit(b.p.clone(),q%2?'#bff6ff':'#ffe9a8',v3((Math.random()-.5)*8,2+Math.random()*4,(Math.random()-.5)*8),.4,.32,10,true)}if(!r.me&&near&&dist2(r,st)<300)sfx('tick');break}}}
+      const near=r.me||dist2(r,st)<1200;if(near)boxFx(b.p);if(!r.me&&near&&dist2(r,st)<300)sfx('tick');break}}}
   // hanging bomb: whoever bumps into it from behind sets it off
   for(const r of racers){if(r.item!=='mine'||r.fall||r.fin)continue;const sx=Math.sin(r.vh),cz=Math.cos(r.vh),hp=v3(r.x-sx*1.9,r.ey+r.y+.7,r.z-cz*1.9);
     for(const q of racers)if(q!==r&&!q.fall&&!q.fin&&dist2(q,hp)<3.2&&(q.x-r.x)*sx+(q.z-r.z)*cz<-.4&&Math.abs(q.ey+q.y-hp.y)<1.6){bombBlow(hp,r,r);r.item=null;r.icount=0;if(r.me){promote(r);hudItem()}break}}
@@ -78,7 +78,7 @@ function step(dt){const pc=playerCtl();
     const R2=t.type==='oil'?1.7:2.1;let gone=false;
     if(t.type==='mine')for(const b of balls)if(b.type==='rball'&&!b.str&&b.m.position.distanceToSquared(t.mesh.position)<7){gone=true;bombBlow(t.mesh.position.clone(),t.owner,null);break}   // v25: a homing Spürkugel flying into a laid bomb sets it off (and is destroyed by it)
     if(!gone)for(const r of racers){if(r===t.owner&&t.safe>0)continue;if(dist2(r,t.mesh.position)<R2&&r.y<1){gone=true;
-      if(t.type==='fakebox'){hitRacer(r,'tumble','item',t.owner,null,5);if(dist2(t.mesh.position,st)<2500){for(let k=0;k<16;k++)emit(t.mesh.position.clone().add(v3(0,1,0)),['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff'][k%4],v3((Math.random()-.5)*10,3+Math.random()*5,(Math.random()-.5)*10),.9,.3,8,false);sfx('pop')}break}
+      if(t.type==='fakebox'){hitRacer(r,'tumble','item',t.owner,null,5);if(dist2(t.mesh.position,st)<2500){shatter(FXP.copy(t.mesh.position).setY(t.mesh.position.y+1),'#ff5fa2');sfx('pop')}break}
       if(t.type==='oil'){hitRacer(r,'slip','item',t.owner)}else{bombBlow(t.mesh.position.clone(),t.owner,null)}break}}
     if(gone){S.remove(t.mesh);traps.splice(i,1)}}
   // hunter drones: fly along the track to the leader, then a clear final approach with warning
@@ -93,7 +93,7 @@ function step(dt){const pc=playerCtl();
       if(d.t<=0){const bp=d.mesh.position.clone();hitRacer(tg,'drone','item',d.owner);   // the hunter drone ignores the double (only the hammer stops it)
         
         for(const q of racers)if(q!==tg&&q!==d.owner&&!q.fin&&Math.hypot(q.x-tg.x,q.z-tg.z)<PRJ.drone.rad&&Math.abs(q.ey+q.y-tg.ey-tg.y)<4)hitRacer(q,'drone','item',d.owner);   // blast: everyone close to the target is hit too
-        boom(bp,'#3a8bff');boom(bp,'#ff9a30');if(tg.me||dist2(tg,st)<2500)sfx('boom');S.remove(d.mesh);drones.splice(i,1)}}}
+        boom(bp,'#3a8bff');if(tg.me||dist2(tg,st)<2500)sfx('boom');S.remove(d.mesh);drones.splice(i,1)}}}
   // balls: Ringkugel flies straight (nose direction), Spürkugel follows the track to the rider ahead
   for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.age+=dt;let dead=null;
     if(b.str){const n0=Math.max(1,Math.ceil(dt*b.v/1.2));let lat=0;
@@ -117,10 +117,8 @@ function step(dt){const pc=playerCtl();
     if(r.ham>.08&&r.ham<.38){for(let i=drones.length-1;i>=0;i--){const d=drones[i];if(d.target===r&&d.phase==='final'&&d.t<=PRJ.drone.hw){shatter(d.mesh.position,'#3a8bff');if(r.me||dist2(r,st)<2500)sfx('clang');if(r.me)flash('Abgewehrt!','#9ff3ff');S.remove(d.mesh);drones.splice(i,1)}}
       for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.type==='rball'&&!b.str&&b.target===r&&b.phase==='final'){shatter(b.m.position,'#ff4a3a');if(r.me||dist2(r,st)<2500)sfx('clang');if(r.me)flash('Abgewehrt!','#9ff3ff');S.remove(b.m);balls.splice(i,1)}}
       incoming()}
-    if(r.ham>.08&&!r.hamWave){r.hamWave=true;const w=new T.Mesh(fxG.wave,fxM.wave.clone());w.rotation.x=Math.PI/2;w.position.set(r.x,r.ey+r.y+1,r.z);S.add(w);waves.push({m:w,t:0,r})}
     if(r.ham>.18&&!r.hamHit){r.hamHit=true;const gp=v3(r.x,r.ey+r.y+.3,r.z);   // v24.4: the hammer hits the ground: everyone within HAM_R is hit (4 coins + normal item damage)
       for(const q of racers)if(q!==r&&!q.fin&&!q.fall&&dist2(q,gp)<HAM_R*HAM_R&&Math.abs(q.ey+q.y-gp.y)<3)hitRacer(q,'ball','item',r,gp,4);
-      if(r.me||dist2(r,st)<2500){for(let k=0;k<18;k++)emit(gp,k%2?'#7fd0ff':'#ffffff',v3((Math.random()-.5)*14,2+Math.random()*6,(Math.random()-.5)*14),.5,.3,9,true);sfx('boom')}}
-    if(r.ham>.5){r.ham=-1;r.hamWave=false;r.hamHit=false}}
-  for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;w.m.position.set(w.r.x,w.r.ey+w.r.y+1,w.r.z);w.m.scale.setScalar(1+w.t*(w.big?20:16));w.m.material.opacity=Math.max(0,.6*(1-w.t/.4));if(w.t>.4){S.remove(w.m);waves.splice(i,1)}}
+      if(r.me||dist2(r,st)<2500){hammerFx(r,gp);sfx('boom')}}
+    if(r.ham>.5){r.ham=-1;r.hamHit=false}}
   /*TESTHOOK*/}

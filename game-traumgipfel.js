@@ -334,6 +334,7 @@ const TRACK={
   podium:40,                   // point index where the winners' podium stands
   hemi:[1.15,.6],              // strength of the sky light: outside, in a tunnel
   grade:{},                    // overrides for the final picture (render/render.js): sat, vig, wb, con, bloom
+  ground:{},                   // colours of what the wheels throw up: {dust, grass:[two]} (fx/recipes.js)
   sharedMats:[],               // building materials used by many meshes (render/static_batching.js keeps instanced copies apart)
   // --- race logic (called in the fixed world step, same for all riders)
   step(dt){},                  // moving obstacles and what they hit
@@ -561,7 +562,7 @@ SEC.critters=[{i:520,lo:-W+1.5,hi:-1},{i:690,lo:1,hi:W-1.5},{i:905,lo:-6,hi:6}];
 
 // the moon ridge pulls less: after the big ramp everybody glides towards the moon
 const moonPull=r=>r.idx>=CANYON.from-24&&r.idx<2420?.42:1;
-Object.assign(TRACK,{id:'traumgipfel',name:'Traumgipfel',laps:2,podium:60,floor:roadFloor,bank:i=>BANK[i],gravity:moonPull,deepGap:inGap});
+Object.assign(TRACK,{id:'traumgipfel',name:'Traumgipfel',laps:2,podium:60,floor:roadFloor,bank:i=>BANK[i],gravity:moonPull,deepGap:inGap,ground:{dust:'#d9cff5',grass:['#46cfae','#2b8f88']}});
 // ---------- road surface: ramps (every track) plus what the track package adds ----------
 // ramps: {i0, len, o0..o1, h}; a ramp is a wedge with a clean, lit edge. Heights are metres above EL[i].
 function rampH(i,lat){i=idw(i);for(const r of SEC.ramps){const d=idw(i-r.i0);if(d<r.len&&lat>r.o0&&lat<r.o1)return r.h*(d+1)/r.len}return TRACK.floor(i,lat)}
@@ -1321,15 +1322,79 @@ roadBuild({looks:LOOKS,lookAt:i=>placeAt(i).look,skip:inGap,tint:(i,o)=>(placeAt
 edgesBuild();
 landMesh(forgeMat({far:true,rim:.1}),landColour);
 bakeStatic([SKY.g]);
-// ---------- particles ----------
-const PG=new T.IcosahedronGeometry(.15,1), parts=[];
-for(let i=0;i<380;i++){const m=new T.Mesh(PG,new T.MeshBasicMaterial({color:'#fff',transparent:true,blending:T.AdditiveBlending,depthWrite:false}));m.visible=false;S.add(m);parts.push({m,life:0,v:new T.Vector3(),g:9})}
-let pi=0;const tmpV=new T.Vector3();
-let FX=1,fxAcc=0; // share of particles drawn (graphics step); deterministic, no random numbers used
-function emit(p,c,v,life,sz,grav=9,additive=true){if(FX<1){fxAcc+=FX;if(fxAcc<1)return;fxAcc-=1}const q=parts[pi++%parts.length];q.m.position.copy(p);q.v.copy(v);q.life=q.max=life;q.g=grav;q.m.material.color.set(c);q.m.material.blending=additive?T.AdditiveBlending:T.NormalBlending;q.sz=sz;q.m.scale.setScalar(sz);q.m.visible=true}
-// ---------- v19 driving effects: landing dust, tyre marks ----------
-function landDust(r,hard){const n=r.me?6+Math.round(hard*6):4;for(let k=0;k<n;k++){const a=k/n*6.283+Math.random()*.5,s=3+hard*3;emit(v3(r.x+Math.sin(a)*.9,r.ey+r.y+.15,r.z+Math.cos(a)*.9),'#d8ccb4',v3(Math.sin(a)*s,.6+Math.random(),Math.cos(a)*s),.55+hard*.2,1+hard*.5,-1,false)}}
-// tyre marks: one mesh (one draw call, built at load), a ring of OPT.spuren quads; the drifting rear wheels lay them down, the oldest get overwritten
+// ---------- particles: every puff, star, spark, ring and splinter of the game is one quad of ONE mesh (a single draw call) ----------
+// A kind says how a particle looks and ages; the recipes (fx/recipes.js) put kinds together. Movement is worked out here, the look in the shader.
+//   look  what the shader paints                     add   1 = adds light, 0 = covers what is behind it
+//   drag  how quickly it slows down (1/s)            grow  size at the end compared with the start
+//   g     pulled down by itself (m/s², - = rises)    spin  turns (rad/s, either way)     fade  last share of its life in which it disappears
+const PUFF ={look:0,add:0,drag:2.8,grow:1.9,g:-1.2,spin:.7,fade:1},
+      STAR ={look:1,add:1,drag:1.8,grow:.3, g:5,   spin:3, fade:.5},
+      SPARK={look:2,add:1,drag:1.2,grow:.5, g:9,   spin:0, fade:.7},
+      RING ={look:3,add:1,drag:0,  grow:7,  g:0,   spin:0, fade:1},
+      GLOW ={look:4,add:1,drag:0,  grow:1.3,g:0,   spin:0, fade:1},
+      SHARD={look:5,add:0,drag:.6, grow:.7, g:13,  spin:9, fade:.3};
+const PART_MAX=520,PART_GAIN=1.7;     // particles at the same time; how much brighter than white the shining ones are (feeds the bloom)
+const PART=(()=>{const geo=new T.InstancedBufferGeometry(),at={};
+  geo.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0, 1,-1,0, 1,1,0, -1,1,0],3));geo.setIndex([0,1,2,0,2,3]);
+  for(const [name,n] of [['iPlace',4],['iWay',4],['iTint',4],['iTurn',2]]){at[name]=new T.InstancedBufferAttribute(new Float32Array(PART_MAX*n),n);at[name].setUsage(T.DynamicDrawUsage);geo.setAttribute(name,at[name])}
+  const mat=new T.ShaderMaterial({uniforms:{uRide:{value:new T.Vector3()}},transparent:true,depthWrite:false,fog:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+    vertexShader:`
+uniform vec3 uRide;                                        // speed of the player: streaks are drawn as he sees them
+attribute vec4 iPlace,iWay,iTint;attribute vec2 iTurn;   // place + size, way + look, colour + strength, turn + light share
+varying vec2 vQ,vLook,vSun;varying vec4 vTint;
+void main(){
+  vec2 q=position.xy;float size=iPlace.w,look=iWay.w,s=sin(iTurn.x),k=cos(iTurn.x);mat2 turn=mat2(k,s,-s,k);
+  vec4 c=viewMatrix*vec4(iPlace.xyz,1.);
+  if(look>2.5&&look<3.5)c=viewMatrix*vec4(iPlace.xyz+vec3(q.x,0.,-q.y)*size,1.);          // a ring lies flat on the road
+  else if(look>1.5&&look<2.5){vec2 d=(viewMatrix*vec4(iWay.xyz-uRide,0.)).xy*.05;float l=length(d);  // a spark is drawn out along its way
+    vec2 a=l>1e-3?d/l:vec2(0.,1.);l=min(l,size*14.);c.xy+=a*q.y*(size+l)+vec2(a.y,-a.x)*q.x*size;}
+  else c.xy+=turn*q*size;
+  vQ=q;vSun=vec2(.35,.75)*turn;vTint=iTint;vLook=vec2(look,iTurn.y);gl_Position=projectionMatrix*c;
+  if(look<1.5||look>3.5){vec4 near=projectionMatrix*vec4(c.xy,min(-.6,c.z+size*(look<.5?1.4:4.)),1.);gl_Position.z=near.z/near.w*gl_Position.w;}}   // depth of a point closer to the eye: the road never cuts through a round one`,
+    fragmentShader:`
+varying vec2 vQ,vLook,vSun;varying vec4 vTint;
+void main(){
+  vec2 q=vQ,b=max(abs(q),vec2(1e-3));float d=length(q),k=vTint.a,a;vec3 c=vTint.rgb;
+  if(vLook.x<.5){                                                    // puff: a little cloud of four balls, lit from above, that melts away
+    float best=-1.,melt=mix(.3,1.,sqrt(k));vec3 n=vec3(0.,0.,1.);
+    for(int i=0;i<4;i++){float w=float(i)*2.094,r=(i==3?.62:.5-.05*float(i))*melt;vec2 o=q-(i==3?vec2(0.):vec2(cos(w),sin(w))*.42);float z=r*r-dot(o,o);if(z>best){best=z;n=vec3(o,sqrt(max(z,0.)))/r;}}
+    a=smoothstep(0.,.05,best)*min(1.,k*4.);float l=dot(n,vec3(vSun,.55));c=c*mix(vec3(.42,.36,.68),vec3(1.05),smoothstep(-.25,.75,l))+.16*smoothstep(.75,1.,l);}
+  else if(vLook.x<1.5){float s=pow(b.x,.6)+pow(b.y,.6);a=smoothstep(1.,.4,s)*k;c=mix(c,vec3(max(c.r,max(c.g,c.b))),smoothstep(.75,.2,s));}   // star with four points
+  else if(vLook.x<2.5){a=(1.-smoothstep(.1,1.,b.x))*smoothstep(-1.,.8,q.y)*smoothstep(1.,.85,q.y)*k;c=mix(c,vec3(1.6),smoothstep(.5,0.,b.x)*smoothstep(0.,1.,q.y)*.7);}
+  else if(vLook.x<3.5){float w=mix(.03,.17,k);a=(smoothstep(1.,1.-w*.4,d)*smoothstep(1.-w*2.,1.-w*.4,d)+.14*d*d*step(d,1.))*k;}
+  else if(vLook.x<4.5){a=max(0.,1.-d);a*=a*k;}
+  else{float s=b.x*1.8+b.y;a=smoothstep(1.,.9,s)*k;c*=q.x>0.?1.3:.72;}                      // splinter with two facets
+  if(a<.004)discard;
+  gl_FragColor=vec4(c*a,a*(1.-vLook.y));}`});
+  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=6;S.add(mesh);
+  const pool=Array.from({length:PART_MAX},()=>({kind:PUFF,x:0,y:0,z:0,vx:0,vy:0,vz:0,life:0,max:1,size:1,g:0,turn:0,spin:0,c:null}));
+  return {mesh,geo,at,pool,next:0,n:0,ride:mat.uniforms.uRide.value}})();
+
+// effects throw their own dice: how many sparks are drawn must never change what the riders do
+let fxSeed=77;const dice=()=>(fxSeed=(fxSeed*16807)%2147483647)/2147483647,spread=w=>(dice()-.5)*w;
+const TINTS=new Map(),tintOf=c=>{let t=TINTS.get(c);if(!t)TINTS.set(c,t=new T.Color(c));return t};
+
+let FX=1,fxAcc=0;   // share of the particles that is drawn (graphics step)
+function emit(kind,p,c,v,life,size,g=kind.g){
+  if(FX<1){fxAcc+=FX;if(fxAcc<1)return;fxAcc-=1}
+  const q=PART.pool[PART.next++%PART_MAX];
+  q.kind=kind;q.x=p.x;q.y=p.y;q.z=p.z;q.vx=v.x;q.vy=v.y;q.vz=v.z;q.life=q.max=life;q.size=size;q.g=g;q.c=tintOf(c);q.turn=kind.spin?dice()*6.283:0;q.spin=kind.spin*spread(2)}
+function partWrite(kind,x,y,z,vx,vy,vz,size,c,k,turn){
+  const i=PART.n,A=PART.at,gain=kind.add?PART_GAIN:1;if(i>=PART_MAX)return;PART.n++;
+  A.iPlace.setXYZW(i,x,y,z,size);A.iWay.setXYZW(i,vx,vy,vz,kind.look);A.iTint.setXYZW(i,c.r*gain,c.g*gain,c.b*gain,k);A.iTurn.setXY(i,turn,kind.add)}
+// for this one picture only: lights that belong to something that moves (nozzle glow, charge glow at the wheels)
+const glint=(kind,x,y,z,c,size,k=1,turn=0)=>partWrite(kind,x,y,z,0,0,0,size,tintOf(c),k,turn);
+// once per picture, before anything calls glint()
+function partTick(dt){
+  PART.n=0;PART.ride.set(Math.sin(st.vh)*st.spd,0,Math.cos(st.vh)*st.spd);
+  for(const q of PART.pool){if(q.life<=0||(q.life-=dt)<=0)continue;
+    const K=q.kind,slow=Math.exp(-K.drag*dt),k=q.life/q.max,age=1-k;
+    q.vx*=slow;q.vz*=slow;q.vy=q.vy*slow-q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.turn+=q.spin*dt;
+    partWrite(K,q.x,q.y,q.z,q.vx,q.vy,q.vz,q.size*(1+(K.grow-1)*age*(2-age)),q.c,Math.min(1,k/K.fade),q.turn)}}
+// once per picture, after the last glint()
+function partFlush(){PART.geo.instanceCount=PART.n;PART.mesh.visible=PART.n>0;for(const k in PART.at){const a=PART.at[k];a.updateRange.count=PART.n*a.itemSize;a.needsUpdate=true}}
+const partClear=()=>PART.pool.forEach(q=>{q.life=0});
+// ---------- tyre marks: one mesh (one draw call, built at load), a ring of OPT.spuren quads; the drifting rear wheels lay them down, the oldest get overwritten ----------
 const SKID=(()=>{const n=OPT.spuren,pos=new Float32Array(n*12),ix=new Uint16Array(n*6);for(let k=0;k<n;k++)ix.set([k*4,k*4+1,k*4+2,k*4+2,k*4+1,k*4+3],k*6);
   const g=new T.BufferGeometry(),pa=new T.BufferAttribute(pos,3);pa.setUsage(T.DynamicDrawUsage);g.setAttribute('position',pa);g.setIndex(new T.BufferAttribute(ix,1));
   const m=new T.Mesh(g,new T.MeshBasicMaterial({color:'#15110d',transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.frustumCulled=false;m.renderOrder=1;S.add(m);
@@ -1338,8 +1403,6 @@ const SKID=(()=>{const n=OPT.spuren,pos=new Float32Array(n*12),ix=new Uint16Arra
     add(a,b,nx,nz,w){const o=(i++%n)*12;pos[o]=a.x+nx*w;pos[o+1]=a.y;pos[o+2]=a.z+nz*w;pos[o+3]=a.x-nx*w;pos[o+4]=a.y;pos[o+5]=a.z-nz*w;pos[o+6]=b.x+nx*w;pos[o+7]=b.y;pos[o+8]=b.z+nz*w;pos[o+9]=b.x-nx*w;pos[o+10]=b.y;pos[o+11]=b.z-nz*w;lo=Math.min(lo,o);hi=Math.max(hi,o+12)},
     flush(){if(hi<0)return;pa.updateRange.offset=lo;pa.updateRange.count=hi-lo;pa.needsUpdate=true;lo=1e9;hi=-1},
     clear(){pos.fill(0);pa.updateRange.offset=0;pa.updateRange.count=-1;pa.needsUpdate=true;i=0;lo=1e9;hi=-1}}})();
-const RAINBOW=['#e8452e','#ff9a2f','#ffc21f','#3ccf4e','#2f9bf0','#8a5cff','#ff6fb0'];
-function firework(x,y,z,n=36){const c=RAINBOW[(Math.random()*7)|0],c2=RAINBOW[(Math.random()*7)|0];for(let k=0;k<n;k++){const a=Math.random()*6.28,b=Math.acos(2*Math.random()-1),s=12+Math.random()*4;emit(v3(x,y,z),k%3?c:c2,v3(Math.sin(b)*Math.cos(a)*s,Math.cos(b)*s,Math.sin(b)*Math.sin(a)*s),1.3,2.2,4)}}
 // ---------- v18 fireworks: the show of the last lap (each track lays out its own, see fireworkShow below)
 // One mesh of spark streaks, built once at load and moved in its vertex shader: one draw call, nothing is made at race time.
 // FW.fire() starts the show. Its only caller is the lap code of the human player (last lap, own progress), once per race;
@@ -1653,9 +1716,8 @@ LOOK.turbo3=LOOK.turbo;
 function itemModel(key,use='world',s=1){const L=LOOK[key],g=new T.Group(),body=new T.Group();g.add(body);itemPart(L.part,body);
   body.scale.setScalar((L[use]??1)*s);if(use==='world')body.position.y=L.up||0;g.userData.move=L.moving?.(body);return g}
 const itemMove=(o,t,open)=>o.userData.move?.(t,open);
-// the rocket a racer turns into: with a flame behind it
-function rocketModel(){const g=new T.Group(),m=itemModel('comet'),flame=new T.Mesh(FLM.geo,FLM.mat('#ffb020'));m.position.y=flame.position.y=1.25;flame.position.z=-1.95;flame.scale.set(1.5,1.5,1);flame.material.uniforms.uLen.value=3.2;
-  g.add(m,flame);g.userData.move=t=>{flame.material.uniforms.uT.value=t%600;m.rotation.z=Math.sin(t*3)*.14};return g}
+// the rocket a racer turns into (its flame: rocketTick in items/worn.js)
+function rocketModel(){const g=new T.Group(),m=itemModel('comet');m.position.y=1.25;g.add(m);g.userData.move=t=>{m.rotation.z=Math.sin(t*3)*.14};return g}
 
 // what is thrown on the road: bomb, fake box or the oil flask, which breaks when it lands and leaves the puddle
 function trapModel(type){const g=new T.Group(),flying=itemModel(type);g.add(flying);S.add(g);
@@ -1705,7 +1767,7 @@ function boxTick(dt,t){if(!boxI.glass)return;const open=RACE.go&&RACE.t>=BOX_APP
     m.rotation.set(Math.sin(t*.7+b.ph)*.12,t*.55+b.ph,Math.cos(t*.6+b.ph)*.1);m.position.y=b.p.y+Math.sin(t*1.6+b.ph)*.14;m.updateMatrix();
     boxI.glass.setMatrixAt(n,m.matrix);boxI.frame.setMatrixAt(n,out.multiplyMatrices(m.matrix,ITEM_PARTS.box_rahmen.matrix));
     star.makeRotationY(Math.atan2(cam.position.x-b.p.x,cam.position.z-b.p.z)-m.rotation.y);boxI.star.setMatrixAt(n,out.multiplyMatrices(m.matrix,star).multiply(ITEM_PARTS.box_stern.matrix));n++;
-    if(on&&Math.random()<dt*.9&&dist2(b.p,st)<3600)emit(v3(b.p.x+(Math.random()-.5)*1.2,b.p.y+(Math.random()-.5)*1.2,b.p.z+(Math.random()-.5)*1.2),'#ffffff',v3(0,.6,0),.5,.25,0,true)}
+    if(on&&dice()<dt*.9&&inView(b.p,60))twinkleFx(b.p,1.4)}
   for(const k in boxI){boxI[k].count=n;boxI[k].instanceMatrix.needsUpdate=true}}
 // ---------- one skeleton solver for all twelve riders ----------
 // Every rider model has the same bones (Hips, Spine02, Spine01, Spine, neck, Head, shoulders, arms, legs). There are no baked clips: each frame
@@ -2138,7 +2200,8 @@ function warmUp(){
   const G=new T.Group(),show=make=>{try{const o=make();if(o)G.add(o)}catch(e){}};
   for(const k in LOOK)show(()=>itemModel(k));
   [()=>trapModel('oil'),rocketModel,...racers.map(r=>()=>holoMake(r))].forEach(show);
-  for(const k in fxM)for(const sh of [false,true]){const m=new T.Mesh(PG,fxM[k]);m.castShadow=m.receiveShadow=sh;G.add(m)}
+  const ball=new T.SphereGeometry(.15,8,6);
+  for(const k in fxM)for(const sh of [false,true]){const m=new T.Mesh(ball,fxM[k]);m.castShadow=m.receiveShadow=sh;G.add(m)}
   G.position.copy(cam.position);S.add(G);drawTidy(S);
   const hidden=[],culled=[];
   (function walk(o){
@@ -2167,7 +2230,7 @@ if(location.protocol==='https:')fetch('sw.js?t='+Date.now(),{cache:'no-store'}).
   if(v!==BUILD&&seen!==v&&RACE.wait){try{sessionStorage.setItem('ta_upd',v)}catch(e){}location.replace(location.pathname+'?v='+v)}
 }).catch(()=>{});
 let st=racers[0];
-const traps=[],drones=[],waves=[];
+const traps=[],drones=[];
 const RACE={t:0,go:false,cd:3.6,lastC:4,gasAt:null,fin:false,wait:true,charge:false};
 // ---------- input: item button + key ----------
 const TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);document.body.classList.toggle('touch',TOUCH);
@@ -2278,10 +2341,10 @@ function reset(){ceStop();const ord=[...Array(11).keys()];for(let i=10;i>0;i--){
     if(r.comet)r.comet.visible=false;r.model.B.visible=true;
     if(!r.me){const q=r.id;r.ai={t:0,line:-7+((q*5.3)%14),wf:.12+((q*.37)%.25),ph:q*1.7,err:.018+((q*.013)%.03),boxSkill:.6+((q*.11)%.32),inside:2.5+((q*1.7)%4),padSkill:.5+((q*.23)%.45),rampSkill:.4+((q*.31)%.5),trickSkill:.5+((q*.19)%.45),sight:.6+((q*.07)%.35),react:.12+((q*.05)%.2),
       wide:0,wideO:0,boxRow:-1,boxGo:false,boxO:0,padI:-1,padGo:false,rampI:-1,rampGo:false,drift:0,driftCool:2+Math.random()*4,useT:0,hamAt:null,hamFor:null,pass:0,passO:0,trickWait:0}}});
-  traps.splice(0).forEach(t=>S.remove(t.mesh));X16.splice(0).forEach(o=>S.remove(o.m));GUARD.list.forEach(q=>{q.r=null;q.g.visible=false});drones.splice(0).forEach(d=>S.remove(d.mesh));waves.splice(0).forEach(w=>S.remove(w.m));balls.splice(0).forEach(b=>S.remove(b.m));
+  traps.splice(0).forEach(t=>S.remove(t.mesh));X16.splice(0).forEach(o=>S.remove(o.m));GUARD.list.forEach(q=>{q.r=null;q.g.visible=false});drones.splice(0).forEach(d=>S.remove(d.mesh));balls.splice(0).forEach(b=>S.remove(b.m));
   boxes.forEach(b=>{b.t=0;b.m.scale.setScalar(.01)});critters.forEach(c=>c.hit.clear());TRACK.reset();
   $('tint').className=HUDC.tint='';
-  FW.stop();SKID.clear();Object.assign(RACE,{t:0,go:false,droneN:0,droneMax:2,cd:3.6,lastC:4,gasAt:null,fin:false,fw:false,charge:false,srBusy:0,rain:0,rainBy:null,hold:0,id:Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),credit:null});st=racers[0];
+  FW.stop();SKID.clear();partClear();Object.assign(RACE,{t:0,go:false,droneN:0,droneMax:2,cd:3.6,lastC:4,gasAt:null,fin:false,fw:false,charge:false,srBusy:0,rain:0,rainBy:null,hold:0,id:Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),credit:null});st=racers[0];
   setLamps(0,false);$('res').classList.remove('on');gemHud(true);gems.forEach(g=>{g.m.visible=true;g.t=0});camInit=false;big.classList.remove('on');
   hudItem();$('inc').classList.remove('on');resT=0;standings()}
 function standings(){for(const r of racers)r.prog=r.fin?1e7-r.finT*100:progOf(r);const s=[...racers].sort((a,b)=>b.prog-a.prog);s.forEach((r,i)=>r.place=i+1);return s}
@@ -2320,10 +2383,10 @@ function hitRacer(r,type,src='item',by=null,from=null,coins=null){if(prot(r)||r.
   if(type==='mine'||type==='drone'){r.vy=5.5;r.ground=false;r.air=false}if(type==='ball'){r.vy=3.2;r.ground=false;r.air=false}if(type==='slip')r.slideDir=Math.random()<.5?-1:1;
   hitFx(r,type);if(r.me){flash({slip:'Ausgerutscht!',mine:'Bumm!',drone:'Getroffen!',tumble:'Gerammt!',ball:'Getroffen!'}[type],'#ffd23a')}return true}
 // v21.2 hit feel by level (0 light, 1 medium, 2 heavy): camera shake, spark shower, short freeze (player only), own sound, annoyed face longer
-let HSTOP=0;const HCOL={slip:'#b98cff',mine:'#ffb020',drone:'#3a8bff',tumble:'#ff5fa2',ball:'#5cf07a'};
+let HSTOP=0;
 function hitFx(r,type){const lv=DUR[type]<1?0:DUR[type]<1.6?1:2,near=r.me||dist2(r,st)<900;
   r.react={k:'flinch',t:.5+.35*lv};
-  if(near){sfx('hit_'+type);const n=[8,14,24][lv],c=HCOL[type]||'#ffd23a';for(let k=0;k<n;k++)emit(v3(r.x,r.ey+r.y+1,r.z),k%3?c:'#ffffff',v3((Math.random()-.5)*(7+4*lv),2+Math.random()*(4+2*lv),(Math.random()-.5)*(7+4*lv)),.5+.12*lv,.3,9,true)}
+  if(near){sfx('hit_'+type);hitBurst(r,type,lv)}
   if(r.me){shake=Math.max(shake,[.1,.2,.34][lv]);if(lv>0)HSTOP=.04+.03*lv}}
 // v24.7: stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m, flat), oil as before
 function throwTrap(r,type,fw){const fx=Math.sin(r.vh),fz=Math.cos(r.vh),s=fw?1:-1,d=fw?(type==='mine'?17:12):type==='oil'?6.5:type==='mine'?5.5:8,from=v3(r.x+s*fx*1.6,r.ey+1.4,r.z+s*fz*1.6),to=v3(r.x+s*fx*d,0,r.z+s*fz*d);to.y=roadY(to.x,to.z,r.idx);
@@ -2333,10 +2396,10 @@ const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
 // ---------- gems: counter per rider for the running race (0..10) ----------
 function gemHud(force){const n=st.gems;if(!force&&gemHud.n===n)return;const up=gemHud.n!==undefined&&n>gemHud.n;gemHud.n=n;$('gemN').textContent=String(n).padStart(2,'0');const b=$('gemBox');b.classList.toggle('max',n>=GEM.max);if(force){b.classList.remove('pop');return}if(up&&n>=GEM.max)flash('10 Edelsteine: Tempo-Bonus!','#7ff6ff')}
 function gemLoss(r,n=GEM.loss){if(r.fin||r.gems<=0)return;const had=r.gems;r.gems=Math.max(0,r.gems-n);r.gemLost=had-r.gems;if(r.me){gemHud();const b=$('gemBox');b.classList.remove('lose');void b.offsetWidth;b.classList.add('lose');if(window.__gemLog)window.__gemLog.push(['loss',RACE.t,had,r.gems])}
-  if(r.me||dist2(r,st)<900)for(let k=0;k<Math.min(4,had-r.gems);k++)emit(v3(r.x,r.ey+r.y+1.2,r.z),'#7ff6ff',v3((Math.random()-.5)*6,3+Math.random()*3,(Math.random()-.5)*6),.6,.35,9,true)}
+  if(r.me||dist2(r,st)<900)spray(SHARD,Math.min(4,had-r.gems),spot(r,0,1.2),['#7ff6ff'],5,6,.8,.3)}
 function gemTick(dt){for(let gk=0;gk<gems.length;gk++){const g=gems[gk];if(g.t>0){g.t-=dt;if(g.t<=0)g.m.visible=true;continue}if(!g.m.visible||!RACE.go)continue;const gp=g.m.position;
   for(const r of racers){if(r.fin||r.fall)continue;const dx=gp.x-r.x,dz=gp.z-r.z;if(dx*dx+dz*dz<3.2&&r.y<2){g.m.visible=false;g.t=7;if(r.gems<GEM.max)r.gems++;
-    if(r.me){gemHud();beep(1660,.08,.04);if(window.__gemLog)window.__gemLog.push(['pick',RACE.t,r.gems])}if(r.me||dist2(r,st)<900)for(let k=0;k<5;k++)emit(gp.clone(),'#7ff6ff',v3((Math.random()-.5)*4,2+Math.random()*2,(Math.random()-.5)*4),.4,.35,6,true);break}}}}
+    if(r.me){gemHud();beep(1660,.08,.04);if(window.__gemLog)window.__gemLog.push(['pick',RACE.t,r.gems])}if(r.me||dist2(r,st)<900)gemFx(gp,5);break}}}}
 // the rider directly ahead by race progress (Spürkugel target); null when leading
 function aheadOf(r){const s=standings();const q=s[r.place-2];return q&&!q.fin?q:null}
 // the front slot; with the look-back button held (player only) a Ringkugel flies backwards and a Spürkugel hunts the rider behind
@@ -2357,12 +2420,11 @@ function useItem(r){if(!r.item||r.stun>0||!RACE.go||r.fin)return;const back=r.me
 // v24 Bombe: explosion with a small smoke cloud and sparks; hits everyone within ~3 m (the carrier is spared when it was carrying it)
 function bombBlow(p,owner,skip){for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.type==='rball'&&!b.str&&dist2(b.m.position,p)<31&&Math.abs(b.m.position.y-p.y)<3){shatter(b.m.position,'#ff4a3a');if(b.target&&b.target.me)flash('Abgewehrt!','#9ff3ff');S.remove(b.m);balls.splice(i,1)}}
   for(const q of racers)if(q!==skip&&dist2(q,p)<31&&Math.abs(q.ey+q.y-p.y)<3)hitRacer(q,'mine','item',owner,p);
-  if(dist2(p,st)<2500){boom(p,'#ffb020');for(let k=0;k<30;k++)emit(v3(p.x,p.y+.4,p.z),k%2?'#6b6f7a':'#3a3d46',v3((Math.random()-.5)*8,1.5+Math.random()*3.5,(Math.random()-.5)*8),1.8,1.8+Math.random()*1.2,-1.2,false);sfx('boom')}}
+  if(dist2(p,st)<2500){boom(FXP.set(p.x,p.y+.5,p.z),'#ffb020');sfx('boom')}}
 // ---------- the special items: use, flight, effect, clean-up ----------
-const fxM={wave:new T.MeshBasicMaterial({color:'#9ff3ff',transparent:true,opacity:.6,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}),
-  holo:new T.MeshBasicMaterial({color:'#5ff2ff',transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false}),
+const fxM={holo:new T.MeshBasicMaterial({color:'#5ff2ff',transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false}),
   hose:new T.MeshStandardMaterial({color:'#c98f3a',roughness:.4,metalness:.7})};
-const fxG={wave:new T.TorusGeometry(1,.12,6,32),hose:new T.CylinderGeometry(.09,.09,1,10,1,true).translate(0,.5,0).rotateX(Math.PI/2)};
+const fxG={hose:new T.CylinderGeometry(.09,.09,1,10,1,true).translate(0,.5,0).rotateX(Math.PI/2)};
 // v23.5: the beetle sits with its underside on the rear of the target's kart/bike
 const BR=new T.Vector3(),BUG_BACK=1.25,BUG_UP=.85;function bugRear(v,t){return v.set(t.x-Math.sin(t.h)*BUG_BACK,t.ey+t.y+BUG_UP,t.z-Math.cos(t.h)*BUG_BACK)}
 // v24.7 final approach of the homing items: straight at the target at constant speed (always faster than the kart, never trailing behind it); o.t / o.ft = time to impact
@@ -2403,16 +2465,16 @@ o.m.rotation.y=yawAt(j);if(gap<26){o.phase='final';o.t=0;o.ft=PRJ.beetle.fin;o.f
     o.m.position.copy(a);o.m.lookAt(b);o.m.scale.set(1,1,Math.max(.1,len-.5));
     o.h.position.copy(a).lerp(b,len/d);o.h.lookAt(b);itemMove(o.h,o.t,u>0?Math.max(0,1-u/.12):1);
     o.left=tl;if(tl<=0&&!o.done){o.done=true;if(!decoyHit(tg)&&affect(tg,w)){const k=tg.item&&tg.roll<=0?tg.item:null;if(k){const n=tg.icount;tg.item=null;tg.icount=0;if(tg.me){hudItem();flash(w.name+' hat dein Item geklaut!','#ff9a8a')}if(w.roll<=0&&grant(w,k,k==='turbo3'?Math.max(1,n):0)&&w.me){hudItem();sfx('lock')}}w.spd=Math.min(w.spd+6,MAX*1.15);
-      if(dist2(w,st)<2500){sfx('clang');for(let q=0;q<6;q++)emit(a.clone().lerp(b,q/6),'#7fffd0',v3(0,1,0),.4,.35,0,true)}}}if(u>.45)dead=true}}
+      if(dist2(w,st)<2500){sfx('clang');for(let q=0;q<6;q++)trailFx(FXP.lerpVectors(a,b,q/6),'#7fffd0')}}}if(u>.45)dead=true}}
   else if(o.k==='curse'){const tg=o.target;if(o.phase==='ride'){if(!(tg.curse>0)||tg.fin){dead=true;srDone(0)}else{if(o.on!==tg){o.on=tg}o.m.scale.setScalar(1);o.m.position.set(tg.x,tg.ey+tg.y+CURSE_HEAD+Math.sin(o.t*3)*.18,tg.z);o.m.rotation.y+=dt*2}}
     else if(tg.fin){dead=true;srDone(0)}
     else{o.ft=(o.ft??PRJ.curse.fin)-dt;o.left=o.ft;const k=1-Math.max(0,o.ft)/PRJ.curse.fin,e=k*k*(3-2*k);o.m.position.set(tg.x,tg.ey+tg.y+CURSE_HEAD,tg.z);o.m.scale.setScalar(.36+.64*e);o.m.rotation.y+=dt*6;   // v24.7 teleport: pops up above the target at once
       if(o.ft<=0){if(affect(tg,o.owner)){tg.curse=IDUR.curse;o.phase='ride';o.target=tg;sfx('boom');if(tg.me)flash('Königsfluch: schwer und langsamer. Ramm jemanden, um ihn loszuwerden!','#e0b3ff')}else{dead=true;srDone(0);if(dist2(tg,st)<2500)shatter(o.m.position,'#b34dff')}}}}
   if(dead){S.remove(o.m);if(o.h)S.remove(o.h);X16.splice(i,1)}}
   // v21.2 trails: comet rainbow, Spürkugel red sparks, drone blue glints
-  for(const r of racers)if(r.cap>0&&Math.random()<.8)emit(v3(r.x-Math.sin(r.h)*2,r.ey+r.y+1.2,r.z-Math.cos(r.h)*2),['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff','#b98cff'][Math.random()*5|0],v3((Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2),.5,.4,0,true);
-  for(const b of balls)if(dist2(b.m.position,st)<3600){const g=b.type==='gball';emit(b.m.position.clone(),g?'#5cf07a':'#ff6a5a',v3(0,.5,0),.3,.3,0,true);if(g||b.str||b.phase==='fly')emit(v3(b.m.position.x,b.m.position.y-.35,b.m.position.z),g?'#c8ffd4':'#ffc0b0',v3(0,.2,0),.45,.22,0,true)}   // v21.6 ground trail
-  for(const d of drones)if(dist2(d.mesh.position,st)<3600&&Math.random()<.6)emit(d.mesh.position.clone(),'#7fd0ff',v3(0,-.5,0),.35,.25,0,true);
+  for(const r of racers)if(r.cap>0&&dice()<.8)cometFx(r);
+  for(const b of balls)if(inView(b.m.position,60))trailFx(b.m.position,b.type==='gball'?'#5cf07a':'#ff6a5a');
+  for(const d of drones)if(dice()<.6&&inView(d.mesh.position,60))trailFx(d.mesh.position,'#7fd0ff');
   // the curse jumps to whoever the cursed rider bumps (crown follows: the ride object reads the new target)
   if(RACE.rain>0){RACE.rain-=dt;if(RACE.rain<=0)RACE.rainBy=null}if(RACE.srBusy>0&&RACE.srBusy<900)RACE.srBusy-=dt}
 const CURSE_HEAD=3.3;  // v24.7 crown floats above rider and vehicle (height above the ground point)
@@ -2587,11 +2649,11 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   if(drift&&!r.prevDrift&&r.ground&&r.spd>8&&!nearLip(r)){r.vy=FAHR.hop;r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=true;r.pickT=0;r.pickA=0}
   // trick: a fresh drift tap or a small phone flick in the take-off window; one per jump
   if(c.trick||(drift&&!r.prevDrift))r.trickBuf=.22;else if(r.trickBuf>0)r.trickBuf-=dt;
-  if(r.trickBuf>0&&r.air&&!r.trick&&r.airT<.6){r.trick=true;r.trickT=0;r.trickBuf=0;if(r.me)sfx('swing')}
+  if(r.trickBuf>0&&r.air&&!r.trick&&r.airT<.6){r.trick=true;r.trickT=0;r.trickBuf=0;if(r.me||inView(r,30))trickFx(r);if(r.me)sfx('swing')}
   if(r.pick){if(!drift)r.pick=false;else{r.pickA=(r.pickA||0)+dt;if(r.ground)r.pickT+=dt;if(Math.abs(r.steer)>.25&&r.spd>8&&r.pickA>.07){r.dDir=Math.sign(r.steer);r.dk=null;r.pick=false;r.lvlPrev=0;r.pickA=0}else if(r.pickT>.28){r.pick=false;r.pickA=0}}}
   const lvl=r.dT>=LV[2]?3:r.dT>=LV[1]?2:r.dT>=LV[0]?1:0;r.lvl=r.dDir?lvl:0;
   if(r.dDir&&lvl>r.lvlPrev){if(r.me)beep([0,660,880,1175][lvl],.12,.05);r.lvlPrev=lvl}
-  if(r.dDir&&(!drift||r.spd<6)){if(lvl&&!drift){const b=BOOST[lvl-1];r.boost=Math.max(r.boost,b[0]*rs.mini);r.bMul=b[1];r.bPush=b[2];r.bSoft=false;r.bCol=LVC[lvl-1];r.kick=Math.max(r.kick||0,.2+lvl*.06);if(r.me||dist2(r,st)<900){const hx=Math.sin(r.h),hz=Math.cos(r.h);for(let k=0;k<6+lvl*3;k++)emit(v3(r.x-hx*1.2,r.ey+r.y+.4,r.z-hz*1.2),k%3?LVC[lvl-1]:'#ffffff',v3(-hx*(4+Math.random()*5)+(Math.random()-.5)*4,1+Math.random()*3,-hz*(4+Math.random()*5)+(Math.random()-.5)*4),.35,.7,4,true)}if(r.me){flash(LVN[lvl-1]+' Drift-Turbo!',LVC[lvl-1]);sfx('turbo','d'+lvl)}}r.dDir=0;r.dT=0;r.ndT=FAHR.nachDriftZeit}
+  if(r.dDir&&(!drift||r.spd<6)){if(lvl&&!drift){const b=BOOST[lvl-1];r.boost=Math.max(r.boost,b[0]*rs.mini);r.bMul=b[1];r.bPush=b[2];r.bSoft=false;r.bCol=LVC[lvl-1];r.kick=Math.max(r.kick||0,.2+lvl*.06);if(r.me||inView(r,30))turboFx(r,LVC[lvl-1]);if(r.me){flash(LVN[lvl-1]+' Drift-Turbo!',LVC[lvl-1]);sfx('turbo','d'+lvl)}}r.dDir=0;r.dT=0;r.ndT=FAHR.nachDriftZeit}
   if(!r.dDir)r.dT=0;if(r.ndT>0)r.ndT-=dt;
   r.prevDrift=drift;
   // boost pads
@@ -2657,7 +2719,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
     const lv=Math.sin(r.vh-th); // sideways part of the travel direction (+ = left); into the wall when it points to the wall's side
     if(lv*sd>0){const a=Math.asin(Math.min(1,Math.abs(lv))),dfl=Math.min(WAND.abprall,a*.2)*(GEWICHT.ref/m)**GEWICHT.wand,nv=Math.cos(r.vh-th)>=0?th-sd*dfl:th+Math.PI+sd*dfl,dv=wrap(nv-r.vh);r.vh+=dv;r.h+=dv;r.voh=(r.voh||0)-dv*.85;if(r.yr*Math.cos(r.vh-th)*sd>0)r.yr*=.5;
       if(r.hit<=0){const sa=Math.sin(Math.min(a,1.2)),loss=r.dDir?Math.min(.3,WAND.driftVerlust+WAND.driftWinkel*sa):Math.min(.45,WAND.verlust+WAND.verlustWinkel*sa);r.spd*=1-loss;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
-        if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){r.sparkCd=RACE.t+.45;if(r.me)sfx('bump');for(let k=0;k<6;k++)emit(v3(r.x+n.x*sd*(r.hw||.95),r.ey+.7,r.z+n.z*sd*(r.hw||.95)),'#ffe9a0',v3((Math.random()-.5)*8,3+Math.random()*3,(Math.random()-.5)*8),.4,1)}}
+        if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){r.sparkCd=RACE.t+.45;if(r.me)sfx('bump');wallFx(v3(r.x+n.x*sd*(r.hw||.95),r.ey+.7,r.z+n.z*sd*(r.hw||.95)))}}
       else r.spd=Math.max(0,r.spd-WAND.schleifen*dt)}}  // scraping along it costs a little more
   // a step up you can't drive onto is a wall (side of the upper line, far face of the gap)
   let fl=rampH(r.idx,lat);if(r.pLat===undefined){r.pLat=lat;r.px=r.x;r.pz=r.z;r.pIdx=r.idx}
@@ -2672,7 +2734,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   if(r.ground&&r.stun<=0&&Math.abs(lat)<W+KB-.5&&!inGap(r.idx,lat)&&r.y>-.5){r.safeI=r.idx;r.safeLat=lat}
   // vertical: ramps launch, hops and tricks land; heights are above the local road surface
   if(!r.ground){r.vy-=FAHR.schwerkraft*TRACK.gravity(r)*dt;r.y+=r.vy*dt;r.airT+=dt;
-    if(r.y<=fl&&r.vy<=0){const hard=Math.min(1,-r.vy/9);r.y=fl;r.vy=0;r.ground=true;r.land=.16+.12*hard;r.landK=(.05+.09*hard)*(m/GEWICHT.ref)**GEWICHT.lande;if(r.air){if(r.me&&r.airT>.2)sfx('land');if(r.airT>.3&&(r.me||dist2(r,st)<900))landDust(r,hard);if(r.trick){if(r.boost<=.6){r.boost=.6;r.bMul=1.24;r.bSoft=true}r.bCol='#7ff6ff';r.kick=.25;if(r.me)sfx('turbo','land');if(r.me)flash('Landeboost!','#7ff6ff')}}r.air=false;r.trick=false}}
+    if(r.y<=fl&&r.vy<=0){const hard=Math.min(1,-r.vy/9);r.y=fl;r.vy=0;r.ground=true;r.land=.16+.12*hard;r.landK=(.05+.09*hard)*(m/GEWICHT.ref)**GEWICHT.lande;if(r.air){if(r.me&&r.airT>.2)sfx('land');if(r.airT>.3&&(r.me||inView(r,30)))landFx(r,hard);if(r.trick){if(r.boost<=.6){r.boost=.6;r.bMul=1.24;r.bSoft=true}r.bCol='#7ff6ff';r.kick=.25;if(r.me)sfx('turbo','land');if(r.me)flash('Landeboost!','#7ff6ff')}}r.air=false;r.trick=false}}
   else{// climb rate over the last rise of the floor: the floor rises in small steps per track point, so the rate of a single
     // physics step is either double or zero depending on where the step falls; measured this way every jump launches the same
     if(fl>=r.y-.02){const dy=fl-r.y;r.rampA=(r.rampA||0)+dt;if(dy>.002){r.rampV=dy/Math.max(r.rampA,1e-4);r.rampA=0}else if(r.rampA>.09)r.rampV=0;r.y=fl}else if(r.y-fl>.12&&(r.rampV>1||r.y-fl>FAHR.kleben||nearLip(r))){r.ground=false;r.air=true;r.airT=0;r.trick=false;r.vy=r.rampV>1?Math.min(9,r.rampV*.95+1.4):0;r.rampV=0}else r.y=fl}
@@ -2682,16 +2744,11 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   if(r.me&&!RACE.fw&&r.lap===LAPS&&r.cp&&!r.fin&&r.idx>=FW.at[0]&&r.idx<FW.at[1]){RACE.fw=true;FW.fire()}   // v18: the fireworks of the track, once per race
   r.prevPr=pr;
   const near=r.me||dist2(r,st)<1600;
-  // v16 drift charge: sparks come off the contact of the rear wheels, more and bigger as the charge rises inside each level; the
-  // release burst sits on the same frame as the push
-  if(r.dDir&&r.ground&&near&&(r.me||Math.random()<.35)){const ch=Math.min(1,r.dT/LV[2]);
-    for(const w of rearWheels(r)){
-      for(let k=0;k<(r.me?1+Math.round(ch*2):1);k++){const fm=r.spd*OPT.funkenMit-3;tmpV.set(fx*fm+(Math.random()-.5)*5,2+Math.random()*3*(.6+ch),fz*fm+(Math.random()-.5)*5);
-        emit(v3(w.x+(Math.random()-.5)*.3,r.ey+r.y+.12,w.z),lvl?LVC[lvl-1]:'#fff7d0',tmpV,.28+ch*.12,(lvl?1+lvl*.22:.55)*(.8+ch*.4))}
-      if(r.me&&lvl&&Math.random()<.35)emit(v3(w.x,r.ey+r.y+.2,w.z),LVC[lvl-1],v3(0,.4,0),.12,1.4+ch*1.2,0,true)}
-    if(r.me&&!lvl&&Math.random()<.5)emit(v3(r.x-Math.sin(r.h)*1.1,r.ey+.3,r.z-Math.cos(r.h)*1.1),'#eef2f6',v3(fx*(r.spd*OPT.funkenMit-2)+(Math.random()-.5)*2,1+Math.random(),fz*(r.spd*OPT.funkenMit-2)+(Math.random()-.5)*2),.45,OPT.rauch*(1+Math.random()*.6),-1,false)}
-  if(gk>.3&&r.ground&&r.spd>8&&(r.me?Math.random()<.2:near&&Math.random()<.03))emit(v3(r.x-fx*1.4+(Math.random()-.5),r.ey+.3,r.z-fz*1.4+(Math.random()-.5)),'#c8b48a',v3(-fx*2+(Math.random()-.5)*2,1+Math.random(),-fz*2+(Math.random()-.5)*2),.8,1.2+Math.random()*.6,-1,false); // v19 dust off the road
-  if(onGrass&&r.me&&r.spd>12&&Math.random()<.5)emit(v3(r.x-fx*1.2,r.ey+.2,r.z-fz*1.2),Math.random()<.5?'#8fd14a':'#5f9e2e',v3((Math.random()-.5)*3,2+Math.random()*2,(Math.random()-.5)*3),.5,.5,9,false);
+  // sparks come off the contact of the rear wheels, more and bigger as the charge rises; the release burst sits on the same frame as the push
+  if(near&&r.ground){
+    if(r.dDir&&(r.me||dice()<.35))driftFx(r,lvl,Math.min(1,r.dT/LV[2]));
+    if(gk>.3&&r.spd>8&&dice()<(r.me?.2:.03))dirtFx(r);
+    if(onGrass&&r.me&&r.spd>12&&dice()<.5)grassFx(r)}
   if(!hadBoost&&r.boost>0)r.boostEdge=true}
 
 const massOf=r=>statsOf(r).gewicht;   // v23: rider × vehicle × tyres (config/garage.js)
@@ -2722,7 +2779,7 @@ function step(dt){const pc=playerCtl();
     st.gas=pc.gas;if(pc.gas&&RACE.gasAt===null)RACE.gasAt=RACE.cd;if(!pc.gas)RACE.gasAt=null;
     // rocket start: press gas when the "2" appears and hold it; a near miss is just a normal start
     RACE.charge=pc.gas&&RACE.gasAt!==null&&RACE.gasAt<=2.02&&RACE.gasAt>=1.35;
-    if(RACE.charge){const hx=Math.sin(st.h),hz=Math.cos(st.h),k=Math.min(1,(RACE.gasAt-RACE.cd)/1.4);if(Math.random()<.5+k)emit(v3(st.x-hx*1.5+(Math.random()-.5)*.3,st.ey+.55,st.z-hz*1.5),Math.random()<.5?'#ffb020':'#ff5a1f',v3(-hx*(2+k*4)+(Math.random()-.5),1+Math.random()*1.5,-hz*(2+k*4)+(Math.random()-.5)),.3,.35+k*.5)}
+    if(RACE.charge){const k=Math.min(1,(RACE.gasAt-RACE.cd)/1.4);if(dice()<.5+k)revFx(st,k)}
     if(RACE.cd<=0){RACE.go=true;racers.forEach(r=>r.go=true);setLamps(3,true);shout('LOS!');if(!elPlay('cdgo',.9))beep(880,.3);setTimeout(()=>{if(RACE.go&&!st.fin)big.classList.remove('on')},700);
       if(RACE.charge){st.spd=FAHR.startTempo;st.boost=FAHR.startDauer;st.bMul=FAHR.startMul;st.bSoft=true;st.bCol='#ffb020';st.kick=.35;st.boostEdge=true;sfx('turbo','start');flash('Raketenstart!')}
       racers.forEach(r=>{if(!r.me&&Math.random()<.4){r.spd=FAHR.startTempo;r.boost=FAHR.startDauer;r.bMul=FAHR.startMul;r.bSoft=true;r.bCol='#ffb020'}})}
@@ -2753,7 +2810,7 @@ function step(dt){const pc=playerCtl();
     if(ok){const fx=Math.sin(r.vh),fz=Math.cos(r.vh);for(const o of racers){if(o===r||o.fall||o.spd<MAX*.5)continue;const dx=o.x-r.x,dz=o.z-r.z,al=dx*fx+dz*fz;if(al<2.5||al>FAHR.windAbstand||Math.abs(dx*fz-dz*fx)>FAHR.windBreite||Math.abs(o.y-r.y)>1)continue;hit=true;break}}
     r.ws=hit?(r.ws||0)+dt:Math.max(0,(r.ws||0)-dt*2);
     if(r.ws>=FAHR.windZeit){r.ws=0;r.wsCd=1.5;r.boost=FAHR.windDauer;r.bMul=FAHR.windMul;r.bSoft=true;r.bCol='#dff6ff';r.kick=.15;r.boostEdge=true;if(r.me){sfx('pad');flash('Windschatten!','#dff6ff')}}
-    if(r.me&&r.ws>.25&&Math.random()<.6){const hx=Math.sin(r.h),hz=Math.cos(r.h),sd=Math.random()<.5?-1:1;emit(v3(r.x+hz*sd*1.3+hx*2,r.ey+r.y+.6+Math.random()*.8,r.z-hx*sd*1.3+hz*2),'#e8f6ff',v3(-hx*30,0,-hz*30),.16,.22,0,true)}}
+    if(r.me&&r.ws>.25&&dice()<.6)slipstreamFx(r)}
   gemTick(dt);gemHud();
   standings();
   TRACK.step(dt);   // moving obstacles of the track
@@ -2761,7 +2818,7 @@ function step(dt){const pc=playerCtl();
   for(let k=order.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[order[k],order[j]]=[order[j],order[k]]}
   for(const b of boxes){if(b.t>0){b.t-=dt;continue}if(RACE.t<BOX_APPEAR||b.tw)continue;
     for(const k of order){const r=racers[k];if(r.fin)continue;const dx=r.x-b.p.x,dz=r.z-b.p.z,d2=dx*dx+dz*dz;if(r===b.who&&d2<BOX_R2*1.6)continue;if(d2<BOX_R2&&r.y<2.8){b.t=BOX_BACK;b.who=r;const full=r.item2||r.roll>0;if(full){if(r.me){flash('Box weggeschnappt!','#ffe9a8');sfx('pop')}}else{if(r.place===1&&NOUSE1.includes(r.item)){r.item=null;r.icount=0;if(r.me){hudItem();flash('Item weggeworfen: neue Chance','#ffe9a8')}}giveItem(r,b.dbl)}if(b.dbl)boxes.find(q=>q.tw===b).t=BOX_BACK;
-      const near=r.me||dist2(r,st)<1200;if(near){emit(b.p.clone(),'#ffffff',v3(0,0,0),.18,3.2,0,true);for(let q=0;q<8;q++)emit(b.p.clone(),q%2?'#bff6ff':'#ffe9a8',v3((Math.random()-.5)*8,2+Math.random()*4,(Math.random()-.5)*8),.4,.32,10,true)}if(!r.me&&near&&dist2(r,st)<300)sfx('tick');break}}}
+      const near=r.me||dist2(r,st)<1200;if(near)boxFx(b.p);if(!r.me&&near&&dist2(r,st)<300)sfx('tick');break}}}
   // hanging bomb: whoever bumps into it from behind sets it off
   for(const r of racers){if(r.item!=='mine'||r.fall||r.fin)continue;const sx=Math.sin(r.vh),cz=Math.cos(r.vh),hp=v3(r.x-sx*1.9,r.ey+r.y+.7,r.z-cz*1.9);
     for(const q of racers)if(q!==r&&!q.fall&&!q.fin&&dist2(q,hp)<3.2&&(q.x-r.x)*sx+(q.z-r.z)*cz<-.4&&Math.abs(q.ey+q.y-hp.y)<1.6){bombBlow(hp,r,r);r.item=null;r.icount=0;if(r.me){promote(r);hudItem()}break}}
@@ -2774,7 +2831,7 @@ function step(dt){const pc=playerCtl();
     const R2=t.type==='oil'?1.7:2.1;let gone=false;
     if(t.type==='mine')for(const b of balls)if(b.type==='rball'&&!b.str&&b.m.position.distanceToSquared(t.mesh.position)<7){gone=true;bombBlow(t.mesh.position.clone(),t.owner,null);break}   // v25: a homing Spürkugel flying into a laid bomb sets it off (and is destroyed by it)
     if(!gone)for(const r of racers){if(r===t.owner&&t.safe>0)continue;if(dist2(r,t.mesh.position)<R2&&r.y<1){gone=true;
-      if(t.type==='fakebox'){hitRacer(r,'tumble','item',t.owner,null,5);if(dist2(t.mesh.position,st)<2500){for(let k=0;k<16;k++)emit(t.mesh.position.clone().add(v3(0,1,0)),['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff'][k%4],v3((Math.random()-.5)*10,3+Math.random()*5,(Math.random()-.5)*10),.9,.3,8,false);sfx('pop')}break}
+      if(t.type==='fakebox'){hitRacer(r,'tumble','item',t.owner,null,5);if(dist2(t.mesh.position,st)<2500){shatter(FXP.copy(t.mesh.position).setY(t.mesh.position.y+1),'#ff5fa2');sfx('pop')}break}
       if(t.type==='oil'){hitRacer(r,'slip','item',t.owner)}else{bombBlow(t.mesh.position.clone(),t.owner,null)}break}}
     if(gone){S.remove(t.mesh);traps.splice(i,1)}}
   // hunter drones: fly along the track to the leader, then a clear final approach with warning
@@ -2789,7 +2846,7 @@ function step(dt){const pc=playerCtl();
       if(d.t<=0){const bp=d.mesh.position.clone();hitRacer(tg,'drone','item',d.owner);   // the hunter drone ignores the double (only the hammer stops it)
         
         for(const q of racers)if(q!==tg&&q!==d.owner&&!q.fin&&Math.hypot(q.x-tg.x,q.z-tg.z)<PRJ.drone.rad&&Math.abs(q.ey+q.y-tg.ey-tg.y)<4)hitRacer(q,'drone','item',d.owner);   // blast: everyone close to the target is hit too
-        boom(bp,'#3a8bff');boom(bp,'#ff9a30');if(tg.me||dist2(tg,st)<2500)sfx('boom');S.remove(d.mesh);drones.splice(i,1)}}}
+        boom(bp,'#3a8bff');if(tg.me||dist2(tg,st)<2500)sfx('boom');S.remove(d.mesh);drones.splice(i,1)}}}
   // balls: Ringkugel flies straight (nose direction), Spürkugel follows the track to the rider ahead
   for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.age+=dt;let dead=null;
     if(b.str){const n0=Math.max(1,Math.ceil(dt*b.v/1.2));let lat=0;
@@ -2813,16 +2870,86 @@ function step(dt){const pc=playerCtl();
     if(r.ham>.08&&r.ham<.38){for(let i=drones.length-1;i>=0;i--){const d=drones[i];if(d.target===r&&d.phase==='final'&&d.t<=PRJ.drone.hw){shatter(d.mesh.position,'#3a8bff');if(r.me||dist2(r,st)<2500)sfx('clang');if(r.me)flash('Abgewehrt!','#9ff3ff');S.remove(d.mesh);drones.splice(i,1)}}
       for(let i=balls.length-1;i>=0;i--){const b=balls[i];if(b.type==='rball'&&!b.str&&b.target===r&&b.phase==='final'){shatter(b.m.position,'#ff4a3a');if(r.me||dist2(r,st)<2500)sfx('clang');if(r.me)flash('Abgewehrt!','#9ff3ff');S.remove(b.m);balls.splice(i,1)}}
       incoming()}
-    if(r.ham>.08&&!r.hamWave){r.hamWave=true;const w=new T.Mesh(fxG.wave,fxM.wave.clone());w.rotation.x=Math.PI/2;w.position.set(r.x,r.ey+r.y+1,r.z);S.add(w);waves.push({m:w,t:0,r})}
     if(r.ham>.18&&!r.hamHit){r.hamHit=true;const gp=v3(r.x,r.ey+r.y+.3,r.z);   // v24.4: the hammer hits the ground: everyone within HAM_R is hit (4 coins + normal item damage)
       for(const q of racers)if(q!==r&&!q.fin&&!q.fall&&dist2(q,gp)<HAM_R*HAM_R&&Math.abs(q.ey+q.y-gp.y)<3)hitRacer(q,'ball','item',r,gp,4);
-      if(r.me||dist2(r,st)<2500){for(let k=0;k<18;k++)emit(gp,k%2?'#7fd0ff':'#ffffff',v3((Math.random()-.5)*14,2+Math.random()*6,(Math.random()-.5)*14),.5,.3,9,true);sfx('boom')}}
-    if(r.ham>.5){r.ham=-1;r.hamWave=false;r.hamHit=false}}
-  for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;w.m.position.set(w.r.x,w.r.ey+w.r.y+1,w.r.z);w.m.scale.setScalar(1+w.t*(w.big?20:16));w.m.material.opacity=Math.max(0,.6*(1-w.t/.4));if(w.t>.4){S.remove(w.m);waves.splice(i,1)}}
+      if(r.me||dist2(r,st)<2500){hammerFx(r,gp);sfx('boom')}}
+    if(r.ham>.5){r.ham=-1;r.hamHit=false}}
   /*TESTHOOK*/}
-function boom(p,c){for(let k=0;k<14;k++)emit(v3(p.x,p.y+.5,p.z),k%2?c:'#ffffff',v3((Math.random()-.5)*12,3+Math.random()*7,(Math.random()-.5)*12),.6,.9,9,true)}
-function burst(p,c){for(let k=0;k<10;k++)emit(v3(p.x,p.y,p.z),k%2?c:'#ffffff',v3((Math.random()-.5)*9,2+Math.random()*5,(Math.random()-.5)*9),.45,.55,9,true)}
-function shatter(p,c='#3a8bff'){for(let k=0;k<14;k++)emit(v3(p.x,p.y,p.z),k%3?c:'#e6f2ff',v3((Math.random()-.5)*10,2+Math.random()*6,(Math.random()-.5)*10),.7,.55,14,false)}
+// ---------- recipes: what a moment of the race looks like. Physics and items only say what happened, never which particles fly. ----------
+const SMOKE=['#ffe9b8','#ff9d6b','#ff6fa8','#8a5cff','#4d3fa8'],      // an explosion cools down through the colours of the night sky
+      PARTY=['#ff5fa2','#ffd23a','#3ce6a0','#3a9bff','#b98cff'],
+      HIT_COLOUR={slip:'#b98cff',mine:'#ffb020',drone:'#3a8bff',tumble:'#ff5fa2',ball:'#5cf07a'},
+      GROUND={dust:'#d8ccb4',grass:['#8fd14a','#5f9e2e'],...TRACK.ground};
+const STILL=v3(0,0,0),FXV=new T.Vector3(),FXP=new T.Vector3(),RIDE=new T.Vector3(),
+      inView=(p,far)=>dist2(p,st)<far*far,
+      riding=(r,share)=>RIDE.set(Math.sin(r.vh)*r.spd*share,0,Math.cos(r.vh)*r.spd*share),
+      spot=(r,back,up)=>FXP.set(r.x-Math.sin(r.h)*back,r.ey+r.y+up,r.z-Math.cos(r.h)*back);   // a point behind a rider
+// n particles in every direction: speed along the ground, up into the air (m/s); colours take turns; ride = they travel along with somebody
+function spray(kind,n,p,colours,speed,up,life,size,ride=STILL){for(let k=0;k<n;k++){const a=dice()*6.283,s=speed*(.4+.6*dice());
+  emit(kind,p,colours[k%colours.length],FXV.set(ride.x+Math.cos(a)*s,up*(.35+.8*dice()),ride.z+Math.sin(a)*s),life*(.7+.5*dice()),size*(.7+.6*dice()))}}
+// n sparks backwards out of a rider, w = how far they fan out
+function jet(kind,n,r,p,colours,speed,w,life,size){const hx=Math.sin(r.h),hz=Math.cos(r.h);
+  for(let k=0;k<n;k++){const s=speed*(.5+.6*dice());emit(kind,p,colours[k%colours.length],FXV.set(-hx*s+spread(w),1+dice()*w*.6,-hz*s+spread(w)),life*(.7+.5*dice()),size*(.7+.6*dice()))}}
+
+// --- big moments
+function boom(p,c){emit(GLOW,p,'#ffe2a0',STILL,.3,3.6);emit(STAR,p,'#fff8e0',STILL,.24,3.2);emit(RING,p,c,STILL,.5,1.1);
+  spray(PUFF,9,p,SMOKE.slice(2),6,4,1.2,.62);spray(PUFF,11,p,SMOKE.slice(0,3),9,5.5,.62,.55);spray(STAR,9,p,[c,'#ffffff','#ffd23a'],11,9,.9,.42);spray(SPARK,12,p,['#fff1c0',c],15,8,.5,.07)}
+function burst(p,c){emit(GLOW,p,c,STILL,.22,1.7);spray(STAR,7,p,[c,'#ffffff'],6,5,.55,.34);spray(SPARK,6,p,[c],9,5,.35,.05)}
+function shatter(p,c='#3a8bff'){emit(GLOW,p,c,STILL,.2,1.5);spray(SHARD,11,p,[c,'#e6f2ff','#ffd27a'],7,6,.9,.24);spray(SPARK,6,p,['#ffffff',c],10,5,.35,.05)}
+// the ring grows to HAM_R, exactly as far as the hammer reaches
+function hammerFx(r,p){const v=riding(r,.9);emit(RING,p,'#6fc4ff',v,.42,HAM_R/RING.grow);emit(RING,p,'#bfe6ff',v,.3,HAM_R/RING.grow*.6);emit(GLOW,p,'#7fd0ff',v,.22,2.4);
+  spray(SPARK,14,p,['#ffffff','#7fd0ff'],16,7,.45,.07,v);spray(PUFF,10,p,[GROUND.dust],11,1.5,.5,.4,v);spray(STAR,7,p,['#7fd0ff','#fff1c0'],8,8,.6,.36,v)}
+function hitBurst(r,type,level){const p=spot(r,0,1),c=HIT_COLOUR[type],v=riding(r,.5);emit(GLOW,p,c,v,.22,1.6+level*.5);emit(STAR,p,'#ffffff',v,.18,1.6+level*.6);
+  spray(STAR,5+level*3,p,[c,'#ffffff','#ffd23a'],6+level*2,5+level*2,.7,.36,v);spray(SPARK,6+level*3,p,['#ffffff',c],11,6,.4,.06,v);if(level)spray(PUFF,3+level,p,['#ffffff',c],8,2,.5,.3,v)}
+function firework(x,y,z,n=36){const p=v3(x,y,z),c=PARTY[dice()*5|0],c2=PARTY[dice()*5|0];emit(GLOW,p,c,STILL,.35,9);
+  for(let k=0;k<n;k++){const a=dice()*6.283,u=2*dice()-1,w=Math.sqrt(1-u*u),s=15+dice()*5;emit(k%4?SPARK:STAR,p,k%3?c:c2,FXV.set(Math.cos(a)*w*s,u*s,Math.sin(a)*w*s),1.2+dice()*.4,k%4?.16:.8,4)}}
+
+// --- driving
+function driftFx(r,lvl,charge){const c=lvl?LVC[lvl-1]:'#fff3cf',s=r.spd*OPT.funkenMit-3,hx=Math.sin(r.vh),hz=Math.cos(r.vh);   // the sparks travel along with the wheel
+  for(const w of rearWheels(r)){const p=FXP.set(w.x,r.ey+r.y+.12,w.z);
+    for(let k=r.me&&lvl>1?2:1;k--;)emit(SPARK,p,c,FXV.set(hx*s+spread(9),2.4+dice()*4*(.6+charge),hz*s+spread(9)),.24+charge*.14,.036+lvl*.008);
+    if(!r.me)continue;
+    if(lvl){if(dice()<.14+lvl*.07)emit(STAR,p,c,FXV.set(hx*s+spread(5),3+dice()*3,hz*s+spread(5)),.36,.24+lvl*.07)}
+    else if(dice()<.3)emit(PUFF,p,GROUND.dust,FXV.set(hx*(s-2)+spread(2),1+dice(),hz*(s-2)+spread(2)),.4,OPT.rauch*(.4+dice()*.3))}}
+// charge glow at the rear wheels, drawn anew for every picture
+function chargeFx(r,t){const c=LVC[r.lvl-1];for(const w of rearWheels(r)){const y=r.ey+r.y+.16,s=.34+r.lvl*.13+spread(.12);glint(GLOW,w.x,y,w.z,c,s*2,.75);glint(STAR,w.x,y,w.z,c,s*1.5,.9,t*9+w.x);glint(STAR,w.x,y,w.z,'#ffffff',s*.7,.9,-t*7)}}
+function turboFx(r,c){const p=spot(r,1.2,.4),v=riding(r,.8);emit(GLOW,p,c,v,.2,1.25);jet(SPARK,14,r,p,[c,'#ffffff'],9-r.spd*.5,7,.35,.055);jet(STAR,6,r,p,[c,'#ffffff'],7-r.spd*.5,6,.5,.34);emit(RING,spot(r,.8,.08),c,v,.35,.35)}
+function trickFx(r){const p=spot(r,0,.8),v=riding(r,.9);emit(GLOW,p,'#9ff3ff',v,.2,1.6);spray(STAR,9,p,['#9ff3ff','#ffffff','#ffd23a'],6,3,.5,.34,v)}
+function wallFx(p){spray(SPARK,8,p,['#ffe9a0','#ffffff'],9,5,.35,.05);emit(STAR,p,'#fff1c0',STILL,.14,.8)}
+function landFx(r,hard){const p=spot(r,0,.12),v=riding(r,.55),n=r.me?7+Math.round(hard*6):4;for(let k=0;k<n;k++){const a=k/n*6.283+dice()*.5,s=4+hard*4;emit(PUFF,p,GROUND.dust,FXV.set(v.x+Math.sin(a)*s,.6+dice(),v.z+Math.cos(a)*s),.45+hard*.25,.3+hard*.2)}
+  if(hard>.5)emit(RING,p,'#ffffff',v,.3,.35)}
+function dirtFx(r){const p=spot(r,1.4,.25);emit(PUFF,p,GROUND.dust,FXV.set(spread(2)-Math.sin(r.vh)*2,1+dice(),spread(2)-Math.cos(r.vh)*2),.7,.26+dice()*.2)}
+function grassFx(r){emit(SHARD,spot(r,1.2,.2),GROUND.grass[dice()*2|0],FXV.set(spread(4),2+dice()*3,spread(4)),.5,.13)}
+function slipstreamFx(r){const p=spot(r,-2,.6+dice()*.8),s=dice()<.5?-1.3:1.3,hx=Math.sin(r.h),hz=Math.cos(r.h);p.x+=hz*s;p.z-=hx*s;emit(SPARK,p,'#e8f6ff',FXV.set(-hx*26,0,-hz*26),.18,.05,0)}
+function revFx(r,k){jet(PUFF,1,r,spot(r,1.5,.45),[dice()<.5?'#ffcf8a':'#ff8a5f'],3+k*4,1,.3,.13+k*.1)}
+
+// --- items on their way
+function trailFx(p,c){emit(STAR,p,c,FXV.set(spread(1),.6,spread(1)),.4,.24);emit(GLOW,p,c,STILL,.16,.55)}
+function cometFx(r){const p=spot(r,2,1.2);emit(dice()<.5?STAR:PUFF,p,PARTY[dice()*5|0],FXV.set(spread(3),dice()*2,spread(3)),.55,.4,0)}
+function boxFx(p){emit(GLOW,p,'#bfe6ff',STILL,.2,1.5);spray(SHARD,8,p,['#bff6ff','#ffd6f2','#fff2b8'],6,5,.6,.24);spray(STAR,7,p,PARTY,7,5,.55,.34)}
+function gemFx(p,n){emit(GLOW,p,'#7ff6ff',STILL,.18,1.1);spray(STAR,n,p,['#7ff6ff','#ffffff'],3.5,4,.45,.26)}
+const twinkleFx=(p,w)=>emit(STAR,FXP.set(p.x+spread(w),p.y+spread(w),p.z+spread(w)),'#ffffff',STILL,.45,.26);
+const smokeFx=p=>emit(PUFF,p,'#dfe3f2',FXV.set(spread(1.5),1+dice(),spread(1.5)),.55,.16+dice()*.12);
+// stars around the head of somebody who has just been hit
+function dizzyFx(r,t){const y=r.ey+r.y+(r.model.kart?2.3:2.5),k=Math.min(1,r.stun*2);for(let i=0;i<4;i++){const a=t*7+i*1.571;glint(STAR,r.x+Math.cos(a)*.75,y+Math.sin(a*2)*.08,r.z+Math.sin(a)*.75,i%2?'#ffffff':'#ffd23a',.3,k,a)}}
+// ---------- rain of the weather item: streaks in a box around the camera (one draw call, moved in the shader), rings where drops hit the road ----------
+const RAIN=(()=>{const n=640,geo=new T.InstancedBufferGeometry(),drop=new Float32Array(n*4).map(()=>dice());
+  geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0, 1,0,0, 1,1,0, -1,1,0],3));geo.setIndex([0,1,2,0,2,3]);geo.setAttribute('iDrop',new T.InstancedBufferAttribute(drop,4));
+  const mat=new T.ShaderMaterial({uniforms:{uT:{value:0},uEye:{value:new T.Vector3()},uShow:{value:0}},transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending,
+    vertexShader:`
+attribute vec4 iDrop;uniform float uT;uniform vec3 uEye;varying vec2 vQ;varying float vKind;
+void main(){vec3 box=vec3(34.,18.,34.),fall=vec3(.17,-.98,.06);vQ=position.xy;vKind=iDrop.w;
+  vec3 p=mod(iDrop.xyz*box+fall*uT*(26.+9.*iDrop.w)-uEye+box*.5,box)+uEye-box*.5;                     // the same drops come round again
+  vec4 a=viewMatrix*vec4(p,1.),b=viewMatrix*vec4(p-fall*(1.1+.8*iDrop.w),1.);vec2 d=b.xy-a.xy;
+  vec4 c=mix(a,b,position.y);c.xy+=normalize(vec2(d.y,-d.x)+1e-5)*position.x*.024*max(1.,-a.z*.12);gl_Position=projectionMatrix*c;}`,
+    fragmentShader:`
+uniform float uShow;varying vec2 vQ;varying float vKind;
+void main(){float a=(1.-abs(vQ.x))*(1.-vQ.y)*uShow;gl_FragColor=vec4(mix(vec3(.62,.82,1.),vec3(1.,.72,.95),step(.8,vKind))*a,a);}`});
+  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=7;S.add(mesh);return {mesh,u:mat.uniforms}})();
+function rainTick(dt,t){const u=RAIN.u,on=RACE.rain>0;u.uShow.value+=((on?.95:0)-u.uShow.value)*Math.min(1,dt*4);RAIN.mesh.visible=u.uShow.value>.01;
+  if(!RAIN.mesh.visible)return;
+  u.uT.value=t%900;u.uEye.value.copy(cam.position);
+  if(on)for(let k=0;k<3;k++){const i=idw(st.idx+4+Math.floor(dice()*70)),lat=spread(2*W);emit(RING,at(i,lat,rampH(i,lat)+.05),'#bfe2ff',STILL,.34,.07)}}
 let warnNext=0;
 // (T, E, X: a test can pass its own clock, engine and effects, e.g. from an OfflineAudioContext, to render the sound of a recorded drive)
 function sound(dt,T,E=ENG,X=SFX){if(T===undefined&&(!AC||!ENG))return;const t=T===undefined?AC.currentTime:T;const inc=st.inc;
@@ -2863,7 +2990,7 @@ function hudIncoming(){const inc=st.inc;if(!inc||PAUSED){incEl.classList.remove(
   {const pm=inc.p.mesh||inc.p.m;if(pm){const rx=pm.position.x-st.x,rz=pm.position.z-st.z,fw=rx*Math.sin(camYaw)+rz*Math.cos(camYaw),sd=rx*Math.cos(camYaw)-rz*Math.sin(camYaw),th=Math.atan2(sd,fw),W=innerWidth,H=innerHeight,
     ax=W/2+Math.sin(th)*W*.4,ay=H*.46-Math.cos(th)*H*.36;incArr.style.transform=`translate(${ax.toFixed(0)}px,${ay.toFixed(0)}px) rotate(${th.toFixed(3)}rad)`;incArr.firstChild.style.transform='';incArr.lastChild.style.transform=`rotate(${(-th).toFixed(3)}rad)`;
     incArr.classList.add('on');incArr.classList.toggle('now',inc.t<=PRJ[inc.type].hw)}}
-  tmpV.set(st.x,st.ey+st.y+3.3,st.z).project(cam);const x=(tmpV.x*.5+.5)*innerWidth,y=(-tmpV.y*.5+.5)*innerHeight;
+  const p=v3(st.x,st.ey+st.y+3.3,st.z).project(cam),x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;
   incEl.style.transform=`translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`;incEl.classList.add('on');
   const hw=PRJ[inc.type].hw;incEl.classList.toggle('now',inc.t<=hw);incEl.style.setProperty('--pd',Math.max(.09,Math.min(.5,inc.t*.3)).toFixed(2)+'s');
   $('incBar').style.transform='scaleX('+Math.max(0,Math.min(1,inc.t/PRJ[inc.type].fin)).toFixed(3)+')'}
@@ -2908,44 +3035,46 @@ function holoTick(r,dt,t){let h=r.holo;
   h.position.set(n.x*u.side*2.6,0,n.z*u.side*2.6);fxM.holo.opacity=.3+Math.sin(t*3)*.06;
   for(const [o,from] of u.parts){from.updateWorldMatrix(true,false);o.matrix.copy(from.matrixWorld);if(o.isInstancedMesh){o.instanceMatrix.array.set(from.instanceMatrix.array);o.instanceMatrix.needsUpdate=true}}}
 // everything that is under way on the track turns its own parts: rotors, rings, wings
-function flyingTick(t){for(const o of balls)itemMove(o.m,t);for(const o of drones)itemMove(o.mesh,t);for(const r of racers)if(r.comet&&r.comet.visible)itemMove(r.comet,t)}
-// ---------- turbo flame: one small flame per exhaust pipe (the pipes are part of the vehicle: mount.auspuff) ----------
-// One shared shader: a tapered tube whose radius bulges just behind the nozzle and wobbles along its length; the colour runs white-hot core ->
-// boost colour -> soft transparent edge, flickering all the time. Kept small (FLAMME) so drift sparks stay the eye-catcher. Every pow() gets a
-// clamped base: on iPhone (Metal) pow() of a tiny negative number is NaN, and one NaN pixel turns the whole bloomed picture black.
-const FLM={geo:new T.CylinderGeometry(.05,1,1,12,8,true).translate(0,.5,0).rotateX(-Math.PI/2),
-  vs:`uniform float uT,uLen,uSeed;varying float vT;varying vec3 vN,vV;
-void main(){vT=uv.y;vec3 p=position;float t=clamp(vT,0.,1.);float prof=sin(min(1.,t*2.4+.12)*1.5708)*pow(max(1.-t*.92,0.),.8);
-  float w=sin(t*9.-uT*31.+uSeed)*.5+sin(t*15.-uT*47.+uSeed*1.7)*.5;p.xy*=prof*(1.+w*.18);p.x+=w*.06*t;p.y+=sin(t*7.-uT*23.+uSeed)*.05*t;p.z*=uLen*(1.+sin(uT*37.+uSeed)*.08);
-  vec4 mv=modelViewMatrix*vec4(p,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
-  fs:`uniform vec3 uCol;uniform float uA,uT,uSeed;varying float vT;varying vec3 vN,vV;
-void main(){float t=clamp(vT,0.,1.);float f=clamp(abs(dot(normalize(vN),normalize(vV))),0.,1.);float edge=mix(.45,1.,pow(f,1.3));float tail=pow(max(1.-t,0.),1.4);
-  float fl=.82+.18*sin(uT*53.+uSeed*3.+t*11.);float core=smoothstep(.55,1.,f)*(1.-smoothstep(.05,.5,t));
-  vec3 c=mix(uCol,vec3(1.,.97,.9),core*.9);float a=clamp(uA*edge*tail*fl,0.,1.);gl_FragColor=vec4(clamp(c*a,0.,1.),a);}`,
-  pool:new T.PlaneGeometry(1.6,2.2).rotateX(-Math.PI/2),p:new T.Vector3()};
-FLM.mat=col=>new T.ShaderMaterial({uniforms:{uCol:{value:new T.Color(col)},uA:{value:1},uT:{value:0},uLen:{value:1},uSeed:{value:Math.random()*6}},vertexShader:FLM.vs,fragmentShader:FLM.fs,
-  transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor});
-{const d=new T.Mesh(FLM.geo,FLM.mat('#ffb020'));d.visible=false;d.frustumCulled=false;S.add(d)}   // compiled in the boot warm-up, nothing stalls mid-race
-
-// a flame set belongs to the pipes of one vehicle: another vehicle, another set
-function flameMake(r){const g=new T.Group(),pipes=r.model.mount.auspuff,m=FLM.mat('#ffb020'),glow=new T.MeshBasicMaterial({map:softT,color:'#ffb020',transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false});
-  const jets=pipes.map(([x,y,z])=>{const f=new T.Mesh(FLM.geo,m);f.position.set(x,y,z);f.rotation.x=FLAMME.hoch;f.frustumCulled=false;g.add(f);
-    return {f,halo:flare('#ffb020',.5,g,x,y,z-.12,.8),core:flare('#fff4dc',.22,g,x,y,z-.08,.95)}});
-  const mid=pipes.reduce((a,p)=>a.map((v,i)=>v+p[i]/pipes.length),[0,0,0]),pool=new T.Mesh(FLM.pool,glow);pool.position.set(0,.06,mid[2]-.6);g.add(pool);
-  g.userData={jets,m,glow,mid,of:r.model.mount,big:flare('#ffd27a',.8,g,0,mid[1],mid[2]-.15,.45),w:FLAMME.breite*(pipes.length>1?1:1.2)};r.model.body.add(g);return g}
+function flyingTick(t){for(const o of balls)itemMove(o.m,t);for(const o of drones)itemMove(o.mesh,t)}
+// the rocket he has turned into rolls a little and burns
+function rocketTick(r,t){const o=r.comet;if(!(r.cap>0)||!o)return;o.position.set(r.x,r.ey+r.y,r.z);o.rotation.y=r.vh;itemMove(o,t);o.updateMatrixWorld();flame(o.matrixWorld,[0,1.25,-1.95],1.5,3.2,'#ffb020',1.3,0)}
+// ---------- turbo flame: one small flame per exhaust pipe (the pipes are part of the vehicle: mount.auspuff); all flames of all riders are ONE draw call ----------
+// A tapered tube whose radius bulges just behind the nozzle and wobbles along its length; the colour runs white-hot core -> boost colour -> soft
+// transparent edge, flickering all the time. Kept small (FLAMME) so drift sparks stay the eye-catcher. Every pow() gets a clamped base: on iPhone
+// (Metal) pow() of a tiny negative number is NaN, and one NaN pixel turns the whole bloomed picture black.
+const JETS=(()=>{const max=40,geo=new T.CylinderGeometry(.05,1,1,12,8,true).translate(0,.5,0).rotateX(-Math.PI/2);
+  const look=new T.InstancedBufferAttribute(new Float32Array(max*4),4),fire=new T.InstancedBufferAttribute(new Float32Array(max*2),2);   // colour + strength; length + phase
+  geo.setAttribute('iLook',look);geo.setAttribute('iFire',fire);
+  const mat=new T.ShaderMaterial({uniforms:{uT:{value:0}},transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,
+    vertexShader:`
+attribute vec4 iLook;attribute vec2 iFire;uniform float uT;varying float vT;varying vec2 vFlick;varying vec3 vN,vV;varying vec4 vLook;
+void main(){vT=uv.y;vLook=iLook;vFlick=vec2(uT,iFire.y);
+  vec3 p=position;float t=clamp(vT,0.,1.),prof=sin(min(1.,t*2.4+.12)*1.5708)*pow(max(1.-t*.92,0.),.8),w=sin(t*9.-uT*31.+iFire.y)*.5+sin(t*15.-uT*47.+iFire.y*1.7)*.5;
+  p.xy*=prof*(1.+w*.18);p.x+=w*.06*t;p.y+=sin(t*7.-uT*23.+iFire.y)*.05*t;p.z*=iFire.x*(1.+sin(uT*37.+iFire.y)*.08);
+  vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.);vN=normalize(normalMatrix*mat3(instanceMatrix)*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`
+varying float vT;varying vec2 vFlick;varying vec3 vN,vV;varying vec4 vLook;
+void main(){float t=clamp(vT,0.,1.),f=clamp(abs(dot(normalize(vN),normalize(vV))),0.,1.),edge=mix(.45,1.,pow(f,1.3)),tail=pow(max(1.-t,0.),1.4),
+    flick=.82+.18*sin(vFlick.x*53.+vFlick.y*3.+t*11.),core=smoothstep(.55,1.,f)*(1.-smoothstep(.05,.5,t));
+  float a=clamp(vLook.a*edge*tail*flick,0.,1.);gl_FragColor=vec4(clamp(mix(vLook.rgb,vec3(1.,.97,.9),core*.9)*a,0.,1.),a);}`});
+  const mesh=new T.InstancedMesh(geo,mat,max);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=5;S.add(mesh);
+  return {mesh,look,fire,max,own:new T.Matrix4(),p:new T.Vector3()}})();
+// one flame for this picture: where on the vehicle (its world matrix and a point on it), radius and length in metres, colour, strength, phase of the flicker
+function flame(world,at,w,len,colour,strength,phase){const i=JETS.mesh.count,c=tintOf(colour);if(i>=JETS.max)return;JETS.mesh.count++;
+  dm.position.fromArray(at);dm.rotation.set(FLAMME.hoch,0,0);dm.scale.set(w,w,1);dm.updateMatrix();dm.rotation.set(0,0,0);dm.scale.set(1,1,1);
+  JETS.mesh.setMatrixAt(i,JETS.own.multiplyMatrices(world,dm.matrix));JETS.look.setXYZW(i,c.r,c.g,c.b,strength);JETS.fire.setXY(i,len,phase)}
 function flameTick(r,t){
-  const near=r.me||dist2(r,st)<900,on=(r.boost>0||(r.me&&RACE.charge))&&r.cap<=0&&!r.fall&&r.model.K.visible&&(r.me||dist2(r,st)<3600);let g=r.flm;
-  if(g&&g.userData.of!==r.model.mount){g.removeFromParent();g=r.flm=null}
-  if(!on){if(!g)return;
-    if(g.visible&&r.boost<=0&&near){const p=r.model.body.localToWorld(FLM.p.fromArray(g.userData.mid));for(let k=0;k<(r.me?4:2);k++)emit(v3(p.x+(Math.random()-.5)*.5,p.y+.1,p.z+(Math.random()-.5)*.5),'#c9ccd2',v3((Math.random()-.5)*1.5,1+Math.random(),(Math.random()-.5)*1.5),.6,.5+Math.random()*.4,-1,false)}
-    g.visible=false;return}
-  if(!g)g=r.flm=flameMake(r);
-  const u=g.userData,U=u.m.uniforms,wait=r.me&&!RACE.go,kick=r.kick>0?1:0,col=wait?'#ffb020':r.bCol||'#ffb020';g.visible=true;
-  U.uT.value=t%600;U.uLen.value=FLAMME.laenge*(1+kick*FLAMME.kick)*(wait?.55:1);U.uA.value=FLAMME.hell*(1+kick*.5);U.uCol.value.set(col);
-  for(const j of u.jets){const k=FLAMME.glut*(.85+Math.random()*.3)*(1+kick*.6),w=u.w*(1+kick*.35);j.f.scale.set(w,w,1);j.halo.scale.setScalar(.55*k);j.core.scale.setScalar(.26*k);j.halo.material.color.set(col)}
-  u.glow.color.set(col);u.glow.opacity=.16+kick*.14;u.big.scale.setScalar(.7+kick*.6+Math.random()*.15);u.big.material.color.set(col);
-  if((r.me||dist2(r,st)<400)&&Math.random()<FLAMME.funken){const h=r.hv??r.h,hx=Math.sin(h),hz=Math.cos(h),p=r.model.body.localToWorld(FLM.p.copy(u.jets[(Math.random()*u.jets.length)|0].f.position));
-    emit(v3(p.x-hx*.3,p.y,p.z-hz*.3),Math.random()<.5?col:'#fff1c0',v3(hx*(r.spd*.8-5)+(Math.random()-.5)*2,.6+Math.random()*1.4,hz*(r.spd*.8-5)+(Math.random()-.5)*2),.18,.22,4,true)}}
+  const on=(r.boost>0||(r.me&&RACE.charge))&&r.cap<=0&&!r.fall&&r.model.K.visible&&(r.me||inView(r,60)),pipes=r.model.mount.auspuff,body=r.model.body;
+  if(!on&&!r.flaming)return;
+  body.updateWorldMatrix(true,false);
+  if(!on){r.flaming=false;if(r.boost<=0&&(r.me||inView(r,30)))for(const q of pipes)smokeFx(JETS.p.fromArray(q).applyMatrix4(body.matrixWorld));return}
+  r.flaming=true;
+  const wait=r.me&&!RACE.go,kick=r.kick>0?1:0,colour=wait?'#ffb020':r.bCol||'#ffb020',
+    len=FLAMME.laenge*(1+kick*FLAMME.kick)*(wait?.55:1),w=FLAMME.breite*(pipes.length>1?1:1.2)*(1+kick*.35),k=FLAMME.glut*(.85+dice()*.3)*(1+kick*.6);
+  pipes.forEach((q,n)=>{flame(body.matrixWorld,q,w,len,colour,FLAMME.hell*(1+kick*.5),r.id*1.7+n*2.3);
+    const p=JETS.p.fromArray(q);p.z-=.12;p.applyMatrix4(body.matrixWorld);glint(GLOW,p.x,p.y,p.z,colour,.52*k,.7);glint(GLOW,p.x,p.y,p.z,'#fff4dc',.2*k,.8);
+    if((r.me||inView(r,20))&&dice()<FLAMME.funken)jet(SPARK,1,r,p,[colour,'#fff1c0'],5-r.spd*.8,2,.18,.05)})}
+function jetsFlush(t){JETS.mesh.material.uniforms.uT.value=t%600;if(JETS.mesh.count)for(const a of [JETS.mesh.instanceMatrix,JETS.look,JETS.fire])a.needsUpdate=true}
 // ---------- every frame: put each racer where the physics has him, then let vehicle and rider move ----------
 const RFR={near:17,far:19.5,shade:34};      // metres from the camera: fine model up to near (back to the light one beyond far), shadow up to shade
 
@@ -3002,8 +3131,7 @@ function racerFrameTick(r,dt,t){const m=r.model,d=m.d;placeRacer(r,dt);
   // a rival between the camera and your own vehicle turns see-through, so he never blocks the view of the road (his item goes with him)
   u.uFade.value=r.me||dist>6?1:Math.max(.2,(dist-2.6)/3.4);if(!r.me&&dist<4.4)m.hold.visible=false;
   if(m.shade!==dist<RFR.shade){m.shade=dist<RFR.shade;for(const o of [m.chassis,m.chassisFar,m.wheels,...m.rider.near,...(m.rider.far?[m.rider.far]:[])])o.castShadow=m.shade}
-  skidTick(r);hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);
-  if(r.cap>0&&r.comet){r.comet.position.set(r.x,r.ey+r.y,r.z);r.comet.rotation.y=r.vh}}
+  skidTick(r);hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);rocketTick(r,t);if(r.lvl&&r.dDir&&r.ground&&(r.me||dist<30))chargeFx(r,t);if(r.stun>0&&(r.me||dist<40))dizzyFx(r,t)}
 // after the camera has moved: who is in the picture? (behind the camera or beyond 200 m nobody is drawn)
 const CVW=new T.Vector3();
 function racersCull(){cam.getWorldDirection(CVW);const wide=Math.tan(cam.fov*Math.PI/360)*cam.aspect*1.1,len=Math.hypot(CVW.x,CVW.z)||1,fx=CVW.x/len,fz=CVW.z/len;
@@ -3054,9 +3182,9 @@ function raceCamera(dt,t){
 let FRAME=0;const HUDC={lap:'',time:'',sl:-1,lapE:$('lapN'),timeE:$('time')};
 function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();R.info.reset();
   const fx=Math.sin(st.vh),fz=Math.cos(st.vh);
+  partTick(dt);JETS.mesh.count=0;
   for(const r of racers)racerFrameTick(r,dt,t);
-  SKID.flush();
-  for(const q of parts){if(q.life<=0)continue;q.life-=dt;q.v.y-=q.g*dt;q.m.position.addScaledVector(q.v,dt);const k=Math.max(0,q.life/q.max);q.m.scale.setScalar(q.sz*(q.g<0?1.6-k*.6:k));q.m.material.opacity=k;if(q.life<=0)q.m.visible=false}
+  SKID.flush();jetsFlush(t);
   WAVE.value=t;CROWD.tick();FW.tick(dt);farTick();padT.offset.y-=dt*1.4;TRACK.frame(dt,t,CER.on?CER.foc:st);
   cam.getWorldDirection(EYE);boxTick(dt,t);gemsDraw(t);flyingTick(t);
   hudRoll(dt);
@@ -3075,6 +3203,7 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();R.i
   {const u=grade.uniforms,o=st.boost>0?Math.min(.8,st.boost*2):0;u.ln.value+=(o-u.ln.value)*Math.min(1,dt*18);if(u.ln.value<.004)u.ln.value=0;if(o>0)u.lr.value=Math.random()*.14;u.asp.value=cam.aspect}
   hudIncoming();
   if(SHN>1){R.shadowMap.needsUpdate=(FRAME%SHN)===0}
+  rainTick(dt,t);partFlush();
   if(!window.__norender)comp.render();
   if(CER.on||PICK.on)ceRestore();
 }

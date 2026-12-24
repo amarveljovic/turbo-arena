@@ -38,4 +38,6 @@ function holoTick(r,dt,t){let h=r.holo;
   h.position.set(n.x*u.side*2.6,0,n.z*u.side*2.6);fxM.holo.opacity=.3+Math.sin(t*3)*.06;
   for(const [o,from] of u.parts){from.updateWorldMatrix(true,false);o.matrix.copy(from.matrixWorld);if(o.isInstancedMesh){o.instanceMatrix.array.set(from.instanceMatrix.array);o.instanceMatrix.needsUpdate=true}}}
 // everything that is under way on the track turns its own parts: rotors, rings, wings
-function flyingTick(t){for(const o of balls)itemMove(o.m,t);for(const o of drones)itemMove(o.mesh,t);for(const r of racers)if(r.comet&&r.comet.visible)itemMove(r.comet,t)}
+function flyingTick(t){for(const o of balls)itemMove(o.m,t);for(const o of drones)itemMove(o.mesh,t)}
+// the rocket he has turned into rolls a little and burns
+function rocketTick(r,t){const o=r.comet;if(!(r.cap>0)||!o)return;o.position.set(r.x,r.ey+r.y,r.z);o.rotation.y=r.vh;itemMove(o,t);o.updateMatrixWorld();flame(o.matrixWorld,[0,1.25,-1.95],1.5,3.2,'#ffb020',1.3,0)}

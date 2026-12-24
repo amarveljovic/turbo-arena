@@ -41,9 +41,8 @@ LOOK.turbo3=LOOK.turbo;
 function itemModel(key,use='world',s=1){const L=LOOK[key],g=new T.Group(),body=new T.Group();g.add(body);itemPart(L.part,body);
   body.scale.setScalar((L[use]??1)*s);if(use==='world')body.position.y=L.up||0;g.userData.move=L.moving?.(body);return g}
 const itemMove=(o,t,open)=>o.userData.move?.(t,open);
-// the rocket a racer turns into: with a flame behind it
-function rocketModel(){const g=new T.Group(),m=itemModel('comet'),flame=new T.Mesh(FLM.geo,FLM.mat('#ffb020'));m.position.y=flame.position.y=1.25;flame.position.z=-1.95;flame.scale.set(1.5,1.5,1);flame.material.uniforms.uLen.value=3.2;
-  g.add(m,flame);g.userData.move=t=>{flame.material.uniforms.uT.value=t%600;m.rotation.z=Math.sin(t*3)*.14};return g}
+// the rocket a racer turns into (its flame: rocketTick in items/worn.js)
+function rocketModel(){const g=new T.Group(),m=itemModel('comet');m.position.y=1.25;g.add(m);g.userData.move=t=>{m.rotation.z=Math.sin(t*3)*.14};return g}
 
 // what is thrown on the road: bomb, fake box or the oil flask, which breaks when it lands and leaves the puddle
 function trapModel(type){const g=new T.Group(),flying=itemModel(type);g.add(flying);S.add(g);

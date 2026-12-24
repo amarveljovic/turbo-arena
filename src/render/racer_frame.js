@@ -54,8 +54,7 @@ function racerFrameTick(r,dt,t){const m=r.model,d=m.d;placeRacer(r,dt);
   // a rival between the camera and your own vehicle turns see-through, so he never blocks the view of the road (his item goes with him)
   u.uFade.value=r.me||dist>6?1:Math.max(.2,(dist-2.6)/3.4);if(!r.me&&dist<4.4)m.hold.visible=false;
   if(m.shade!==dist<RFR.shade){m.shade=dist<RFR.shade;for(const o of [m.chassis,m.chassisFar,m.wheels,...m.rider.near,...(m.rider.far?[m.rider.far]:[])])o.castShadow=m.shade}
-  skidTick(r);hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);
-  if(r.cap>0&&r.comet){r.comet.position.set(r.x,r.ey+r.y,r.z);r.comet.rotation.y=r.vh}}
+  skidTick(r);hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);rocketTick(r,t);if(r.lvl&&r.dDir&&r.ground&&(r.me||dist<30))chargeFx(r,t);if(r.stun>0&&(r.me||dist<40))dizzyFx(r,t)}
 // after the camera has moved: who is in the picture? (behind the camera or beyond 200 m nobody is drawn)
 const CVW=new T.Vector3();
 function racersCull(){cam.getWorldDirection(CVW);const wide=Math.tan(cam.fov*Math.PI/360)*cam.aspect*1.1,len=Math.hypot(CVW.x,CVW.z)||1,fx=CVW.x/len,fz=CVW.z/len;

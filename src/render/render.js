@@ -1,9 +1,9 @@
 let FRAME=0;const HUDC={lap:'',time:'',sl:-1,lapE:$('lapN'),timeE:$('time')};
 function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();R.info.reset();
   const fx=Math.sin(st.vh),fz=Math.cos(st.vh);
+  partTick(dt);JETS.mesh.count=0;
   for(const r of racers)racerFrameTick(r,dt,t);
-  SKID.flush();
-  for(const q of parts){if(q.life<=0)continue;q.life-=dt;q.v.y-=q.g*dt;q.m.position.addScaledVector(q.v,dt);const k=Math.max(0,q.life/q.max);q.m.scale.setScalar(q.sz*(q.g<0?1.6-k*.6:k));q.m.material.opacity=k;if(q.life<=0)q.m.visible=false}
+  SKID.flush();jetsFlush(t);
   WAVE.value=t;CROWD.tick();FW.tick(dt);farTick();padT.offset.y-=dt*1.4;TRACK.frame(dt,t,CER.on?CER.foc:st);
   cam.getWorldDirection(EYE);boxTick(dt,t);gemsDraw(t);flyingTick(t);
   hudRoll(dt);
@@ -22,6 +22,7 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();R.i
   {const u=grade.uniforms,o=st.boost>0?Math.min(.8,st.boost*2):0;u.ln.value+=(o-u.ln.value)*Math.min(1,dt*18);if(u.ln.value<.004)u.ln.value=0;if(o>0)u.lr.value=Math.random()*.14;u.asp.value=cam.aspect}
   hudIncoming();
   if(SHN>1){R.shadowMap.needsUpdate=(FRAME%SHN)===0}
+  rainTick(dt,t);partFlush();
   if(!window.__norender)comp.render();
   if(CER.on||PICK.on)ceRestore();
 }

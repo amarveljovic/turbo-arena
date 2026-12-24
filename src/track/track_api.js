@@ -11,6 +11,7 @@ const TRACK={
   podium:40,                   // point index where the winners' podium stands
   hemi:[1.15,.6],              // strength of the sky light: outside, in a tunnel
   grade:{},                    // overrides for the final picture (render/render.js): sat, vig, wb, con, bloom
+  ground:{},                   // colours of what the wheels throw up: {dust, grass:[two]} (fx/recipes.js)
   sharedMats:[],               // building materials used by many meshes (render/static_batching.js keeps instanced copies apart)
   // --- race logic (called in the fixed world step, same for all riders)
   step(dt){},                  // moving obstacles and what they hit

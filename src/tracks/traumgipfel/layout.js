@@ -78,4 +78,4 @@ SEC.critters=[{i:520,lo:-W+1.5,hi:-1},{i:690,lo:1,hi:W-1.5},{i:905,lo:-6,hi:6}];
 
 // the moon ridge pulls less: after the big ramp everybody glides towards the moon
 const moonPull=r=>r.idx>=CANYON.from-24&&r.idx<2420?.42:1;
-Object.assign(TRACK,{id:'traumgipfel',name:'Traumgipfel',laps:2,podium:60,floor:roadFloor,bank:i=>BANK[i],gravity:moonPull,deepGap:inGap});
+Object.assign(TRACK,{id:'traumgipfel',name:'Traumgipfel',laps:2,podium:60,floor:roadFloor,bank:i=>BANK[i],gravity:moonPull,deepGap:inGap,ground:{dust:'#d9cff5',grass:['#46cfae','#2b8f88']}});

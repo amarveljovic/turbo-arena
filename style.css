@@ -156,8 +156,7 @@ body.touch .tz{display:block}
 body:not(.touch) #auto{display:none}
 #tint{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;z-index:1}
 #tint.on{opacity:1}#tint.blue{background:radial-gradient(ellipse at center,rgba(90,160,255,.05),rgba(60,120,255,.32))}
-#tint.rain{background:linear-gradient(rgba(30,40,60,.28),rgba(30,40,60,.28)),repeating-linear-gradient(103deg,transparent 0 34px,rgba(210,225,255,.33) 34px 36px,transparent 36px 71px);background-size:auto,140px 140px;animation:rain .28s linear infinite}
-@keyframes rain{to{background-position:0 0,-32px 140px}}
+#tint.rain{background:radial-gradient(ellipse at center,rgba(70,90,190,.12),rgba(30,30,110,.42))}
 #mDots image{pointer-events:none}
 
 /* v20: start + result screens in the game's own colours (royal blue, gold, pink accents; track-neutral); DOM/CSS animation only */

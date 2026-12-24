@@ -35,5 +35,5 @@ function boxTick(dt,t){if(!boxI.glass)return;const open=RACE.go&&RACE.t>=BOX_APP
     m.rotation.set(Math.sin(t*.7+b.ph)*.12,t*.55+b.ph,Math.cos(t*.6+b.ph)*.1);m.position.y=b.p.y+Math.sin(t*1.6+b.ph)*.14;m.updateMatrix();
     boxI.glass.setMatrixAt(n,m.matrix);boxI.frame.setMatrixAt(n,out.multiplyMatrices(m.matrix,ITEM_PARTS.box_rahmen.matrix));
     star.makeRotationY(Math.atan2(cam.position.x-b.p.x,cam.position.z-b.p.z)-m.rotation.y);boxI.star.setMatrixAt(n,out.multiplyMatrices(m.matrix,star).multiply(ITEM_PARTS.box_stern.matrix));n++;
-    if(on&&Math.random()<dt*.9&&dist2(b.p,st)<3600)emit(v3(b.p.x+(Math.random()-.5)*1.2,b.p.y+(Math.random()-.5)*1.2,b.p.z+(Math.random()-.5)*1.2),'#ffffff',v3(0,.6,0),.5,.25,0,true)}
+    if(on&&dice()<dt*.9&&inView(b.p,60))twinkleFx(b.p,1.4)}
   for(const k in boxI){boxI[k].count=n;boxI[k].instanceMatrix.needsUpdate=true}}

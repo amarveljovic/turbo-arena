@@ -22,14 +22,14 @@ core/imports core/version core/base core/palette core/forge config/fahrwerte con
 track/track_api track/spline @sky @points track/core @layout track/surface track/walkers
 world/surfaces world/model_stream world/emblems world/soft_lights world/crowd_fans world/bande track/boost_pads @world
 gems/gem_meshes render/static_batching @finish
-fx/particles fx/fireworks
+fx/particles fx/skid_marks fx/fireworks
 input/input audio/sound_engine audio/sfx_synth
 items/catalog items/models items/boxes
 characters/rig characters/face characters/swing characters/driver_pose
 vehicles/motion racers/racer_paint racers/assemble racers/racers racers/parts @live game/loading game/state
 input/item_button game/rules game/save hud/setup_map
 ui/portraits hud/minimap game/raceflow items/hits gems/gems items/use items/effects items/slots ai/ai
-guard/guard physics/walls_respawn physics/drive physics/step fx/hit_effects audio/engine_drive
+guard/guard physics/walls_respawn physics/drive physics/step fx/recipes fx/rain audio/engine_drive
 hud/items_hud items/worn fx/exhaust_flame render/racer_frame render/race_camera render/render ui/screen_pause render/quality_perf
 ui/garage ui/podium game/loop
 '''.split()
