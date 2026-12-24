@@ -6,8 +6,11 @@ const mapNoise=(x,z)=>fbm(x*.011+3,z*.011+8,4);
 // how far the land falls away beside the road (metres, 70 m out)
 const landFall=i=>{const p=placeAt(i).id;return p==='grat'?-26:p==='schloss'?-15:p==='serpentinen'?-3:p==='wald'?3:p==='hoehle'?16:p==='warte'?9:p==='eis'?2:p==='dorf'?1.5:0};
 const LANDFALL=(()=>{const raw=[];for(let i=0;i<N;i++)raw.push(landFall(i));const out=[];let s=0;const R=45;for(let d=-R;d<=R;d++)s+=raw[idw(d)];for(let i=0;i<N;i++){out.push(s/(2*R+1));s+=raw[idw(i+R+1)]-raw[idw(i-R)]}return out})();
-// ground below the decks: the sky bridge spans a gorge, the spiral stands in a hollow around the dream tree
-const underDeck=i=>{const a=PLACE.bruecke.from,b=PLACE.baum.to;return Math.max(sm((i-a-6)/80)*0,EL[i]-1.2-(EL[i]-1.2-Math.min(EL[i]-2.4,i<3560?7:3.2))*Math.min(sm((i-a)/90),sm((b-i)/60)))};
+// ground below the decks: a gorge under the sky bridge, a hollow around the dream tree; where another road passes below, its level counts
+const LOWROADS=[];for(let i=0;i<N;i+=6)if(!isDeck(i))LOWROADS.push(i);
+const underDeck=i=>{const a=PLACE.bruecke.from,b=PLACE.baum.to,h=EL[i]-1.2-(EL[i]-1.2-Math.min(EL[i]-2.4,i<3560?7:3.2))*Math.min(sm((i-a)/90),sm((b-i)/60));
+  let near=1e9,j=0;for(const k of LOWROADS){const d=(P[k].x-P[i].x)**2+(P[k].z-P[i].z)**2;if(d<near){near=d;j=k}}
+  return EL[j]<EL[i]-5?h+(EL[j]-1.25-h)*sm((75-Math.sqrt(near))/30):h};
 function landAnchor(i){const h=isDeck(i)?underDeck(i):EL[i]-1.25;return {h,far:h+(isDeck(i)?1:LANDFALL[i])}}
 // the canyon runs across the ridge, along the side vector of its middle point
 const GORGE=(()=>{const i=Math.round((CANYON.from+CANYON.to)/2);return {p:P[i],t:TG[i],n:NL[i],y:EL[i]}})();

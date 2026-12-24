@@ -618,6 +618,11 @@ function fanBuild(scene){const src={};scene.traverse(o=>{if(o.isMesh){o.updateWo
     CROWD.chunks.push({x:p.x,z:p.z,l:-1,a:p.a,k:slot[p.a]++,M:p.M,near:mk(G.near[p.a]),mid:mk(G.mid[p.a])})}
   if(CROWD.shop)CROWD.shop({src,put,raw,UW,UH})} // v18: the robot and the fox of the workshop tunnel are two more figures of the same kind
 CROWD.Y0=.6;CROWD.RH=1.15;CROWD.RD=2.4;
+// which detail each block of seats shows, and where the riders are (the figures cheer for them)
+CROWD.tick=()=>{const n2=CROWD.near*CROWD.near,m2=CROWD.mid*CROWD.mid;
+  for(const c of CROWD.chunks){const d=(cam.position.x-c.x)**2+(cam.position.z-c.z)**2,l=d<n2?0:d<m2?1:2;if(l!==c.l){c.l=l;c.near.visible=l===0;c.mid.visible=l===1;
+      const b=CROWD.back[c.a],f=CROWD.far[c.a];b.setMatrixAt(c.k,l===1?c.M:CROWD.ZERO);f.setMatrixAt(c.k,l===2?c.M:CROWD.ZERO);b.instanceMatrix.needsUpdate=f.instanceMatrix.needsUpdate=true}}
+  for(let k=0;k<12;k++){const r=racers[k],g=CROWD.grp[k];if(r)g.set(r.x,r.z,r.me?.8:.42);else g.z=0}};
 // v16 tyre barrier (Blender, one 4 m module): on the outside of the real bends on ground sections, bent along the curve
 // (one instance per 4 m, turned to the track), its front exactly on the wall face WF, so what you see is what you hit.
 // A wall contact pushes the nearby modules back a little and they spring back (drawing only).
@@ -1012,10 +1017,6 @@ const rnd4=(()=>{let s=4711;return()=>(s=(s*16807)%2147483647)/2147483647})();
      dm.matrix.makeBasis(v3(sn,0,c),v3(0,1,0),v3(c*s,0,-sn*s));dm.matrix.setPosition(x,0,z);o.setMatrixAt(k,dm.matrix)});o.castShadow=sh;o.receiveShadow=false;o.frustumCulled=false;S.add(o);return o};
  frame(roofs,awG,awM,false);frame(posts,postG,aGoldM,true);frame(posts,lampG,glow('#ffd9a0',2.6),false);
  dm.scale.set(1,1,1);dm.rotation.set(0,0,0);
- CROWD.tick=()=>{const n2=CROWD.near*CROWD.near,m2=CROWD.mid*CROWD.mid;
-   for(const c of CROWD.chunks){const d=(cam.position.x-c.x)**2+(cam.position.z-c.z)**2,l=d<n2?0:d<m2?1:2;if(l!==c.l){c.l=l;c.near.visible=l===0;c.mid.visible=l===1;
-       const b=CROWD.back[c.a],f=CROWD.far[c.a];b.setMatrixAt(c.k,l===1?c.M:CROWD.ZERO);f.setMatrixAt(c.k,l===2?c.M:CROWD.ZERO);b.instanceMatrix.needsUpdate=f.instanceMatrix.needsUpdate=true}}
-   for(let k=0;k<12;k++){const r=racers[k],g=CROWD.grp[k];if(r)g.set(r.x,r.z,r.me?.8:.42);else g.z=0}};
 // ---------- end v18 tribuene
  // ad boards along the stands
  const adT=canvasTex(1024,128,(q,w,h)=>{q.fillStyle='#7d1730';q.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){const gr=q.createLinearGradient(x,0,x+64,0);gr.addColorStop(0,'rgba(0,0,0,.3)');gr.addColorStop(.5,'rgba(255,200,180,.12)');gr.addColorStop(1,'rgba(0,0,0,.3)');q.fillStyle=gr;q.fillRect(x,0,64,h)}
@@ -2593,6 +2594,7 @@ Object.assign(TRACK,{
     // v18: the castle garden (plants, their atlas and the bark picture) is there before the start, so its program is compiled in the warm-up
     job.glb('map/garden',g=>gardenBuild(g.scene));
     job.tex('garden_atlas.webp',t=>gardenTex(t,0));job.tex('garden_bark.jpg',t=>gardenTex(t,1));
+    MSH.queue.unshift('worker');   // the tunnel workers stream in first
     job.item('bell');   // v18: the big bell has its own patina shader: it has to exist before the warm-up, so nothing compiles on the bridge
     for(const f of VEG.files)job.glb('veg/'+f,g=>{
       const geo=firstGeometry(g);if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}
@@ -2703,7 +2705,7 @@ function loadItemModel(key,done){
     done();
   },undefined,done);
 }
-MSH.queue=['worker','hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
+MSH.queue=['hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
 MSH.next=()=>{const key=MSH.queue.shift();if(key)loadItemModel(key,()=>setTimeout(MSH.next,30))};
 
 function loadAll(){

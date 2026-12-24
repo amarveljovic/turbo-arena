@@ -90,7 +90,7 @@ function loadItemModel(key,done){
     done();
   },undefined,done);
 }
-MSH.queue=['worker','hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
+MSH.queue=['hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
 MSH.next=()=>{const key=MSH.queue.shift();if(key)loadItemModel(key,()=>setTimeout(MSH.next,30))};
 
 function loadAll(){

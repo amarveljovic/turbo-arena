@@ -33,6 +33,12 @@ def laterne(near, light='laterne'):
     return out
 
 
+def wandlaterne(near):
+    """Laterne am Wandarm; Ursprung an der Wand, hängt nach vorn (+z)."""
+    out = [block((.5, .9, .16), 'messing', .05).move(0, -.1, .02), sweep([(0, .2, 0), (0, .5, .35), (0, .42, .8)], .06, 'messing', 5 if near else 3)]
+    return out + [p.move(0, .4, .8) for p in lantern(.95, near=near)]
+
+
 def sternpfosten(near):
     """Pfosten an der offenen Kante der Himmelsbrücke mit Leuchtstern."""
     out = [block((.62, .5, .62), 'steinhell', .06), turn([(.2, .5), (.14, .8), (.14, 1.5), (.24, 1.62), (.24, 1.72), (0, 1.78)], 'messing', 8 if near else 4),
@@ -159,13 +165,14 @@ def wimpel(near, half=17., drop=2.2):
     return out
 
 
-def pfeil(near):
-    """Leuchtende Kurvenpfeile auf einer Tafel, zeigt nach -x."""
+def pfeil(near, right=False):
+    """Leuchtende Kurvenpfeile auf einer Tafel, für den Betrachter nach links (right: nach rechts)."""
     out = [block((5.4, 2.2, .3), 'nacht', .1).move(0, 1.1, 0), block((5.7, .16, .44), 'messing', .03).move(0, 1.0, 0), block((5.7, .16, .44), 'messing', .03).move(0, 3.2, 0)]
     out += [block((.26, 1.2, .26), 'eisen', .03).move(x, 0, 0) for x in (-2, 2)]
     for k in range(3):
         x = 1.45 - k * 1.55
-        out.append(prism([(x + .75, 1.45), (x + .1, 1.45), (x - .72, 2.2), (x + .1, 2.95), (x + .75, 2.95), (x - .02, 2.2)], .12, 'glut' if k % 2 == 0 else 'laterne', 0).move(0, 0, .18))
+        line = [(x + .75, 1.45), (x + .1, 1.45), (x - .72, 2.2), (x + .1, 2.95), (x + .75, 2.95), (x - .02, 2.2)]
+        out.append(prism([(-a, b) for a, b in line] if right else line, .12, 'glut' if k % 2 == 0 else 'laterne', 0).move(0, 0, .18))
     return out
 
 
@@ -332,8 +339,8 @@ def pfeiler(near):
 
 
 MODELS = {
-    'laterne': dict(f=laterne), 'laterneblau': dict(f=laterne, light='kristall'), 'sternpfosten': dict(f=sternpfosten), 'flutlicht': dict(f=flutlicht), 'lichterbogen': dict(f=lichterbogen), 'startbogen': dict(f=startbogen), 'tribuene': dict(f=tribuene),
-    'wimpel': dict(f=wimpel), 'pfeil': dict(f=pfeil),
+    'laterne': dict(f=laterne), 'laterneblau': dict(f=laterne, light='kristall'), 'wandlaterne': dict(f=wandlaterne), 'sternpfosten': dict(f=sternpfosten), 'flutlicht': dict(f=flutlicht), 'lichterbogen': dict(f=lichterbogen), 'startbogen': dict(f=startbogen), 'tribuene': dict(f=tribuene),
+    'wimpel': dict(f=wimpel), 'pfeil': dict(f=pfeil), 'pfeilrechts': dict(f=pfeil, right=True),
     'haus1': dict(f=haus), 'haus2': dict(f=haus, w=6., d=6., h=6.4, rh=5.6, wall='putzblau', roof='dachviolett', seed=2, tower_side=1), 'haus3': dict(f=haus, w=8.2, d=6.6, h=4.6, rh=5.4, wall='putz', roof='dachtuerkis', seed=3),
     'haus4': dict(f=haus, w=5.6, d=6., h=7.2, rh=6.2, wall='putzwarm', roof='dachblau', seed=4), 'markt': dict(f=markt), 'markt2': dict(f=markt, a='tuerkis', b='gelb'), 'brunnen': dict(f=brunnen), 'muehle': dict(f=muehle), 'fluegel': dict(f=fluegel),
     'schloss': dict(f=schloss), 'sternwarte': dict(f=sternwarte), 'pfeiler': dict(f=pfeiler),

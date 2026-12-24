@@ -52,7 +52,7 @@ TRACKS = {
         '@points': 'points',
         '@layout': 'layout',
         '@world': '''track/hazards world/lamplight world/forge_build world/land world/road world/prop_field
-            road_looks land_shape edges''',
+            road_looks land_shape edges props crowd planting figures lake''',
         '@finish': 'finish',
         '@live': 'fireworks_show live',
     },

@@ -378,7 +378,7 @@ const skyColor=(()=>{const stops=[[-1,'#3a3f9e'],[-.06,'#5a57ba'],[0,'#8a68cc'],
     g.strokeStyle='rgba(120,74,82,.85)';g.lineCap='round';g.lineWidth=w*.018;for(const x of[.36,.62]){g.beginPath();g.arc(x*w,h*.46,w*.062,.25,Math.PI-.25);g.stroke();for(const a of[.55,1.57,2.6]){g.beginPath();g.moveTo(x*w+Math.cos(a)*w*.066,h*.46+Math.sin(a)*w*.066);g.lineTo(x*w+Math.cos(a)*w*.092,h*.46+Math.sin(a)*w*.092);g.stroke()}}
     g.beginPath();g.arc(w*.49,h*.585,w*.075,.45,Math.PI-.45);g.stroke();for(const x of[.27,.71]){const s=g.createRadialGradient(x*w,h*.57,0,x*w,h*.57,w*.07);s.addColorStop(0,'rgba(255,140,140,.55)');s.addColorStop(1,'rgba(255,140,140,0)');g.fillStyle=s;g.fillRect((x-.08)*w,h*.49,w*.16,h*.16)}
     const e=g.createRadialGradient(c*.8,c*.75,r*.75,c,c,r*1.02);e.addColorStop(0,'rgba(120,70,150,0)');e.addColorStop(1,'rgba(120,70,150,.38)');g.fillStyle=e;g.fillRect(0,0,w,h);g.restore()});t.wrapS=t.wrapT=T.ClampToEdgeWrapping;
-  const D=SKY.R*.9,halo=(c,s,o,k)=>{const q=flare(c,s,SKY.g,MOON.x*D,MOON.y*D,MOON.z*D,o);q.renderOrder=k;return q};halo('#ffd9b0',1500,.34,-4);halo('#fff0d0',640,.5,-4);
+  const D=SKY.R*.9,halo=(c,s,o,k)=>{const q=flare(c,s,SKY.g,MOON.x*D,MOON.y*D,MOON.z*D,o);q.renderOrder=k;return q};halo('#ffb9a0',1250,.16,-4);halo('#ffe6c0',560,.34,-4);
   const m=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false,color:new T.Color(1.5,1.45,1.4)}));m.scale.set(300,300,1);m.position.copy(MOON).multiplyScalar(D);m.renderOrder=-3;SKY.g.add(m);SKY.moon=m}
 // aurora: two slow curtains high in the north and east
 {const pos=[],uv=[],ix=[];for(const [a0,a1,el,h,wob,v] of[[-1.5,.45,.34,.3,.07,0],[1.35,3.2,.42,.26,.09,1]]){const n=60,o=pos.length/3;for(let k=0;k<=n;k++){const u=k/n,az=a0+(a1-a0)*u,e=el+Math.sin(u*7+v*2)*wob;for(const s of[0,1]){const d=skyDir(az+s*.04,e+s*h).multiplyScalar(SKY.R*.93);pos.push(d.x,d.y,d.z);uv.push(u*4+v*7,s)}if(k<n)ix.push(o+k*2,o+k*2+1,o+k*2+2,o+k*2+2,o+k*2+1,o+k*2+3)}}
@@ -691,6 +691,11 @@ function fanBuild(scene){const src={};scene.traverse(o=>{if(o.isMesh){o.updateWo
     CROWD.chunks.push({x:p.x,z:p.z,l:-1,a:p.a,k:slot[p.a]++,M:p.M,near:mk(G.near[p.a]),mid:mk(G.mid[p.a])})}
   if(CROWD.shop)CROWD.shop({src,put,raw,UW,UH})} // v18: the robot and the fox of the workshop tunnel are two more figures of the same kind
 CROWD.Y0=.6;CROWD.RH=1.15;CROWD.RD=2.4;
+// which detail each block of seats shows, and where the riders are (the figures cheer for them)
+CROWD.tick=()=>{const n2=CROWD.near*CROWD.near,m2=CROWD.mid*CROWD.mid;
+  for(const c of CROWD.chunks){const d=(cam.position.x-c.x)**2+(cam.position.z-c.z)**2,l=d<n2?0:d<m2?1:2;if(l!==c.l){c.l=l;c.near.visible=l===0;c.mid.visible=l===1;
+      const b=CROWD.back[c.a],f=CROWD.far[c.a];b.setMatrixAt(c.k,l===1?c.M:CROWD.ZERO);f.setMatrixAt(c.k,l===2?c.M:CROWD.ZERO);b.instanceMatrix.needsUpdate=f.instanceMatrix.needsUpdate=true}}
+  for(let k=0;k<12;k++){const r=racers[k],g=CROWD.grp[k];if(r)g.set(r.x,r.z,r.me?.8:.42);else g.z=0}};
 // v16 tyre barrier (Blender, one 4 m module): on the outside of the real bends on ground sections, bent along the curve
 // (one instance per 4 m, turned to the track), its front exactly on the wall face WF, so what you see is what you hit.
 // A wall contact pushes the nearby modules back a little and they spring back (drawing only).
@@ -771,19 +776,25 @@ function hazardsFrame(dt,t){for(const h of SEC.hazards){const s=hazardAt(h,hazar
 // scenery is built, each vertex (road, land, edges) and each placed prop asks litAt() how much light arrives there and stores it
 // (attribute aLit, added in core/forge.js). At race time that costs nothing. Riders ask once per picture (riderLight).
 const LAMPS={list:[],cell:16,grid:new Map(),key:(a,b)=>(a+4096)*8192+b+4096};
-function addLamp(x,y,z,color='#ffb45a',reach=12,power=1){const c=new T.Color(color),l={x,y,z,r:c.r*power,g:c.g*power,b:c.b*power,reach,w:1/(reach*reach)},q=LAMPS.cell;LAMPS.list.push(l);
+function addLamp(x,y,z,color='#ffb45a',reach=12,power=1,halo=.34){const c=new T.Color(color),l={x,y,z,r:c.r*power,g:c.g*power,b:c.b*power,reach,w:1/(reach*reach),halo},q=LAMPS.cell;LAMPS.list.push(l);
   for(let a=Math.floor((x-reach)/q);a<=Math.floor((x+reach)/q);a++)for(let b=Math.floor((z-reach)/q);b<=Math.floor((z+reach)/q);b++){const k=LAMPS.key(a,b),L=LAMPS.grid.get(k);if(L)L.push(l);else LAMPS.grid.set(k,[l])}return l}
 // light at a point, optionally for a surface that faces (nx,ny,nz); result in out[o..o+2]
 function litAt(x,y,z,out,o=0,nx=0,ny=0,nz=0){let r=0,g=0,b=0;const L=LAMPS.grid.get(LAMPS.key(Math.floor(x/LAMPS.cell),Math.floor(z/LAMPS.cell)));
   if(L)for(const l of L){const dx=l.x-x,dy=l.y-y,dz=l.z-z,d2=dx*dx+dy*dy+dz*dz,f=1-d2*l.w;if(f<=0)continue;let k=f*f;if(nx||ny||nz){const c=(dx*nx+dy*ny+dz*nz)/Math.sqrt(d2+.01);k*=Math.max(0,.35+.65*c)}r+=l.r*k;g+=l.g*k;b+=l.b*k}
   out[o]=r;out[o+1]=g;out[o+2]=b;return out}
 const litByte=v=>Math.min(255,Math.sqrt(v)*85);   // how aLit is stored in a byte (the shader squares it again)
+// a soft halo around every lamp (halo = size as a share of its reach, 0 = none): all of them in one draw call
+function lampHalos(strength=.5){const L=LAMPS.list.filter(l=>l.halo>0),pos=[],col=[],size=[],q=new T.Color();for(const l of L){pos.push(l.x,l.y,l.z);q.setRGB(l.r,l.g,l.b);const k=1/Math.max(q.r,q.g,q.b,.01);col.push(q.r*k,q.g*k,q.b*k);size.push(l.reach*l.halo)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('aS',new T.Float32BufferAttribute(size,1));
+  const m=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending,uniforms:{uH:{value:innerHeight*PR},uA:{value:strength}},
+    vertexShader:'attribute vec3 color;attribute float aS;uniform float uH;varying vec4 vC;void main(){vec4 p=modelViewMatrix*vec4(position,1.);float d=-p.z;gl_Position=projectionMatrix*p;gl_Position.z-=aS*.35*gl_Position.w/max(d,1.)*.02;gl_PointSize=clamp(aS*projectionMatrix[1][1]*uH*.5/max(d,.1),0.,190.);vC=vec4(color,(1.-smoothstep(170.,420.,d))*smoothstep(1.5,7.,d));}',
+    fragmentShader:'varying vec4 vC;uniform float uA;void main(){float r=length(gl_PointCoord*2.-1.),a=pow(max(0.,1.-r),2.2);gl_FragColor=vec4(vC.rgb*a*vC.a*uA,1.);}'}));m.frustumCulled=false;m.renderOrder=3;m.userData.keep=true;S.add(m);LAMPS.halos=m;return m}
 // ---------- geometry built in the browser, in the vertex format of core/forge.js (colour, material, lamp light per corner) ----------
 // forgeBuilder() collects flat pieces into squares of `cell` metres, so only what the camera sees is drawn. Colours are names from
 // PALETTE (core/palette.js, the colour world shared with tools/forge).
 const PAL=new Map();
 function pal(name){let e=PAL.get(name);if(!e){const [hex,rough,metal,glow]=PALETTE[name]||[name,.7,0,0],c=parseInt(hex.slice(1),16);e=[c>>16,c>>8&255,c&255,Math.round(rough*255),Math.round(metal*255),Math.round(glow*255)];PAL.set(name,e)}return e}
-function forgeBuilder(cell=90){const cells=new Map(),lit=[0,0,0];
+function forgeBuilder(cell=150){const cells=new Map(),lit=[0,0,0];
   const pile=(x,z)=>{const k=Math.floor(x/cell)+','+Math.floor(z/cell);let c=cells.get(k);if(!c)cells.set(k,c={p:[],n:[],c:[],m:[],l:[],i:[]});return c};
   const B={
     // one corner; shade darkens the colour (0..1)
@@ -798,13 +809,13 @@ function forgeBuilder(cell=90){const cells=new Map(),lit=[0,0,0];
     // a cross-section pulled along the track: parts = [[o0,y0,o1,y1,material,shade0,shade1], ...] from the road outwards (up the inner
     // face, over the top, down the outer face); o = metres outwards from line(i) on side s (+1 = driver's left), y = height above the
     // road there. Material may be a function of the track point (null = nothing there)
-    along({from,to,step=2,s,line,parts,skip,floor=true}){for(let i=from;i<to;i+=step){const j=Math.min(to,i+step);if(skip&&(skip(i)||skip(j)))continue;const la=line(i),lb=line(j),A=(k,l,o,y)=>{const e=s*(l+o),v=at(k,e,y+(floor?rampFloor(k,e):0));return [v.x,v.y,v.z]};
+    along({from,to,step=4,s,line,parts,skip,floor=true}){for(let i=from;i<to;i+=step){const j=Math.min(to,i+step);if(skip&&(skip(i)||skip(j)))continue;const la=line(i),lb=line(j),A=(k,l,o,y)=>{const e=s*(l+o),v=at(k,e,y+(floor?rampFloor(k,e):0));return [v.x,v.y,v.z]};
         for(const [o0,y0,o1,y1,m,s0=1,s1=1] of parts){const mm=typeof m==='function'?m(i):m;if(!mm)continue;const a=A(i,la,o0,y0),b=A(j,lb,o0,y0),c=A(j,lb,o1,y1),d=A(i,la,o1,y1);if(s>0)B.quad(a,b,c,d,mm,[s0,s0,s1,s1]);else B.quad(b,a,d,c,mm,[s0,s0,s1,s1])}}},
     // meshes, one per square
     done(mat,{shadow=true,parent=S}={}){const out=[];for(const c of cells.values()){const g=new T.BufferGeometry(),n=c.p.length/3;g.setAttribute('position',new T.Float32BufferAttribute(c.p,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(c.n),4,true));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(c.c),4,true));g.setAttribute('_mat',new T.BufferAttribute(new Uint8Array(c.m),4,true));g.setAttribute('aLit',new T.BufferAttribute(new Uint8Array(c.l),4,true));g.setIndex(n>65535?new T.Uint32BufferAttribute(c.i,1):new T.Uint16BufferAttribute(c.i,1));
         const m=new T.Mesh(g,mat);m.castShadow=shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;m.userData.keep=true;parent.add(m);out.push(m)}cells.clear();return out}};
   return B}
-const rampFloor=(i,o)=>TRACK.floor(i,o);
+const rampFloor=(i,o)=>TRACK.floor(idw(i),o);   // height of the banked road at side offset o
 // ---------- land around a track: a height field that carries the road and grows into hills and mountains ----------
 // landBuild() asks the track for every point: anchor(i) = {h: ground height at the road, far: ground height some way off}. Near the
 // road the land lies just below it, further out it blends to `far` and to the shape(x,z,h,d) the track gives it (mountains, lake ...).
@@ -839,7 +850,7 @@ function roadMat(map,normal,o={}){const m=new T.MeshStandardMaterial({map,normal
     // bright parts of the picture (polished stone, ice) shine more than dark joints
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLit;').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*(1.25-.5*dot(sampledDiffuseColor.rgb,vec3(.5)));').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vLit;')};
   m.customProgramCacheKey=()=>'road26';return m}
-function roadBuild({looks,lookAt,skip=()=>false,tint=()=>1,step=2,piece=64}){const wrapV=Math.round(LEN/ROAD_TILE)/LEN,n=ROAD_O.length,lit=[0,0,0];
+function roadBuild({looks,lookAt,skip=()=>false,tint=()=>1,step=3,piece=330}){const wrapV=Math.round(LEN/ROAD_TILE)/LEN,n=ROAD_O.length,lit=[0,0,0];
   const row=(i,A)=>{const k=idw(i),t=TG[k],s=i>=N?LEN+L[k]:L[k],slope=(EL[idw(k+3)]-EL[idw(k-3)])/3.6;for(const o of ROAD_O){const h=TRACK.floor(k,o),p=at(k,o,h),side=(TRACK.floor(k,o+.5)-TRACK.floor(k,o-.5)),nl=NL[k];
       let x=-t.x*slope-nl.x*side,y=1,z=-t.z*slope-nl.z*side;const l=Math.hypot(x,y,z);x/=l;y/=l;z/=l;const e=Math.abs(o)/W,g=tint(k,o)*(1-.22*e*e*e)*255;
       A.p.push(p.x,p.y,p.z);A.n.push(x*127,y*127,z*127,0);A.u.push(o/ROAD_TILE,s*wrapV);A.c.push(g,g,g,255);litAt(p.x,p.y+.2,p.z,lit,0,0,1,0);A.l.push(litByte(lit[0]),litByte(lit[1]),litByte(lit[2]),0)}};
@@ -877,22 +888,28 @@ PROPS.build=(parent=S)=>{const M=forgeMat({far:true}),lit=[0,0,0],q=new T.Matrix
     if(!k.lod[1])k.lod[1]=k.lod[0]}
   for(const p of PROPS.all){const k=PROPS.kinds[p.kind],e=PROPS.geo[p.kind];if(!e)continue;
     const w=new T.Matrix4().makeRotationY(p.yaw).scale(v3(p.s,p.s,p.s)).setPosition(p.x,p.y,p.z);const c=e.c.clone().applyMatrix4(w);p.r=e.r*p.s;p.cx=c.x;p.cy=c.y;p.cz=c.z;p.M=[e,PROPS.geo[p.kind+'~']||e].map(g=>w.clone().multiply(g.m).elements.slice());
-    litAt(c.x,p.y+Math.min(p.r,3),c.z,lit);p.lit=lit.map(v=>Math.min(1.3,Math.sqrt(v/9)*1));p.col=p.tint?new T.Color(p.tint).toArray():[1,1,1];p.k=k;
+    if(k.dark)lit.fill(0);else litAt(c.x,p.y+Math.min(p.r,3),c.z,lit);p.lit=lit.map(v=>Math.min(1.3,Math.sqrt(v/9)*1));p.col=p.tint?new T.Color(p.tint).toArray():[1,1,1];p.k=k;
     const key=Math.floor(c.x/q0)+','+Math.floor(c.z/q0);let cell=cells.get(key);if(!cell)cells.set(key,cell={L:[],x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,z0:1e9,z1:-1e9,far:0});cell.L.push(p);
     cell.x0=Math.min(cell.x0,c.x-p.r);cell.x1=Math.max(cell.x1,c.x+p.r);cell.y0=Math.min(cell.y0,c.y-p.r);cell.y1=Math.max(cell.y1,c.y+p.r);cell.z0=Math.min(cell.z0,c.z-p.r);cell.z1=Math.max(cell.z1,c.z+p.r);cell.far=Math.max(cell.far,(k.far||400)+p.r)}
   PROPS.cells=[...cells.values()].map(c=>({...c,s:new T.Sphere(v3((c.x0+c.x1)/2,(c.y0+c.y1)/2,(c.z0+c.z1)/2),Math.hypot(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/2)}));PROPS.ready=true;if(missing.size)console.warn('props without a model: '+[...missing].join(' '))};
+// one single movable mesh of a model (sails, arms, balloons ...)
+PROPS.mesh=(name,mat)=>{const e=PROPS.geo[name],m=new T.Mesh(e.g,mat||PROPS.mat||(PROPS.mat=forgeMat({far:true})));m.matrixAutoUpdate=false;m.matrix.copy(e.m);m.castShadow=false;m.receiveShadow=true;m.userData.keep=true;const g=new T.Group();g.add(m);return g};
+// a shape made in code instead of a file
+PROPS.own=(name,g)=>{g.computeBoundingSphere();PROPS.geo[name]={g,m:new T.Matrix4(),r:g.boundingSphere.radius,c:g.boundingSphere.center.clone()}};
 const propsF=new T.Frustum(),propsPV=new T.Matrix4(),propsS=new T.Sphere();
 // collects what is visible; force = also when the camera has hardly moved
 PROPS.tick=force=>{if(!PROPS.ready)return;const e=cam.matrixWorldInverse.elements,l=PROPS.last;cam.updateMatrixWorld();
   const c=cam.position;if(!force&&l&&Math.abs(l[0]-c.x)+Math.abs(l[1]-c.y)+Math.abs(l[2]-c.z)<1.2&&Math.abs(l[3]-e[2])+Math.abs(l[4]-e[6])+Math.abs(l[5]-e[10])<.02)return;PROPS.last=[c.x,c.y,c.z,e[2],e[6],e[10]];
   propsF.setFromProjectionMatrix(propsPV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const pl of propsF.planes)pl.constant+=6;   // a margin, so nothing pops up at the edge between two updates
-  for(const n in PROPS.kinds)for(const b of PROPS.kinds[n].lod||[])if(b)b.n=0;
-  for(const q of PROPS.cells){const d=q.s.center.distanceTo(c)-q.s.radius;if(d>q.far*PROPS.scale||!propsF.intersectsSphere(q.s))continue;
-    for(const p of q.L){const k=p.k,dx=p.cx-c.x,dy=p.cy-c.y,dz=p.cz-c.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz),far=(k.far||400)*PROPS.scale;if(dd-p.r>far)continue;if(p.r>9||dd<90){propsS.center.set(p.cx,p.cy,p.cz);propsS.radius=p.r;if(!propsF.intersectsSphere(propsS))continue}
+  PROPS.fill(c,q=>propsF.intersectsSphere(q))};
+// puts everything that seen(sphere) lets through into the instanced meshes, as looked at from c
+PROPS.fill=(c,seen)=>{for(const n in PROPS.kinds)for(const b of PROPS.kinds[n].lod||[])if(b)b.n=0;
+  for(const q of PROPS.cells){const d=q.s.center.distanceTo(c)-q.s.radius;if(d>q.far*PROPS.scale||!seen(q.s))continue;
+    for(const p of q.L){const k=p.k,dx=p.cx-c.x,dy=p.cy-c.y,dz=p.cz-c.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz),far=(k.far||400)*(k.big?1:PROPS.scale);if(dd-p.r>far)continue;if(p.r>9||dd<90){propsS.center.set(p.cx,p.cy,p.cz);propsS.radius=p.r;if(!seen(propsS))continue}
       const lo=dd-p.r*.6<(k.near||55)*PROPS.scale?0:1,b=k.lod[lo];if(!b||b.n>=b.cap)continue;const i=b.n++;b.im.instanceMatrix.array.set(p.M[lo],i*16);b.lit.array.set(p.lit,i*3);b.col.array.set(p.col,i*3)}}
   for(const n in PROPS.kinds){const L=PROPS.kinds[n].lod;if(L)for(const b of L[0]===L[1]?[L[0]]:L)if(b){b.im.count=b.n;b.im.visible=b.n>0;if(b.n){b.im.instanceMatrix.updateRange.count=b.n*16;b.lit.updateRange.count=b.col.updateRange.count=b.n*3;b.im.instanceMatrix.needsUpdate=b.lit.needsUpdate=b.col.needsUpdate=true}}}};
 // ---------- Traumgipfel: six road surfaces (pictures made by tools/forge/surfaces.py) ----------
-const roadTex=(name,colour)=>{const t=new T.TextureLoader().load(fileUrl('assets/tex/traum/'+name+'.webp'));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(colour)t.colorSpace=T.SRGBColorSpace;return t};
+const roadTex=(name,colour)=>{const t=new T.TextureLoader().load(fileUrl('tex/traum/'+name+'.webp'));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(colour)t.colorSpace=T.SRGBColorSpace;return t};
 const roadLook=(name,o)=>roadMat(roadTex(name,true),roadTex(name+'_n'),o);
 const LOOKS={
   stern:roadLook('stern',{roughness:.34,envMapIntensity:1.1}),weg:roadLook('weg',{roughness:.62,envMapIntensity:.55}),kristall:roadLook('kristall',{roughness:.26,envMapIntensity:1.15}),
@@ -905,8 +922,11 @@ const mapNoise=(x,z)=>fbm(x*.011+3,z*.011+8,4);
 // how far the land falls away beside the road (metres, 70 m out)
 const landFall=i=>{const p=placeAt(i).id;return p==='grat'?-26:p==='schloss'?-15:p==='serpentinen'?-3:p==='wald'?3:p==='hoehle'?16:p==='warte'?9:p==='eis'?2:p==='dorf'?1.5:0};
 const LANDFALL=(()=>{const raw=[];for(let i=0;i<N;i++)raw.push(landFall(i));const out=[];let s=0;const R=45;for(let d=-R;d<=R;d++)s+=raw[idw(d)];for(let i=0;i<N;i++){out.push(s/(2*R+1));s+=raw[idw(i+R+1)]-raw[idw(i-R)]}return out})();
-// ground below the decks: the sky bridge spans a gorge, the spiral stands in a hollow around the dream tree
-const underDeck=i=>{const a=PLACE.bruecke.from,b=PLACE.baum.to;return Math.max(sm((i-a-6)/80)*0,EL[i]-1.2-(EL[i]-1.2-Math.min(EL[i]-2.4,i<3560?7:3.2))*Math.min(sm((i-a)/90),sm((b-i)/60)))};
+// ground below the decks: a gorge under the sky bridge, a hollow around the dream tree; where another road passes below, its level counts
+const LOWROADS=[];for(let i=0;i<N;i+=6)if(!isDeck(i))LOWROADS.push(i);
+const underDeck=i=>{const a=PLACE.bruecke.from,b=PLACE.baum.to,h=EL[i]-1.2-(EL[i]-1.2-Math.min(EL[i]-2.4,i<3560?7:3.2))*Math.min(sm((i-a)/90),sm((b-i)/60));
+  let near=1e9,j=0;for(const k of LOWROADS){const d=(P[k].x-P[i].x)**2+(P[k].z-P[i].z)**2;if(d<near){near=d;j=k}}
+  return EL[j]<EL[i]-5?h+(EL[j]-1.25-h)*sm((75-Math.sqrt(near))/30):h};
 function landAnchor(i){const h=isDeck(i)?underDeck(i):EL[i]-1.25;return {h,far:h+(isDeck(i)?1:LANDFALL[i])}}
 // the canyon runs across the ridge, along the side vector of its middle point
 const GORGE=(()=>{const i=Math.round((CANYON.from+CANYON.to)/2);return {p:P[i],t:TG[i],n:NL[i],y:EL[i]}})();
@@ -936,7 +956,7 @@ landBuild({anchor:landAnchor,shape:landShape});
 // Each piece is a cross-section pulled along the track (world/forge_build.js). The inner face of every wall stands exactly at WL,
 // where the physics stops the vehicle.
 const FM=forgeMat({far:true,rim:.16});
-function edgesBuild(){const b=forgeBuilder(84),wall=i=>WL[idw(i)],alt=(a,c,n=6)=>i=>Math.floor(i/n)%2?a:c,at1=(s,o)=>i=>WL[idw(i)]*0+o;
+function edgesBuild(){const b=forgeBuilder(150),wall=i=>WL[idw(i)],alt=(a,c,n=8)=>i=>Math.floor(i/n)%2?a:c,at1=(s,o)=>i=>WL[idw(i)]*0+o;
   const snowy=i=>snowAt(P[idw(i)].x,P[idw(i)].z,EL[idw(i)])>.5,line=i=>{const p=placeAt(i).id;return p==='hoehle'||p==='eis'||p==='grat'||p==='schloss'||p==='warte'?'kristall':'laterne'},soil=i=>snowy(i)?'schnee':placeAt(i).look==='pflaster'?'steinhell':'moos';
   const runs=(from,to,f)=>{for(const s of[1,-1])f(s,from,to)};
   for(const pl of PLACES)runs(pl.from,pl.to+1,(s,from,to)=>{const skip=inGap,put=(parts,l=wall,o={})=>b.along({from,to,s,line:l,parts,skip,...o}),deck=isDeck(from),tun=pl.edge==='tunnel';
@@ -949,7 +969,7 @@ function edgesBuild(){const b=forgeBuilder(84),wall=i=>WL[idw(i)],alt=(a,c,n=6)=
     if(!deck)strip(b,from,to,s,i=>W+KB+1,i=>Math.max(W+KB+1.01,WL[idw(i)]),.06,soil,skip);
     if(pl.edge==='mauer'||pl.edge==='schnee')put([[0,0,.06,1.0,snowy(from)?'fels':'stein',.55,1],[.06,1.0,.06,1.16,line],[-.08,1.16,.02,1.34,'steinhell',.9],[.02,1.34,.78,1.34,i=>snowy(i)?'schnee':'steinhell'],[.78,1.34,.86,1.1,'steinhell',.9,.7],[.86,1.1,1.0,-.4,'stein',.8,.5]]);
     else if(pl.edge==='zaun')put([[0,0,.12,.5,'fels',.5,1],[.12,.5,.7,.62,'moos'],[.7,.62,1.1,-.4,'fels',.9,.5],[.3,.78,.3,1.02,'holzdunkel'],[.3,1.02,.5,1.02,'holz'],[.5,1.02,.5,.78,'holzdunkel'],[.3,1.3,.3,1.5,'holzdunkel'],[.3,1.5,.5,1.5,'holzhell'],[.5,1.5,.5,1.3,'holzdunkel']]);
-    else if(pl.edge==='bande')put([[0,0,-.1,.35,alt('pink','violett',10),.6,.9],[-.1,.35,.1,.9,alt('pink','violett',10),.9,1],[.1,.9,.5,1.12,alt('pink','violett',10)],[.5,1.12,.95,.9,alt('pink','violett',10)],[.95,.9,1.1,0,alt('pink','violett',10),.9,.5],[-.06,.5,-.02,.62,'sternlicht']]);
+    else if(pl.edge==='bande')put([[0,0,-.1,.35,alt('pink','violett',12),.6,.9],[-.1,.35,.1,.9,alt('pink','violett',12),.9,1],[.1,.9,.5,1.12,alt('pink','violett',12)],[.5,1.12,.95,.9,alt('pink','violett',12)],[.95,.9,1.1,0,alt('pink','violett',12),.9,.5],[-.06,.5,-.02,.62,'sternlicht']]);
     else if(deck){// deck with a thick edge; the railing leaves the open part of the sky bridge free
       const open=i=>openEdge(i),rail=(parts,o)=>b.along({from,to,s,line:wall,parts,skip:i=>open(i),...o});
       strip(b,from,to,s,()=>W+KB,wall,.02,'holzhell',skip);put([[0,.02,0,.3,'holz',.8],[0,.3,.5,.3,'holzhell'],[.5,.3,.62,-.9,'holzdunkel',1,.7],[.62,-.9,-1.2,-1.5,'holzdunkel',.6,.4],[.1,.3,.34,.36,line]]);
@@ -957,16 +977,16 @@ function edgesBuild(){const b=forgeBuilder(84),wall=i=>WL[idw(i)],alt=(a,c,n=6)=
       rail([[.05,.62,.05,.78,'messing'],[.05,.78,.4,.78,'messing'],[.4,.78,.4,.62,'messing'],[-.02,1.12,-.02,1.32,'gold'],[-.02,1.32,.46,1.32,'gold'],[.46,1.32,.46,1.12,'gold']]);
       for(let i=Math.ceil(from/8)*8;i<to;i+=8)if(!open(i)){const p=at(i,s*(wall(i)+.22),rampFloor(i,s*wall(i)));b.box(p.x,p.y+.3,p.z,[.24,1.1,.24],yawAt(i),'messing')}}
     // apron: ties the wall to the land outside
-    if(!deck&&!tun)b.along({from,to,s,step:3,line:wall,skip,parts:[[.9,-.1,3.4,-1.1,i=>snowy(i)?'schnee':'fels',.7,.8],[3.4,-1.1,9.5,-4.6,i=>snowy(i)?'schnee':'moos',.8,.6]]})});
+    if(!deck&&!tun)b.along({from,to,s,line:wall,skip,parts:[[.9,-.1,3.4,-1.1,i=>snowy(i)?'schnee':'fels',.7,.8],[3.4,-1.1,9.5,-4.6,i=>snowy(i)?'schnee':'moos',.8,.6]]})});
   // banked bends: the raised side stands on a stone foundation
-  for(const k of BANKS)if(!isDeck(k.from))b.along({from:k.from-40,to:k.to+40,step:3,s:Math.sign(k.s),line:wall,parts:[[1,1,1.5,-6.5,i=>snowy(i)?'fels':'stein',.8,.45]]});
+  for(const k of BANKS)if(!isDeck(k.from))b.along({from:k.from-40,to:k.to+40,s:Math.sign(k.s),line:wall,parts:[[1,1,1.5,-6.5,i=>snowy(i)?'fels':'stein',.8,.45]]});
   tunnelBuild(b,PLACE.hoehle,{rib:'kristallviolett',wall:['felsdunkel','fels','felsdunkel','nacht'],crystal:true});
   tunnelBuild(b,PLACE.warte,{rib:'messing',wall:['nacht','tiefblau','nacht','tiefblau'],crystal:false});
   canyonWalls(b);rampsBuild(b);
   for(const pd of SEC.pads){const h=TRACK.floor(pd.i,pd.o);for(const sd of[-1,1]){const p=at(pd.i,pd.o+sd*(pd.w/2+.12),h);b.box(p.x,p.y,p.z,[.18,.1,6.3],yawAt(pd.i),'glut')}addLamp(...at(pd.i,pd.o,h+1).toArray(),'#ff9a3a',6,.5)}
   b.done(FM)}
 // flat strip between two side offsets, level with the road's bank (down = seen from below)
-function strip(b,from,to,s,o0,o1,y,m,skip,down=false){const step=down?6:2;for(let i=from;i<to;i+=step){const j=Math.min(to,i+step);if(skip&&(skip(i)||skip(j)))continue;const A=(k,o)=>{const e=s*o,v=at(k,e,y+rampFloor(k,e));return [v.x,v.y,v.z]},a=A(i,o0(i)),c=A(j,o0(j)),d=A(j,o1(j)),e=A(i,o1(i)),mm=typeof m==='function'?m(i):m;if((s>0)!==down)b.quad(a,c,d,e,mm);else b.quad(c,a,e,d,mm)}}
+function strip(b,from,to,s,o0,o1,y,m,skip,down=false){const step=down?8:4;for(let i=from;i<to;i+=step){const j=Math.min(to,i+step);if(skip&&(skip(i)||skip(j)))continue;const A=(k,o)=>{const e=s*o,v=at(k,e,y+rampFloor(k,e));return [v.x,v.y,v.z]},a=A(i,o0(i)),c=A(j,o0(j)),d=A(j,o1(j)),e=A(i,o1(i)),mm=typeof m==='function'?m(i):m;if((s>0)!==down)b.quad(a,c,d,e,mm);else b.quad(c,a,e,d,mm)}}
 // a vault over the road: faceted inner skin, ribs with a glowing edge every 12 points, a portal at both ends
 const VAULT=[[0,0],[.9,3.2],[.2,6.4],[-3.2,9.6],[-8.4,11.6],[-15.1,12.2]];
 function tunnelBuild(b,pl,{rib,wall,crystal}){const from=pl.from,to=pl.to+1,H=crystal?1:.94;
@@ -978,13 +998,228 @@ function tunnelBuild(b,pl,{rib,wall,crystal}){const from=pl.from,to=pl.to+1,H=cr
         for(const z of[-1,1]){const g=[V(p,z*w,0),V(p,z*w,1),V(q,z*w,1),V(q,z*w,0)];if((s>0)===(z>0))b.quad(...g,'eisen');else b.quad(g[1],g[0],g[3],g[2],'eisen')}}
     // outer skin above the ground, so the vault is no paper wall from outside
     b.along({from,to,step:8,s,line:L,parts:[[2.2,-3,2.6,7,'felsdunkel',.6,1],[2.6,7,-3,12.4,'fels'],[-3,12.4,-L(from),14,'felshell']]})}
-  for(let i=from+6;i<to;i+=crystal?18:24)for(const s of[1,-1])addLamp(...at(i,s*(WL[i]-1.2),4).toArray(),crystal?(i/18&1?'#7feaff':'#c08cff'):'#ffd08a',14,1.15);
+  if(crystal)for(let i=from+6;i<to;i+=18)for(const s of[1,-1])addLamp(...at(i,s*(WL[i]-1.2),4).toArray(),i/18&1?'#7feaff':'#c08cff',14,1.15,0);
+  else starVault(b,from,to,H);
   for(const i of[from,to]){const d=i===from?-1:1;for(const s of[1,-1]){const A=(o,y)=>{const v=at(i,s*o,y);return [v.x+TG[idw(i)].x*d*.3,v.y,v.z+TG[idw(i)].z*d*.3]},w=WL[idw(i)];
       for(let k=0;k<5;k++){const f=[A(w+VAULT[k][0],VAULT[k][1]*H),A(w+6-k*.6,VAULT[k][1]*H*1.2),A(w+6-(k+1)*.6+VAULT[k+1][0]*.86,VAULT[k+1][1]*H*1.28),A(w+VAULT[k+1][0],VAULT[k+1][1]*H)];if((s>0)===(d<0))b.quad(f[1],f[0],f[3],f[2],crystal?'fels':'stein',.9);else b.quad(...f,crystal?'fels':'stein',.9)}}}}
+// the observatory tunnel is a planetarium: stars on the vault, joined to constellations by thin lines
+function starVault(b,from,to,H){for(const s of[1,-1]){let last=null;for(let i=from+3;i<to-2;i+=2){const r=smoothNoise(i*1.7,s*5.3),k=1+Math.floor(smoothNoise(i*.9+4,s*2.1)*3.99),f=.15+.7*smoothNoise(i*2.3,s*9.1);if(r<.4)continue;
+      const A=q=>at(i,s*(WL[i]+VAULT[q][0]-.22),VAULT[q][1]*H-.1),p=A(k).lerp(A(k+1),f),u=A(k+1).sub(A(k)).normalize(),t=TG[idw(i)],z=.16+.75*r*r,P2=(a,e)=>[p.x+t.x*a+u.x*e,p.y+u.y*e,p.z+t.z*a+u.z*e],both=(w,x,y,q,m)=>{b.quad(w,x,y,q,m);b.quad(q,y,x,w,m)},m=i%5?'sternlicht':'kristall';
+      both(P2(-z,0),P2(0,-z*.2),P2(z,0),P2(0,z*.2),m);both(P2(0,-z),P2(z*.2,0),P2(0,z),P2(-z*.2,0),m);
+      if(last&&last.p.distanceTo(p)<9&&r>.5){const d=p.clone().sub(last.p).normalize(),w=.035;both([last.p.x-u.x*w,last.p.y-u.y*w,last.p.z-u.z*w],[p.x-u.x*w,p.y-u.y*w,p.z-u.z*w],[p.x+u.x*w,p.y+u.y*w,p.z+u.z*w],[last.p.x+u.x*w,last.p.y+u.y*w,last.p.z+u.z*w],'flieder')}last={p}}}}
 // where the road breaks off at the canyon: rock face with crystal veins on both sides
 function canyonWalls(b){for(const [i,d] of[[CANYON.from,1],[CANYON.to,-1]]){const t=TG[i],n=24,A=(k,y,r)=>{const o=(k/n*2-1)*24,v=at(i,o,y),q=d*(r+(smoothNoise(k*.9,y*.3+i)-.3)*2.4*(y<-.5?1:0));return [v.x+t.x*q,v.y,v.z+t.z*q]};
     const Y=[0,-1.2,-5,-11,-19,-30],R=[0,.5,-.4,-1.8,-3.6,-7];for(let k=0;k<n;k++)for(let q=0;q<5;q++){const a=A(k,Y[q],R[q]),c=A(k+1,Y[q],R[q]),e=A(k+1,Y[q+1],R[q+1]),f=A(k,Y[q+1],R[q+1]),m=q===0?'steinhell':(k*7+q*5)%11===0?'kristall':(k+q)%3?'fels':'felsdunkel',sh=[1,1,.8-q*.08,.8-q*.08];if(d>0)b.quad(a,f,e,c,m,[sh[0],sh[2],sh[2],sh[0]]);else b.quad(c,e,f,a,m,[sh[0],sh[2],sh[2],sh[0]])}
     for(const s of[1,-1])addLamp(...at(i,s*9,-6).toArray(),'#7feaff',16,1)}}
+// ---------- Traumgipfel: what stands where (models: tools/forge/traum_natur.py, traum_bauten.py, traum_wunder.py) ----------
+// near = metres with full detail, far = visible up to, lamps = [x,y,z,colour,reach,power,halo] in the model, big = keeps its range on weak phones
+const WARM='#ffb45a',COOL='#7fdcff',ROSE='#ff8ad0';
+const plant=(near,far)=>({near,far,shadow:false}),windows=(...w)=>w.map(([x,y,z])=>[x,y,z,WARM,9,.7]);
+Object.assign(PROPS.kinds,{
+  tanne:{near:48,far:430},tanneschnee:{near:48,far:430},kugelbaum:{near:48,far:380},kugelviolett:{near:48,far:380},wirbelbaum:{near:48,far:330},
+  pilzblau:{near:60,far:420,lamps:[[0,8,0,COOL,17,.9]]},pilzpink:{near:60,far:420,lamps:[[0,6.6,0,ROSE,15,.9]]},pilze:{near:36,far:150,shadow:false,lamps:[[0,1.6,0,ROSE,6,.5]]},pilzeblau:{near:36,far:150,shadow:false,lamps:[[0,1.6,0,COOL,6,.5]]},
+  busch:plant(34,190),buschviolett:plant(34,190),gras:plant(22,72),grasblau:plant(22,72),blumen:plant(24,90),blumenblau:plant(24,90),farn:plant(24,90),
+  fels1:plant(44,260),fels2:plant(44,260),felsschnee:plant(44,260),kristalle:{near:46,far:260,shadow:false,lamps:[[0,1.6,0,COOL,11,1]]},kristallviolett:{near:46,far:260,shadow:false,lamps:[[0,1.6,0,'#b98cff',11,1]]},
+  zapfen:{near:40,far:160,shadow:false,lamps:[[0,-1.4,0,COOL,7,.6]]},schneewicht:{near:50,far:200},berg1:{far:1500,big:1,shadow:false},berg2:{far:1500,big:1,shadow:false},wolke1:{near:120,far:1300,big:1,shadow:false},wolke2:{near:120,far:1300,big:1,shadow:false},
+  laterne:{near:40,far:260,lamps:[[0,4.1,1.42,WARM,19,1.5,.25]]},laterneblau:{near:40,far:260,lamps:[[0,4.1,1.42,COOL,19,1.3,.25]]},sternpfosten:{near:36,far:320,shadow:false,lamps:[[0,2.3,0,'#ffe9b0',9,.8]]},
+  flutlicht:{dark:1,near:80,far:700,big:1,lamps:[[0,20,1.6,'#e6efff',26,.25,.62]]},lichtkegel:{far:420,big:1,shadow:false},
+  lichterbogen:{near:80,far:420,lamps:[-14,-7,0,7,14].map((x,k)=>[x,9.4,0,k%2?ROSE:WARM,15,.8])},startbogen:{dark:1,near:160,far:700,big:1,lamps:[[0,13.3,0,'#ffe9b0',26,.8],[-15,8,0,ROSE,15,.7],[15,8,0,ROSE,15,.7]]},
+  tribuene:{near:70,far:560,big:1,lamps:[[-5,8.4,1,WARM,14,.9],[5,8.4,1,WARM,14,.9]]},wimpel:{near:60,far:240,shadow:false},pfeil:{near:60,far:260,shadow:false,lamps:[[0,2.2,.8,WARM,9,.7]]},pfeilrechts:{near:60,far:260,shadow:false,lamps:[[0,2.2,.8,WARM,9,.7]]},
+  haus1:{near:62,far:480,lamps:windows([1.5,2.8,4.6],[-1.6,2.2,4])},haus2:{near:62,far:480,lamps:windows([-1.3,2.8,4.4],[1.4,2.2,3.8])},haus3:{near:62,far:480,lamps:windows([1.8,2.8,4.6],[-1.8,2.2,4])},haus4:{near:62,far:480,lamps:windows([-1.2,2.8,4.4],[1.2,2.2,3.8])},
+  markt:{near:44,far:240,lamps:[[0,2.8,1.4,WARM,9,.9]]},markt2:{near:44,far:240,lamps:[[0,2.8,1.4,WARM,9,.9]]},brunnen:{near:44,far:240,lamps:[[0,4,0,COOL,12,1]]},muehle:{near:60,far:520},wandlaterne:{near:40,far:220,shadow:false,lamps:[[0,-.5,.9,WARM,15,1.2,.25]]},schloss:{dark:1,near:190,far:1100,big:1,lamps:[[0,24,26,WARM,60,.8,.2],[-24,12,10,WARM,40,.7,.2],[24,12,10,WARM,40,.7,.2]]},
+  sternwarte:{dark:1,near:110,far:700,big:1,lamps:[[0,6,11,WARM,22,.9]]},pfeiler:{near:90,far:520},
+  traumbaum:{dark:1,near:150,far:900,big:1,lamps:[[0,8,14,WARM,30,1.1],[13,14,-6,WARM,30,1.1],[-13,22,-6,ROSE,34,1],[0,40,0,ROSE,60,.7,.1]]},galgen:{near:80,far:380},
+});
+// a beam of light below every floodlight: an open cone, bright at the lamp, fading out (additive)
+{const g=new T.CylinderGeometry(2.4,9.5,24,20,1,true).translate(0,-12,0).rotateX(-.42).translate(0,20.2,1.4),n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++)c.fill(i<n/2?.085:0,i*3,i*3+3);g.setAttribute('color',new T.BufferAttribute(c,3));PROPS.own('lichtkegel',g);
+ PROPS.kinds.lichtkegel.mat=new T.MeshBasicMaterial({color:'#cfe0ff',vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false})}
+
+// ---------- helpers: positions beside the road, room that is already taken ----------
+const deco=(()=>{let s=90210;const f=()=>(s=(s*16807)%2147483647)/2147483647;f.in=(a,b)=>a+(b-a)*f();f.of=L=>L[Math.floor(f()*L.length)];return f})();   // own random row: the world is the same in every race
+const TAKEN=[],taken=(x,z,r)=>{for(const t of TAKEN){const d=t[2]+r;if((t[0]-x)**2+(t[1]-z)**2<d*d)return true}return false},take=(x,z,r)=>TAKEN.push([x,z,r]);
+const faceRoad=(i,s)=>{const n=NL[idw(i)];return Math.atan2(-n.x*s,-n.z*s)};                          // the model's front (+z) looks at the road
+const onWall=(i,s)=>at(i,s*(WL[idw(i)]+.42),rampFloor(i,s*WL[idw(i)])+1.3);                          // on top of the wall
+// something standing on the land beside the road: o metres outside the wall, sunk a little
+function beside(kind,i,s,o,{size=1,yaw=faceRoad(i,s),sink=.3,room=0,y=null,tint=null}={}){i=idw(i);const p=at(i,s*(WL[idw(i)]+o));if(LAND.d(p.x,p.z)<WL[idw(i)]+Math.min(o,2)-1.5)return null;p.y=y===null?LAND.h(p.x,p.z)-sink:EL[idw(i)]+y;PROPS.put(kind,p.x,p.y,p.z,yaw,size,tint);if(room)take(p.x,p.z,room);return p}
+// light on the road without a lamp in sight
+const pool=(i,o,color='#dfe8ff',reach=22,power=.75)=>{const p=at(i,o,6);addLamp(p.x,p.y,p.z,color,reach,power,0)};
+const everyBoth=(from,to,step,f)=>{let k=0;for(let i=from;i<=to;i+=step,k++)f(i,k%2?1:-1,k)};
+// ---------- Traumgipfel: stands full of fans, giant fans between them ----------
+// A stand is the model "tribuene" (four ranks, 19.2 m) plus one block of the shared fan figures (world/crowd_fans.js).
+const STAND_W=19.2,GIANTS=[];
+function standAt(i,s,o,y=null){const p=at(i,s*o),n=NL[idw(i)],out=v3(n.x*s,0,n.z*s),along=v3(out.z,0,-out.x),h=y===null?EL[idw(i)]+.1:y;PROPS.put('tribuene',p.x,h,p.z,Math.atan2(out.x,out.z));
+  const M=new T.Matrix4().makeBasis(along,v3(0,1,0),out);M.setPosition(p.x-out.x*.18,h,p.z-out.z*.18);CROWD.pieces.push({M,a:CROWD.pieces.length%3,x:p.x+out.x*4.8,z:p.z+out.z*4.8});take(p.x+out.x*5,p.z+out.z*5,11)}
+// giant fan: body and two arms, waves when riders come (figures.js moves them)
+function giantAt(kind,i,s,o,size=1,y=null){const p=at(i,s*o);GIANTS.push({kind,x:p.x,y:y===null?EL[idw(i)]-.4:LAND.h(p.x,p.z)+y,z:p.z,yaw:faceRoad(i,s),size,ph:GIANTS.length*1.7,ex:0});take(p.x,p.z,6*size)}
+// festival straight: rows on both sides, a giant after every third stand; the lake stays visible on the left behind the finish
+{const kinds=['baer','eule','katze','frosch'],step=33;let k=0;
+ for(const s of[-1,1])for(let j=0,i=5222-N;i<206;j++){if(Math.abs(i)<14){i=20;continue}   // room for the arch
+     if(j%4===3){giantAt(kinds[k++%4],i-3,s,WALL+10.5,1);i+=22;continue}
+     if(s>0&&i>96){i+=step;continue}standAt(i,s,WALL+3.4);i+=step}
+ // castle, village, last bend, ice field
+ for(const [i,s] of[[2418,-1],[2452,-1],[2716,-1],[2748,-1],[4488,1],[4522,1],[4996,-1],[5196,1],[2098,-1],[2132,-1]])if(!TUN[i])standAt(i,s,WL[i]+3.2,EL[i]-.3);
+ giantAt('katze',2500,1,WL[2500]+17,1.35,-1);giantAt('baer',2590,-1,WL[2590]+13,1.3,-1);giantAt('frosch',620,-1,WL[620]+13,1.15,-1);giantAt('eule',1400,1,WL[1400]+14,1.25,-1);giantAt('baer',1720,-1,WL[1720]+13,1.25,-1);giantAt('frosch',4600,1,WL[4600]+12,1.15,-1);giantAt('eule',4980,1,WL[4980]+16,1.3,-1);giantAt('katze',350,-1,WL[350]+14,1.2,-1)}
+// ---------- Traumgipfel: buildings, lanterns, woods: everything that stands still (kinds and helpers: props.js) ----------
+// ---------- landmarks ----------
+{const c=at(0,0);PROPS.put('startbogen',c.x,c.y-.1,c.z,yawAt(0),1.1);
+ // floodlights: festival, castle, ice field, village, last bend
+ for(const [i,s] of[[5226,1],[5226,-1],[5320,1],[5320,-1],[24,1],[24,-1],[118,1],[118,-1],[212,1],[212,-1],[2420,-1],[2560,-1],[2690,-1],[4486,-1],[4560,1],[4640,-1],[4990,-1],[5090,-1],[5170,-1]]){const p=beside('flutlicht',i,s,within(i,PLACE.fest)||within(i,PLACE.fest2)?17:9,{room:4});if(p){PROPS.put('lichtkegel',p.x,p.y,p.z,faceRoad(i,s));pool(i,s*7);pool(i+12,s*2);pool(i-12,s*2)}}
+ // arches of lights where a new place begins
+ for(const i of[452,1246,2078,2392,4738,4990,5204]){const p=at(i,0,-.9);PROPS.put('lichterbogen',p.x,p.y,p.z,yawAt(i),(WL[i]+2.4)/18.4)}
+ // castle on its rock inside the long bend, observatory on the hill over the tunnel
+ {const x=-68,z=572,y=LAND.h(x,z);PROPS.put('schloss',x,y+7,z,Math.atan2(-60,60),1.18);take(x,z,40)}
+ {const p=at(2846,3);PROPS.put('sternwarte',p.x,EL[2846]+15.4,p.z,yawAt(2846)+2.2,1.05);take(p.x,p.z,13)}
+ // dream tree in the middle of the spiral
+ {const x=-262,z=46;PROPS.put('traumbaum',x,LAND.h(x,z)+4,z,.6,1);take(x,z,25)}
+ for(const h of SEC.hazards)if(h.kind==='pendulum'){const p=at(h.i,0,-.2);PROPS.put('galgen',p.x,p.y,p.z,yawAt(h.i),1)}
+ // windmills by the lake and behind the village
+ for(const [x,z,a] of[[52,214,-.9],[96,-186,.8],[-118,-262,2.6]]){PROPS.put('muehle',x,LAND.h(x,z)-.5,z,a,1.5);take(x,z,8);(PROPS.mills||(PROPS.mills=[])).push([x,LAND.h(x,z)-.5+9.4*1.5,z,a])}}
+
+// ---------- light along the road: lanterns on the walls and railings, star posts on the open bridge, arrows in sharp bends ----------
+for(let i=OPEN.from;i<=OPEN.to;i+=EDGE.gap)for(const s of[1,-1]){const p=at(i,s*EDGE.post,.25);PROPS.put('sternpfosten',p.x,p.y,p.z,yawAt(i))}
+for(const pl of PLACES){if(pl.edge==='tunnel')continue;const kind=['grat','eis','warte'].includes(pl.id)?'laterneblau':'laterne';
+  everyBoth(pl.from+8,pl.to-6,pl.id==='dorf'?16:24,(i,s)=>{if(TUN[idw(i)]||inGap(i+20)||inGap(i-20)||inGap(i)||openEdge(i))return;
+    if(pl.edge==='bande')beside(kind,i,s,1.9,{y:-.5,size:1.15});
+    else if(pl.edge==='zaun'){const p=at(i,s*(WL[idw(i)]+.4),.5);PROPS.put(i/48&1?'laterneblau':kind,p.x,p.y,p.z,faceRoad(i,s))}
+    else if(isDeck(i)){const p=at(i,s*(WL[idw(i)]+.25),rampFloor(i,s*WL[idw(i)])+.3);PROPS.put(kind,p.x,p.y,p.z,faceRoad(i,s),.95)}
+    else{const p=onWall(i,s);PROPS.put(kind,p.x,p.y,p.z,faceRoad(i,s),.95)}})}
+for(const [i0,i1,s] of[[262,412,1],[1402,1612,-1],[1690,1880,1],[2430,2680,-1],[4620,4720,-1],[4830,4960,1],[5020,5170,1]])for(let i=i0;i<=i1;i+=30){const o=s*(WL[i]+2.2),p=at(i,o,rampFloor(i,s*WL[i])+.9);PROPS.put(s<0?'pfeil':'pfeilrechts',p.x,p.y,p.z,yawAt(i)+Math.PI+s*.5,1)}
+
+// ---------- sky bridge: pillars ----------
+for(let i=PLACE.bruecke.from+34;i<PLACE.baum.to-20;i+=i<3560?62:78){if(Math.abs(i-3408)<14)continue;const p=at(i,0,-1.4);let clear=true;for(let q=0;q<N;q+=4)if(Math.abs(idw(q-i+N/2)-N/2)>60&&(P[q].x-p.x)**2+(P[q].z-p.z)**2<17*17)clear=false;if(clear)PROPS.put('pfeiler',p.x,p.y,p.z,yawAt(i))}
+
+// ---------- village: two rows of crooked houses, market, fountain, bunting ----------
+{const H=['haus1','haus2','haus3','haus4'];let k=0;
+ for(let i=4748;i<4982;i+=17)for(const s of[1,-1]){const m=H[k++%4];if((s>0&&i>4836&&i<4866)||(s<0&&i>4780&&i<4800))continue;beside(m,i+Math.round(deco.in(-2,2)),s,6.4+deco()*1.4,{size:1.12+deco()*.16,room:6,yaw:faceRoad(i,s)+deco.in(-.13,.13),sink:.9})}
+ for(let i=4756;i<4990;i+=21)for(const s of[1,-1])beside(H[k++%4],i,s,19+deco()*4,{size:1.2+deco()*.3,room:6.5,yaw:faceRoad(i,s)+deco.in(-.4,.4),sink:1});
+ for(let i=4770;i<4970;i+=26)for(const s of[1,-1])beside(H[k++%4],i,s,34+deco()*8,{size:1.3+deco()*.3,room:7,yaw:faceRoad(i,s)+deco.in(-.7,.7),sink:1.2});
+ beside('brunnen',4851,1,8.5,{size:1.5,room:7,sink:.4});beside('markt',4838,1,5.2,{size:1.15,room:3});beside('markt2',4864,1,5.2,{size:1.15,room:3});beside('markt2',4790,-1,5,{size:1.15,room:3});beside('markt',4782,-1,5,{size:1.15,room:3});
+ for(let i=4758;i<4980;i+=22){const p=at(i,0,9.6);PROPS.put('wimpel',p.x,p.y,p.z,yawAt(i)+deco.in(-.12,.12),1.12)}
+ // single huts on the mountain road and around the castle
+ for(const [i,s,o] of[[1286,1,9],[1350,-1,11],[1442,1,8],[1640,1,9],[1668,-1,9],[1930,1,10],[1990,-1,10],[2110,1,9],[2404,1,10],[2470,1,22],[2560,1,26],[2660,1,20],[2730,-1,9],[262,-1,12],[330,-1,16],[404,-1,12],[5030,-1,14],[5110,-1,14],[4500,1,13],[4660,1,14]])beside(H[k++%4],i,s,o,{size:1.25+deco()*.3,room:7,sink:1.1});
+ for(let i=5230;i<5400;i+=34)for(const at0 of[i,i-5204]){const p=at(at0,0,11.4);PROPS.put('wimpel',p.x,p.y,p.z,yawAt(at0),1.34)}}
+
+// ---------- observatory tunnel: lanterns on the walls ----------
+for(let i=PLACE.warte.from+8;i<PLACE.warte.to-4;i+=24)for(const s of[1,-1]){const p=at(i,s*(WL[i]+.3),4.4);PROPS.put('wandlaterne',p.x,p.y,p.z,faceRoad(i,s),1.5)}
+
+// ---------- crystal cave: crystals along the walls, more hanging from the vault ----------
+for(let i=PLACE.hoehle.from+5;i<PLACE.hoehle.to-3;i+=5)for(const s of[1,-1]){if(deco()<.62){const o=s*(WL[i]+.35+deco()*.9),p=at(i,o,-.1);PROPS.put(deco()<.5?'kristalle':'kristallviolett',p.x,p.y,p.z,deco()*6,.75+deco()*.85)}
+  if(deco()<.4){const o=s*deco.in(3,12),p=at(i,o,11.7-Math.abs(o)*.02);PROPS.put('zapfen',p.x,p.y,p.z,deco()*6,1.2+deco()*1.3)}}
+
+// ---------- along the road: a dense, tidy border behind the walls and on the soft shoulders ----------
+const BORDER={   // [model, share, size from, size to]
+  fest:[['blumen',3,1,1.5],['blumenblau',2,1,1.5],['gras',3,1,1.6]],fest2:[['blumen',3,1,1.5],['blumenblau',2,1,1.5],['gras',3,1,1.6]],
+  see:[['busch',3,.9,1.5],['blumen',3,1,1.7],['kugelbaum',1,.8,1.2],['pilze',1,.8,1.4],['grasblau',3,1,1.7]],
+  wald:[['farn',3,1,1.7],['gras',3,1.1,1.8],['pilzeblau',2,.9,1.7],['pilze',2,.9,1.7],['busch',2,.8,1.4],['blumenblau',2,1,1.6],['fels1',1,.8,1.5]],
+  serpentinen:[['fels1',2,.9,1.8],['felsschnee',3,.9,1.9],['tanneschnee',3,.8,1.3],['busch',1,.8,1.2],['schneewicht',.35,1,1.3]],grat:[['felsschnee',4,.9,1.9],['kristalle',1.4,.7,1.4],['kristallviolett',1.4,.7,1.4],['tanneschnee',1,.8,1.2]],
+  schloss:[['buschviolett',4,.9,1.5],['blumen',2,1,1.6],['wirbelbaum',1.4,.9,1.4],['kugelviolett',1,.8,1.2],['kristallviolett',.8,.6,1]],
+  eis:[['felsschnee',3,.8,1.5],['kristalle',2,.7,1.5],['tanneschnee',3,.8,1.3],['schneewicht',.6,1,1.4]],dorf:[['busch',3,.8,1.2],['blumen',3,1,1.5],['blumenblau',2,1,1.5]],ziel:[['busch',3,.9,1.4],['blumen',3,1,1.6],['kugelviolett',1,.8,1.2],['pilze',1,.8,1.3]]};
+const pick=L=>{let t=0;for(const e of L)t+=e[1];let r=deco()*t;for(const e of L)if((r-=e[1])<=0)return e;return L[0]};
+for(let i=0;i<N;i+=2)for(const s of[1,-1]){const id=placeAt(i).id,L=BORDER[id];if(!L||inGap(i)||inGap(i+8)||inGap(i-8))continue;
+  const w=WL[i];
+  if(GRASS[i]&&w>17.5&&deco()<.55){const o=deco.in(W+KB+1.2,w-.8),p=at(i,s*o,.02);PROPS.put(deco.of(id==='eis'?['felsschnee']:id==='wald'?['gras','farn','blumenblau','grasblau']:['gras','blumen','blumenblau']),p.x,p.y,p.z,deco()*6,id==='eis'?.4:.8+deco()*.5)}   // on the shoulder: only soft things
+  if(deco()<.5){const [m,,a,b]=pick(L),o=1.9+deco()*deco()*7,p=at(i,s*(w+o)),big=/baum|tanne/.test(m)?1.6:.6;if(taken(p.x,p.z,big)||LAND.d(p.x,p.z)<w+1)continue;beside(m,i,s,o+(big>1?2:0),{size:deco.in(a,b),yaw:deco()*6.28,sink:.25})}}
+
+// ---------- the land between and around: woods, meadows of mushrooms, rocks; everything by height, slope and distance to the road ----------
+{const q=10.5,isle=[];for(let x=LAND.x0+70;x<LAND.x0+(LAND.nx-1)*LAND.g-70;x+=q)for(let z=LAND.z0+70;z<LAND.z0+(LAND.nz-1)*LAND.g-70;z+=q){
+   const X=x+deco.in(-.42,.42)*q,Z=z+deco.in(-.42,.42)*q,d=LAND.d(X,Z);if(d<23||d>235)continue;const y=LAND.h(X,Z);if(y<-8)continue;const [sx,sz]=LAND.slope(X,Z),steep=Math.hypot(sx,sz);
+   const wet=X>40&&y<LAKE.y+.5;if(wet)continue;const wood=fbm(X*.017+4,Z*.017+2,3),snow=snowAt(X,Z,y)>.5,near=sm((120-d)/90),want=sm((wood-.36)/.2)*(.4+.5*near);
+   if(steep>.95||taken(X,Z,2.6))continue;
+   if(steep>.62){if(deco()<.3)PROPS.put(snow?'felsschnee':deco()<.5?'fels1':'fels2',X,y-.6,Z,deco()*6,1.6+deco()*2.4);continue}
+   if(deco()>want){if(deco()<.12*near+.03)PROPS.put(snow?'felsschnee':deco.of(['busch','buschviolett','fels2','pilzeblau','pilze']),X,y-.3,Z,deco()*6,1.2+deco()*1.4);continue}
+   const r=deco(),big=1.05+deco()*.95;
+   if(snow)PROPS.put(r<.9?'tanneschnee':'kristalle',X,y-.5,Z,deco()*6,r<.9?big*1.25:1.2+deco());
+   else if(r<.5)PROPS.put('tanne',X,y-.4,Z,deco()*6,big*1.3,deco()<.3?'#c9d8ff':null);
+   else if(r<.68)PROPS.put('kugelbaum',X,y-.3,Z,deco()*6,big);
+   else if(r<.82)PROPS.put('kugelviolett',X,y-.3,Z,deco()*6,big);
+   else if(r<.9)PROPS.put('wirbelbaum',X,y-.3,Z,deco()*6,big);
+   else if(d<130)PROPS.put(r<.95?'pilzblau':'pilzpink',X,y-.6,Z,deco()*6,.8+deco()*.75);
+   else PROPS.put('tanne',X,y-.4,Z,deco()*6,big*1.4)}
+ // giants among the mushrooms: the light of the glowing forest
+ for(let i=470;i<1015;i+=13)for(const s of[1,-1])if(deco()<.72){const o=5+deco()*16,p=at(i,s*(WL[i]+o));if(LAND.d(p.x,p.z)<WL[i]+3.5||taken(p.x,p.z,3))continue;beside(deco()<.55?'pilzblau':'pilzpink',i,s,o,{size:.9+deco()*1.15,yaw:deco()*6,sink:.8,room:3})}
+ for(let i=2080;i<2392;i+=11)for(const s of[1,-1])if(deco()<.5)beside(deco()<.5?'kristalle':'kristallviolett',i,s,3+deco()*9,{size:1.5+deco()*2.2,yaw:deco()*6,sink:.6});
+ // far mountains in a ring, banks of cloud between them
+ for(let k=0;k<19;k++){const a=k/19*6.283+deco.in(-.1,.1),R=690+deco()*260,x=-120+Math.sin(a)*R,z=200+Math.cos(a)*R,moon=Math.abs(Math.atan2(Math.sin(a-Math.atan2(MOON.x,MOON.z)),Math.cos(a-Math.atan2(MOON.x,MOON.z))));PROPS.put(k%2?'berg1':'berg2',x,-46,z,deco()*6,(moon<.35?.75:1.15+deco()*.75))}
+ for(let k=0;k<54;k++){const a=deco()*6.283,R=330+deco()*560,x=-150+Math.sin(a)*R,z=200+Math.cos(a)*R;if(LAND.d(x,z)<150)continue;PROPS.put(deco()<.5?'wolke1':'wolke2',x,-24+deco()*deco()*120,z,deco()*6,5+deco()*9)}}
+// ---------- Traumgipfel: everything that moves by itself: obstacles, forest folk, giant fans, mills, balloons, boats, the sky whale ----------
+const MOVING={sails:[],float:[],giants:[],lanterns:null,whale:null,uT:{value:0}};
+// called when the models are there (live.js)
+function figuresBuild(){const add2=(g,x,y,z,yaw=0,s=1)=>{g.position.set(x,y,z);g.rotation.y=yaw;g.scale.setScalar(s);S.add(g);return g};
+  // obstacles (track/hazards.js moves h.m and h.ring)
+  const ringG=new T.RingGeometry(.72,1,40).rotateX(-Math.PI/2),ringM=new T.MeshBasicMaterial({color:'#ffe08a',transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});
+  for(const h of SEC.hazards){if(h.kind==='pendulum'){const c=at(h.i,h.c,h.piv),g=add2(new T.Group(),c.x,c.y,c.z,yawAt(h.i));h.m=PROPS.mesh('pendel');h.m.children[0].castShadow=true;g.add(h.m)}
+    else if(h.kind==='roller'){h.m=new T.Group();const b=PROPS.mesh('schneekugel');b.children[0].castShadow=true;b.scale.setScalar(h.r);h.m.add(b);S.add(h.m)}
+    else if(h.kind==='falling'){h.m=new T.Group();const b=PROPS.mesh('sternschnuppe');b.scale.setScalar(1.7);h.m.add(b);S.add(h.m);h.ring=new T.Mesh(ringG,ringM.clone());h.ring.renderOrder=2;S.add(h.ring)}
+    else if(h.kind==='spring'){const p=at(h.i,h.o,rampFloor(h.i,h.o));h.m=add2(new T.Group(),p.x,p.y,p.z,yawAt(h.i));const b=PROPS.mesh('pilzfeder');b.scale.setScalar(h.r/2.1);h.m.add(b)}}
+  // forest folk with lanterns
+  SEC.critters.forEach((c,k)=>{for(let q=0;q<2;q++){const m=new T.Group(),b=PROPS.mesh('wicht');b.children[0].castShadow=true;b.scale.setScalar(1.05+q*.12);m.add(b);S.add(m);critters.push({m,i:c.i+q*16,lat:q?c.lo+1:c.hi-1,lo:c.lo,hi:c.hi,dir:q?1:-1,spd:1+.2*q,ph:k*2+q,hit:new Set(),x:0,y:0,z:0,hop:0,r2:3.2})}});
+  // giant fans
+  for(const f of GIANTS){const g=add2(new T.Group(),f.x,f.y,f.z,f.yaw,f.size),b=PROPS.mesh('riese_'+f.kind);g.add(b);const arms=[1,-1].map(s=>{const a=PROPS.mesh('arm_'+f.kind);a.position.set(s*3.3,6.9,.5);a.scale.x=s;g.add(a);return a});MOVING.giants.push({f,g,arms})}
+  for(const [x,y,z,a] of PROPS.mills||[]){const s=PROPS.mesh('fluegel');MOVING.sails.push(s);add2(s,x+Math.sin(a)*3.35*1.5,y,z+Math.cos(a)*3.35*1.5,a,1.5)}
+  // balloons over the valley, boats with lanterns on the lake
+  [['ballon',60,74,250,1.5],['ballon2',-20,58,330,1.3],['ballon',-160,66,150,1.4],['ballon2',-330,74,330,1.7],['ballon2',90,40,-60,1.2],['ballon',-120,92,520,1.6],['ballon2',-420,60,120,1.6]].forEach(([m,x,y,z,s],k)=>{const g=add2(PROPS.mesh(m),x,y,z,k,s);MOVING.float.push({g,y,a:2.4,w:.22+k*.03,p:k*2,r:.03})});
+  [[92,-10,.4],[118,60,2.1],[168,10,1.1],[80,104,2.8],[150,-70,.2],[206,70,3.6]].forEach(([x,z,a],k)=>{const g=add2(PROPS.mesh('boot'),x,LAKE.y+.1,z,a,1.25);MOVING.float.push({g,y:LAKE.y+.1,a:.12,w:.9,p:k*1.3,r:.05});addLamp(x,LAKE.y+4,z,WARM,16,1)});
+  // sky lanterns that keep rising over the lake, the village and the castle
+  {const n=90,e=PROPS.geo.himmelslaterne,g=e.g.clone(),im=new T.InstancedMesh(g,PROPS.mat,n);im.frustumCulled=false;im.userData.keep=true;MOVING.lanterns={im,e,L:Array.from({length:n},(_,k)=>{const c=[[120,20,110],[-160,-170,90],[-40,590,120],[-150,300,190],[-262,46,90]][k%5];return {x:c[0]+deco.in(-1,1)*c[2],z:c[1]+deco.in(-1,1)*c[2],y0:deco()*110,v:1.1+deco()*1.1,s:.9+deco()*1.1,p:deco()*6}})};S.add(im)}
+  // the whale swims a wide loop around the sky bridge
+  {const g=new T.Group(),b=PROPS.mesh('wal'),f=PROPS.mesh('walflosse');f.position.set(0,1.6,-15.2);g.add(b,f);g.scale.setScalar(1.9);S.add(g);MOVING.whale={g,f,b}}
+  fireflies();snowfall()}
+// glow worms over the forest floor and around the dream tree, all in one draw call; they wander in the shader
+function fireflies(){const pos=[],a=[],spots=[];for(let i=470;i<1015;i+=4)for(const s of[1,-1])spots.push([i,s]);for(let i=3700;i<4460;i+=9)spots.push([i,1],[i,-1]);
+  for(const [i,s] of spots){const p=at(i,s*deco.in(W-2,WL[i]+16),deco.in(.8,6.5));pos.push(p.x,p.y,p.z);a.push(deco()*6.28,.5+deco(),deco()<.3?1:0)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('aK',new T.Float32BufferAttribute(a,3));
+  const m=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending,uniforms:{uT:MOVING.uT,uH:{value:innerHeight*PR}},
+    vertexShader:'attribute vec3 aK;uniform float uT,uH;varying vec4 vC;void main(){vec3 q=position+vec3(sin(uT*.6*aK.y+aK.x),sin(uT*.8*aK.y+aK.x*2.)*.6,cos(uT*.5*aK.y+aK.x*3.))*1.6;vec4 p=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*p;float d=-p.z;gl_PointSize=clamp(.34*projectionMatrix[1][1]*uH*.5/max(d,.1),1.5,26.);vC=vec4(mix(vec3(1.,.86,.35),vec3(.45,1.,.95),aK.z),(.35+.65*pow(.5+.5*sin(uT*1.7*aK.y+aK.x*5.),2.))*(1.-smoothstep(60.,130.,d)));}',
+    fragmentShader:'varying vec4 vC;void main(){float r=length(gl_PointCoord*2.-1.);gl_FragColor=vec4(vC.rgb*(pow(max(0.,1.-r),3.)*2.2+exp(-r*r*26.)*1.6)*vC.a,1.);}'}));m.frustumCulled=false;m.userData.keep=true;S.add(m);MOVING.fly=m}
+// snow around the camera, only high up and on the ice (MOVING.snow fades it)
+function snowfall(){const n=520,B=46,pos=new Float32Array(n*3),a=new Float32Array(n);for(let k=0;k<n;k++){pos.set([deco()*B,deco()*B,deco()*B],k*3);a[k]=deco()}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('aK',new T.BufferAttribute(a,1));
+  const m=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{uT:MOVING.uT,uC:{value:new T.Vector3()},uA:{value:0},uH:{value:innerHeight*PR}},
+    vertexShader:`attribute float aK;uniform float uT,uH,uA;uniform vec3 uC;varying float vA;void main(){vec3 o=uC-${(B/2).toFixed(1)},q=position+vec3(sin(uT*.7+aK*30.)*1.4,-uT*(2.2+aK*1.8),cos(uT*.6+aK*20.)*1.4);q=o+mod(q-o,${B.toFixed(1)});vec4 p=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*p;float d=-p.z;gl_PointSize=clamp((.09+.08*aK)*projectionMatrix[1][1]*uH*.5/max(d,.1),1.,9.);vA=uA*smoothstep(1.5,5.,d)*(1.-smoothstep(16.,23.,d));}`,
+    fragmentShader:'varying float vA;void main(){float r=length(gl_PointCoord*2.-1.);gl_FragColor=vec4(.92,.95,1.,smoothstep(1.,.2,r)*vA*.85);}'}));m.frustumCulled=false;m.userData.keep=true;S.add(m);MOVING.snow=m}
+const showM=new T.Matrix4(),showQ=new T.Matrix4();
+function figuresFrame(dt,t,f){MOVING.uT.value=t%5000;
+  for(const s of MOVING.sails)s.rotation.z+=dt*.55;
+  for(const o of MOVING.float){o.g.position.y=o.y+Math.sin(t*o.w+o.p)*o.a;o.g.rotation.z=Math.sin(t*o.w*1.3+o.p)*o.r;o.g.rotation.x=Math.cos(t*o.w*1.1+o.p)*o.r}
+  // giants: calm sway, big waves while riders pass
+  for(const {f:F,g,arms} of MOVING.giants){let near=0;for(const r of racers){const d2=(r.x-F.x)**2+(r.z-F.z)**2;if(d2<8100)near+=r.me?.8:.3}F.ex+=(Math.min(1,near)-F.ex)*Math.min(1,dt*2.2);const e=F.ex,w=t*(2+2.6*0)+F.ph,hop=Math.max(0,Math.sin(t*5.2+F.ph))*e;
+    g.position.y=F.y+hop*.9*F.size;g.rotation.z=Math.sin(w*.9)*(.02+.05*e);g.scale.set(F.size*(1+.025*e*Math.cos(t*10.4+F.ph)),F.size*(1-.03*e*Math.cos(t*10.4+F.ph)),F.size);
+    arms[0].rotation.z=-.15+Math.sin(w)*.1+e*(.1+Math.sin(t*6.4+F.ph)*.38);arms[1].rotation.z=.15+Math.sin(w+1)*.1-e*(.1+Math.sin(t*6.4+F.ph+.9)*.38);arms[0].rotation.x=arms[1].rotation.x=-.12*e}
+  if(MOVING.lanterns){const {im,e,L}=MOVING.lanterns;for(let k=0;k<L.length;k++){const l=L[k],h=(l.y0+t*l.v)%130,fade=Math.min(1,h/8,(130-h)/14)*l.s;showM.makeScale(fade,fade,fade).setPosition(l.x+Math.sin(t*.2+l.p)*4,h+4,l.z+Math.cos(t*.17+l.p)*4);im.setMatrixAt(k,showQ.multiplyMatrices(showM,e.m))}im.instanceMatrix.needsUpdate=true}
+  if(MOVING.whale){const a=t*.045+2.2,w=MOVING.whale,R=118,x=-150+Math.sin(a)*R*1.25,z=262+Math.cos(a)*R;w.g.position.set(x,62+Math.sin(t*.35)*5,z);w.g.rotation.set(-Math.cos(t*.35)*.06,Math.atan2(Math.cos(a)*1.25,-Math.sin(a)),Math.sin(t*.35)*.05);w.f.rotation.x=Math.sin(t*.9)*.35}
+  if(MOVING.snow){const c=cam.position,u=MOVING.snow.material.uniforms,i=st.idx,on=TUN[idw(i)]?0:snowAt(c.x,c.z,LAND.h(c.x,c.z)+2);u.uC.value.copy(c);u.uA.value+=(on-u.uA.value)*Math.min(1,dt*1.5);MOVING.snow.visible=u.uA.value>.02}
+  if(MOVING.fly){const i=idw(st.idx);MOVING.fly.visible=(i>380&&i<1100)||(i>3560&&i<4560)}}
+// ---------- Traumgipfel: the lake ----------
+// The water mirrors a picture of its real surroundings (a cube map taken once from the middle of the lake, before the race), broken up by
+// moving waves; clear and turquoise at the shore, deep blue further out, with a glitter path below the moon and a foam line at the edge.
+const LAKEW={mat:null,cube:null};
+{const q=8,pos=[],dep=[],ix=[],id=new Map(),R=Math.max(LAKE.rx,LAKE.rz)*1.35;
+ const V=(a,b)=>{const k=a+','+b;let i=id.get(k);if(i===undefined){i=pos.length/3;id.set(k,i);const x=LAKE.x+a*q,z=LAKE.z+b*q;pos.push(x,LAKE.y,z);dep.push(LAKE.y-LAND.h(x,z))}return i},n=Math.ceil(R/q);
+ for(let a=-n;a<n;a++)for(let b=-n;b<n;b++){const c=[V(a,b),V(a+1,b),V(a+1,b+1),V(a,b+1)];if(Math.max(...c.map(i=>dep[i]))<-.4||pos[c[0]*3]<20)continue;ix.push(c[0],c[2],c[1],c[0],c[3],c[2])}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('aD',new T.Float32BufferAttribute(dep,1));g.setIndex(ix);
+ LAKEW.cube=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,type:T.HalfFloatType});
+ LAKEW.mat=new T.ShaderMaterial({uniforms:{uT:{value:0},uE:{value:LAKEW.cube.texture},uM:{value:MOON},uF:{value:new T.Color(NIGHT.fog)},uC:{value:v3(LAKE.x,LAKE.y+9,LAKE.z)}},
+  vertexShader:'attribute float aD;varying vec3 vW;varying float vD;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;vD=aD;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}',
+  fragmentShader:`varying vec3 vW;varying float vD;uniform float uT;uniform samplerCube uE;uniform vec3 uM,uF,uC;
+vec2 wave(vec2 p,vec2 d,float f,float s,float a){return d*cos(dot(p,d)*f+uT*s)*a;}
+void main(){vec3 e=vW-cameraPosition;float dist=length(e);e/=dist;float k=1./(1.+dist*.012);
+ vec2 p=vW.xz,n2=wave(p+sin(p.yx*.13+uT*.3)*2.,vec2(.8,.6),.9,1.5,.05)+wave(p+sin(p.yx*.21-uT*.2)*1.5,vec2(-.5,.86),1.7,2.1,.045)+wave(p,vec2(.2,-.98),3.4,2.9,.03)+wave(p+sin(p*.7)*.6,vec2(-.96,-.3),6.1,3.8,.022);
+ vec3 n=normalize(vec3(n2.x*k,1.,n2.y*k)),r=reflect(e,n);r.y=max(r.y,.015);
+ float fr=.06+.94*pow(1.-max(0.,dot(-e,n)),4.);
+ vec3 q=normalize(r*180.+(vW-uC)*.5);vec3 mir=textureCube(uE,q,.6+dist*.004).rgb;
+ float d=max(0.,vD);vec3 deep=vec3(.012,.03,.13),shal=vec3(.03,.32,.36),c=mix(shal,deep,1.-exp(-d*.42));
+ c=mix(c,mir,clamp(fr+.12,0.,1.));
+ float m=max(0.,dot(r,normalize(vec3(uM.x,uM.y*.9,uM.z))));c+=vec3(1.,.88,.66)*(pow(m,900.)*9.+pow(m,90.)*.55);
+ float foam=smoothstep(.75,.0,vD+.18*sin(uT*1.1+p.x*.35+p.y*.27)+.12*sin(p.x*1.9-p.y*2.3+uT));c=mix(c,vec3(.55,.82,.95),foam*.55);
+ float a=smoothstep(-.35,.15,vD);
+ c=mix(c,uF,smoothstep(160.,1250.,dist)*.8);gl_FragColor=vec4(c,a);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`,transparent:true});
+ const m=new T.Mesh(g,LAKEW.mat);m.userData.keep=true;m.name='lake';m.renderOrder=1;S.add(m);LAKEW.mesh=m}
+// the mirror picture: everything around the lake, once, with the water itself hidden
+function lakeMirror(){const c=v3(LAKE.x-40,LAKE.y+7,LAKE.z),cc=new T.CubeCamera(1,1600,LAKEW.cube),l=cam.position.clone();cc.position.copy(c);S.add(cc);LAKEW.mesh.visible=false;LAKEW.mat.uniforms.uC.value.copy(c);
+  SKY.g.position.copy(c);PROPS.fill(c,()=>true);const sh=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;cc.update(R,S);R.shadowMap.autoUpdate=sh;LAKEW.mesh.visible=true;S.remove(cc);PROPS.last=null}
 // collectibles: floating cyan crystals in short rows
 // v18 (reference 09): size, outline, place, hover height, spacing and collecting are untouched; only the surface is finer. Every
 // facet has its own turquoise tone (upper ones a little lighter, lower ones a little darker) and two upper facets carry a narrow
@@ -1068,7 +1303,7 @@ function drawTidy(root){const twin=new Map(TRACK.sharedMats.map(m=>[m,null]));  
     // two-sided see-through parts whose drawing order cannot change the picture (adding light, or one flat colour) are drawn in one pass
     if(m.transparent&&m.side===T.DoubleSide&&!m.depthWrite&&!m.forceSinglePass&&(m.blending===T.AdditiveBlending||(m.isMeshBasicMaterial&&m.blending===T.NormalBlending&&!m.map&&!m.alphaMap&&!m.vertexColors)))m.forceSinglePass=true})}
 // ---------- Traumgipfel: last step of building the world: with every lamp known, road, edges and land get their light ----------
-roadBuild({looks:LOOKS,lookAt:i=>placeAt(i).look,skip:inGap,tint:(i,o)=>TUN[i]?.92:1});
+roadBuild({looks:LOOKS,lookAt:i=>placeAt(i).look,skip:inGap,tint:(i,o)=>(placeAt(i).look==='eis'?.7:1)*(1-.13*Math.exp(-(((Math.abs(o)-4.6)/2.1)**2)))});
 edgesBuild();
 landMesh(forgeMat({far:true,rim:.1}),landColour);
 bakeStatic([SKY.g]);
@@ -1932,7 +2167,9 @@ Object.assign(TRACK,{
   rescueIdx:(r,i)=>i>=CANYON.from-26&&i<=CANYON.to+8?CANYON.land:i,   // over the canyon the guard carries on to the far side
   aiDodge:(r,lat,to)=>hazardsDodge(r,walkersDodge(r,to)),
   aiDrift:i=>i<CANYON.from-120||i>CANYON.land+40,
-  frame(dt,t,f){SKY.tick(t,f);FORGE.time.value=t%1000;PROPS.tick();hazardsFrame(dt,t);walkersFrame(t)},
+  frame(dt,t,f){SKY.tick(t,f);FORGE.time.value=t%1000;LAKEW.mat.uniforms.uT.value=t%5000;PROPS.tick();hazardsFrame(dt,t);walkersFrame(t);figuresFrame(dt,t,f)},
+  load(job){for(const f of['natur','bauten','wunder'])job.glb('traum/'+f,g=>PROPS.models(g.scene))},
+  ready(){PROPS.build();figuresBuild();lampHalos();lakeMirror()},
   tier(k){PROPS.scale=[1,.8,.62][k];PROPS.last=null},
   crowd:i=>within(i,PLACE.fest)||within(i,PLACE.fest2)||within(i,PLACE.ziel)?1:within(i,PLACE.dorf)||within(i,PLACE.schloss)?.5:0,
   section:i=>placeAt(i).name,
@@ -2030,7 +2267,7 @@ function loadItemModel(key,done){
     done();
   },undefined,done);
 }
-MSH.queue=['worker','hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
+MSH.queue=['hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
 MSH.next=()=>{const key=MSH.queue.shift();if(key)loadItemModel(key,()=>setTimeout(MSH.next,30))};
 
 function loadAll(){

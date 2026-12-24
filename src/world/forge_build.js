@@ -3,7 +3,7 @@
 // PALETTE (core/palette.js, the colour world shared with tools/forge).
 const PAL=new Map();
 function pal(name){let e=PAL.get(name);if(!e){const [hex,rough,metal,glow]=PALETTE[name]||[name,.7,0,0],c=parseInt(hex.slice(1),16);e=[c>>16,c>>8&255,c&255,Math.round(rough*255),Math.round(metal*255),Math.round(glow*255)];PAL.set(name,e)}return e}
-function forgeBuilder(cell=90){const cells=new Map(),lit=[0,0,0];
+function forgeBuilder(cell=150){const cells=new Map(),lit=[0,0,0];
   const pile=(x,z)=>{const k=Math.floor(x/cell)+','+Math.floor(z/cell);let c=cells.get(k);if(!c)cells.set(k,c={p:[],n:[],c:[],m:[],l:[],i:[]});return c};
   const B={
     // one corner; shade darkens the colour (0..1)
@@ -18,7 +18,7 @@ function forgeBuilder(cell=90){const cells=new Map(),lit=[0,0,0];
     // a cross-section pulled along the track: parts = [[o0,y0,o1,y1,material,shade0,shade1], ...] from the road outwards (up the inner
     // face, over the top, down the outer face); o = metres outwards from line(i) on side s (+1 = driver's left), y = height above the
     // road there. Material may be a function of the track point (null = nothing there)
-    along({from,to,step=2,s,line,parts,skip,floor=true}){for(let i=from;i<to;i+=step){const j=Math.min(to,i+step);if(skip&&(skip(i)||skip(j)))continue;const la=line(i),lb=line(j),A=(k,l,o,y)=>{const e=s*(l+o),v=at(k,e,y+(floor?rampFloor(k,e):0));return [v.x,v.y,v.z]};
+    along({from,to,step=4,s,line,parts,skip,floor=true}){for(let i=from;i<to;i+=step){const j=Math.min(to,i+step);if(skip&&(skip(i)||skip(j)))continue;const la=line(i),lb=line(j),A=(k,l,o,y)=>{const e=s*(l+o),v=at(k,e,y+(floor?rampFloor(k,e):0));return [v.x,v.y,v.z]};
         for(const [o0,y0,o1,y1,m,s0=1,s1=1] of parts){const mm=typeof m==='function'?m(i):m;if(!mm)continue;const a=A(i,la,o0,y0),b=A(j,lb,o0,y0),c=A(j,lb,o1,y1),d=A(i,la,o1,y1);if(s>0)B.quad(a,b,c,d,mm,[s0,s0,s1,s1]);else B.quad(b,a,d,c,mm,[s0,s0,s1,s1])}}},
     // meshes, one per square
     done(mat,{shadow=true,parent=S}={}){const out=[];for(const c of cells.values()){const g=new T.BufferGeometry(),n=c.p.length/3;g.setAttribute('position',new T.Float32BufferAttribute(c.p,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(c.n),4,true));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(c.c),4,true));g.setAttribute('_mat',new T.BufferAttribute(new Uint8Array(c.m),4,true));g.setAttribute('aLit',new T.BufferAttribute(new Uint8Array(c.l),4,true));g.setIndex(n>65535?new T.Uint32BufferAttribute(c.i,1):new T.Uint16BufferAttribute(c.i,1));

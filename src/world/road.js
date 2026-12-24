@@ -6,7 +6,7 @@ function roadMat(map,normal,o={}){const m=new T.MeshStandardMaterial({map,normal
     // bright parts of the picture (polished stone, ice) shine more than dark joints
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLit;').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*(1.25-.5*dot(sampledDiffuseColor.rgb,vec3(.5)));').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vLit;')};
   m.customProgramCacheKey=()=>'road26';return m}
-function roadBuild({looks,lookAt,skip=()=>false,tint=()=>1,step=2,piece=64}){const wrapV=Math.round(LEN/ROAD_TILE)/LEN,n=ROAD_O.length,lit=[0,0,0];
+function roadBuild({looks,lookAt,skip=()=>false,tint=()=>1,step=3,piece=330}){const wrapV=Math.round(LEN/ROAD_TILE)/LEN,n=ROAD_O.length,lit=[0,0,0];
   const row=(i,A)=>{const k=idw(i),t=TG[k],s=i>=N?LEN+L[k]:L[k],slope=(EL[idw(k+3)]-EL[idw(k-3)])/3.6;for(const o of ROAD_O){const h=TRACK.floor(k,o),p=at(k,o,h),side=(TRACK.floor(k,o+.5)-TRACK.floor(k,o-.5)),nl=NL[k];
       let x=-t.x*slope-nl.x*side,y=1,z=-t.z*slope-nl.z*side;const l=Math.hypot(x,y,z);x/=l;y/=l;z/=l;const e=Math.abs(o)/W,g=tint(k,o)*(1-.22*e*e*e)*255;
       A.p.push(p.x,p.y,p.z);A.n.push(x*127,y*127,z*127,0);A.u.push(o/ROAD_TILE,s*wrapV);A.c.push(g,g,g,255);litAt(p.x,p.y+.2,p.z,lit,0,0,1,0);A.l.push(litByte(lit[0]),litByte(lit[1]),litByte(lit[2]),0)}};
