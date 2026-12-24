@@ -17,7 +17,7 @@ function mkGuard(){const g=new T.Group(),b=new T.Group();g.add(b);
 function guardInit(){if(!GUARD.list.length)for(let k=0;k<3;k++)GUARD.list.push(mkGuard());GUARD.cdG=GUARD.list[0]}
 // where the rider is set down: the last safe track point (right level: bridge or road below), a little back, towards the middle
 function rsTarget(r){let i=r.safeI??r.idx;if(i>=8)i-=6;
-  if(r.fside){const b=SEC.bellI,f=r.idx;if((f-b)*(i-b)<=0||Math.abs(i-b)<7)i=f>b?b+7:b-7}   // v24.9: the carry never crosses a bell tower
+  i=TRACK.rescueIdx(r,i);
   const lat=Math.max(-7,Math.min(7,(r.safeLat??0)*.6));return {i,lat,p:at(i,lat),y:rampH(i,lat)}}
 function guardTick(dt,t){if(!GUARD.list.length)return;
   // countdown: hovers over the grid in front of the last rows, numbers on its lamps come from RACE.cd

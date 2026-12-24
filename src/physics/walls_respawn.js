@@ -13,16 +13,16 @@ function wallKeep(r){if(r.fall||r.fin)return;const i=r.idx=nearest(r);if(openEdg
 function startFall(r){if(r.fall||r.fin)return;
   r.fall=true;r.fallT=0;r.fvx=Math.sin(r.vh)*r.spd;r.fvz=Math.cos(r.vh)*r.spd;r.fside=0;
   // v24.9 over the open edge: it leaves the deck sideways (4-6 m/s outwards, less along the bridge: it tips over the edge, it does not fly into the towers), so it never slides along the posts
-  if(openEdge(r.idx)){const n=NL[r.idx],t=TG[r.idx],sd=Math.sign(latOf(r))||1,a=(r.fvx*t.x+r.fvz*t.z)*.6,l=sd*Math.max(4,Math.min(6,sd*(r.fvx*n.x+r.fvz*n.z)));r.fvx=t.x*a+n.x*l;r.fvz=t.z*a+n.z*l;r.fside=sd}r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;r.cap=0;r.falls=(r.falls||0)+1;r.resc=null;guardCall(r);
+  if(openEdge(r.idx)){const n=NL[r.idx],t=TG[r.idx],sd=Math.sign(latOf(r))||1,a=(r.fvx*t.x+r.fvz*t.z)*.6,l=sd*Math.max(4,Math.min(6,sd*(r.fvx*n.x+r.fvz*n.z)));r.fvx=t.x*a+n.x*l;r.fvz=t.z*a+n.z*l;r.fside=sd}r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;r.cap=0;r.invert=0;r.falls=(r.falls||0)+1;r.resc=null;guardCall(r);
   if(r.me){flash('Absturz!','#ff9a7a');if(window.__fallLog)window.__fallLog.push(['fall',RACE.t,r.idx])}}
 function respawn(r){if(!r.fall)return;const tg=r.resc||rsTarget(r),i=tg.i,lat=tg.lat,p=tg.p;r.resc=null;
   Object.assign(r,{fall:false,fallT:0,x:p.x,z:p.z,idx:i,ey:EL[i],y:rampH(i,lat),vy:0,ground:true,air:false,slip:0,yr:0,steer:0,spd:6,dDir:0,dT:0,pick:false,stun:0,spinA:0,recover:1.6,pLat:undefined,rampV:0,trick:false,prevDrift:true,land:.22,landK:.11});
-  r.fside=0;r.vh=r.h=yawAt(i);r.respawns=(r.respawns||0)+1;if(r.me||dist2(r,st)<900)sfx('land');if(r.me){flash('Kronenwächter: zurück auf der Strecke!','#9ff3ff');if(window.__fallLog)window.__fallLog.push(['respawn',RACE.t,i,+lat.toFixed(2)])}}
-// v24.9: solid things at the open edge of the bell bridge (EDGE.obs: posts, parapet ends, bell towers). The vehicle is two circles
+  r.fside=0;r.vh=r.h=yawAt(i);r.respawns=(r.respawns||0)+1;if(r.me||dist2(r,st)<900)sfx('land');if(r.me){flash('Zurück auf der Strecke!','#9ff3ff');if(window.__fallLog)window.__fallLog.push(['respawn',RACE.t,i,+lat.toFixed(2)])}}
+// v24.9: solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
 // (nose and tail, CONT) against boxes (and round towers) in track coordinates. It is pushed out along the nearest face in small steps (no snap); the part
 // of the motion into the face is taken away: while driving the travel direction turns along it (like the wall), while falling the
 // fall velocity loses that part. Returns true when it touched something.
-function edgePush(r){const i=r.idx;if(idw(i-SEC.bridge0+20)>SEC.bridge1-SEC.bridge0+40)return false;
+function edgePush(r){const i=r.idx;if(!EDGE.near(i))return false;
   const p=P[i],n=NL[i],t=TG[i],dx=r.x-p.x,dz=r.z-p.z,sK=dx*t.x+dz*t.z,lat=dx*n.x+dz*n.z,hx=Math.sin(r.h),hz=Math.cos(r.h),fa=hx*t.x+hz*t.z,fl=hx*n.x+hz*n.z;
   let ps=0,pl=0,hit=false,fw=0,bw=0,lq=0,sg=0;
   for(const o of EDGE.obs){const sd=L[o.i]+(o.ds||0)-L[i];if(Math.abs(sd)>(o.cr?o.cr+3:14)||r.y+1.3<o.y0||r.y>o.y1)continue;

@@ -9,16 +9,9 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
   // overtaking: pick the free side of a rider just ahead
   if(a.pass>0){a.pass-=dt;if(!fixed)to=a.passO}else for(const q of racers){if(q===r)continue;const dd=q.prog-r.prog;if(dd>0&&dd<9){const ql=latOf(q);if(Math.abs(ql-lat)<1.9){const side=ql>lat?-1:1,o=ql+side*2.8;a.passO=Math.abs(o)<W-1?o:ql-side*2.8;a.pass=1.2;if(!fixed)to=a.passO;break}}}
   // dodge visible obstacles: residents and traps on the line
-  if(Math.random()<a.sight){for(const c of critters){const d=idw(c.i-r.idx);if(d>4&&d<80&&Math.abs(c.lat+c.dir*1.2-to)<2.8){to=c.lat+(to>c.lat?3.4:-3.4);break}}
+  if(Math.random()<a.sight){to=TRACK.aiDodge(r,lat,to);
     for(const t of traps){if(t.state!=='set'||t.owner===r)continue;const ti=nearestXZ(t.mesh.position.x,t.mesh.position.z,r.idx),d=idw(ti-r.idx);if(d>3&&d<55){const n=NL[ti],tl=(t.mesh.position.x-P[ti].x)*n.x+(t.mesh.position.z-P[ti].z)*n.z;if(Math.abs(tl-to)<2.2){to=tl+(to>tl?2.7:-2.7);break}}}}
-  // rampart: choose the upper line (needs speed) or the lower one; never steer into the side face
-  {const dd=idw(r.idx-DK.i0);if(dd>N-150&&dd<N-40&&a.deckLap!==r.lap){a.deckLap=r.lap;a.deckGo=Math.random()<.3+a.rampSkill*.7}
-   if(dd>N-110||dd<DK.tot){const onDeck=lat>DK.o0&&r.y>1.2,low=lat<DK.o0&&r.y<1&&dd<DK.tot&&dd>DK.a*.4;
-    if(onDeck){to=Math.max(DK.o0+2.2,Math.min(DK.o1-1.6,(DK.o0+DK.o1)/2));if(r.spd<24&&dd<DK.b)to=DK.o0-3}
-    else if(low)to=Math.min(to,DK.o0-2.2);
-    else if(dd>N-110||dd<DK.a*.4)to=a.deckGo?(DK.o0+DK.o1)/2:Math.min(to,-5);fixed=true}}
-  // bell: read its swing and keep to a free lane (sometimes misjudged)
-  {const dd=idw(BELL.i-r.idx);if(dd>10&&dd<120){if(a.bellFor!==r.lap){a.bellFor=r.lap;a.bellLane=Math.random()<.45+.55*a.sight?(Math.random()<.75?-7.5:W-.9):null}if(a.bellLane!==null)to=a.bellLane}}
+  to=TRACK.aiLane(r,a,lat,to);
   // traps: drop them on the follower's line
   if((r.item==='oil'||r.item==='mine'||r.item==='fakebox')&&r.roll<=0){for(const q of racers){const dd=r.prog-q.prog;if(q!==r&&dd>3&&dd<26){to=latOf(q);break}}}
   to=Math.max(-W+.8,Math.min(W-.8,to));
@@ -33,7 +26,9 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
   // drift-turbos in real bends only, in the bend's direction
   const cD=CURV[idw(r.idx+25)];
   a.driftCool-=dt;if(a.drift>0){a.drift-=dt;drift=true;if(a.drift>a.driftLen-.3)steer=-Math.sign(a.dSign)*.7;if(Math.abs(cD)<1/200&&a.drift<a.driftLen-1)a.drift=0}
-  else if(a.driftCool<=0&&!a.boxGo&&r.spd>26&&r.stun<=0&&Math.abs(cD)>1/110&&r.ground&&idw(r.idx-DK.i0+60)>DK.tot+60){a.dSign=Math.sign(cD);a.driftLen=a.drift=2.4+Math.random()*2.6;a.driftCool=2+Math.random()*3.5;drift=true;steer=-a.dSign*.7}
+  else if(a.driftCool<=0&&!a.boxGo&&r.spd>26&&r.stun<=0&&Math.abs(cD)>1/110&&r.ground&&TRACK.aiDrift(r.idx)){a.dSign=Math.sign(cD);a.driftLen=a.drift=2.4+Math.random()*2.6;a.driftCool=2+Math.random()*3.5;drift=true;steer=-a.dSign*.7}
+  // mirror beetle on board: after a moment of surprise it is shaken off (hard left, hard right ...), beside an open edge at once
+  if(r.invert>0){a.bug=(a.bug||0)+dt;if(a.bug>(EDGE.near(r.idx)?.2:1.3)+a.react){steer=Math.floor(a.bug/.2)%2?1:-1;drift=false}}else a.bug=0;
   // tricks off ramps (landing boost) — not always
   if(r.air&&!r.trick&&r.airT>.06){if(a.trickWait===0)a.trickWait=Math.random()<a.trickSkill?.05+Math.random()*.15:-1;if(a.trickWait>0&&r.airT>a.trickWait){return {steer:0,drift:false,gas:true,trick:true}}}
   if(r.ground)a.trickWait=0;

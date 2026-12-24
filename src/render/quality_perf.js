@@ -4,7 +4,7 @@
 // shadow refresh, number of particles); physics, input, AI and every obstacle are the same on all steps.
 const TIERS=[{pr:1.6,ms:4,bloom:1,sh:1,fx:1},{pr:1.3,ms:2,bloom:1,sh:1,fx:.75},{pr:1.05,ms:0,bloom:0,sh:2,fx:.5}];
 let SHN=1;const QA={n:0,sum:0,slow:0,lvl:0,wait:0,before:0,base:0,done:false,cap:false};
-function setTier(k){k=Math.max(0,Math.min(TIERS.length-1,k));QA.lvl=k;const q=TIERS[k];CROWD.near=[46,30,0][k];CROWD.mid=[100,80,55][k];GARD.near=[125,100,75][k];GARD.fade.value.set([88,70,52][k],[116,94,72][k]);PR=Math.min(devicePixelRatio,q.pr);R.setPixelRatio(PR);bloom.enabled=!!q.bloom;
+function setTier(k){k=Math.max(0,Math.min(TIERS.length-1,k));QA.lvl=k;const q=TIERS[k];CROWD.near=[46,30,0][k];CROWD.mid=[100,80,55][k];TRACK.tier(k);PR=Math.min(devicePixelRatio,q.pr);R.setPixelRatio(PR);bloom.enabled=!!q.bloom;
   const t2=comp.renderTarget2;if(t2.samples!==q.ms){t2.samples=q.ms;t2.dispose()}SHN=q.sh;FX=q.fx;R.shadowMap.autoUpdate=q.sh===1;R.shadowMap.needsUpdate=true;resize();try{localStorage.setItem('ta_tier',String(k))}catch(e){}}
 function quality(raw){if(QA.done||window.__noqa||!BOOT.ready||document.hidden||PAUSED||PERF.skip>0)return;QA.sum+=Math.min(raw,.05);QA.n++;if(raw>.0205)QA.slow++;if(QA.n<50)return;
   const avg=QA.sum/QA.n,slow=QA.slow;QA.n=0;QA.sum=0;QA.slow=0; // single long frames do not count: at least 6 of 10 frames must be slow
@@ -15,7 +15,6 @@ function quality(raw){if(QA.done||window.__noqa||!BOOT.ready||document.hidden||P
   if(slow>=30&&QA.lvl<TIERS.length-1){QA.before=avg;QA.base=QA.lvl;QA.wait=1;setTier(QA.lvl+1);PERF.skip=30}}
 const PERF={on:false,skip:0,ema:.017,ms:new Float32Array(24000),n:0,hit:[],acc:0,cnt:0,worst:0,fps:0,js:0,jsAcc:0,el:$('fps')};
 try{PERF.on=localStorage.getItem('ta_fps')==='1';const k=Math.min(TIERS.length-1,+localStorage.getItem('ta_tier')||0);if(k>1)setTier(k-1)}catch(e){}
-const secName=i=>i>=SEC.tun0&&i<SEC.tun1?'Tunnel':i>=SEC.tun1&&i<SEC.bridge0?'Wall':i>=SEC.bridge0&&i<SEC.bridge1?'Glockenbrücke':i>=SEC.bridge1&&i<N-320?'Rückweg':i>=SEC.gate-60&&i<SEC.tun0?'Tor':'Stadion';
 function perfFrame(raw,js){if(PERF.skip>0){PERF.skip--;return}if(raw>.5)return;
   if(RACE.go&&!PAUSED&&!st.fin){if(PERF.n<PERF.ms.length)PERF.ms[PERF.n++]=raw*1000;if(raw>.1&&raw>PERF.ema*2.5&&PERF.hit.length<40)PERF.hit.push([RACE.t,st.idx,Math.round(raw*1000)]);PERF.ema+=(Math.min(raw,.2)-PERF.ema)*.05}
   PERF.acc+=raw;PERF.cnt++;PERF.jsAcc+=js;if(raw>PERF.worst)PERF.worst=raw;
@@ -24,7 +23,7 @@ function perfReport(){const n=PERF.n;let gpu='?';try{const g=R.getContext(),e=g.
   let L=['Turbo Arena v'+BUILD+' · Stufe '+QA.lvl+' · Auflösung x'+PR.toFixed(2)+(QA.cap?' · 30er-Grenze erkannt (Stromsparmodus?)':''),'Bild '+resize.w+'x'+resize.h+' · Gerät x'+devicePixelRatio+' · '+gpu];
   if(n>30){const a=Array.from(PERF.ms.subarray(0,n)).sort((x,y)=>x-y),avg=a.reduce((x,y)=>x+y,0)/n,p=q=>a[Math.min(n-1,Math.floor(n*q))];
     L.push('Rennen: '+(1000/avg).toFixed(0)+' FPS im Schnitt · typisch '+(1000/p(.5)).toFixed(0)+' · schwächste 1 %: '+(1000/p(.99)).toFixed(0)+' FPS','Bilder: '+n+' · über 50 ms: '+a.filter(x=>x>50).length+' · über 100 ms: '+a.filter(x=>x>100).length);
-    if(PERF.hit.length)L.push('Hänger: '+PERF.hit.slice(0,12).map(h=>secName(h[1])+' '+fmt(h[0])+' '+h[2]+'ms').join(', '))}
+    if(PERF.hit.length)L.push('Hänger: '+PERF.hit.slice(0,12).map(h=>TRACK.section(h[1])+' '+fmt(h[0])+' '+h[2]+'ms').join(', '))}
   else L.push('Noch zu wenig Messwerte: erst ein Stück fahren, dann Pause.');
   L.push('Zeichnen: '+R.info.render.calls+' Aufrufe · '+Math.round(R.info.render.triangles/1000)+'k Dreiecke · Rechnen '+PERF.js.toFixed(1)+' ms');return L.join('\n')}
 function perfUI(){$('pFps').textContent='FPS-Anzeige: '+(PERF.on?'an':'aus');PERF.el.classList.toggle('on',PERF.on);$('pause').classList.toggle('fps',PERF.on);const r=$('perfRep');r.classList.toggle('on',PERF.on);if(PERF.on)r.textContent=perfReport()}

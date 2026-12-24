@@ -1,0 +1,6 @@
+// ---------- Traumgipfel: six road surfaces (pictures made by tools/forge/surfaces.py) ----------
+const roadTex=(name,colour)=>{const t=new T.TextureLoader().load(fileUrl('tex/traum/'+name+'.webp'));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(colour)t.colorSpace=T.SRGBColorSpace;return t};
+const roadLook=(name,o)=>roadMat(roadTex(name,true),roadTex(name+'_n'),o);
+const LOOKS={
+  stern:roadLook('stern',{roughness:.34,envMapIntensity:1.1}),weg:roadLook('weg',{roughness:.62,envMapIntensity:.55}),kristall:roadLook('kristall',{roughness:.26,envMapIntensity:1.15}),
+  holz:roadLook('holz',{roughness:.5,envMapIntensity:.7}),eis:roadLook('eis',{roughness:.14,envMapIntensity:1}),pflaster:roadLook('pflaster',{roughness:.42,envMapIntensity:.95})};

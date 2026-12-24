@@ -1,38 +1,139 @@
 #!/usr/bin/env python3
-# Baut game.js aus den Bausteinen in src/<paket>/<datei>.js und zieht die Versionsnummer (const BUILD in
-# src/game/loading.js) in index.html und sw.js nach. Nach jeder Änderung in src/ einmal ausführen:
-#   python3 tools/build.py
-# Die Dateien werden OHNE Umschreiben hintereinandergehängt (kein Bundler, kein Modulsystem): alle teilen sich
-# einen Namensraum, die Reihenfolge unten ist die Reihenfolge im Spiel und darf nur bewusst geändert werden
-# (Konstanten müssen vor ihrer ersten Ausführung im Datei-Strom stehen). Eine neue Datei muss hier eingetragen werden.
-import re,os,sys
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
-# --- Reihenfolge: Paket/Datei (siehe CODEMAP.md und src/<paket>/README.md) ---
-ORDER='''
-core/imports core/base config/fahrwerte
-world/sky_light track/track world/textures world/map_models world/kit world/rampart
-world/crowd_fans world/stands world/tunnel world/bell_tower world/outer_wall
-world/ramp_pads_ring world/trees_bande world/garden world/scenery gems/gem_meshes
-render/static_batching vehicles/kaito vehicles/rivals fx/particles_fireworks
+"""Baut das Spiel aus den Bausteinen in src/ zusammen. Nach jeder Änderung in src/ einmal ausführen:
+
+    python3 tools/build.py
+
+Je Strecke entsteht eine Datei (game.js = Kronenring, game-<strecke>.js = alle weiteren). Alle bestehen aus denselben
+geteilten Paketen plus dem Streckenpaket src/tracks/<strecke>/. Die Quelldateien werden OHNE Umschreiben
+hintereinandergehängt (kein Bundler, kein Modulsystem): alle teilen sich einen Namensraum, die Reihenfolge unten ist die
+Reihenfolge im Spiel (Konstanten müssen vor ihrer ersten Ausführung stehen). Neue Dateien hier eintragen.
+Danach zieht das Skript die Versionsnummer (const BUILD in src/core/version.js) in index.html und sw.js nach.
+"""
+import os
+import re
+import sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+HEAD = 'core/imports'  # die import-Zeilen; danach öffnet build.py den gemeinsamen Block "{" und schließt ihn am Ende
+
+# Paket/Datei. "@name" = Platz für die Dateien, die das Streckenpaket unter diesem Namen liefert (siehe TRACKS).
+ORDER = '''
+core/imports core/version core/base core/palette core/forge config/fahrwerte config/strecken
+track/track_api track/spline @sky @points track/core @layout track/surface track/walkers
+world/surfaces world/model_stream world/emblems world/soft_lights world/crowd_fans world/bande track/boost_pads @world
+gems/gem_meshes render/static_batching @finish
+vehicles/kaito vehicles/rivals fx/particles fx/fireworks
 input/input audio/sound_engine audio/sfx_synth
 items/catalog items/boxes items/meshes
 characters/ayve_rig characters/face racers/racers vehicles/rider_rig characters/driver_split
-racers/skin_apply racers/rider_choice game/loading game/state
-input/item_button game/rules game/save world/critters hud/setup_map
+racers/skin_apply racers/rider_choice @live game/loading game/state
+input/item_button game/rules game/save hud/setup_map
 hud/minimap game/raceflow items/hits gems/gems items/use items/effects items/slots ai/ai
 guard/guard physics/walls_respawn physics/drive physics/step fx/hit_effects audio/engine_drive
 hud/items_hud render/racer_frame render/render ui/screen_pause render/quality_perf
-ui/rider_select ui/podium game/loop
+ui/garage ui/podium game/loop
 '''.split()
-HEAD='core/imports'   # die import-Zeilen; danach öffnet build.py den gemeinsamen Block "{" und schließt ihn am Ende
-files=sorted(os.path.relpath(os.path.join(d,f),'src')[:-3] for d,_,fs in os.walk('src') for f in fs if f.endswith('.js'))
-miss=[f for f in files if f not in ORDER]; gone=[f for f in ORDER if f not in files]
-if miss or gone: sys.exit('build.py: ORDER und src/ passen nicht zusammen. Nicht eingetragen: %s, fehlt: %s'%(miss,gone))
-if len(set(ORDER))!=len(ORDER): sys.exit('build.py: Datei doppelt in ORDER')
-rd=lambda n:open('src/'+n+'.js').read()
-js=rd(HEAD)+'{\n'+''.join(rd(n) for n in ORDER if n!=HEAD)+'}\n'
-b=re.search(r"const BUILD='([\d.]+)'",js).group(1)
-open('game.js','w').write(js)
-h=open('index.html').read(); h=re.sub(r'(style\.css|game\.js)\?v=[\d.]+',r'\1?v='+b,h); open('index.html','w').write(h)
-s=open('sw.js').read(); s=re.sub(r"VERSION='turbo-arena-v[\d-]+'","VERSION='turbo-arena-v"+b.replace('.','-')+"'",s); s=re.sub(r"((?:style\.css|game\.js))\?v=[\d.]+",r'\1?v='+b,s); open('sw.js','w').write(s)
-print('game.js',len(js),'Bytes aus',len(ORDER),'Dateien in',len({n.split('/')[0] for n in ORDER}),'Paketen, BUILD',b)
+
+# Streckenpakete: Ausgabedatei und welche Dateien an welchen Platz gehören: ein Name ohne "/" liegt in src/tracks/<strecke>/,
+# mit "/" ist es ein geteilter Baustein, den nur manche Strecken brauchen
+TRACKS = {
+    'kronenring': {
+        'out': 'game.js',
+        '@sky': 'sky_light',
+        '@points': 'points',
+        '@layout': 'layout',
+        '@world': 'ramps textures materials kit rampart stands tunnel bell_tower outer_wall castle_ring trees garden scenery',
+        '@finish': 'finish',
+        '@live': 'critters bell_model fireworks_show live',
+    },
+    'traumgipfel': {
+        'out': 'game-traumgipfel.js',
+        '@sky': 'night_sky',
+        '@points': 'points',
+        '@layout': 'layout',
+        '@world': '''track/hazards world/lamplight world/forge_build world/land world/road world/prop_field
+            road_looks land_shape edges props crowd planting figures lake''',
+        '@finish': 'finish',
+        '@live': 'fireworks_show live',
+    },
+}
+# Vertrag: diese Namen muss jedes Streckenpaket definieren, weil die geteilten Pakete sie lesen (src/track/README.md)
+CONTRACT = 'PTS SEC WF GRASS okR inGap openEdge EDGE RESPAWN_T hemi sun sc SUND SHX SHY'.split()
+
+
+def source_files():
+    return sorted(
+        os.path.relpath(os.path.join(folder, name), 'src')[:-3]
+        for folder, _, names in os.walk('src') for name in names if name.endswith('.js'))
+
+
+def read(name):
+    with open('src/' + name + '.js', encoding='utf-8') as f:
+        return f.read()
+
+
+def file_list(track):
+    """Die vollständige Dateiliste einer Strecke: ORDER, die @-Plätze mit den Streckendateien gefüllt."""
+    files = []
+    for entry in ORDER:
+        if entry.startswith('@'):
+            files += [name if '/' in name else 'tracks/%s/%s' % (track, name) for name in TRACKS[track].get(entry, '').split()]
+        else:
+            files.append(entry)
+    return files
+
+
+def check_files(lists):
+    used = set().union(*lists.values())
+    existing = source_files()
+    missing = sorted(used - set(existing))
+    unlisted = [f for f in existing if f not in used]
+    if missing or unlisted:
+        sys.exit('build.py: Liste und src/ passen nicht zusammen. Nicht eingetragen: %s, fehlt: %s' % (unlisted, missing))
+    for track, files in lists.items():
+        double = {f for f in files if files.count(f) > 1}
+        if double:
+            sys.exit('build.py: doppelt in der Liste von %s: %s' % (track, double))
+
+
+def check_contract(track, files):
+    text = '\n'.join(read(f) for f in files if f.startswith('tracks/'))
+    absent = [n for n in CONTRACT if not re.search(r'(?:\bconst\b|\blet\b|\bfunction\b|,)\s*%s\b\s*[=(]' % n, text)]
+    if absent:
+        sys.exit('build.py: Strecke %s definiert nicht: %s' % (track, ', '.join(absent)))
+
+
+def bundle(files):
+    return read(HEAD) + '{\n' + ''.join(read(f) for f in files if f != HEAD) + '}\n'
+
+
+def write_version(version):
+    """Version in die Seite und in den Offline-Cache eintragen, damit Handys die neuen Dateien holen."""
+    asset = r'((?:style\.css|game(?:-[a-z]+)?\.js|\.webp))\?v=[\d.]+'
+    for path in ('index.html', 'sw.js'):
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        text = re.sub(asset, r'\1?v=' + version, text)
+        text = re.sub(r"VERSION='turbo-arena-v[\d-]+'", "VERSION='turbo-arena-v" + version.replace('.', '-') + "'", text)
+        text = re.sub(r"(data-build=\")[\d.]+", r'\g<1>' + version, text)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+
+
+def main():
+    os.chdir(ROOT)
+    lists = {track: file_list(track) for track in TRACKS}
+    check_files(lists)
+    version = re.search(r"const BUILD='([\d.]+)'", read('core/version')).group(1)
+    for track, files in lists.items():
+        check_contract(track, files)
+        text = bundle(files)
+        with open(TRACKS[track]['out'], 'w', encoding='utf-8') as f:
+            f.write(text)
+        print('%s: %d Bytes aus %d Dateien' % (TRACKS[track]['out'], len(text), len(files)))
+    write_version(version)
+    print('BUILD', version)
+
+
+if __name__ == '__main__':
+    main()
