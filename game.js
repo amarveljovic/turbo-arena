@@ -1242,6 +1242,8 @@ for (let i = 0; i < N; i++) {
   const b = TG[idw(i + 6)];
   CURV.push((a.x * b.z - a.z * b.x) / 7.2);
 }
+const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+// 0 to 1 with a soft start and end
 const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const at = (i, o, y = 0) => {
   i = idw(Math.round(i));
@@ -9860,7 +9862,7 @@ function drawItem(place, held = [], rnd = Math.random, real = place, gap = 0, la
   if (place >= 6 && !(RACE.droneN | 0) && lap >= 2 && !held.some(k => k && fam(k) === fam('drone'))) return 'drone';
   const b = band(place);
   const hf = held.filter(Boolean).map(fam);
-  const srOk = !(RACE.srBusy > 0) && !held.some(k => k && IG[k] === 'S');
+  const rareOk = !(RACE.rareBusy > 0) && !held.some(k => k && IG[k] === 'S');
   let tot = 0;
   const w = [];
   for (const k of IKEYS) {
@@ -9873,7 +9875,7 @@ function drawItem(place, held = [], rnd = Math.random, real = place, gap = 0, la
       !(k === 'beetle' && place === 1) &&
       !(k === 'drone' && (place < 6 || (RACE.droneN | 0) >= (RACE.droneMax || 2) || (lap < 2 && gap < 250))) &&
       !hf.includes(fam(k)) &&
-      !(IG[k] === 'S' && !srOk)
+      !(IG[k] === 'S' && !rareOk)
     ) {
       w.push([k, x]);
       tot += x;
@@ -10084,8 +10086,6 @@ function shelveItems(gltf) {
   boxesBuild();
   gemsBuild();
 }
-
-const balls = [];
 // ---------- item boxes: rows of crystal cubes across the road, inside a glowing star that always looks at you ----------
 const BOX_O = [-9, -6, -3, 0, 3, 6, 9];
 const BOX_DBL_O = [-6, 6];
@@ -11086,7 +11086,7 @@ function mkState(i, idx, o) {
     invN: 0,
     invS: 0,
     curse: 0,
-    cCd: 0,
+    passFrom: 0,
     react: null,
     mmWob: 0,
     sparkCd: 0,
@@ -11960,10 +11960,8 @@ if (location.protocol === 'https:') {
     })
     .catch(() => {});
 }
-// ---------- the running race: st = the player, traps and drones on the road, RACE = clock and phase of the race ----------
+// ---------- the running race: st = the player, RACE = clock and phase of the race ----------
 let st = racers[0];
-const traps = [];
-const drones = [];
 const RACE = { t: 0, go: false, cd: 3.6, lastC: 4, gasAt: null, fin: false, wait: true, charge: false };
 // ---------- input: item button + key ----------
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
@@ -12425,14 +12423,11 @@ function reset() {
       };
     }
   });
-  traps.splice(0).forEach(t => S.remove(t.mesh));
-  X16.splice(0).forEach(o => S.remove(o.m));
+  clearItems();
   GUARD.list.forEach(q => {
     q.r = null;
     q.g.visible = false;
   });
-  drones.splice(0).forEach(d => S.remove(d.mesh));
-  balls.splice(0).forEach(b => S.remove(b.m));
   boxes.forEach(b => {
     b.t = 0;
     b.m.scale.setScalar(0.01);
@@ -12454,7 +12449,8 @@ function reset() {
     fin: false,
     fw: false,
     charge: false,
-    srBusy: 0,
+    pingFrom: 0,
+    rareBusy: 0,
     rain: 0,
     rainBy: null,
     hold: 0,
@@ -12716,6 +12712,30 @@ function raceOff() {
     if (!r.me && Math.random() < 0.4) rocket(r);
   });
 }
+// ---------- what came out of an item and is on the road or in the air right now ----------
+// every entry: { type, owner, mesh, age, ... }. What flies at somebody also has target, phase ('final' = it goes for
+// him and he is warned) and left (seconds until it hits him).
+const traps = []; // oil, bomb, fake box
+const drones = []; // hunter drone
+const balls = []; // Ringkugel and Spürkugel; only a hunting Spürkugel has a target
+const specials = []; // mirror beetle, grabber, crown
+const FLYING = [drones, balls, specials];
+
+// entry i of one of these lists is over
+function takeAway(list, i) {
+  S.remove(list[i].mesh);
+  list.splice(i, 1);
+}
+// new race or podium: the road is empty again
+function clearItems() {
+  for (const list of [traps, ...FLYING]) for (const o of list.splice(0)) S.remove(o.mesh);
+}
+// near enough for the player to see and hear it
+const heard = p => dist2(p, st) < 2500;
+// the sound of using an item: only close by, or for the one it is meant for
+function startSound(r, name, aim) {
+  if (r.me || aim?.me || dist2(r, st) < 900) sfx(name);
+}
 // ---------- hits, recovery, items ----------
 // an effective item hit costs 3 gems (never below 0) and gives 3.5 s of protection against further ITEM hits (no
 // new stun, speed loss or gem loss; items landing in the same moment count once). Obstacles (the bell) keep their own
@@ -12758,6 +12778,37 @@ function hangPos(r, t = 0) {
     r.z - Math.cos(r.vh) * d
   );
 } // the Greifarm sits low and tight on the rear (no hover)
+
+// one hit event for pose, minimap, sound and gems (gems are inside hitRacer); blocked hits give no reaction at all
+function hitEv(v, by) {
+  v.mmWob = 0.6;
+  v.react = { k: 'flinch', t: 0.5 };
+  if (!by || by === v) return;
+  if (!by.fin && !(by.react && by.react.k === 'flinch' && by.react.t > 0)) by.react = { k: 'cheer', t: 0.9 };
+  // the player hears that he has hit somebody
+  if (by.me && RACE.t >= RACE.pingFrom) {
+    RACE.pingFrom = RACE.t + 0.5;
+    beep(1320, 0.09, 0.05);
+    setTimeout(() => beep(1760, 0.12, 0.05), 90);
+  }
+}
+// effect without a spin (beetle, grabber, curse): same blocking rules as an item hit, same event, no gem loss
+function affect(v, by) {
+  if (prot(v) || v.fin || v.fall) return false;
+  hitEv(v, by);
+  return true;
+}
+// the hologram (Doppel-Ich) takes three of ten hits
+function decoyHit(r) {
+  if (!(r.decoy > 0) || Math.random() >= 0.3) return false;
+  r.decoy = 0;
+  if (r.me || heard(r)) {
+    shatter(v3(r.x + 1.6, r.ey + r.y + 1, r.z), '#5ff2ff');
+    sfx('pop');
+  }
+  return true;
+}
+
 function hitRacer(r, type, src = 'item', by = null, from = null, coins = null) {
   if (prot(r) || r.stun > 0 || r.recover > 0 || r.fin || r.fall) return false;
   if (src === 'item') {
@@ -12803,38 +12854,6 @@ function hitFx(r, type) {
     if (lv > 0) HSTOP = 0.04 + 0.03 * lv;
   }
 }
-// stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m,
-// flat), oil as before
-function throwTrap(r, type, fw) {
-  const fx = Math.sin(r.vh);
-  const fz = Math.cos(r.vh);
-  const s = fw ? 1 : -1;
-  const d = fw ? (type === 'mine' ? 17 : 12) : type === 'oil' ? 6.5 : type === 'mine' ? 5.5 : 8;
-  const from = v3(r.x + s * fx * 1.6, r.ey + 1.4, r.z + s * fz * 1.6);
-  const to = v3(r.x + s * fx * d, 0, r.z + s * fz * d);
-  to.y = roadY(to.x, to.z, r.idx);
-  const mesh = trapModel(type);
-  mesh.position.copy(from);
-  const t = {
-    type,
-    mesh,
-    from,
-    to,
-    f: 0,
-    state: 'fly',
-    age: 0,
-    owner: r,
-    safe: 1.0,
-    arc: !fw && type === 'mine' ? 0.5 : 3
-  };
-  traps.push(t);
-  if (traps.length > 18) {
-    const o = traps.shift();
-    S.remove(o.mesh);
-  }
-  if (r.me || dist2(r, st) < 900) sfx('use_' + type);
-}
-const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 // ---------- gems: counter per rider for the running race (0..10) ----------
 function gemHud(force) {
   const n = st.gems;
@@ -12890,110 +12909,111 @@ function gemTick(dt) {
   }
 }
 // ---------- using an item: what happens when the button is pressed ----------
-// the rider directly ahead by race progress (Spürkugel target); null when leading
+// the rider directly ahead by race progress; null when leading
 function aheadOf(r) {
   const s = standings();
   const q = s[r.place - 2];
   return q && !q.fin ? q : null;
 }
-// the front slot; with the look-back button held (player only) a Ringkugel flies backwards and a Spürkugel hunts the
-// rider behind
+// the front slot. The player throws backwards with the look-back button or the stick pulled down, and traps far ahead
+// with the stick pushed up.
 function useItem(r) {
   if (!r.item || r.stun > 0 || !RACE.go || r.fin) return;
   const back = r.me && (lookBack() || aimY() > 0);
-  const fwd = r.me && aimY() < 0;
-  if ((r.item === 'rball' && !back) || r.item === 'beetle' || r.item === 'hook') {
-    if (!aheadOf(r)) return; // nobody to aim at: it stays in the hand
-  }
-  if (r.item === 'hook' && aheadOf(r).prog - r.prog > 35) return; // the grabber reaches 35 m
-  const it = r.item;
+  const ahead = r.me && aimY() < 0;
+  if (!hasTarget(r, back)) return; // it stays in the hand
+  const item = r.item;
   r.item = null;
-  if (it === 'turbo') {
-    capsuleBoost(r);
-  } else if (it === 'oil' || it === 'mine') {
-    throwTrap(r, it, fwd);
-  } else if (it === 'drone') {
-    const lead = standings().find(q => q !== r && !q.fin);
-    if (lead) {
-      const m = itemModel('drone');
-      S.add(m);
-      m.position.set(r.x, r.ey + 2.2, r.z);
-      drones.push({
-        type: 'drone',
-        owner: r,
-        target: lead,
-        prog: r.prog + 2,
-        mesh: m,
-        phase: 'fly',
-        t: 0,
-        from: new T.Vector3(),
-        lat: latOf(r)
-      });
-      if (r.me || lead.me || dist2(r, st) < 900) sfx('use_drone');
-    }
-  } else if (it === 'hammer') {
-    r.ham = 0;
-    if (r.me || dist2(r, st) < 900) sfx('swing');
-  } else if (it === 'comet') {
-    r.cap = 3.2;
-    r.dDir = 0;
-    r.pick = false;
-    r.stun = 0;
-    if (!r.comet) S.add((r.comet = rocketModel()));
-    r.comet.visible = true;
-    r.model.B.visible = false;
-    if (r.me || dist2(r, st) < 900) sfx('use_comet');
-  } else if (it === 'gball' || (it === 'rball' && back)) {
-    // Ringkugel and backwards Spürkugel fly straight (no aiming), bounce off the walls, break on the 4th contact
-    const d = back ? -1 : 1;
-    const hx = Math.sin(r.h) * d;
-    const hz = Math.cos(r.h) * d;
-    const m = itemModel(it);
-    S.add(m);
-    balls.push({
-      type: it,
-      str: true,
-      owner: r,
-      m,
-      x: r.x + hx * 1.9,
-      z: r.z + hz * 1.9,
-      dx: hx,
-      dz: hz,
-      v: Math.max(48, r.spd + 18),
-      idx: r.idx,
-      age: 0,
-      bn: 0
-    });
-    if (r.me || dist2(r, st) < 900) sfx('use_' + it);
-  } else if (it === 'rball') {
-    const d = back ? -1 : 1;
-    const tg = aheadOf(r);
-    const m = itemModel('rball');
-    S.add(m);
-    m.position.set(r.x, r.ey + 0.6, r.z);
-    balls.push({
-      type: 'rball',
-      owner: r,
-      target: tg,
-      m,
-      dir: d,
-      prog: r.prog + 5 * d,
-      lat: latOf(r),
-      phase: 'fly',
-      t: 0,
-      from: new T.Vector3(),
-      idx: r.idx,
-      age: 0,
-      s0: m.position.clone(),
-      v: Math.max(66, r.spd + 22)
-    });
-    if (r.me || tg.me || dist2(r, st) < 900) sfx('use_rball');
-  } else {
-    use16(r, it);
-  }
+  USE[item](r, { back, ahead });
   promote(r);
   if (r.me) hudItem();
 }
+// Spürkugel, beetle and grabber need somebody ahead; the grabber reaches 35 m
+function hasTarget(r, back) {
+  if (!['rball', 'beetle', 'hook'].includes(r.item) || (r.item === 'rball' && back)) return true;
+  const aim = aheadOf(r);
+  return !!aim && (r.item !== 'hook' || aim.prog - r.prog <= 35);
+}
+const leaderBut = r => standings().find(q => q !== r && !q.fin);
+
+const USE = {
+  turbo: capsuleBoost,
+  // three capsules: it comes back into the hand until all are used up
+  turbo3(r) {
+    capsuleBoost(r);
+    r.icount = (r.icount || 3) - 1;
+    if (r.icount <= 0) return;
+    r.item = 'turbo3';
+    if (!r.me) r.ai.useT = 1 + Math.random() * 1.5;
+  },
+  oil: (r, to) => throwTrap(r, 'oil', to.ahead),
+  mine: (r, to) => throwTrap(r, 'mine', to.ahead),
+  fakebox: r => throwTrap(r, 'fakebox'),
+  gball: (r, to) => rollBall(r, 'gball', to.back),
+  rball(r, to) {
+    if (to.back) rollBall(r, 'rball', true);
+    else launch(balls, 'rball', r, aheadOf(r), { up: 0.6, ahead: 5, v: Math.max(66, r.spd + 22) });
+  },
+  drone(r) {
+    const aim = leaderBut(r);
+    if (aim) launch(drones, 'drone', r, aim, { up: 2.2, ahead: 2, v: 62 });
+  },
+  beetle: r => launch(specials, 'beetle', r, aheadOf(r), { up: r.y + 1.6, ahead: 5, v: Math.max(72, r.spd + 24) }),
+  hook(r) {
+    const mesh = new T.Group();
+    const hose = new T.Mesh(fxG.hose, fxM.hose);
+    const claw = itemModel('hook');
+    hose.frustumCulled = false;
+    mesh.add(hose, claw);
+    S.add(mesh);
+    const aim = aheadOf(r);
+    specials.push({
+      type: 'hook',
+      owner: r,
+      target: aim,
+      mesh,
+      hose,
+      claw,
+      phase: 'final',
+      left: PRJ.hook.fin,
+      age: 0
+    });
+    startSound(r, 'use_hook', aim);
+  },
+  curse(r) {
+    const aim = leaderBut(r);
+    if (!aim) return;
+    const mesh = itemModel('curse');
+    mesh.position.copy(crownSeat(aim));
+    mesh.scale.setScalar(0.01);
+    S.add(mesh);
+    specials.push({ type: 'curse', owner: r, target: aim, mesh, phase: 'final', left: PRJ.curse.fin, age: 0 });
+    RACE.cursed = new Set([r.id, aim.id]);
+    RACE.rareBusy = 999;
+    sfx('use_curse');
+  },
+  hammer(r) {
+    r.ham = 0;
+    startSound(r, 'swing');
+  },
+  comet(r) {
+    Object.assign(r, { cap: 3.2, dDir: 0, pick: false, stun: 0 });
+    if (!r.comet) S.add((r.comet = rocketModel()));
+    r.comet.visible = true;
+    r.model.B.visible = false;
+    startSound(r, 'use_comet');
+  },
+  double(r) {
+    r.decoy = IDUR.double;
+    startSound(r, 'shield');
+  },
+  weather(r) {
+    RACE.rain = IDUR.weather;
+    RACE.rainBy = r;
+    rareOver(IDUR.weather);
+    sfx('use_weather');
+  }
+};
 
 // one Turbo-Kapsel: a short, strong push
 function capsuleBoost(r) {
@@ -13001,25 +13021,29 @@ function capsuleBoost(r) {
   if (r.me) sfx('turbo', 'item');
 }
 
-// the bomb goes off: smoke, sparks, a hit for everyone within 5.5 m (31 = 5.5 squared); whoever carried it is spared.
-// It also blows away a Spürkugel that is just arriving.
-function bombBlow(p, owner, skip) {
-  for (let i = balls.length - 1; i >= 0; i--) {
-    const b = balls[i];
-    if (b.type === 'rball' && !b.str && dist2(b.m.position, p) < 31 && Math.abs(b.m.position.y - p.y) < 3) {
-      shatter(b.m.position, '#ff4a3a');
-      S.remove(b.m);
-      balls.splice(i, 1);
-    }
-  }
-  for (const q of racers)
-    if (q !== skip && dist2(q, p) < 31 && Math.abs(q.ey + q.y - p.y) < 3) hitRacer(q, 'mine', 'item', owner, p);
-  if (dist2(p, st) < 2500) {
-    boom(FXP.set(p.x, p.y + 0.5, p.z), '#ffb020');
-    sfx('boom');
-  }
+// something that follows the track to its target (chase in items/flyers.js): v in m/s, up and ahead = where it starts
+function launch(list, type, r, target, { up, ahead, v }) {
+  const mesh = itemModel(type);
+  mesh.position.set(r.x, r.ey + up, r.z);
+  S.add(mesh);
+  const start = mesh.position.clone();
+  list.push({ type, owner: r, target, mesh, start, phase: 'fly', prog: r.prog + ahead, lat: latOf(r), v, age: 0 });
+  startSound(r, 'use_' + type, target);
 }
-// ---------- the special items: use, flight, effect, clean-up ----------
+
+// a ball without a target goes straight on along the nose, or backwards
+function rollBall(r, type, back) {
+  const way = back ? -1 : 1;
+  const dx = Math.sin(r.h) * way;
+  const dz = Math.cos(r.h) * way;
+  const mesh = itemModel(type);
+  S.add(mesh);
+  const v = Math.max(48, r.spd + 18);
+  balls.push({ type, owner: r, mesh, x: r.x + dx * 1.9, z: r.z + dz * 1.9, dx, dz, v, idx: r.idx, age: 0, bounces: 0 });
+  startSound(r, 'use_' + type);
+}
+// ---------- mirror beetle, grabber and crown on their way, and the clocks of the rain and the rare items ----------
+const IDUR = { double: 7, beetle: 5, curse: 8, weather: 5 }; // s
 const fxM = {
   holo: new T.MeshBasicMaterial({
     color: '#5ff2ff',
@@ -13031,336 +13055,135 @@ const fxM = {
   hose: new T.MeshStandardMaterial({ color: '#c98f3a', roughness: 0.4, metalness: 0.7 })
 };
 const fxG = { hose: new T.CylinderGeometry(0.09, 0.09, 1, 10, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2) };
-// the beetle sits with its underside on the rear of the target's kart/bike
-const BR = new T.Vector3();
-const BUG_BACK = 1.25;
-const BUG_UP = 0.85;
-function bugRear(v, t) {
-  return v.set(t.x - Math.sin(t.h) * BUG_BACK, t.ey + t.y + BUG_UP, t.z - Math.cos(t.h) * BUG_BACK);
-}
-// final approach of the homing items: straight at the target at constant speed (always faster than the kart,
-// never trailing behind it); o.t / o.ft = time to impact
-function homeTo(p, to, v, dt, o, key = 't') {
-  const dx = to.x - p.x;
-  const dy = to.y - p.y;
-  const dz = to.z - p.z;
-  const L = Math.hypot(dx, dy, dz);
-  const s = v * dt;
-  if (L <= s + 0.9) {
-    p.copy(to);
-    o[key] = 0;
-  } else {
-    p.x += (dx / L) * s;
-    p.y += (dy / L) * s;
-    p.z += (dz / L) * s;
-    o[key] = (L - 0.9) / v;
+
+// ---------- mirror beetle: lands on the rear and rides along until it is shaken off or its time is over ----------
+const BUG_SEAT = new T.Vector3();
+const bugSeat = r => BUG_SEAT.set(r.x - Math.sin(r.h) * 1.25, r.ey + r.y + 0.85, r.z - Math.cos(r.h) * 1.25);
+
+function beetleStep(o, dt) {
+  const aim = o.target;
+  const p = o.mesh.position;
+  itemMove(o.mesh, o.age);
+  if (o.phase === 'ride') {
+    if (!(aim.invert > 0) || aim.fall || aim.fin) return bugGone(o);
+    p.copy(bugSeat(aim));
+    p.y += Math.sin(o.age * 9) * 0.04;
+    o.mesh.rotation.y = aim.h;
+    return false;
   }
-}
-const X16 = []; // special items on their way: beetle, hook, curse
-const IDUR = { double: 7, beetle: 5, curse: 8, weather: 5 };
-// one hit event for pose, minimap, sound and gems (gems are inside hitRacer); blocked hits give no reaction at all
-function hitEv(v, by) {
-  v.mmWob = 0.6;
-  v.react = { k: 'flinch', t: 0.5 };
-  if (by && by !== v && !by.fin && !(by.react && by.react.k === 'flinch' && by.react.t > 0))
-    by.react = { k: 'cheer', t: 0.9 };
-  if (by && by.me && !v.me && !(hitEv.cd > RACE.t)) {
-    hitEv.cd = RACE.t + 0.5;
-    beep(1320, 0.09, 0.05);
-    setTimeout(() => beep(1760, 0.12, 0.05), 90);
+  if (aim.fin) return true;
+  if (o.phase === 'fly') {
+    chase(o, dt);
+    return false;
   }
-  if (window.__hitLog) window.__hitLog.push([RACE.t, v.id, by ? by.id : -1]);
+  homeTo(o, bugSeat(aim), dt);
+  o.mesh.rotation.y += wrap(aim.h - o.mesh.rotation.y) * Math.min(1, dt * 6);
+  if (o.left > 0) return false;
+  if (decoyHit(aim) || !affect(aim, o.owner)) return bugGone(o);
+  Object.assign(aim, { invert: IDUR.beetle, invN: 0, invS: 0 });
+  o.phase = 'ride';
+  if (aim.me) sfx('hit');
+  return false;
 }
-// effect without a spin (mirror beetle, horn push): same blocking rules as an item hit, same event, no gem loss
-function affect(v, by) {
-  if (prot(v) || v.fin || v.fall) return false;
-  hitEv(v, by);
+function bugGone(o) {
+  if (heard(o.target)) burst(o.mesh.position, '#2a8f86');
   return true;
 }
-function decoyHit(r) {
-  if (!(r.decoy > 0) || Math.random() >= 0.3) return false;
-  r.decoy = 0;
-  if (r.me || dist2(r, st) < 2500) {
-    shatter(v3(r.x + 1.6, r.ey + r.y + 1, r.z), '#5ff2ff');
-    sfx('pop');
+
+// ---------- grabber: the hose grows to the rider ahead, the claw at its tip closes, both are pulled back ----------
+function hookStep(o) {
+  const w = o.owner;
+  const aim = o.target;
+  if (aim.fin || w.fin || w.fall || aim.fall) return true;
+  o.left = PRJ.hook.fin - o.age;
+  const after = -o.left; // s since the claw closed
+  if (o.left > 0) o.grip = v3(aim.x, aim.ey + aim.y + 1.2, aim.z);
+  const from = v3(w.x + Math.sin(w.vh) * 1.7, w.ey + w.y + 1, w.z + Math.cos(w.vh) * 1.7);
+  const far = from.distanceTo(o.grip);
+  const out = o.left > 0 ? sm(o.age / 0.45) : 1 - sm((after - 0.15) / 0.3);
+  const len = Math.max(0.1, far * out);
+  o.hose.position.copy(from);
+  o.hose.lookAt(o.grip);
+  o.hose.scale.set(1, 1, Math.max(0.1, len - 0.5));
+  o.claw.position.copy(from).lerp(o.grip, len / far);
+  o.claw.lookAt(o.grip);
+  itemMove(o.claw, o.age, after > 0 ? Math.max(0, 1 - after / 0.12) : 1);
+  if (o.left <= 0 && !o.done) {
+    o.done = true;
+    if (!decoyHit(aim) && affect(aim, w)) hookSteal(w, aim, from, o.grip);
   }
+  return after > 0.45;
+}
+// his item changes hands, and the thief gets a little pull
+function hookSteal(w, aim, from, to) {
+  const item = aim.roll <= 0 ? aim.item : null;
+  if (item) {
+    const n = item === 'turbo3' ? Math.max(1, aim.icount) : 0;
+    aim.item = null;
+    aim.icount = 0;
+    if (aim.me) hudItem();
+    if (w.roll <= 0 && grant(w, item, n) && w.me) {
+      hudItem();
+      sfx('lock');
+    }
+  }
+  w.spd = Math.min(w.spd + 6, MAX * 1.15);
+  if (!heard(w)) return;
+  sfx('clang');
+  for (let i = 0; i < 6; i++) trailFx(FXP.lerpVectors(from, to, i / 6), '#7fffd0');
+}
+
+// ---------- Königsfluch: the crown pops up above the leader and floats there until the curse is over ----------
+const CROWN = new T.Vector3();
+const crownSeat = (r, up = 0) => CROWN.set(r.x, r.ey + r.y + 3.3 + up, r.z);
+
+function curseStep(o, dt) {
+  const aim = o.target;
+  const rides = o.phase === 'ride';
+  if (aim.fin || (rides && !(aim.curse > 0))) return curseOver();
+  o.mesh.position.copy(crownSeat(aim, rides ? Math.sin(o.age * 3) * 0.18 : 0));
+  o.mesh.rotation.y += dt * (rides ? 2 : 6);
+  if (rides) return false;
+  o.left -= dt;
+  o.mesh.scale.setScalar(0.36 + 0.64 * sm(1 - o.left / PRJ.curse.fin));
+  if (o.left > 0) return false;
+  if (!affect(aim, o.owner)) {
+    if (heard(aim)) shatter(o.mesh.position, '#b34dff');
+    return curseOver();
+  }
+  aim.curse = IDUR.curse;
+  o.phase = 'ride';
+  sfx('boom');
+  return false;
+}
+function curseOver() {
+  rareOver(0);
   return true;
 }
-function srDone(d) {
-  RACE.srBusy = d + 20;
+// bumping hands the curse on, with the crown; nobody gets the same one twice
+function passCurse(a, b) {
+  if (!(a.curse > 0) || b.curse > 0 || a.passFrom > RACE.t || b.fin || RACE.cursed?.has(b.id)) return;
+  RACE.cursed?.add(b.id);
+  b.curse = a.curse;
+  a.curse = 0;
+  b.passFrom = RACE.t + 1;
+  const crown = specials.find(o => o.type === 'curse' && o.target === a);
+  if (crown) crown.target = b;
+  if (a.me || b.me) sfx('clang');
 }
-function use16(r, it) {
-  const me = r.me;
-  const near = me || dist2(r, st) < 900;
-  switch (it) {
-    case 'turbo3':
-      capsuleBoost(r);
-      r.icount = (r.icount || 3) - 1;
-      if (r.icount > 0) {
-        r.item = 'turbo3';
-        if (me) hudItem();
-        else r.ai.useT = 1 + Math.random() * 1.5;
-      }
-      break;
-    case 'double':
-      r.decoy = IDUR.double;
-      if (near) sfx('shield');
-      break;
-    case 'fakebox':
-      throwTrap(r, it);
-      break;
-    case 'beetle': {
-      const tg = aheadOf(r);
-      if (!tg) break;
-      const m = itemModel('beetle');
-      S.add(m);
-      m.position.set(r.x, r.ey + r.y + 1.6, r.z);
-      X16.push({
-        k: 'beetle',
-        owner: r,
-        target: tg,
-        m,
-        prog: r.prog + 5,
-        lat: latOf(r),
-        phase: 'fly',
-        t: 0,
-        from: new T.Vector3(),
-        s0: m.position.clone(),
-        v: Math.max(72, r.spd + 24)
-      });
-      if (near || tg.me) sfx('use_beetle');
-      break;
-    }
-    case 'hook': {
-      const tg = aheadOf(r);
-      if (!tg) break;
-      const m = new T.Mesh(fxG.hose, fxM.hose);
-      m.frustumCulled = false;
-      S.add(m);
-      X16.push({ k: 'hook', owner: r, target: tg, m, phase: 'final', t: 0 });
-      if (near || tg.me) sfx('use_hook');
-      break;
-    }
-    case 'curse': {
-      const tg = standings().find(q => q !== r && !q.fin);
-      if (!tg) break;
-      const m = itemModel('curse');
-      S.add(m);
-      m.position.set(tg.x, tg.ey + tg.y + CURSE_HEAD, tg.z);
-      m.scale.setScalar(0.01);
-      RACE.cChain = new Set([r.id, tg.id]);
-      X16.push({ k: 'curse', owner: r, target: tg, m, phase: 'final', t: PRJ.curse.fin });
-      RACE.srBusy = 999;
-      sfx('use_curse');
-      break;
-    }
-    case 'weather':
-      RACE.rain = IDUR.weather;
-      RACE.rainBy = r;
-      srDone(IDUR.weather);
-      sfx('use_weather');
-      break;
-  }
+
+// ---------- clocks: rain, and the pause of 20 s before the next rare item (999 = one is in play) ----------
+function rareOver(rest) {
+  RACE.rareBusy = rest + 20;
 }
-// flights of the new items; called once per step after the other projectiles
-function step16(dt) {
-  for (let i = X16.length - 1; i >= 0; i--) {
-    const o = X16[i];
-    o.t += dt;
-    let dead = false;
-    if (o.k === 'beetle') {
-      const tg = o.target;
-      itemMove(o.m, o.t);
-      if (o.phase === 'ride') {
-        if (!(tg.invert > 0) || tg.fall || tg.fin) {
-          dead = true;
-          if (dist2(tg, st) < 2500) burst(o.m.position, '#2a8f86');
-        } else {
-          bugRear(o.m.position, tg);
-          o.m.rotation.y = tg.h;
-          o.m.position.y += Math.sin(o.t * 9) * 0.04;
-        }
-      } else if (!tg || tg.fin) {
-        dead = true;
-      } else if (o.phase === 'fly') {
-        o.prog += o.v * dt;
-        const gap = tg.prog - o.prog;
-        o.lat += (latOf(tg) - o.lat) * Math.min(1, dt * 3);
-        const fi = ((((o.prog % LEN) + LEN) % LEN) / LEN) * N;
-        const j = Math.floor(fi);
-        o.m.position.copy(at(j, o.lat, 1.8));
-        // leaves the kart straight ahead, never behind it
-        if (o.t < 0.2) o.m.position.lerpVectors(o.s0, o.m.position, o.t / 0.2);
-        o.m.rotation.y = yawAt(j);
-        if (gap < 26) {
-          o.phase = 'final';
-          o.t = 0;
-          o.ft = PRJ.beetle.fin;
-          o.from.copy(o.m.position);
-        }
-      } else {
-        bugRear(BR, tg);
-        homeTo(o.m.position, BR, o.v, dt, o, 'ft');
-        o.m.rotation.y += (tg.h - o.m.rotation.y) * Math.min(1, dt * 6);
-        if (o.ft <= 0) {
-          if (!decoyHit(tg) && affect(tg, o.owner)) {
-            tg.invert = IDUR.beetle;
-            tg.invN = 0;
-            tg.invS = 0;
-            o.phase = 'ride';
-            o.t = 0;
-            if (tg.me) sfx('hit');
-          } else {
-            dead = true;
-            if (dist2(tg, st) < 2500) burst(o.m.position, '#2a8f86');
-          }
-        }
-      }
-    } else if (o.k === 'hook') {
-      const w = o.owner;
-      const tg = o.target;
-      if (tg.fin || w.fin || w.fall || tg.fall) {
-        dead = true;
-      } else {
-        const tl = PRJ.hook.fin - o.t;
-        const sx = Math.sin(w.vh);
-        const cz = Math.cos(w.vh);
-        // Greifarm: the arm leaves the kart, the hose grows towards the rider ahead
-        // (claw head at its tip), the claw closes, hose and claw are pulled back
-        const a = v3(w.x + sx * 1.7, w.ey + w.y + 1, w.z + cz * 1.7);
-        const b = v3(tg.x, tg.ey + tg.y + 1.2, tg.z);
-        if (tl > 0) o.b = b;
-        else b.copy(o.b || b);
-        const d = a.distanceTo(b);
-        const u = -tl;
-        const ez = x => {
-          x = Math.max(0, Math.min(1, x));
-          return x * x * (3 - 2 * x);
-        };
-        const ext = tl > 0 ? ez(o.t / 0.45) : 1 - ez((u - 0.15) / 0.3);
-        const len = Math.max(0.1, d * ext);
-        if (!o.h) {
-          o.h = itemModel('hook');
-          S.add(o.h);
-        }
-        o.m.position.copy(a);
-        o.m.lookAt(b);
-        o.m.scale.set(1, 1, Math.max(0.1, len - 0.5));
-        o.h.position.copy(a).lerp(b, len / d);
-        o.h.lookAt(b);
-        itemMove(o.h, o.t, u > 0 ? Math.max(0, 1 - u / 0.12) : 1);
-        o.left = tl;
-        if (tl <= 0 && !o.done) {
-          o.done = true;
-          if (!decoyHit(tg) && affect(tg, w)) {
-            const k = tg.item && tg.roll <= 0 ? tg.item : null;
-            if (k) {
-              const n = tg.icount;
-              tg.item = null;
-              tg.icount = 0;
-              if (tg.me) hudItem();
-              if (w.roll <= 0 && grant(w, k, k === 'turbo3' ? Math.max(1, n) : 0) && w.me) {
-                hudItem();
-                sfx('lock');
-              }
-            }
-            w.spd = Math.min(w.spd + 6, MAX * 1.15);
-            if (dist2(w, st) < 2500) {
-              sfx('clang');
-              for (let q = 0; q < 6; q++) trailFx(FXP.lerpVectors(a, b, q / 6), '#7fffd0');
-            }
-          }
-        }
-        if (u > 0.45) dead = true;
-      }
-    } else if (o.k === 'curse') {
-      const tg = o.target;
-      if (o.phase === 'ride') {
-        if (!(tg.curse > 0) || tg.fin) {
-          dead = true;
-          srDone(0);
-        } else {
-          if (o.on !== tg) {
-            o.on = tg;
-          }
-          o.m.scale.setScalar(1);
-          o.m.position.set(tg.x, tg.ey + tg.y + CURSE_HEAD + Math.sin(o.t * 3) * 0.18, tg.z);
-          o.m.rotation.y += dt * 2;
-        }
-      } else if (tg.fin) {
-        dead = true;
-        srDone(0);
-      } else {
-        o.ft = (o.ft ?? PRJ.curse.fin) - dt;
-        o.left = o.ft;
-        const k = 1 - Math.max(0, o.ft) / PRJ.curse.fin;
-        const e = k * k * (3 - 2 * k);
-        o.m.position.set(tg.x, tg.ey + tg.y + CURSE_HEAD, tg.z);
-        o.m.scale.setScalar(0.36 + 0.64 * e);
-        o.m.rotation.y += dt * 6; // teleport: pops up above the target at once
-        if (o.ft <= 0) {
-          if (affect(tg, o.owner)) {
-            tg.curse = IDUR.curse;
-            o.phase = 'ride';
-            o.target = tg;
-            sfx('boom');
-          } else {
-            dead = true;
-            srDone(0);
-            if (dist2(tg, st) < 2500) shatter(o.m.position, '#b34dff');
-          }
-        }
-      }
-    }
-    if (dead) {
-      S.remove(o.m);
-      if (o.h) S.remove(o.h);
-      X16.splice(i, 1);
-    }
-  }
-  // trails: comet rainbow, Spürkugel red sparks, drone blue glints
-  for (const r of racers) if (r.cap > 0 && dice() < 0.8) cometFx(r);
-  for (const b of balls)
-    if (inView(b.m.position, 60)) trailFx(b.m.position, b.type === 'gball' ? '#5cf07a' : '#ff6a5a');
-  for (const d of drones) if (dice() < 0.6 && inView(d.mesh.position, 60)) trailFx(d.mesh.position, '#7fd0ff');
-  // the curse jumps to whoever the cursed rider bumps (crown follows: the ride object reads the new target)
+function itemClocks(dt) {
   if (RACE.rain > 0) {
     RACE.rain -= dt;
     if (RACE.rain <= 0) RACE.rainBy = null;
   }
-  if (RACE.srBusy > 0 && RACE.srBusy < 900) RACE.srBusy -= dt;
-}
-const CURSE_HEAD = 3.3; // crown floats above rider and vehicle (height above the ground point)
-function passCurse(a, b) {
-  if (!(a.curse > 0) || b.curse > 0 || a.cCd > RACE.t || b.fin || RACE.cChain?.has(b.id)) return;
-  RACE.cChain?.add(b.id);
-  b.curse = a.curse;
-  a.curse = 0;
-  b.cCd = RACE.t + 1;
-  const o = X16.find(x => x.k === 'curse' && x.target === a);
-  if (o) o.target = b;
-  if (a.me || b.me) sfx('clang');
+  if (RACE.rareBusy > 0 && RACE.rareBusy < 900) RACE.rareBusy -= dt;
 }
 // ---------- two item slots: front = used by the button, back = moves up as soon as the front is free ----------
-// a bot gets its own wait before it uses the item (its "plan"); the hammer is used by the hammer logic itself (a.hamAt)
-function aiArm(r, k) {
-  const a = r.ai;
-  a.hamAt = null;
-  a.useT =
-    k === 'turbo'
-      ? 0.3 + Math.random() * 1.7
-      : k === 'oil' || k === 'mine'
-        ? 8 + Math.random() * 7
-        : k === 'hammer'
-          ? 1e9
-          : k === 'gball'
-            ? 0.8 + Math.random() * 2
-            : k === 'double'
-              ? 2 + Math.random() * 6
-              : k === 'fakebox'
-                ? 6 + Math.random() * 8
-                : 0.5 + Math.random() * 1.8;
-}
 // puts an item into the first free slot; false when both are full
 function grant(r, k, n = 0) {
   if (!r.item) {
@@ -13416,7 +13239,7 @@ function rollStep(dt) {
         const second = r.rollItem2;
         r.rollItem = r.rollItem2 = null;
         for (const k of [first, second]) if (k) grant(r, k, k === 'turbo3' ? 3 : 0);
-        if (IG[first] === 'S') RACE.srBusy = 999;
+        if (IG[first] === 'S') RACE.rareBusy = 999;
         if (r.me) {
           sfx('lock');
           hudItem();
@@ -13460,8 +13283,7 @@ function trapsStep(dt) {
     if (t.state === 'fly') {
       trapFly(t, dt);
     } else if (trapGone(t, dt)) {
-      S.remove(t.mesh);
-      traps.splice(i, 1);
+      takeAway(traps, i);
     }
   }
 }
@@ -13495,8 +13317,7 @@ function trapGone(t, dt) {
   } // a thrown bomb goes off by itself
   if (t.age > 28) return true;
   if (t.type === 'fakebox') t.mesh.rotation.y += dt * 1.2;
-  if (t.type === 'mine' && balls.some(b => b.type === 'rball' && !b.str && b.m.position.distanceToSquared(p) < 7))
-    return blow(); // a homing ball flies into it
+  if (t.type === 'mine' && balls.some(b => b.target && b.mesh.position.distanceToSquared(p) < 7)) return blow(); // a homing ball flies into it
   const reach = t.type === 'oil' ? 1.7 : 2.1;
   const r = racers.find(r => !(r === t.owner && t.safe > 0) && dist2(r, p) < reach && r.y < 1);
   if (!r) return false;
@@ -13505,225 +13326,277 @@ function trapGone(t, dt) {
     hitRacer(r, 'slip', 'item', t.owner);
   } else {
     hitRacer(r, 'tumble', 'item', t.owner, null, 5);
-    if (dist2(p, st) < 2500) {
+    if (heard(p)) {
       shatter(FXP.copy(p).setY(p.y + 1), '#ff5fa2');
       sfx('pop');
     }
   }
   return true;
 }
-// ---------- everything that flies at somebody: hunter drone, straight ball, homing ball; and the hammer that breaks it ----------
-const heard = p => dist2(p, st) < 2500; // near enough for the player to hear it
-// which homing thing reaches a racer first, and when (warning, hammer, double)
-function incoming() {
-  for (const r of racers) r.inc = null;
-  const note = (r, type, t, p) => {
-    if (!r.inc || t < r.inc.t) r.inc = { type, t, p };
+
+// stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m,
+// flat), oil as before
+function throwTrap(r, type, fw) {
+  const fx = Math.sin(r.vh);
+  const fz = Math.cos(r.vh);
+  const s = fw ? 1 : -1;
+  const d = fw ? (type === 'mine' ? 17 : 12) : type === 'oil' ? 6.5 : type === 'mine' ? 5.5 : 8;
+  const from = v3(r.x + s * fx * 1.6, r.ey + 1.4, r.z + s * fz * 1.6);
+  const to = v3(r.x + s * fx * d, 0, r.z + s * fz * d);
+  to.y = roadY(to.x, to.z, r.idx);
+  const mesh = trapModel(type);
+  mesh.position.copy(from);
+  const t = {
+    type,
+    mesh,
+    from,
+    to,
+    f: 0,
+    state: 'fly',
+    age: 0,
+    owner: r,
+    safe: 1.0,
+    arc: !fw && type === 'mine' ? 0.5 : 3
   };
-  for (const d of drones) if (d.phase === 'final') note(d.target, 'drone', d.t, d);
-  for (const b of balls) if (b.type === 'rball' && b.phase === 'final') note(b.target, 'rball', b.t, b);
-  for (const o of X16)
-    if (o.phase === 'final') {
-      const t = o.k === 'beetle' ? o.ft : (o.left ?? PRJ[o.k].fin);
-      if (t > 0) note(o.target, o.k, t, o);
-    }
+  traps.push(t);
+  if (traps.length > 18) takeAway(traps, 0);
+  startSound(r, 'use_' + type);
 }
 
-function flyersStep(dt) {
-  for (let i = drones.length - 1; i >= 0; i--)
-    if (droneStep(drones[i], dt)) {
-      S.remove(drones[i].mesh);
-      drones.splice(i, 1);
-    }
+// the bomb goes off: smoke, sparks, a hit for everyone within 5.5 m (31 = 5.5 squared); whoever carried it is spared.
+// It also blows away a Spürkugel that is just arriving.
+function bombBlow(p, owner, skip) {
   for (let i = balls.length - 1; i >= 0; i--) {
     const b = balls[i];
-    b.age += dt;
-    const end = b.str ? ballStraight(b, dt) : ballHoming(b, dt);
-    if (end) {
-      burst(b.m.position, b.type === 'gball' ? '#5cf07a' : '#ff6a5a');
-      if (heard(b.m.position)) sfx('pop');
-      S.remove(b.m);
-      balls.splice(i, 1);
+    const at = b.mesh.position;
+    if (b.target && dist2(at, p) < 31 && Math.abs(at.y - p.y) < 3) {
+      shatter(at, '#ff4a3a');
+      takeAway(balls, i);
     }
+  }
+  for (const q of racers)
+    if (q !== skip && dist2(q, p) < 31 && Math.abs(q.ey + q.y - p.y) < 3) hitRacer(q, 'mine', 'item', owner, p);
+  if (heard(p)) {
+    boom(FXP.set(p.x, p.y + 0.5, p.z), '#ffb020');
+    sfx('boom');
   }
 }
+// ---------- everything that flies at somebody, step by step: drone, balls; and the hammer that breaks it ----------
+function flyersStep(dt) {
+  for (const list of FLYING)
+    for (let i = list.length - 1; i >= 0; i--) {
+      const o = list[i];
+      o.age += dt;
+      if (flightOf(o)(o, dt)) takeAway(list, i);
+    }
+}
+// moves it one step on; true = it is over
+const FLIGHT = { drone: droneStep, beetle: beetleStep, hook: hookStep, curse: curseStep };
+const flightOf = o => FLIGHT[o.type] ?? (o.target ? huntStep : rollBallStep);
 
+// what reaches each racer first, and when: for the warning, the hammer and the hologram
+function incoming() {
+  for (const r of racers) r.inc = null;
+  for (const list of FLYING)
+    for (const o of list) {
+      if (o.phase !== 'final' || !(o.left > 0)) continue;
+      const r = o.target;
+      if (!r.inc || o.left < r.inc.t) r.inc = { type: o.type, t: o.left, p: o };
+    }
+}
+
+// ---------- the way to the target ----------
 // a place along the lap given in metres: track point (with its fraction)
 const lapPoint = prog => ((((prog % LEN) + LEN) % LEN) / LEN) * N;
+// how it follows the track: height (m), how fast it swings over to his side, how far it sways, and from which distance
+// (m) it goes for him
+const CHASE = {
+  drone: { up: 2.4, ease: 2, sway: 0, near: 26 },
+  rball: { up: 1, ease: 3, sway: 1.1, near: 30 },
+  beetle: { up: 1.8, ease: 3, sway: 0, near: 26 }
+};
+function chase(o, dt) {
+  const how = CHASE[o.type];
+  const p = o.mesh.position;
+  o.prog += o.v * dt;
+  o.lat += (latOf(o.target) - o.lat) * Math.min(1, dt * how.ease);
+  const i = Math.floor(lapPoint(o.prog));
+  p.copy(at(i, o.lat + Math.sin(o.age * 7) * how.sway * Math.min(1, o.age), how.up));
+  // it leaves the vehicle straight ahead, never behind it
+  if (o.age < 0.2) p.lerpVectors(o.start, p, o.age / 0.2);
+  o.mesh.rotation.y = yawAt(i);
+  if (o.target.prog - o.prog >= how.near) return;
+  o.phase = 'final';
+  o.left = PRJ[o.type].fin;
+  o.start.copy(p);
+}
+// the last metres: straight at him at constant speed, always faster than the vehicle and never trailing behind it
+function homeTo(o, to, dt) {
+  const p = o.mesh.position;
+  const dx = to.x - p.x;
+  const dy = to.y - p.y;
+  const dz = to.z - p.z;
+  const far = Math.hypot(dx, dy, dz);
+  const step = o.v * dt;
+  if (far <= step + 0.9) {
+    p.copy(to);
+    o.left = 0;
+    return;
+  }
+  p.x += (dx / far) * step;
+  p.y += (dy / far) * step;
+  p.z += (dz / far) * step;
+  o.left = (far - 0.9) / o.v;
+}
 
-// flies along the track to the leader, circles above for three seconds, dives. Only the hammer stops it; whoever is
-// close is hit too.
+// ---------- hunter drone: circles above the leader for three seconds, then dives. Only the hammer stops it ----------
 function droneStep(d, dt) {
   const aim = d.target;
-  const p = d.mesh.position;
   if (aim.fin) return true;
   if (d.phase === 'fly') {
-    d.prog += 62 * dt;
-    const gap = aim.prog - d.prog;
-    const i = Math.floor(lapPoint(d.prog));
-    d.lat += (latOf(aim) - d.lat) * Math.min(1, dt * 2);
-    p.copy(at(i, d.lat, 2.4));
-    d.mesh.rotation.y = yawAt(i);
-    if (gap < 26) {
-      d.phase = 'final';
-      d.t = PRJ.drone.fin;
-      d.from.copy(p);
-    }
+    chase(d, dt);
     return false;
   }
-  d.t -= dt;
-  const k = 1 - Math.max(0, d.t) / PRJ.drone.fin;
+  d.left -= dt;
+  const k = 1 - Math.max(0, d.left) / PRJ.drone.fin;
   const near = sm(k / 0.3);
   const dive = Math.max(0, (k - 0.86) / 0.14);
   const turn = k * 16;
   const wide = 2.6 * near * (1 - dive);
   const ground = aim.ey + aim.y;
-  p.set(
-    d.from.x + (aim.x - d.from.x) * near + Math.cos(turn) * wide,
-    (d.from.y + (ground + 3.4 + Math.sin(k * 20) * 0.25 - d.from.y) * near) * (1 - dive) + (ground + 1.6) * dive,
-    d.from.z + (aim.z - d.from.z) * near + Math.sin(turn) * wide
+  const from = d.start;
+  const hover = from.y + (ground + 3.4 + Math.sin(k * 20) * 0.25 - from.y) * near;
+  const p = d.mesh.position.set(
+    from.x + (aim.x - from.x) * near + Math.cos(turn) * wide,
+    hover * (1 - dive) + (ground + 1.6) * dive,
+    from.z + (aim.z - from.z) * near + Math.sin(turn) * wide
   );
   d.mesh.rotation.y = -turn + Math.PI / 2;
   d.mesh.rotation.z = 0.25 * (1 - dive);
-  if (d.t > 0) return false;
+  if (d.left > 0) return false;
   hitRacer(aim, 'drone', 'item', d.owner);
-  for (const q of racers)
-    if (
-      q !== aim &&
-      q !== d.owner &&
-      !q.fin &&
-      Math.hypot(q.x - aim.x, q.z - aim.z) < PRJ.drone.rad &&
-      Math.abs(q.ey + q.y - aim.ey - aim.y) < 4
-    )
-      hitRacer(q, 'drone', 'item', d.owner);
+  // whoever is close is hit too
+  for (const q of racers) {
+    if (q === aim || q === d.owner || q.fin) continue;
+    const beside = Math.hypot(q.x - aim.x, q.z - aim.z) < PRJ.drone.rad;
+    if (beside && Math.abs(q.ey + q.y - aim.ey - aim.y) < 4) hitRacer(q, 'drone', 'item', d.owner);
+  }
   boom(p.clone(), '#3a8bff');
   if (heard(aim)) sfx('boom');
   return true;
 }
 
-// thrown along the nose: glides over the road and bounces off the walls three times
-function ballStraight(b, dt) {
-  const parts = Math.max(1, Math.ceil((dt * b.v) / 1.2));
-  let lat = 0;
-  let end = false;
-  for (let s = 0; s < parts && !end; s++) {
-    b.x += (b.dx * b.v * dt) / parts;
-    b.z += (b.dz * b.v * dt) / parts;
-    b.idx = nearestXZ(b.x, b.z, b.idx);
-    const p = P[b.idx];
-    const n = NL[b.idx];
-    const wall = WL[b.idx];
-    lat = (b.x - p.x) * n.x + (b.z - p.z) * n.z;
-    if (b.age > 8) {
-      end = true;
-      break;
-    }
-    if (Math.abs(lat) > wall - 0.5) {
-      if (++b.bn > 3) {
-        end = true;
-        break;
-      }
-      const over = lat - Math.sign(lat) * (wall - 0.7);
-      const into = b.dx * n.x + b.dz * n.z;
-      b.x -= n.x * over;
-      b.z -= n.z * over;
-      b.dx -= 2 * into * n.x;
-      b.dz -= 2 * into * n.z;
-      const l = Math.hypot(b.dx, b.dz) || 1;
-      b.dx /= l;
-      b.dz /= l;
-      if (heard(b)) {
-        sfx('bounce');
-        burst(v3(b.x, EL[b.idx] + 0.6, b.z), '#5cf07a');
-      }
-    }
-    const hit = racers.find(
-      q => !((q === b.owner && b.age < 0.6) || q.fin) && (q.x - b.x) ** 2 + (q.z - b.z) ** 2 < PRJ.ballR2 && q.y < 1.6
-    );
-    if (hit) {
-      hitRacer(hit, 'ball', 'item', b.owner, b);
-      end = true;
-    }
-  }
-  const y = EL[b.idx] + rampH(b.idx, lat) + 1 + Math.sin(b.age * 6) * 0.04;
-  b.gy = b.gy === undefined ? y : b.gy + (y - b.gy) * Math.min(1, dt * 14); // it hovers, steps are smoothed out
-  b.m.position.set(b.x, b.gy, b.z);
-  b.m.rotation.y = Math.atan2(b.dx, b.dz);
-  return end;
-}
-
-// follows the track to the racer ahead, then straight at him
-function ballHoming(b, dt) {
+// ---------- balls ----------
+// Spürkugel: follows the track to the racer ahead, then straight at him
+function huntStep(b, dt) {
   const aim = b.target;
-  const p = b.m.position;
-  if (!aim || aim.fin) return true;
+  if (aim.fin) return ballGone(b);
   if (b.phase === 'fly') {
-    b.prog += b.dir * b.v * dt;
-    const gap = b.dir * (aim.prog - b.prog);
-    b.lat += (latOf(aim) - b.lat) * Math.min(1, dt * 3);
-    b.idx = Math.floor(lapPoint(b.prog));
-    const way = at(b.idx, b.lat + Math.sin(b.age * 7) * 1.1 * Math.min(1, b.age), 1);
-    if (b.age < 0.2) p.lerpVectors(b.s0, way, b.age / 0.2);
-    else p.copy(way);
-    b.m.rotation.y = yawAt(b.idx);
-    if (gap < 30) {
-      b.phase = 'final';
-      b.t = PRJ.rball.fin;
-      b.from.copy(p);
-    }
+    chase(b, dt);
     return false;
   }
-  homeTo(p, v3(aim.x, aim.ey + aim.y + 1, aim.z), b.v, dt, b);
-  b.m.rotation.y = Math.atan2(aim.x - p.x, aim.z - p.z);
-  if (b.t > 0) return false;
+  const p = b.mesh.position;
+  homeTo(b, v3(aim.x, aim.ey + aim.y + 1, aim.z), dt);
+  b.mesh.rotation.y = Math.atan2(aim.x - p.x, aim.z - p.z);
+  if (b.left > 0) return false;
   if (!decoyHit(aim)) hitRacer(aim, 'ball', 'item', b.owner, p);
+  return ballGone(b);
+}
+function ballGone(b) {
+  burst(b.mesh.position, b.type === 'gball' ? '#5cf07a' : '#ff6a5a');
+  if (heard(b.mesh.position)) sfx('pop');
   return true;
 }
 
-// the swing: for .3 s it breaks what comes flying at the swinger, then it hits the ground and everybody around
+// a ball without a target glides over the road in parts of at most 1.2 m, bounces off the walls three times and hits
+// whoever is in its way
+function rollBallStep(b, dt) {
+  const parts = Math.max(1, Math.ceil((dt * b.v) / 1.2));
+  let over = b.age > 8;
+  let lat = 0;
+  for (let s = 0; s < parts && !over; s++) {
+    b.x += (b.dx * b.v * dt) / parts;
+    b.z += (b.dz * b.v * dt) / parts;
+    b.idx = nearestXZ(b.x, b.z, b.idx);
+    lat = (b.x - P[b.idx].x) * NL[b.idx].x + (b.z - P[b.idx].z) * NL[b.idx].z;
+    if (Math.abs(lat) > WL[b.idx] - 0.5) over = ballBounce(b, lat);
+    if (over) break;
+    const mine = q => q === b.owner && b.age < 0.6; // it has just left his hand
+    const hit = racers.find(q => !mine(q) && !q.fin && dist2(q, b) < PRJ.ballR2 && q.y < 1.6);
+    if (!hit) continue;
+    hitRacer(hit, 'ball', 'item', b.owner, b);
+    over = true;
+  }
+  const y = EL[b.idx] + rampH(b.idx, lat) + 1 + Math.sin(b.age * 6) * 0.04;
+  b.gy = b.gy === undefined ? y : b.gy + (y - b.gy) * Math.min(1, dt * 14); // it hovers, steps are smoothed out
+  b.mesh.position.set(b.x, b.gy, b.z);
+  b.mesh.rotation.y = Math.atan2(b.dx, b.dz);
+  return over && ballGone(b);
+}
+// back from the wall like light from a mirror; true = that was one contact too many
+function ballBounce(b, lat) {
+  if (++b.bounces > 3) return true;
+  const n = NL[b.idx];
+  const deep = lat - Math.sign(lat) * (WL[b.idx] - 0.7);
+  const into = b.dx * n.x + b.dz * n.z;
+  b.x -= n.x * deep;
+  b.z -= n.z * deep;
+  b.dx -= 2 * into * n.x;
+  b.dz -= 2 * into * n.z;
+  const l = Math.hypot(b.dx, b.dz) || 1;
+  b.dx /= l;
+  b.dz /= l;
+  if (heard(b)) {
+    sfx('bounce');
+    burst(v3(b.x, EL[b.idx] + 0.6, b.z), '#5cf07a');
+  }
+  return false;
+}
+
+// ---------- hammer: for .3 s it breaks what comes flying at him, then it hits the ground and everybody around ----------
 function hammerStep(dt) {
   for (const r of racers) {
     if (r.ham < 0) continue;
     r.ham += dt;
-    if (r.ham > 0.08 && r.ham < 0.38) {
-      const broken = (p, colour) => {
-        shatter(p, colour);
-        if (heard(r)) sfx('clang');
-      };
-      for (let i = drones.length - 1; i >= 0; i--) {
-        const d = drones[i];
-        if (d.target === r && d.phase === 'final' && d.t <= PRJ.drone.hw) {
-          broken(d.mesh.position, '#3a8bff');
-          S.remove(d.mesh);
-          drones.splice(i, 1);
-        }
-      }
-      for (let i = balls.length - 1; i >= 0; i--) {
-        const b = balls[i];
-        if (b.type === 'rball' && !b.str && b.target === r && b.phase === 'final') {
-          broken(b.m.position, '#ff4a3a');
-          S.remove(b.m);
-          balls.splice(i, 1);
-        }
-      }
-      incoming();
-    }
-    if (r.ham > 0.18 && !r.hamHit) {
-      r.hamHit = true;
-      const p = v3(r.x, r.ey + r.y + 0.3, r.z);
-      for (const q of racers)
-        if (q !== r && !q.fin && !q.fall && dist2(q, p) < HAM_R * HAM_R && Math.abs(q.ey + q.y - p.y) < 3)
-          hitRacer(q, 'ball', 'item', r, p, 4);
-      if (heard(r)) {
-        hammerFx(r, p);
-        sfx('boom');
-      }
-    }
+    if (r.ham > 0.08 && r.ham < 0.38) hammerBlock(r);
+    if (r.ham > 0.18 && !r.hamHit) hammerSlam(r);
     if (r.ham > 0.5) {
       r.ham = -1;
       r.hamHit = false;
     }
   }
+}
+function hammerBlock(r) {
+  const smash = (list, colour, inTime) => {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const o = list[i];
+      if (o.target !== r || o.phase !== 'final' || !inTime(o)) continue;
+      shatter(o.mesh.position, colour);
+      if (heard(r)) sfx('clang');
+      takeAway(list, i);
+    }
+  };
+  smash(drones, '#3a8bff', d => d.left <= PRJ.drone.hw);
+  smash(balls, '#ff4a3a', () => true);
+  incoming();
+}
+function hammerSlam(r) {
+  r.hamHit = true;
+  const p = v3(r.x, r.ey + r.y + 0.3, r.z);
+  for (const q of racers)
+    if (q !== r && !q.fin && !q.fall && dist2(q, p) < HAM_R * HAM_R && Math.abs(q.ey + q.y - p.y) < 3)
+      hitRacer(q, 'ball', 'item', r, p, 4);
+  if (!heard(r)) return;
+  hammerFx(r, p);
+  sfx('boom');
+}
+
+// ---------- trails: rainbow of the rocket, sparks of the balls, glints of the drone ----------
+function itemTrails() {
+  for (const r of racers) if (r.cap > 0 && dice() < 0.8) cometFx(r);
+  for (const { type, mesh } of balls)
+    if (inView(mesh.position, 60)) trailFx(mesh.position, type === 'gball' ? '#5cf07a' : '#ff6a5a');
+  for (const { mesh } of drones) if (dice() < 0.6 && inView(mesh.position, 60)) trailFx(mesh.position, '#7fd0ff');
 }
 // ---------- the computer drivers: own lines, pads and ramps by choice, dodging what they see, sometimes a mistake ----------
 // r.ai is the character of one driver (racers/racers.js: his line, his skills, how fast he reacts) and what he has in
@@ -13946,7 +13819,16 @@ function aiTrick(r, a) {
   return a.trickWait > 0 && r.airT > a.trickWait;
 }
 
-// ---------- items: each one has its moment. a.useT runs down from the moment he got it, ready = it is over ----------
+// ---------- items: each one has its moment ----------
+// how long he keeps a new item at least and how much longer at most (s); for the hammer aiBlock decides alone
+const AI_WAIT = { turbo: [0.3, 1.7], oil: [8, 7], mine: [8, 7], fakebox: [6, 8], gball: [0.8, 2], double: [2, 6] };
+function aiArm(r, item) {
+  r.ai.hamAt = null;
+  if (item === 'hammer') return;
+  const [least, more] = AI_WAIT[item] ?? [0.5, 1.8];
+  r.ai.useT = least + Math.random() * more;
+}
+// a.useT runs down from there, ready = it is over
 function aiUseNow(r, a, dt, lat) {
   const ready = a.useT <= 0;
   const moment = AI_MOMENT[r.item];
@@ -15402,7 +15284,8 @@ function step(dt) {
   boxesStep(dt);
   trapsStep(dt);
   flyersStep(dt);
-  step16(dt);
+  itemTrails();
+  itemClocks(dt);
   incoming();
   hammerStep(dt);
 }
@@ -16016,7 +15899,7 @@ function hudIncoming() {
     buzz('warn');
   }
   {
-    const pm = inc.p.mesh || inc.p.m;
+    const pm = inc.p.mesh;
     if (pm) {
       const rx = pm.position.x - st.x;
       const rz = pm.position.z - st.z;
@@ -16203,8 +16086,7 @@ function holoTick(r, dt, t) {
 }
 // everything that is under way on the track turns its own parts: rotors, rings, wings
 function flyingTick(t) {
-  for (const o of balls) itemMove(o.m, t);
-  for (const o of drones) itemMove(o.mesh, t);
+  for (const list of [balls, drones]) for (const o of list) itemMove(o.mesh, t);
 }
 // the rocket he has turned into rolls a little and burns
 function rocketTick(r, t) {
@@ -17532,9 +17414,7 @@ function ceStart() {
     r.curse = 0;
     r.invert = 0;
   });
-  for (const L of [X16, balls, traps, drones])
-    // podium: only riders and vehicles
-    for (const o of L) for (const m of [o.m, o.mesh, o.h]) if (m) m.visible = false;
+  clearItems();
   ceFan();
   confetti();
 }

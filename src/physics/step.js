@@ -22,7 +22,8 @@ function step(dt) {
   boxesStep(dt);
   trapsStep(dt);
   flyersStep(dt);
-  step16(dt);
+  itemTrails();
+  itemClocks(dt);
   incoming();
   hammerStep(dt);
 }

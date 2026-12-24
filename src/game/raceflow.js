@@ -56,14 +56,11 @@ function reset() {
       };
     }
   });
-  traps.splice(0).forEach(t => S.remove(t.mesh));
-  X16.splice(0).forEach(o => S.remove(o.m));
+  clearItems();
   GUARD.list.forEach(q => {
     q.r = null;
     q.g.visible = false;
   });
-  drones.splice(0).forEach(d => S.remove(d.mesh));
-  balls.splice(0).forEach(b => S.remove(b.m));
   boxes.forEach(b => {
     b.t = 0;
     b.m.scale.setScalar(0.01);
@@ -85,7 +82,8 @@ function reset() {
     fin: false,
     fw: false,
     charge: false,
-    srBusy: 0,
+    pingFrom: 0,
+    rareBusy: 0,
     rain: 0,
     rainBy: null,
     hold: 0,

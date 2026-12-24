@@ -118,9 +118,7 @@ function ceStart() {
     r.curse = 0;
     r.invert = 0;
   });
-  for (const L of [X16, balls, traps, drones])
-    // podium: only riders and vehicles
-    for (const o of L) for (const m of [o.m, o.mesh, o.h]) if (m) m.visible = false;
+  clearItems();
   ceFan();
   confetti();
 }

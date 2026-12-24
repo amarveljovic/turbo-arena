@@ -1,23 +1,4 @@
 // ---------- two item slots: front = used by the button, back = moves up as soon as the front is free ----------
-// a bot gets its own wait before it uses the item (its "plan"); the hammer is used by the hammer logic itself (a.hamAt)
-function aiArm(r, k) {
-  const a = r.ai;
-  a.hamAt = null;
-  a.useT =
-    k === 'turbo'
-      ? 0.3 + Math.random() * 1.7
-      : k === 'oil' || k === 'mine'
-        ? 8 + Math.random() * 7
-        : k === 'hammer'
-          ? 1e9
-          : k === 'gball'
-            ? 0.8 + Math.random() * 2
-            : k === 'double'
-              ? 2 + Math.random() * 6
-              : k === 'fakebox'
-                ? 6 + Math.random() * 8
-                : 0.5 + Math.random() * 1.8;
-}
 // puts an item into the first free slot; false when both are full
 function grant(r, k, n = 0) {
   if (!r.item) {
@@ -73,7 +54,7 @@ function rollStep(dt) {
         const second = r.rollItem2;
         r.rollItem = r.rollItem2 = null;
         for (const k of [first, second]) if (k) grant(r, k, k === 'turbo3' ? 3 : 0);
-        if (IG[first] === 'S') RACE.srBusy = 999;
+        if (IG[first] === 'S') RACE.rareBusy = 999;
         if (r.me) {
           sfx('lock');
           hudItem();

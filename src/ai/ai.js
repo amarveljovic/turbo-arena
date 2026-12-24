@@ -219,7 +219,16 @@ function aiTrick(r, a) {
   return a.trickWait > 0 && r.airT > a.trickWait;
 }
 
-// ---------- items: each one has its moment. a.useT runs down from the moment he got it, ready = it is over ----------
+// ---------- items: each one has its moment ----------
+// how long he keeps a new item at least and how much longer at most (s); for the hammer aiBlock decides alone
+const AI_WAIT = { turbo: [0.3, 1.7], oil: [8, 7], mine: [8, 7], fakebox: [6, 8], gball: [0.8, 2], double: [2, 6] };
+function aiArm(r, item) {
+  r.ai.hamAt = null;
+  if (item === 'hammer') return;
+  const [least, more] = AI_WAIT[item] ?? [0.5, 1.8];
+  r.ai.useT = least + Math.random() * more;
+}
+// a.useT runs down from there, ready = it is over
 function aiUseNow(r, a, dt, lat) {
   const ready = a.useT <= 0;
   const moment = AI_MOMENT[r.item];

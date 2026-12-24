@@ -11,7 +11,7 @@ einem Thread. Sie läuft aber in sechs kleinen Phasen, jede mit eigenem Ergebnis
 
 ## Wo
 Regeln und Verteilung je Platz in Worten: `ITEMS.md`. Code: Paket `src/items/`, Aufgaben der Dateien im README dort (`catalog.js` Chancen, `models.js` Aussehen,
-`use.js` Knopf, `traps.js`/`flyers.js`/`effects.js` Wirkung, `hits.js` Treffer, `worn.js` was man am Fahrer sieht). Modelle: `tools/forge/items.py` → `assets/models/items/items.glb`.
+`use.js` Knopf, `traps.js`/`flyers.js`/`specials.js` Wirkung, `hits.js` Treffer, `worn.js` was man am Fahrer sieht). Modelle: `tools/forge/items.py` → `assets/models/items/items.glb`.
 Effekte: `src/fx/recipes.js`, Klänge: `src/audio/sfx_synth.js`.
 
 ## Die sechs Phasen

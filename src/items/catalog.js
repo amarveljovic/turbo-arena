@@ -69,7 +69,7 @@ function drawItem(place, held = [], rnd = Math.random, real = place, gap = 0, la
   if (place >= 6 && !(RACE.droneN | 0) && lap >= 2 && !held.some(k => k && fam(k) === fam('drone'))) return 'drone';
   const b = band(place);
   const hf = held.filter(Boolean).map(fam);
-  const srOk = !(RACE.srBusy > 0) && !held.some(k => k && IG[k] === 'S');
+  const rareOk = !(RACE.rareBusy > 0) && !held.some(k => k && IG[k] === 'S');
   let tot = 0;
   const w = [];
   for (const k of IKEYS) {
@@ -82,7 +82,7 @@ function drawItem(place, held = [], rnd = Math.random, real = place, gap = 0, la
       !(k === 'beetle' && place === 1) &&
       !(k === 'drone' && (place < 6 || (RACE.droneN | 0) >= (RACE.droneMax || 2) || (lap < 2 && gap < 250))) &&
       !hf.includes(fam(k)) &&
-      !(IG[k] === 'S' && !srOk)
+      !(IG[k] === 'S' && !rareOk)
     ) {
       w.push([k, x]);
       tot += x;

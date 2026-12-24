@@ -141,8 +141,7 @@ function holoTick(r, dt, t) {
 }
 // everything that is under way on the track turns its own parts: rotors, rings, wings
 function flyingTick(t) {
-  for (const o of balls) itemMove(o.m, t);
-  for (const o of drones) itemMove(o.mesh, t);
+  for (const list of [balls, drones]) for (const o of list) itemMove(o.mesh, t);
 }
 // the rocket he has turned into rolls a little and burns
 function rocketTick(r, t) {

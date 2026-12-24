@@ -32,8 +32,7 @@ function trapsStep(dt) {
     if (t.state === 'fly') {
       trapFly(t, dt);
     } else if (trapGone(t, dt)) {
-      S.remove(t.mesh);
-      traps.splice(i, 1);
+      takeAway(traps, i);
     }
   }
 }
@@ -67,8 +66,7 @@ function trapGone(t, dt) {
   } // a thrown bomb goes off by itself
   if (t.age > 28) return true;
   if (t.type === 'fakebox') t.mesh.rotation.y += dt * 1.2;
-  if (t.type === 'mine' && balls.some(b => b.type === 'rball' && !b.str && b.m.position.distanceToSquared(p) < 7))
-    return blow(); // a homing ball flies into it
+  if (t.type === 'mine' && balls.some(b => b.target && b.mesh.position.distanceToSquared(p) < 7)) return blow(); // a homing ball flies into it
   const reach = t.type === 'oil' ? 1.7 : 2.1;
   const r = racers.find(r => !(r === t.owner && t.safe > 0) && dist2(r, p) < reach && r.y < 1);
   if (!r) return false;
@@ -77,10 +75,58 @@ function trapGone(t, dt) {
     hitRacer(r, 'slip', 'item', t.owner);
   } else {
     hitRacer(r, 'tumble', 'item', t.owner, null, 5);
-    if (dist2(p, st) < 2500) {
+    if (heard(p)) {
       shatter(FXP.copy(p).setY(p.y + 1), '#ff5fa2');
       sfx('pop');
     }
   }
   return true;
+}
+
+// stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m,
+// flat), oil as before
+function throwTrap(r, type, fw) {
+  const fx = Math.sin(r.vh);
+  const fz = Math.cos(r.vh);
+  const s = fw ? 1 : -1;
+  const d = fw ? (type === 'mine' ? 17 : 12) : type === 'oil' ? 6.5 : type === 'mine' ? 5.5 : 8;
+  const from = v3(r.x + s * fx * 1.6, r.ey + 1.4, r.z + s * fz * 1.6);
+  const to = v3(r.x + s * fx * d, 0, r.z + s * fz * d);
+  to.y = roadY(to.x, to.z, r.idx);
+  const mesh = trapModel(type);
+  mesh.position.copy(from);
+  const t = {
+    type,
+    mesh,
+    from,
+    to,
+    f: 0,
+    state: 'fly',
+    age: 0,
+    owner: r,
+    safe: 1.0,
+    arc: !fw && type === 'mine' ? 0.5 : 3
+  };
+  traps.push(t);
+  if (traps.length > 18) takeAway(traps, 0);
+  startSound(r, 'use_' + type);
+}
+
+// the bomb goes off: smoke, sparks, a hit for everyone within 5.5 m (31 = 5.5 squared); whoever carried it is spared.
+// It also blows away a Spürkugel that is just arriving.
+function bombBlow(p, owner, skip) {
+  for (let i = balls.length - 1; i >= 0; i--) {
+    const b = balls[i];
+    const at = b.mesh.position;
+    if (b.target && dist2(at, p) < 31 && Math.abs(at.y - p.y) < 3) {
+      shatter(at, '#ff4a3a');
+      takeAway(balls, i);
+    }
+  }
+  for (const q of racers)
+    if (q !== skip && dist2(q, p) < 31 && Math.abs(q.ey + q.y - p.y) < 3) hitRacer(q, 'mine', 'item', owner, p);
+  if (heard(p)) {
+    boom(FXP.set(p.x, p.y + 0.5, p.z), '#ffb020');
+    sfx('boom');
+  }
 }

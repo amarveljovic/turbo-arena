@@ -17,7 +17,7 @@ NAMES = '''
     reset restart step render drive standings finish fillResults respawn startFall edgePush progOf latOf idw yawAt rampH at
     P N LEN SEC W WL KB EL NL TG EDGE BELL MECH GUARD CROWD WF SETS
     IKEYS ITEMS WT HANG drawItem giveItem grant promote useItem hitRacer decoyHit aheadOf behindOf fairPlace bombBlow passCurse
-    boxes gems traps drones balls X16 itemModel trapModel LOOK ITEM_PIC emit burst
+    boxes gems traps drones balls specials itemModel trapModel LOOK ITEM_PIC emit burst
     PICK CER RFR RIDERS VEHICLES WHEELS PARTS statsOf racersReady chooseRider choosePart garageOpen garagePick garageClose ceStart
     THREE S R cam comp CAM DRIFTART GEFAELLE STEIL LV GFX TIERS gfxApply setTier bakeStatic perfReport
     $ hudItem hudIncoming incArr MM PADK padSet stickShow AUTOGAS setAuto

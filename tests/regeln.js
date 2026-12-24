@@ -147,11 +147,11 @@
       withTarget();
       G.grant(st, item);
       G.useItem(st);
-      const flying = item === 'beetle' ? G.X16[G.X16.length - 1] : G.balls[G.balls.length - 1];
+      const flying = item === 'beetle' ? G.specials[G.specials.length - 1] : G.balls[G.balls.length - 1];
       let nearest = 99;
       for (let i = 0; i < 6 && flying; i++) {
         G.step(1 / 60);
-        nearest = Math.min(nearest, ahead(flying.m.position));
+        nearest = Math.min(nearest, ahead(flying.mesh.position));
       }
       ok(`${item} startet nach vorne, nie hinter dem Fahrzeug`, flying && nearest > -0.6, round(nearest));
     }
@@ -165,7 +165,7 @@
     const back = G.balls[0];
     ok(
       'Spürkugel mit Stick runter: gerade nach hinten, ohne Ziel',
-      back && back.str && back.dx * Math.sin(st.h) + back.dz * Math.cos(st.h) < -0.9
+      back && !back.target && back.dx * Math.sin(st.h) + back.dz * Math.cos(st.h) < -0.9
     );
 
     alone(start, 0, 20);
@@ -178,15 +178,15 @@
     let bounces = 0;
     for (let i = 0; i < 2000 && G.balls.includes(ring); i++) {
       G.step(1 / 60);
-      bounces = Math.max(bounces, ring.bn);
+      bounces = Math.max(bounces, ring.bounces);
     }
     ok('Ringkugel prallt dreimal ab und ist beim vierten Mal weg', bounces === 4 && !G.balls.includes(ring), bounces);
 
     withTarget();
     G.grant(st, 'rball');
     G.useItem(st);
-    const hunter = G.balls.find(b => b.type === 'rball' && !b.str);
-    if (hunter) G.bombBlow(hunter.m.position.clone(), st, null);
+    const hunter = G.balls.find(b => b.target);
+    if (hunter) G.bombBlow(hunter.mesh.position.clone(), st, null);
     ok('Eine Bombe räumt eine Spürkugel ab', hunter && !G.balls.includes(hunter));
 
     // ---------- Treffer ----------

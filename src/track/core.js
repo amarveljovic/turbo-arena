@@ -37,6 +37,8 @@ for (let i = 0; i < N; i++) {
   const b = TG[idw(i + 6)];
   CURV.push((a.x * b.z - a.z * b.x) / 7.2);
 }
+const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+// 0 to 1 with a soft start and end
 const sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const at = (i, o, y = 0) => {
   i = idw(Math.round(i));

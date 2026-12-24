@@ -40,6 +40,37 @@ function hangPos(r, t = 0) {
     r.z - Math.cos(r.vh) * d
   );
 } // the Greifarm sits low and tight on the rear (no hover)
+
+// one hit event for pose, minimap, sound and gems (gems are inside hitRacer); blocked hits give no reaction at all
+function hitEv(v, by) {
+  v.mmWob = 0.6;
+  v.react = { k: 'flinch', t: 0.5 };
+  if (!by || by === v) return;
+  if (!by.fin && !(by.react && by.react.k === 'flinch' && by.react.t > 0)) by.react = { k: 'cheer', t: 0.9 };
+  // the player hears that he has hit somebody
+  if (by.me && RACE.t >= RACE.pingFrom) {
+    RACE.pingFrom = RACE.t + 0.5;
+    beep(1320, 0.09, 0.05);
+    setTimeout(() => beep(1760, 0.12, 0.05), 90);
+  }
+}
+// effect without a spin (beetle, grabber, curse): same blocking rules as an item hit, same event, no gem loss
+function affect(v, by) {
+  if (prot(v) || v.fin || v.fall) return false;
+  hitEv(v, by);
+  return true;
+}
+// the hologram (Doppel-Ich) takes three of ten hits
+function decoyHit(r) {
+  if (!(r.decoy > 0) || Math.random() >= 0.3) return false;
+  r.decoy = 0;
+  if (r.me || heard(r)) {
+    shatter(v3(r.x + 1.6, r.ey + r.y + 1, r.z), '#5ff2ff');
+    sfx('pop');
+  }
+  return true;
+}
+
 function hitRacer(r, type, src = 'item', by = null, from = null, coins = null) {
   if (prot(r) || r.stun > 0 || r.recover > 0 || r.fin || r.fall) return false;
   if (src === 'item') {
@@ -85,35 +116,3 @@ function hitFx(r, type) {
     if (lv > 0) HSTOP = 0.04 + 0.03 * lv;
   }
 }
-// stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m,
-// flat), oil as before
-function throwTrap(r, type, fw) {
-  const fx = Math.sin(r.vh);
-  const fz = Math.cos(r.vh);
-  const s = fw ? 1 : -1;
-  const d = fw ? (type === 'mine' ? 17 : 12) : type === 'oil' ? 6.5 : type === 'mine' ? 5.5 : 8;
-  const from = v3(r.x + s * fx * 1.6, r.ey + 1.4, r.z + s * fz * 1.6);
-  const to = v3(r.x + s * fx * d, 0, r.z + s * fz * d);
-  to.y = roadY(to.x, to.z, r.idx);
-  const mesh = trapModel(type);
-  mesh.position.copy(from);
-  const t = {
-    type,
-    mesh,
-    from,
-    to,
-    f: 0,
-    state: 'fly',
-    age: 0,
-    owner: r,
-    safe: 1.0,
-    arc: !fw && type === 'mine' ? 0.5 : 3
-  };
-  traps.push(t);
-  if (traps.length > 18) {
-    const o = traps.shift();
-    S.remove(o.mesh);
-  }
-  if (r.me || dist2(r, st) < 900) sfx('use_' + type);
-}
-const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;

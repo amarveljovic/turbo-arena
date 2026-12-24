@@ -54,7 +54,7 @@
 ## Wo fange ich an?
 - **Fahrgefühl:** `config/fahrwerte.js`. Wirkung messen mit `tests/physik.js`, `tests/gelaende.js`, Sets vergleichen mit `tests/balance.js`.
 - **Neuer Fahrer, neues Fahrzeug, neue Räder:** Modell in `tools/forge/` bauen, Eintrag in `config/garage.js`. Mehr ist nicht nötig, jedes Teil passt zu jedem.
-- **Neues Item:** Eintrag in `items/catalog.js`, Aussehen in `items/models.js`, Wirkung in `items/traps.js`, `flyers.js` oder `effects.js`.
+- **Neues Item:** Eintrag in `items/catalog.js`, Aussehen in `items/models.js`, Einsatz in `USE` (`items/use.js`), Wirkung in `items/traps.js`, `flyers.js` oder `specials.js`, wann die KI es benutzt in `ai/ai.js` (`AI_WAIT`, `AI_MOMENT`).
 - **Neue Strecke:** `src/track/README.md`, Abschnitt „Neue Strecke“.
 - **Neuer Effekt:** Rezept in `fx/recipes.js`, Vibration in `fx/haptics.js`.
 - **Farben und Modelle:** `tools/forge/README.md`.

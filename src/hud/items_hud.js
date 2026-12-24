@@ -71,7 +71,7 @@ function hudIncoming() {
     buzz('warn');
   }
   {
-    const pm = inc.p.mesh || inc.p.m;
+    const pm = inc.p.mesh;
     if (pm) {
       const rx = pm.position.x - st.x;
       const rz = pm.position.z - st.z;

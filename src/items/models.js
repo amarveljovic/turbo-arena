@@ -184,5 +184,3 @@ function shelveItems(gltf) {
   boxesBuild();
   gemsBuild();
 }
-
-const balls = [];

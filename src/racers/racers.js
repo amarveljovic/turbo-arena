@@ -93,7 +93,7 @@ function mkState(i, idx, o) {
     invN: 0,
     invS: 0,
     curse: 0,
-    cCd: 0,
+    passFrom: 0,
     react: null,
     mmWob: 0,
     sparkCd: 0,

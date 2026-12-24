@@ -24,15 +24,15 @@
       p1 = 0;
     for (let i = 0; i < 3000; i++) {
       if (G.drawItem(5, ['turbo']) === 'turbo3' || G.drawItem(5, ['turbo']) === 'turbo') dup++;
-      G.RACE.srBusy = 0;
+      G.RACE.rareBusy = 0;
       if (['curse', 'weather'].includes(G.drawItem(12, ['curse']))) sr++;
       const k = G.drawItem(1, []);
       if (['rball', 'drone', 'hook', 'comet', 'curse', 'weather'].includes(k)) p1++;
     }
-    G.RACE.srBusy = 30;
+    G.RACE.rareBusy = 30;
     let busy = 0;
     for (let i = 0; i < 2000; i++) if (['curse', 'weather'].includes(G.drawItem(12, []))) busy++;
-    G.RACE.srBusy = 0;
+    G.RACE.rareBusy = 0;
     return { keys: G.IKEYS.slice().sort(), sums, dup, sr, p1, busy, last: Object.keys(c).length };
   });
   ok(
@@ -217,7 +217,7 @@
     const n1 = G.balls.length;
     G.useItem(st);
     const c = G.balls[G.balls.length - 1];
-    o.rball = G.balls.length === n1 + 1 && !!c.str && c.type === 'rball';
+    o.rball = G.balls.length === n1 + 1 && !c.target && c.type === 'rball';
     o.me = st.place;
     G.inp.back = false;
     st.item = 'gball';
