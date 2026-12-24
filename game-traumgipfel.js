@@ -10351,269 +10351,281 @@ function hammerStep(dt) {
     }
   }
 }
-// ---------- AI: medium. own lines, pads/ramps by choice, dodges what it sees, sometimes errs ----------
+// ---------- the computer drivers: own lines, pads and ramps by choice, dodging what they see, sometimes a mistake ----------
+// r.ai is the character of one driver (racers/racers.js: his line, his skills, how fast he reacts) and what he has in
+// mind right now. Once per picture: where to go > steer there > drift, shake off a beetle, trick > use the item.
+const AI_TRAPS = ['oil', 'mine', 'fakebox'];
+
 function aiCtl(r, dt) {
   const a = r.ai;
   a.t += dt;
   const lat = latOf(r);
+  const wish = { steer: aiSteer(r, a, lat, aiLane(r, a, dt, lat)), drift: false, gas: true };
+  aiDrift(r, a, dt, wish);
+  aiShakeOff(r, a, dt, wish);
+  if (aiTrick(r, a)) return { steer: 0, drift: false, gas: true, trick: true };
+  if (r.item && r.stun <= 0) {
+    a.useT -= dt;
+    if (aiUseNow(r, a, dt, lat)) useItem(r);
+  }
+  return wish;
+}
+
+const aiLimit = v => Math.max(-1, Math.min(1, v));
+// is point i of the track in front of him, between near and far points away?
+function aiAhead(r, i, near, far) {
+  const d = idw(i - r.idx);
+  return d > near && d < far;
+}
+
+// ---------- where to go: metres to the left of the middle ----------
+function aiLane(r, a, dt, lat) {
+  const bend = CURV[idw(r.idx + 40)];
+  // his own line with a slow sway, through bends more on the inside
   let to = a.line * 0.8 + Math.sin(RACE.t * a.wf + a.ph) * 1.8;
-  const cA = CURV[idw(r.idx + 40)];
-  to -= Math.sign(cA) * Math.min(1, Math.abs(cA) * 70) * a.inside;
+  to -= Math.sign(bend) * Math.min(1, Math.abs(bend) * 70) * a.inside;
+  to = aiMistake(a, dt, lat, bend) ?? to;
+  const goal = aiGoal(r, a, lat);
+  const past = aiOvertake(r, a, dt, lat);
+  to = goal ?? past ?? to;
+  if (Math.random() < a.sight) to = aiDodge(r, lat, to);
+  to = TRACK.aiLane(r, a, lat, to);
+  // a trap in his hand: drop it on the line of the one behind
+  if (AI_TRAPS.includes(r.item) && r.roll <= 0) {
+    const behind = racers.find(q => q !== r && r.prog - q.prog > 3 && r.prog - q.prog < 26);
+    if (behind) to = latOf(behind);
+  }
+  return Math.max(-W + 0.8, Math.min(W - 0.8, to));
+}
+
+// now and then he comes out of a bend too wide, for a second or two
+function aiMistake(a, dt, lat, bend) {
   if (a.wide > 0) {
     a.wide -= dt;
-    to = a.wideO;
-  } else if (Math.random() < dt * a.err) {
-    a.wide = 0.8 + Math.random() * 1.2;
-    const sd = Math.sign(cA) || 1;
-    a.wideO = Math.max(-W + 0.5, Math.min(W - 0.5, lat + sd * (4 + Math.random() * 3)));
+    return a.wideO;
   }
-  let fixed = false;
+  if (Math.random() < dt * a.err) {
+    a.wide = 0.8 + Math.random() * 1.2;
+    const side = Math.sign(bend) || 1;
+    a.wideO = Math.max(-W + 0.5, Math.min(W - 0.5, lat + side * (4 + Math.random() * 3)));
+  }
+  return null;
+}
+
+// the item box, boost pad or ramp ahead that he goes for; he makes up his mind once for each of them
+function aiGoal(r, a, lat) {
+  let goal = null;
   if (!r.item2 && r.roll <= 0)
     for (const row of ROWS) {
-      const d = idw(row - r.idx);
-      if (d > 6 && d < 80) {
-        if (a.boxRow !== row) {
-          a.boxRow = row;
-          a.boxGo = Math.random() < a.boxSkill;
-          let best = 1e9;
-          for (const b of boxes)
-            if (b.i === row && b.t <= 0) {
-              const e = Math.abs(b.o - lat) + Math.random() * 2.5;
-              if (e < best) {
-                best = e;
-                a.boxO = b.o;
-              }
-            }
-        }
-        if (a.boxGo) {
-          to = a.boxO;
-          fixed = true;
-        }
+      if (!aiAhead(r, row, 6, 80)) continue;
+      if (a.boxRow !== row) {
+        a.boxRow = row;
+        a.boxGo = Math.random() < a.boxSkill;
+        aiPickBox(a, row, lat);
       }
+      if (a.boxGo) goal = a.boxO;
     }
-  if (!fixed)
-    for (const pd of SEC.pads) {
-      const d = idw(pd.i - r.idx);
-      if (d > 8 && d < 90) {
-        if (a.padI !== pd.i) {
-          a.padI = pd.i;
-          a.padGo = Math.random() < a.padSkill;
-        }
-        if (a.padGo) {
-          to = pd.o;
-          fixed = true;
-        }
-      }
+  if (goal !== null) return goal;
+  for (const pad of SEC.pads) {
+    if (!aiAhead(r, pad.i, 8, 90)) continue;
+    if (a.padI !== pad.i) {
+      a.padI = pad.i;
+      a.padGo = Math.random() < a.padSkill;
     }
-  if (!fixed)
-    for (const rm of SEC.ramps) {
-      const d = idw(rm.i0 - r.idx);
-      if (d > 4 && d < 110) {
-        if (a.rampI !== rm.i0) {
-          a.rampI = rm.i0;
-          a.rampGo = Math.random() < a.rampSkill;
-        }
-        if (a.rampGo) {
-          to = (rm.o0 + rm.o1) / 2;
-          fixed = true;
-        }
-      }
+    if (a.padGo) goal = pad.o;
+  }
+  if (goal !== null) return goal;
+  for (const ramp of SEC.ramps) {
+    if (!aiAhead(r, ramp.i0, 4, 110)) continue;
+    if (a.rampI !== ramp.i0) {
+      a.rampI = ramp.i0;
+      a.rampGo = Math.random() < a.rampSkill;
     }
-  // overtaking: pick the free side of a rider just ahead
+    if (a.rampGo) goal = (ramp.o0 + ramp.o1) / 2;
+  }
+  return goal;
+}
+
+// one of the nearer boxes of the row that is there right now
+function aiPickBox(a, row, lat) {
+  let best = 1e9;
+  for (const b of boxes) {
+    if (b.i !== row || b.t > 0) continue;
+    const far = Math.abs(b.o - lat) + Math.random() * 2.5;
+    if (far < best) {
+      best = far;
+      a.boxO = b.o;
+    }
+  }
+}
+
+// somebody right in front of him: past on the free side
+function aiOvertake(r, a, dt, lat) {
   if (a.pass > 0) {
     a.pass -= dt;
-    if (!fixed) to = a.passO;
-  } else {
-    for (const q of racers) {
-      if (q === r) continue;
-      const dd = q.prog - r.prog;
-      if (dd > 0 && dd < 9) {
-        const ql = latOf(q);
-        if (Math.abs(ql - lat) < 1.9) {
-          const side = ql > lat ? -1 : 1;
-          const o = ql + side * 2.8;
-          a.passO = Math.abs(o) < W - 1 ? o : ql - side * 2.8;
-          a.pass = 1.2;
-          if (!fixed) to = a.passO;
-          break;
-        }
-      }
-    }
+    return a.passO;
   }
-  // dodge visible obstacles: residents and traps on the line
-  if (Math.random() < a.sight) {
-    to = TRACK.aiDodge(r, lat, to);
-    for (const t of traps) {
-      if (t.state !== 'set' || t.owner === r) continue;
-      const ti = nearestXZ(t.mesh.position.x, t.mesh.position.z, r.idx);
-      const d = idw(ti - r.idx);
-      if (d > 3 && d < 55) {
-        const n = NL[ti];
-        const tl = (t.mesh.position.x - P[ti].x) * n.x + (t.mesh.position.z - P[ti].z) * n.z;
-        if (Math.abs(tl - to) < 2.2) {
-          to = tl + (to > tl ? 2.7 : -2.7);
-          break;
-        }
-      }
-    }
+  for (const q of racers) {
+    const gap = q.prog - r.prog;
+    if (q === r || gap <= 0 || gap >= 9) continue;
+    const his = latOf(q);
+    if (Math.abs(his - lat) >= 1.9) continue;
+    const side = his > lat ? -1 : 1;
+    const free = his + side * 2.8;
+    a.passO = Math.abs(free) < W - 1 ? free : his - side * 2.8;
+    a.pass = 1.2;
+    return a.passO;
   }
-  to = TRACK.aiLane(r, a, lat, to);
-  // traps: drop them on the follower's line
-  if ((r.item === 'oil' || r.item === 'mine' || r.item === 'fakebox') && r.roll <= 0) {
-    for (const q of racers) {
-      const dd = r.prog - q.prog;
-      if (q !== r && dd > 3 && dd < 26) {
-        to = latOf(q);
-        break;
-      }
-    }
+  return null;
+}
+
+// around what he sees on the road: residents of the track and traps of the others
+function aiDodge(r, lat, to) {
+  const lane = TRACK.aiDodge(r, lat, to);
+  for (const t of traps) {
+    if (t.state !== 'set' || t.owner === r) continue;
+    const { x, z } = t.mesh.position;
+    const i = nearestXZ(x, z, r.idx);
+    if (!aiAhead(r, i, 3, 55)) continue;
+    const trap = (x - P[i].x) * NL[i].x + (z - P[i].z) * NL[i].z;
+    if (Math.abs(trap - lane) < 2.2) return trap + (lane > trap ? 2.7 : -2.7);
   }
-  to = Math.max(-W + 0.8, Math.min(W - 0.8, to));
-  const j = r.idx + 16 + Math.round(r.spd * 0.3);
-  const tp = at(j, to);
-  const e = wrap(Math.atan2(tp.x - r.x, tp.z - r.z) - r.vh);
-  let steer = Math.max(-1, Math.min(1, e * 2.6 + (Math.random() - 0.5) * 0.08));
-  let drift = false;
-  // Ringkugel: line the bike up on a rider ahead before throwing
-  // (only on straighter parts, and never further towards an edge that is already close: aiming used to pin riders to
-  // the tunnel wall)
-  if (r.item === 'gball' && r.roll <= 0 && a.useT <= 0 && Math.abs(CURV[idw(r.idx + 20)]) < 1 / 160) {
-    let best = null;
-    let bd = 1e9;
-    for (const q of racers) {
-      if (q === r || q.fin) continue;
-      const dx = q.x - r.x;
-      const dz = q.z - r.z;
-      const d = Math.hypot(dx, dz);
-      if (d > 7 && d < 38) {
-        const ang = wrap(Math.atan2(dx, dz) - r.h);
-        if (Math.abs(ang) < 0.45 && d < bd) {
-          bd = d;
-          best = ang;
-        }
-      }
-    }
-    if (best !== null) {
-      const s2 = Math.max(-1, Math.min(1, steer * 0.35 - best * 3.2));
-      if (!(Math.abs(lat) > W - 3.5 && s2 * lat > 0)) steer = s2;
-    }
-  }
-  // close to a wall: steer away from it (steer > 0 is left, lat > 0 is the left side)
-  if (Math.abs(lat) > WL[r.idx] - 2.6) steer = Math.max(-1, Math.min(1, steer - Math.sign(lat) * 0.7));
-  // drift-turbos in real bends only, in the bend's direction
-  const cD = CURV[idw(r.idx + 25)];
+  return lane;
+}
+
+// ---------- steering: + is left, like lat ----------
+function aiSteer(r, a, lat, to) {
+  const p = at(r.idx + 16 + Math.round(r.spd * 0.3), to);
+  const off = wrap(Math.atan2(p.x - r.x, p.z - r.z) - r.vh);
+  let steer = aiLimit(off * 2.6 + (Math.random() - 0.5) * 0.08);
+  // a Ringkugel flies straight: on straighter parts he lines up on a rival before he throws
+  if (r.item === 'gball' && r.roll <= 0 && a.useT <= 0 && Math.abs(CURV[idw(r.idx + 20)]) < 1 / 160)
+    steer = aiLineUp(r, lat, steer);
+  // close to a wall: away from it
+  if (Math.abs(lat) > WL[r.idx] - 2.6) steer = aiLimit(steer - Math.sign(lat) * 0.7);
+  return steer;
+}
+
+// rivals a thrown ball can reach: how far, and how far beside his nose
+const aiInReach = (r, far) =>
+  racers
+    .filter(q => q !== r && !q.fin)
+    .map(q => ({
+      far: Math.hypot(q.x - r.x, q.z - r.z),
+      angle: wrap(Math.atan2(q.x - r.x, q.z - r.z) - r.h)
+    }))
+    .filter(t => t.far > 7 && t.far < far);
+
+// never further towards an edge that is already close
+function aiLineUp(r, lat, steer) {
+  let nearest = null;
+  for (const t of aiInReach(r, 38)) if (Math.abs(t.angle) < 0.45 && (!nearest || t.far < nearest.far)) nearest = t;
+  if (!nearest) return steer;
+  const aimed = aiLimit(steer * 0.35 - nearest.angle * 3.2);
+  return Math.abs(lat) > W - 3.5 && aimed * lat > 0 ? steer : aimed;
+}
+
+// ---------- drift, beetle, trick ----------
+// drift turbos in real bends only, in the direction of the bend
+function aiDrift(r, a, dt, wish) {
+  const bend = CURV[idw(r.idx + 25)];
   a.driftCool -= dt;
   if (a.drift > 0) {
     a.drift -= dt;
-    drift = true;
-    if (a.drift > a.driftLen - 0.3) steer = -Math.sign(a.dSign) * 0.7;
-    if (Math.abs(cD) < 1 / 200 && a.drift < a.driftLen - 1) a.drift = 0;
+    wish.drift = true;
+    if (a.drift > a.driftLen - 0.3) wish.steer = -Math.sign(a.dSign) * 0.7;
+    if (Math.abs(bend) < 1 / 200 && a.drift < a.driftLen - 1) a.drift = 0;
   } else if (
     a.driftCool <= 0 &&
     !a.boxGo &&
     r.spd > 26 &&
     r.stun <= 0 &&
-    Math.abs(cD) > 1 / 110 &&
+    Math.abs(bend) > 1 / 110 &&
     r.ground &&
     TRACK.aiDrift(r.idx)
   ) {
-    a.dSign = Math.sign(cD);
+    a.dSign = Math.sign(bend);
     a.driftLen = a.drift = 2.4 + Math.random() * 2.6;
     a.driftCool = 2 + Math.random() * 3.5;
-    drift = true;
-    steer = -a.dSign * 0.7;
+    wish.drift = true;
+    wish.steer = -a.dSign * 0.7;
   }
-  // mirror beetle on board: after a moment of surprise it is shaken off (hard left, hard right ...), beside an open
-  // edge at once
-  if (r.invert > 0) {
-    a.bug = (a.bug || 0) + dt;
-    if (a.bug > (EDGE.near(r.idx) ? 0.2 : 1.3) + a.react) {
-      steer = Math.floor(a.bug / 0.2) % 2 ? 1 : -1;
-      drift = false;
-    }
-  } else {
+}
+
+// a mirror beetle on board: after a moment of surprise hard left, hard right ... beside an open edge at once
+function aiShakeOff(r, a, dt, wish) {
+  if (!(r.invert > 0)) {
     a.bug = 0;
+    return;
   }
-  // tricks off ramps (landing boost) — not always
-  if (r.air && !r.trick && r.airT > 0.06) {
-    if (a.trickWait === 0) a.trickWait = Math.random() < a.trickSkill ? 0.05 + Math.random() * 0.15 : -1;
-    if (a.trickWait > 0 && r.airT > a.trickWait) {
-      return { steer: 0, drift: false, gas: true, trick: true };
-    }
-  }
+  a.bug = (a.bug || 0) + dt;
+  if (a.bug <= (EDGE.near(r.idx) ? 0.2 : 1.3) + a.react) return;
+  wish.steer = Math.floor(a.bug / 0.2) % 2 ? 1 : -1;
+  wish.drift = false;
+}
+
+// tricks off ramps (they give a landing boost), but not always: a.trickWait = when, -1 = not this time
+function aiTrick(r, a) {
   if (r.ground) a.trickWait = 0;
-  // items
-  if (r.item && r.stun <= 0) {
-    const k = r.item;
-    a.useT -= dt;
-    let use = a.useT <= 0;
-    if (k === 'oil' || k === 'mine' || k === 'fakebox') {
-      for (const q of racers) {
-        const dd = r.prog - q.prog;
-        if (q !== r && dd > 3 && dd < 18 && Math.random() < dt * 1.2) {
-          use = true;
-          break;
-        }
-      }
-    }
-    const inc = r.inc;
-    if (k === 'double' && inc) use = true;
-    if (k === 'curse' && r.place === 1) use = false;
-    if (k === 'hook') {
-      const q = aheadOf(r);
-      use = use && !!q && q.prog - r.prog < 30 && (!!q.item || a.useT < -5);
-    }
-    // Turbo-Kapsel: on a straight, with a free line ahead; in the tunnel wait if the line is blocked
-    if ((k === 'turbo' || k === 'turbo3') && use) {
-      const curvy = Math.abs(CURV[idw(r.idx + 30)]) > 1 / 70;
-      let blocked = false;
-      for (const q of racers) {
-        if (q === r) continue;
-        const dd = q.prog - r.prog;
-        if (dd > 0 && dd < 14 && Math.abs(latOf(q) - lat) < 2.2) blocked = true;
-      }
-      if ((curvy || blocked) && a.useT > -4) use = false;
-    }
-    if (k === 'hammer') {
-      use = false;
-      if (inc && PRJ[inc.type].hw > 0) {
-        if (a.hamFor !== inc.p) {
-          a.hamFor = inc.p;
-          const hw = PRJ[inc.type].hw;
-          const x = Math.random();
-          a.hamAt =
-            x < 0.8
-              ? 0.14 + Math.random() * (hw + 0.12) + a.react * 0.2
-              : x < 0.9
-                ? hw + 0.45 + Math.random() * 0.3
-                : Math.random() * 0.05;
-        }
-        if (inc.t <= a.hamAt) use = true;
-      }
-    }
-    if (k === 'gball') {
-      const ready = a.useT <= 0;
-      use = false;
-      if (ready)
-        for (const q of racers) {
-          if (q === r || q.fin) continue;
-          const dx = q.x - r.x;
-          const dz = q.z - r.z;
-          const d = Math.hypot(dx, dz);
-          if (d > 7 && d < 34) {
-            const ang = Math.abs(wrap(Math.atan2(dx, dz) - r.h));
-            if (ang < 0.07 + Math.random() * 0.06) {
-              use = true;
-              break;
-            }
-          }
-        }
-      if (a.useT < -6) use = true;
-    }
-    if (k === 'rball' || k === 'beetle') use = use && !!aheadOf(r);
-    if (use) useItem(r);
+  if (!r.air || r.trick || r.airT <= 0.06) return false;
+  if (a.trickWait === 0) a.trickWait = Math.random() < a.trickSkill ? 0.05 + Math.random() * 0.15 : -1;
+  return a.trickWait > 0 && r.airT > a.trickWait;
+}
+
+// ---------- items: each one has its moment. a.useT runs down from the moment he got it, ready = it is over ----------
+function aiUseNow(r, a, dt, lat) {
+  const ready = a.useT <= 0;
+  const moment = AI_MOMENT[r.item];
+  return moment ? moment(r, a, ready, dt, lat) : ready;
+}
+const AI_MOMENT = {
+  oil: aiDrop,
+  mine: aiDrop,
+  fakebox: aiDrop,
+  double: (r, a, ready) => ready || !!r.inc,
+  curse: (r, a, ready) => ready && r.place !== 1,
+  rball: (r, a, ready) => ready && !!aheadOf(r),
+  beetle: (r, a, ready) => ready && !!aheadOf(r),
+  // the grabber waits a while for somebody who has something to steal
+  hook(r, a, ready) {
+    const q = aheadOf(r);
+    return ready && !!q && q.prog - r.prog < 30 && (!!q.item || a.useT < -5);
+  },
+  turbo: aiCapsule,
+  turbo3: aiCapsule,
+  hammer: aiBlock,
+  gball: (r, a, ready) =>
+    (ready && aiInReach(r, 34).some(t => Math.abs(t.angle) < 0.07 + Math.random() * 0.06)) || a.useT < -6
+};
+
+// traps: soon after somebody has come close behind
+function aiDrop(r, a, ready, dt) {
+  const close = q => q !== r && r.prog - q.prog > 3 && r.prog - q.prog < 18;
+  const tempted = racers.some(q => close(q) && Math.random() < dt * 1.2);
+  return ready || tempted;
+}
+
+// Turbo-Kapsel: on a straight with a free line ahead; after four seconds of waiting anywhere
+function aiCapsule(r, a, ready, dt, lat) {
+  if (!ready || a.useT <= -4) return ready;
+  const curvy = Math.abs(CURV[idw(r.idx + 30)]) > 1 / 70;
+  const inTheWay = q => q !== r && q.prog > r.prog && q.prog - r.prog < 14 && Math.abs(latOf(q) - lat) < 2.2;
+  return !curvy && !racers.some(inTheWay);
+}
+
+// the hammer knocks a flying item away: mostly in time, sometimes too early or too late
+function aiBlock(r, a) {
+  const inc = r.inc;
+  const window = inc && PRJ[inc.type].hw;
+  if (!(window > 0)) return false;
+  if (a.hamFor !== inc.p) {
+    a.hamFor = inc.p;
+    const luck = Math.random();
+    if (luck < 0.8) a.hamAt = 0.14 + Math.random() * (window + 0.12) + a.react * 0.2;
+    else if (luck < 0.9) a.hamAt = window + 0.45 + Math.random() * 0.3;
+    else a.hamAt = Math.random() * 0.05;
   }
-  return { steer, drift, gas: true };
+  return inc.t <= a.hamAt;
 }
 // ---------- Kronenwächter: a small propeller robot of its own (not one of the twelve riders) ----------
 // Before the start he shows the countdown 3-2-1 above the grid (from the race clock) and flies off upwards. After a real
