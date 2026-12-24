@@ -55,3 +55,9 @@ const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')
 document.addEventListener('contextmenu',e=>e.preventDefault());
 let tipT=null;function hideTip(){if(!tipT)tipT=setTimeout(()=>$('tip').style.opacity=0,3000)}
 setTimeout(hideTip,2500);
+
+// what the player wants right now (touch or keys), in the form the driving model takes (physics/drive.js)
+function playerCtl(){
+  const steer=inp.steer||((keys.ArrowLeft||keys.KeyA)?1:0)-((keys.ArrowRight||keys.KeyD)?1:0),drift=!!(inp.drift||keys.Space||keys.ShiftLeft||keys.KeyX),
+    brake=!!(keys.ArrowDown||keys.KeyS||inp.brake),gas=!brake&&!!(inp.gas||drift||keys.ArrowUp||keys.KeyW||(AUTOGAS&&RACE.go)),trick=inp.trick;
+  inp.trick=false;return {steer,drift,gas,brake,trick}}

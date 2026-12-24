@@ -69,6 +69,10 @@ const LVC=['#3fa9ff','#ff8a1f','#c04dff'], LVN=['Blauer','Oranger','Lila'];   //
 // MK8 gibt allen Stufen dasselbe Tempo (×1,14 bei MT-Stufe 18); unser Faktor 1,25 ist eigene Skala (unsere Grundgeschwindigkeit
 // und Kamera wirken ruhiger, 1,14 fühlte sich im Test zu schwach an). Die Stufen unterscheiden sich in Länge, Funken, Klang und Schub.
 const BOOST=[[.633,1.25,14],[1.767,1.25,16],[2.9,1.25,18]];
+// --- Treffer: was ein Item mit dem Fahrzeug macht, solange man benommen ist ---
+//     bis = langsamer wird er dadurch nicht (m/s), bremst = m/s², dreht = rad/s, schiebt = rutscht so schnell zur Seite (m/s)
+const TREFFER={slip:{bis:9,bremst:26,dreht:13,schiebt:3.2},mine:{bis:.8,bremst:95,dreht:9},drone:{bis:.8,bremst:95,dreht:9},
+  zap:{bis:MAX*.35,bremst:55,dreht:0},tumble:{bis:MAX*.5,bremst:45,dreht:9},ball:{bis:MAX*.3,bremst:70,dreht:11}};
 // --- Wände ---
 const WAND={abprall:.05,      // wie stark die Wand dich weg schubst (rad)
   verlust:.04, verlustWinkel:.8,                      // Tempoverlust: Grundwert + je steiler du reinfährst

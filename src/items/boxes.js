@@ -37,3 +37,21 @@ function boxTick(dt,t){if(!boxI.glass)return;const open=RACE.go&&RACE.t>=BOX_APP
     star.makeRotationY(Math.atan2(cam.position.x-b.p.x,cam.position.z-b.p.z)-m.rotation.y);boxI.star.setMatrixAt(n,out.multiplyMatrices(m.matrix,star).multiply(ITEM_PARTS.box_stern.matrix));n++;
     if(on&&dice()<dt*.9&&inView(b.p,60))twinkleFx(b.p,1.4)}
   for(const k in boxI){boxI[k].count=n;boxI[k].instanceMatrix.needsUpdate=true}}
+
+// whoever touches a box first gets it (in a new order every time); those who already carry something pass through, but the box is gone
+const boxOrder=Object.keys(RIDERS).map((_,i)=>i);
+function boxesStep(dt){
+  for(let k=boxOrder.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[boxOrder[k],boxOrder[j]]=[boxOrder[j],boxOrder[k]]}
+  for(const b of boxes){
+    if(b.t>0){b.t-=dt;continue}
+    if(RACE.t<BOX_APPEAR||b.tw)continue;
+    for(const k of boxOrder){const r=racers[k],far=dist2(r,b.p);
+      if(r.fin||far>=BOX_R2||r.y>=2.8||r===b.who)continue;   // the last one has to leave first
+      boxTaken(b,r);break}}}
+function boxTaken(b,r){
+  b.t=BOX_BACK;b.who=r;if(b.dbl)boxes.find(q=>q.tw===b).t=BOX_BACK;
+  if(r.item2||r.roll>0){if(r.me){flash('Box weggeschnappt!','#ffe9a8');sfx('pop')}}
+  else{
+    if(r.place===1&&NOUSE1.includes(r.item)){r.item=null;r.icount=0;if(r.me){hudItem();flash('Item weggeworfen: neue Chance','#ffe9a8')}}
+    giveItem(r,b.dbl)}
+  const near=dist2(r,st);if(near<1200)boxFx(b.p);if(r.me)buzz('item');else if(near<300)sfx('tick')}

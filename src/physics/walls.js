@@ -1,3 +1,4 @@
+// ---------- walls: how far a vehicle may go to the side, and what happens when it touches ----------
 // v20.6: how far the vehicle's middle may go to each side here: the drawn wall face minus half its width, and a step up beside
 // it (upper rampart line, side of a ramp) counts as a wall for the vehicle's SIDE, not only for its middle
 const WLIM=[0,0],stepUp=(i,j,l,y)=>rampH(i,l)>y||rampH(j,l)>y;
@@ -10,14 +11,6 @@ function wallLim(r,i,lat){const hw=r.hw||.95,lim=WF[i]-hw;let hi=lim,lo=-lim;
 // after a shove from another rider: back inside the walls at once (the bridge's open edge stays open)
 function wallKeep(r){if(r.fall||r.fin)return;const i=r.idx=nearest(r);if(openEdge(i)){edgePush(r);return}const p=P[i],n=NL[i],lat=(r.x-p.x)*n.x+(r.z-p.z)*n.z,lo=wallLim(r,i,lat)[0],hi=WLIM[1],t=lat>hi?hi:lat<lo?lo:lat;
   if(t!==lat){r.x+=n.x*(t-lat);r.z+=n.z*(t-lat)}}
-function startFall(r){if(r.fall||r.fin)return;
-  r.fall=true;r.fallT=0;r.fvx=Math.sin(r.vh)*r.spd;r.fvz=Math.cos(r.vh)*r.spd;r.fside=0;
-  // v24.9 over the open edge: it leaves the deck sideways (4-6 m/s outwards, less along the bridge: it tips over the edge, it does not fly into the towers), so it never slides along the posts
-  if(openEdge(r.idx)){const n=NL[r.idx],t=TG[r.idx],sd=Math.sign(latOf(r))||1,a=(r.fvx*t.x+r.fvz*t.z)*.6,l=sd*Math.max(4,Math.min(6,sd*(r.fvx*n.x+r.fvz*n.z)));r.fvx=t.x*a+n.x*l;r.fvz=t.z*a+n.z*l;r.fside=sd}r.ground=false;r.air=false;r.dDir=0;r.dT=0;r.pick=false;r.boost=0;r.cap=0;r.invert=0;r.falls=(r.falls||0)+1;r.resc=null;guardCall(r);
-  if(r.me){flash('Absturz!','#ff9a7a');if(window.__fallLog)window.__fallLog.push(['fall',RACE.t,r.idx])}}
-function respawn(r){if(!r.fall)return;const tg=r.resc||rsTarget(r),i=tg.i,lat=tg.lat,p=tg.p;r.resc=null;
-  Object.assign(r,{fall:false,fallT:0,x:p.x,z:p.z,idx:i,ey:EL[i],y:rampH(i,lat),vy:0,ground:true,air:false,slip:0,yr:0,steer:0,spd:6,dDir:0,dT:0,pick:false,stun:0,spinA:0,recover:1.6,pLat:undefined,rampV:0,trick:false,prevDrift:true,land:.22,landK:.11});
-  r.fside=0;r.vh=r.h=yawAt(i);r.respawns=(r.respawns||0)+1;if(r.me||dist2(r,st)<900)sfx('land');if(r.me){flash('Zurück auf der Strecke!','#9ff3ff');if(window.__fallLog)window.__fallLog.push(['respawn',RACE.t,i,+lat.toFixed(2)])}}
 // v24.9: solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
 // (nose and tail, CONT) against boxes (and round towers) in track coordinates. It is pushed out along the nearest face in small steps (no snap); the part
 // of the motion into the face is taken away: while driving the travel direction turns along it (like the wall), while falling the
@@ -44,3 +37,27 @@ function edgePush(r){const i=r.idx;if(!EDGE.near(i))return false;
     const dfl=Math.min(WAND.abprall,Math.asin(Math.min(1,-vn))*.2),nx=tx*Math.cos(dfl)+wx*Math.sin(dfl),nz=tz*Math.cos(dfl)+wz*Math.sin(dfl),dv=wrap(Math.atan2(nx,nz)-r.vh);r.vh+=dv;r.h+=dv;r.voh=(r.voh||0)-dv*.85;
     if(r.hit<=0){const loss=Math.min(.45,WAND.verlust+WAND.verlustWinkel*-vn);r.spd*=1-loss;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.1&&r.me)sfx('bump')}}
   return true}
+
+// false = he has fallen over an open edge or had to be put back on the track
+function wallStep(r,dt){
+  if(edgePush(r))CAR.lat=latOf(r);
+  const lat=CAR.lat,open=openEdge(r.idx),lo=wallLim(r,r.idx,lat)[0],hi=WLIM[1];
+  if(open&&Math.abs(lat)>EDGE.post&&(r.y<.5||Math.abs(lat)>EDGE.face)){startFall(r);return false}   // his middle has passed the line of the posts (in the air: the deck)
+  if(Math.abs(lat)>(open?EDGE.face:CAR.wall)+3||!isFinite(r.x+r.z)){   // safety net: whoever is outside the world is put back at once
+    r.safeI=r.safeI??r.idx;const spd=r.spd;startFall(r);respawn(r);r.spd=Math.max(r.spd,Math.min(spd*.5,20));return false}
+  if(lat>hi)hitWall(r,dt,1,hi-lat);else if(lat<lo)hitWall(r,dt,-1,lo-lat);
+  return true}
+
+// the path turns along the wall with a small bounce away (the shown body follows within 0.1 s, so nothing snaps); the steeper the hit, the
+// more speed is lost, and he can steer away at once
+function hitWall(r,dt,side,push){
+  const n=CAR.n;r.x+=n.x*push;r.z+=n.z*push;
+  const into=Math.sin(r.vh-CAR.road)*side;if(into<=0)return;
+  const angle=Math.asin(Math.min(1,into)),bounce=Math.min(WAND.abprall,angle*.2)*(GEWICHT.ref/CAR.able.gewicht)**GEWICHT.wand,
+    turn=wrap((Math.cos(r.vh-CAR.road)>=0?CAR.road-side*bounce:CAR.road+Math.PI+side*bounce)-r.vh);
+  r.vh+=turn;r.h+=turn;r.voh=(r.voh||0)-turn*.85;if(r.yr*Math.cos(r.vh-CAR.road)*side>0)r.yr*=.5;
+  if(r.hit>0){r.spd=Math.max(0,r.spd-WAND.schleifen*dt);return}   // scraping along it
+  const steep=Math.sin(Math.min(angle,1.2)),loss=r.dDir?Math.min(.3,WAND.driftVerlust+WAND.driftWinkel*steep):Math.min(.45,WAND.verlust+WAND.verlustWinkel*steep);
+  r.spd*=1-loss;r.hit=.3;r.wallHit=(r.wallHit||0)+1;if(loss>.06)bandeHit(r.x,r.z,Math.min(1,loss*4));
+  if(loss>.1&&r.sparkCd<=RACE.t&&(r.me||dist2(r,st)<900)){
+    r.sparkCd=RACE.t+.45;const out=side*(r.hw||.95);if(r.me)sfx('bump');wallFx(r,v3(r.x+n.x*out,r.ey+.7,r.z+n.z*out))}}

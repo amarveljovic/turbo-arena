@@ -28,8 +28,8 @@ items/catalog items/models items/boxes
 characters/rig characters/face characters/swing characters/driver_pose
 vehicles/motion racers/racer_paint racers/assemble racers/racers racers/parts @live game/loading game/state
 input/item_button game/rules game/save hud/setup_map
-ui/portraits hud/minimap game/raceflow items/hits gems/gems items/use items/effects items/slots ai/ai
-guard/guard physics/walls_respawn physics/drive physics/step fx/haptics fx/recipes fx/rain audio/engine_drive
+ui/portraits hud/minimap game/raceflow game/countdown items/hits gems/gems items/use items/effects items/slots items/traps items/flyers ai/ai
+guard/guard physics/surface physics/clock physics/walls physics/fall physics/drive physics/drift physics/speed physics/steering physics/height physics/contact physics/step fx/haptics fx/recipes fx/rain audio/engine_drive
 hud/items_hud items/worn fx/exhaust_flame render/racer_frame render/race_camera render/render ui/screen_pause render/quality_perf
 ui/garage ui/podium game/loop
 '''.split()
