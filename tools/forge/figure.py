@@ -1,7 +1,7 @@
 """Figuren: Skelett, Haut (Gewichte), Gesicht (25 Ausdrucks-Morphs) und wiederkehrende Körperteile der Fahrer.
 
 Ein Fahrer sitzt im Bauplan schon in Fahrhaltung: Ursprung = Hüfte, y hoch, z nach vorn, x = seine linke Seite, Einheit Meter.
-Knochen- und Morphnamen sind dieselben wie bei AyVe und Queen Sirin, darum bewegt src/characters/ayve_rig.js alle Fahrer gleich.
+Knochen- und Morphnamen sind dieselben wie bei AyVe und Queen Sirin, darum bewegt src/characters/rig.js alle Fahrer gleich.
 Zusätzliche Knochen mit "X_" am Anfang (Ohren, Schweife, Schals) schwingen im Spiel von selbst nach.
 """
 import numpy as np

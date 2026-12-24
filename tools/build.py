@@ -115,7 +115,7 @@ def write_version(version):
         with open(path, encoding='utf-8') as f:
             text = f.read()
         text = re.sub(asset, r'\1?v=' + version, text)
-        text = re.sub(r"VERSION='turbo-arena-v[\d-]+'", "VERSION='turbo-arena-v" + version.replace('.', '-') + "'", text)
+        text = re.sub(r"VERSION = 'turbo-arena-v[\d-]+'", "VERSION = 'turbo-arena-v" + version.replace('.', '-') + "'", text)
         text = re.sub(r"(data-build=\")[\d.]+", r'\g<1>' + version, text)
         with open(path, 'w', encoding='utf-8') as f:
             f.write(text)
@@ -125,7 +125,7 @@ def main():
     os.chdir(ROOT)
     lists = {track: file_list(track) for track in TRACKS}
     check_files(lists)
-    version = re.search(r"const BUILD='([\d.]+)'", read('core/version')).group(1)
+    version = re.search(r"const BUILD = '([\d.]+)'", read('core/version')).group(1)
     for track, files in lists.items():
         check_contract(track, files)
         text = bundle(files)

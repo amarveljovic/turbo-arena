@@ -26,10 +26,10 @@ HOOK = ('{const o=window.__G;window.__G={' + ','.join(f"get {n}(){{return typeof
         'if(o)for(const k of Object.getOwnPropertyNames(o))if(!(k in window.__G))Object.defineProperty(window.__G,k,Object.getOwnPropertyDescriptor(o,k))}\n')
 
 # Tests können jeden Ton mithören, statt ihn abzuspielen (window.__sfxTap / __elTap / __beepTap)
-TAPS = [('const sfx=(n,...a)=>{', 'if(window.__sfxTap)window.__sfxTap(n,a);'),
-        ('function elPlay(n,v=.7){', 'if(window.__elTap)return window.__elTap(n,v);'),
-        ('const beep=(f,d,v)=>{', 'if(window.__beepTap)return window.__beepTap(f,d,v);')]
-LOOP = 'requestAnimationFrame(loop);\n}\n'
+TAPS = [('const sfx = (n, ...a) => {', 'if(window.__sfxTap)window.__sfxTap(n,a);'),
+        ('function elPlay(n, v = 0.7) {', 'if(window.__elTap)return window.__elTap(n,v);'),
+        ('const beep = (f, d, v) => {', 'if(window.__beepTap)return window.__beepTap(f,d,v);')]
+LOOP = '\nrequestAnimationFrame(loop);\n}\n'   # die letzte Zeile des Spiels
 
 
 def swap(text, old, new):
@@ -41,7 +41,7 @@ def swap(text, old, new):
 def hooked(folder, page, game):
     """Die Seite mit eingesetztem Spiel, Gestaltung und Testhaken."""
     code = open(os.path.join(folder, game)).read()
-    code = swap(code, LOOP, HOOK + 'if(!window.__noloop)requestAnimationFrame(loop);\n}\n')
+    code = swap(code, LOOP, '\n' + HOOK + 'if(!window.__noloop)requestAnimationFrame(loop);\n}\n')
     for start, tap in TAPS:
         code = swap(code, start, start + tap)
     page = re.sub(r'(?s)<script id="boot">.*?</script>', lambda m: f'<script type="module">\n{code}</script>', page)
@@ -63,7 +63,7 @@ def main(source, root='', outfile=''):
         os.symlink(os.path.join(root, name), link)
     ring = hooked(folder, page, 'game.js')
     open(f'{SITE}/index.html', 'w').write(ring)
-    open(f'{SITE}/mirror.html', 'w').write(swap(ring, '[-x*S,z*S,y]', '[x*S,z*S,y]'))
+    open(f'{SITE}/mirror.html', 'w').write(swap(ring, '[-x * S, z * S, y]', '[x * S, z * S, y]'))
     for game in sorted(os.listdir(folder)):
         track = re.fullmatch(r'game-([a-z]+)\.js', game)
         if track:

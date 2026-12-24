@@ -1,0 +1,7 @@
+# gebaut (tools/build.py) oder fremd
+game*.js
+vendor/
+assets/
+*.md
+*.html
+*.css
