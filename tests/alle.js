@@ -1,5 +1,5 @@
 // node tests/alle.js [name ...]   Alle Prüfungen mit einem Befehl: baut Spiel und Testseiten, startet dafür einen eigenen Server, lässt vier Tests
-// gleichzeitig laufen und schreibt eine Zeile je Test. Ohne Namen laufen alle (rund 6 Minuten), mit Namen nur die passenden:
+// gleichzeitig laufen und schreibt eine Zeile je Test. Ohne Namen laufen alle (rund 4 Minuten), mit Namen nur die passenden:
 //   node tests/alle.js touch rennen
 // Die ganze Ausgabe eines Tests liegt danach in /tmp/turbo-tests/<name>.txt.
 const { spawn, execFileSync } = require('child_process');
@@ -38,6 +38,7 @@ const TESTS = [
   ['touch', 'touch.js', [], says('23/23 checks ok')],
   ['auto-gas', 'auto.js', [], says('ALLE BESTANDEN')],
   ['pause', 'pause.js', [], says('errors 0')],
+  ['laden', 'laden.js', [], says('ALLE BESTANDEN')],
   ['speichern', 'save.js', [], says('ALLE BESTANDEN')],
   ['klang-traumgipfel', 'sfxtest.js', [OUT + '/klang', TRAUMGIPFEL], says('errors 0')],
   ['klang-kronenring', 'sfxtest.js', [OUT + '/klang', KRONENRING], says('errors 0')]

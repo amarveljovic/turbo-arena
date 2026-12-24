@@ -18,7 +18,7 @@ NAMES = '''
     P N LEN SEC W WL KB EL NL TG EDGE BELL MECH GUARD CROWD WF SETS
     IKEYS ITEMS WT HANG drawItem giveItem grant promote useItem hitRacer decoyHit aheadOf behindOf fairPlace bombBlow passCurse
     boxes gems traps drones balls X16 itemModel trapModel LOOK ITEM_PIC emit burst
-    PICK CER RFR RIDERS VEHICLES WHEELS PARTS statsOf chooseRider choosePart garageOpen garagePick garageClose ceStart
+    PICK CER RFR RIDERS VEHICLES WHEELS PARTS statsOf racersReady chooseRider choosePart garageOpen garagePick garageClose ceStart
     THREE S R cam comp CAM DRIFTART GEFAELLE STEIL LV GFX TIERS gfxApply setTier bakeStatic perfReport
     $ hudItem hudIncoming incArr MM PADK padSet stickShow AUTOGAS setAuto
     AC SFX ENG ELS MUS AMBIENCE makeEngine makeSfx audio sound sfx'''.split()

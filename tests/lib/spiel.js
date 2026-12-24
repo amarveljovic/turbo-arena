@@ -56,7 +56,8 @@ function pageHelpers() {
 }
 
 // page: '' = Kronenring, 'traumgipfel.html' = Traumgipfel. profile: Ordner für ein Browserprofil, das einen Neustart übersteht.
-exports.open = async (page = '', { size = [480, 220], touch = false, profile } = {}) => {
+// before: Funktion, die auf der Seite läuft, bevor das Spiel lädt.
+exports.open = async (page = '', { size = [480, 220], touch = false, profile, before } = {}) => {
   const view = {
     viewport: { width: size[0], height: size[1] },
     hasTouch: touch,
@@ -75,6 +76,7 @@ exports.open = async (page = '', { size = [480, 220], touch = false, profile } =
     console.log('FEHLER im Spiel:', e.message);
   });
   await p.addInitScript(pageHelpers);
+  if (before) await p.addInitScript(before);
   await p.goto(`http://localhost:${PORT}/${page}`, { waitUntil: 'load' });
   const t = Date.now();
   while (!(await p.evaluate(() => !!(window.__G && window.__G.BOOT && window.__G.BOOT.ready)))) {

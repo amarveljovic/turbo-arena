@@ -4,7 +4,7 @@ Alle Prüfungen laufen in einem Chrome ohne Bildschirm (Playwright). Ein Befehl 
 
 ```
 python3 tools/build.py      # Spiel bauen
-node tests/alle.js          # Testseiten bauen, Server starten, 20 Prüfungen auf beiden Strecken (rund 6 Minuten)
+node tests/alle.js          # Testseiten bauen, Server starten, 21 Prüfungen auf beiden Strecken (rund 4 Minuten)
 node tests/alle.js touch    # nur die Tests mit „touch" im Namen
 ```
 
@@ -36,6 +36,7 @@ Jeder Test beginnt mit `lib/spiel.js`: Seite öffnen, warten, Fehler sammeln. Da
 | `items14.js` | alle 14 Items: Verteilung, Einsatz, Mitziehen und Blocken, Bilder | ALLES OK |
 | `touch.js`, `auto.js` | echte Mehrfinger-Eingaben, AUTO-Gas | 23/23, ALLE BESTANDEN |
 | `pause.js`, `save.js` | Pausenmenü, Spielstand nach dem Schließen des Browsers | errors 0, ALLE BESTANDEN |
+| `laden.js` | Start trotz schlechter Bedingungen: Browser ohne Entpacken, kaputtes Entpacken, scheiternde Downloads | ALLE BESTANDEN |
 | `neustart.js` | „Nochmal fahren": nichts bleibt im Speicher liegen | NICHTS BLEIBT LIEGEN |
 | `leistung.js` | keine neuen Shader im Rennen, Zeichenaufrufe, Dreiecke, Rechenzeit | SHADER OK, Zahlen nicht höher als im Skill `rendering-and-performance` |
 | `sfxtest.js` | Klangcode rechnet alle Turbo-Klänge und fährt ohne Fehler | errors 0 |

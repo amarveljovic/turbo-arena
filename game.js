@@ -154,9 +154,12 @@ const partOf = (p, parent) => {
 };
 // ---------- loading files: packed models, a second try for downloads that hang or fail ----------
 // tools/build.py writes a packed copy next to every model (vela.glb -> vela.glb.gz, about half the download).
-// An old browser that cannot unpack gets the plain file.
+// An old browser that cannot unpack gets the plain file, and so does every second try: whatever went wrong with the
+// packed one, it cannot go wrong twice.
 const UNPACKS = 'DecompressionStream' in window;
 const modelUrl = file => fileUrl('models/' + file + (UNPACKS ? '.glb.gz' : '.glb'));
+// a new URL for try n, so that no half-finished answer is used again
+const retryUrl = (url, n) => url.replace('.glb.gz', '.glb') + '&r=' + n;
 
 // some servers unpack on their own: the first two bytes say what has arrived
 const isPacked = data => {
@@ -183,16 +186,12 @@ const modelLoader = {
 // 0.8 s (once)
 function hardy(loader) {
   const load = loader.load.bind(loader);
-  const again = u => u + (u.includes('?') ? '&' : '?') + 'r=1';
   loader.load = (u, ok, progress, fail) => {
     let done = false;
     let tries = 0;
     const go = url => {
       const timer = setTimeout(() => {
-        if (!done && tries < 1) {
-          tries++;
-          go(again(u));
-        }
+        if (!done && tries < 1) go(retryUrl(u, ++tries));
       }, 20000);
       load(
         url,
@@ -206,10 +205,8 @@ function hardy(loader) {
         e => {
           if (done) return;
           clearTimeout(timer);
-          if (tries < 1) {
-            tries++;
-            setTimeout(() => go(again(u)), 800);
-          } else {
+          if (tries < 1) setTimeout(() => go(retryUrl(u, ++tries)), 800);
+          else {
             done = true;
             if (fail) fail(e);
           }
@@ -11801,9 +11798,8 @@ const JOB = {
       )
     );
   },
-  // a file nobody can race without: a failed or hanging download is asked again up to five times (new URL each time,
-  // so that no half-finished answer is used); it still counts when it arrives after the start screen, and the countdown
-  // waits for it (racersReady)
+  // a file nobody can race without: a failed or hanging download is asked again up to five times (see retryUrl); it
+  // still counts when it arrives after the start screen, and the countdown waits for it (racersReady)
   must(file, use) {
     bootJob(done => {
       let fin = false;
@@ -11816,7 +11812,7 @@ const JOB = {
       };
       const attempt = n => {
         if (fin) return;
-        LOADER.glb.load(n ? url + (url.includes('?') ? '&' : '?') + 'r=' + n : url, end, undefined, () => {
+        LOADER.glb.load(n ? retryUrl(url, 'm' + n) : url, end, undefined, () => {
           if (n < 5) setTimeout(() => attempt(n + 1), 1500);
           else end(null);
         });

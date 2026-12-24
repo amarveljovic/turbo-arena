@@ -62,9 +62,8 @@ const JOB = {
       )
     );
   },
-  // a file nobody can race without: a failed or hanging download is asked again up to five times (new URL each time,
-  // so that no half-finished answer is used); it still counts when it arrives after the start screen, and the countdown
-  // waits for it (racersReady)
+  // a file nobody can race without: a failed or hanging download is asked again up to five times (see retryUrl); it
+  // still counts when it arrives after the start screen, and the countdown waits for it (racersReady)
   must(file, use) {
     bootJob(done => {
       let fin = false;
@@ -77,7 +76,7 @@ const JOB = {
       };
       const attempt = n => {
         if (fin) return;
-        LOADER.glb.load(n ? url + (url.includes('?') ? '&' : '?') + 'r=' + n : url, end, undefined, () => {
+        LOADER.glb.load(n ? retryUrl(url, 'm' + n) : url, end, undefined, () => {
           if (n < 5) setTimeout(() => attempt(n + 1), 1500);
           else end(null);
         });
