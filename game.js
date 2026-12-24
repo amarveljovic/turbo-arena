@@ -187,6 +187,59 @@ const OPT={rollKurve:.0017, rollDrift:.03, rollMax:.11,           // Auto-Kaross
 
 // Turbo-Flamme hinten (dezent, damit die Driftfunken das Auffälligste bleiben)
 const FLAMME={laenge:1.3, breite:.15, kick:.7, hell:1.3, hoch:0, glut:1, funken:.35};   // Länge m, Radius m, Extra-Länge beim Turbo-Start, Helligkeit, Neigung nach oben (rad), Glut-Größe an der Düse, Funken-Anteil pro Bild
+// ---------- the contract between the shared game and one race track ----------
+// The shared packages (physics, ai, hud, render, game ...) never name a building of one particular track. They read
+//   - the geometry arrays from track/core.js (P, TG, NL, L, EL, CURV, at(), yawAt() ...),
+//   - the section data the track package defines in its layout.js (SEC, WL, WF, TUN, ELV, GRASS, okR, inGap, openEdge, EDGE),
+//   - and TRACK below: a few facts and hooks. A track package sets what it needs with Object.assign(TRACK, {...}).
+// tools/build.py checks that every track package defines the names it owes. See src/track/README.md.
+const TRACK={
+  id:'',                       // folder name in src/tracks/, also the key of the best times
+  name:'',                     // shown in the menu and on the pause card
+  laps:3,
+  podium:40,                   // point index where the winners' podium stands
+  hemi:[1.15,.6],              // strength of the sky light: outside, in a tunnel
+  grade:{},                    // overrides for the final picture (render/render.js): sat, vig, wb, con, bloom
+  sharedMats:[],               // building materials used by many meshes (render/static_batching.js keeps instanced copies apart)
+  // --- race logic (called in the fixed world step, same for all riders)
+  step(dt){},                  // moving obstacles and what they hit
+  reset(){},                   // before every race
+  floor(i,lat){return 0},      // extra road height besides the ramps (upper level, banked bend), metres above EL; set it in layout.js, building uses it
+  gapBack(r){return null},     // where a rider who dropped into a gap goes on: {i,o,h}
+  rescueIdx(r,i){return i},    // last safe point -> point where the guard sets the rider down
+  gravity(r){return 1},        // share of the usual gravity here
+  aiDodge(r,lat,to){return to},     // AI sees this obstacle: lane beside it
+  aiLane(r,a,lat,to){return to},    // AI at special places: which lane to take
+  aiDrift(i){return true},          // may the AI drift here
+  // --- drawing, sound, menu
+  frame(dt,t){},               // moving scenery, once per picture
+  tier(k){},                   // graphics step 0..2 changed
+  ready(){},                   // all files are there, just before the shader warm-up
+  load(job){},                 // files the track needs before the start: job.glb, job.tex, job.item (game/loading.js)
+  model(key){return false},    // a streamed item model that belongs to the scenery; true = taken
+  crowd(i){return 0},          // how loud the audience is at point i (0..1)
+  section(i){return ''},       // name of the place, for the performance read-out
+  map(line){},                 // extra lines on the mini map: line(svgId, i0, i1, side offset)
+};
+// ---------- track path: control points [x, z, height] -> evenly spaced points, 0.6 m apart ----------
+// Every track package hands its control points to trackPath() (src/tracks/<id>/points.js). `start` says where index 0 (the start
+// line) lies: the point nearest to (start.x, start.z) that runs in the direction +z.
+function trackPath(pts,start){
+  // closed centripetal Catmull-Rom through x,z and elevation
+  const n=pts.length,raw=[];
+  const cr=(p0,p1,p2,p3,t)=>{const a=(q,r)=>Math.pow(Math.hypot(q[0]-r[0],q[1]-r[1]),.5)||1e-3;const t0=0,t1=t0+a(p0,p1),t2=t1+a(p1,p2),t3=t2+a(p2,p3);const u=t1+(t2-t1)*t;
+    const L=(A,B,ta,tb)=>A.map((v,k)=>(tb-u)/(tb-ta)*v+(u-ta)/(tb-ta)*B[k]);const A1=L(p0,p1,t0,t1),A2=L(p1,p2,t1,t2),A3=L(p2,p3,t2,t3),B1=L(A1,A2,t0,t2),B2=L(A2,A3,t1,t3);return L(B1,B2,t1,t2)};
+  for(let i=0;i<n;i++)for(let k=0;k<60;k++)raw.push(cr(pts[(i-1+n)%n],pts[i],pts[(i+1)%n],pts[(i+2)%n],k/60));
+  const resample=(arr,step)=>{const out=[];let acc=0;out.push(arr[0]);for(let i=1;i<=arr.length;i++){const a=arr[i-1],b=arr[i%arr.length];let d=Math.hypot(b[0]-a[0],b[1]-a[1]);let f=0;while(acc+d*(1-f)>=step){const need=step-acc;f+=need/d*(1);acc=0;out.push(a.map((v,k)=>v+(b[k]-v)*f));d=Math.hypot(b[0]-a[0],b[1]-a[1])}acc+=d*(1-f)}
+    if(Math.hypot(out[out.length-1][0]-out[0][0],out[out.length-1][1]-out[0][1])<step*.5)out.pop();return out};
+  let P=resample(raw,.6);
+  // Laplacian smoothing (keeps the layout, removes kinks); elevation smoothed harder
+  for(let it=0;it<60;it++){const Q=P.map((p,i)=>{let sx=0,sz=0,sy=0;for(let d=-6;d<=6;d++){const q=P[(i+d+P.length)%P.length];sx+=q[0];sz+=q[1];sy+=q[2]}return[p[0]*.5+sx/13*.5,p[1]*.5+sz/13*.5,p[2]*.3+sy/13*.7]});P=Q}
+  for(let it=0;it<80;it++){P=P.map((p,i)=>{let sy=0;for(let d=-10;d<=10;d++)sy+=P[(i+d+P.length)%P.length][2];return[p[0],p[1],sy/21]})}
+  P=resample(P,.6);
+  // index 0 = start line
+  let bi=0,bd=1e9;P.forEach((p,i)=>{const d=Math.abs(p[0]-start.x)+Math.abs(p[1]-start.z)+(i&&P[(i+1)%P.length][1]>p[1]?0:100);if(d<bd){bd=d;bi=i}});
+  return P.slice(bi).concat(P.slice(0,bi))}
 // ---------- sky + light: dusk over the castle; low warm sun from the west, cool floodlights, warm workshop lamps ----------
 {const g=new T.SphereGeometry(1400,48,32),c=[],p=g.attributes.position,A=new T.Color(),B=new T.Color();
   const stops=[[-1,'#54447a'],[0,'#f6b892'],[.04,'#f9c7a0'],[.1,'#f3a3b0'],[.2,'#cf8fc6'],[.34,'#9879cc'],[.52,'#6462b8'],[.75,'#3f4899'],[1,'#27337a']],GL=new T.Color('#ffe2a6'),CO=new T.Color('#8c7ccc'),sa=Math.atan2(-.32,-.8);
@@ -208,7 +261,7 @@ R.toneMappingExposure=1.08;
 // figure eight: start straight north -> stadium (long right bend) -> castle gate + workshop tunnel -> rising rampart with two levels
 // -> bell bridge 14 m above the start straight -> descent along the outer wall -> final ramp -> last left bend
 // Kronenring: figure-eight through a castle courtyard; the bell bridge crosses over the start straight
-function trackDef(){
+const PTS=(()=>{
   const S=1.2;
   const C=[
    [0,-20,0],[0,20,0],[0,60,0],[0,100,0],                  // start straight (heading north)
@@ -219,30 +272,29 @@ function trackDef(){
    [-82,40,12.2],[-96,4,10],[-98,-34,7.2],[-90,-70,4.2],    // descent along the outer wall to the final ramp
    [-70,-104,1.4],[-40,-122,0],[-12,-112,0],[-1,-62,0]];    // last left bend onto the straight
   const pts=C.map(([x,z,y])=>[-x*S,z*S,y]); // mirrored: three.js is right-handed, +x is the driver's left when heading +z
-  // closed centripetal Catmull-Rom through x,z and elevation
-  const n=pts.length,raw=[];
-  const cr=(p0,p1,p2,p3,t)=>{const a=(q,r)=>Math.pow(Math.hypot(q[0]-r[0],q[1]-r[1]),.5)||1e-3;const t0=0,t1=t0+a(p0,p1),t2=t1+a(p1,p2),t3=t2+a(p2,p3);const u=t1+(t2-t1)*t;
-    const L=(A,B,ta,tb)=>A.map((v,k)=>(tb-u)/(tb-ta)*v+(u-ta)/(tb-ta)*B[k]);const A1=L(p0,p1,t0,t1),A2=L(p1,p2,t1,t2),A3=L(p2,p3,t2,t3),B1=L(A1,A2,t0,t2),B2=L(A2,A3,t1,t3);return L(B1,B2,t1,t2)};
-  for(let i=0;i<n;i++)for(let k=0;k<60;k++)raw.push(cr(pts[(i-1+n)%n],pts[i],pts[(i+1)%n],pts[(i+2)%n],k/60));
-  const resample=(arr,step)=>{const out=[];let acc=0;out.push(arr[0]);for(let i=1;i<=arr.length;i++){const a=arr[i-1],b=arr[i%arr.length];let d=Math.hypot(b[0]-a[0],b[1]-a[1]);let f=0;while(acc+d*(1-f)>=step){const need=step-acc;f+=need/d*(1);acc=0;out.push(a.map((v,k)=>v+(b[k]-v)*f));d=Math.hypot(b[0]-a[0],b[1]-a[1])}acc+=d*(1-f)}
-    if(Math.hypot(out[out.length-1][0]-out[0][0],out[out.length-1][1]-out[0][1])<step*.5)out.pop();return out};
-  let P=resample(raw,.6);
-  // Laplacian smoothing (keeps the layout, removes kinks); elevation smoothed harder
-  for(let it=0;it<60;it++){const Q=P.map((p,i)=>{let sx=0,sz=0,sy=0;for(let d=-6;d<=6;d++){const q=P[(i+d+P.length)%P.length];sx+=q[0];sz+=q[1];sy+=q[2]}return[p[0]*.5+sx/13*.5,p[1]*.5+sz/13*.5,p[2]*.3+sy/13*.7]});P=Q}
-  for(let it=0;it<80;it++){P=P.map((p,i)=>{let sy=0;for(let d=-10;d<=10;d++)sy+=P[(i+d+P.length)%P.length][2];return[p[0],p[1],sy/21]})}
-  P=resample(P,.6);
-  // index 0 = start line on the straight (heading north at z = -24)
-  let bi=0,bd=1e9;P.forEach((p,i)=>{const d=Math.abs(p[0])+Math.abs(p[1]+24)+(i&&P[(i+1)%P.length][1]>p[1]?0:100);if(d<bd){bd=d;bi=i}});
-  return P.slice(bi).concat(P.slice(0,bi))}
-
-const PTS=trackDef(), N=PTS.length, W=12, KB=2.2, GRS=5, WALL=W+KB+GRS, P=[], TG=[], NL=[], L=[0], EL=[], WL=[], TUN=[], CURV=[], ELV=[];
+  return trackPath(pts,{x:0,z:-24})})();   // the start line lies on the straight, heading north at z = -24
+// ---------- track geometry shared by every track: the arrays every other package reads ----------
+// PTS comes from src/tracks/<id>/points.js. W = half road width, KB = kerb, GRS = shoulder, WALL = usual wall distance.
+// Per point: P position, TG direction, NL side vector (+ = driver's left), L distance from the start line, EL height, CURV curvature.
+// WL (half width of the usable ground), WF (visible wall face), TUN (tunnel), ELV (raised part) are filled in by tracks/<id>/layout.js.
+const N=PTS.length, W=12, KB=2.2, GRS=5, WALL=W+KB+GRS, P=[], TG=[], NL=[], L=[0], EL=[], WL=[], TUN=[], CURV=[], ELV=[];
 for(let i=0;i<N;i++){P.push(v3(PTS[i][0],0,PTS[i][1]));EL.push(Math.max(0,PTS[i][2]))}
 for(let i=0;i<N;i++){const a=P[(i-1+N)%N],b=P[(i+1)%N];const t=b.clone().sub(a).normalize();TG.push(t);NL.push(v3(t.z,0,-t.x));if(i)L.push(L[i-1]+P[i].distanceTo(P[i-1]))}
 const LEN=L[N-1]+P[N-1].distanceTo(P[0]);
 const idw=i=>((i%N)+N)%N;
 for(let i=0;i<N;i++){const a=TG[idw(i-6)],b=TG[idw(i+6)];CURV.push((a.x*b.z-a.z*b.x)/7.2)}
 const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
-// sections (indices at 0.6 m)
+const at=(i,o,y=0)=>{i=idw(Math.round(i));const p=P[i],n=NL[i];return v3(p.x+n.x*o,y+EL[i],p.z+n.z*o)}; // o>0 = driver's left
+const yawAt=i=>{const t=TG[idw(Math.round(i))];return Math.atan2(t.x,t.z)};
+// generic ribbon along the track: profile [[offset,height,abs?],...]; heights follow the track's elevation unless abs
+function ribbon(prof,vs,m,step=1,from=0,to=N,flt=null,sh=false){const pos=[],uv=[],idx=[],Rn=prof.length;let rows=0;
+  for(let i=from;i<=to;i+=step){const k=idw(i),p=P[k],n=NL[k],u=(i>=N?LEN+L[k]:L[k])/vs;
+    const ev=prof.map(([o,y,abs])=>[typeof o==='function'?o(k):o,typeof y==='function'?y(k):y,abs]);let tot=0;for(let j=1;j<Rn;j++)tot+=Math.hypot(ev[j][0]-ev[j-1][0],ev[j][1]-ev[j-1][1]);let acc=0;
+    ev.forEach(([oo,yy,abs],j)=>{pos.push(p.x+n.x*oo,abs?yy:yy+EL[k],p.z+n.z*oo);if(j)acc+=Math.hypot(oo-ev[j-1][0],yy-ev[j-1][1]);uv.push(u,acc/(tot||1))});rows++}
+  for(let r=0;r<rows-1;r++){if(flt&&!flt(idw(from+r*step)))continue;for(let j=0;j<Rn-1;j++){const a=r*Rn+j,b=a+Rn;idx.push(a,b,a+1,a+1,b,b+1)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  m.side=T.DoubleSide;const me=new T.Mesh(g,m);me.receiveShadow=true;me.castShadow=sh;S.add(me);return me}
+// ---------- Kronenring: sections, walls, open edge, upper level, bell (indices at 0.6 m) ----------
 const SEC={tun0:790,tun1:995,gate:770,bridge0:1630,bridge1:1785,bellI:1702,ramps:[],pads:[],critters:[],
   deck:{i0:1322,a:42,b:66,c:73,d:89,e:131,tot:177,h:2.8,kh:.7,pit:3.4,o0:1.4,o1:W+KB+.2}};
 const inTun=i=>{i=idw(i);return i>=SEC.tun0&&i<=SEC.tun1};
@@ -256,8 +308,6 @@ for(let i=0;i<N;i++){WF.push(okR(i)?WL[i]+.38:TUN[i]?WL[i]-1.2*sm(Math.min(i-SEC
 // v20.6 (tests/walls.js): where something drawn stands inside the usual wall line, the wall is where it is: castle gate piers,
 // the iron threshold and the first (thicker) tunnel beams, the exit piers, a pier where the rampart starts, the bell bridge parapet
 for(const [i0,i1,f] of[[SEC.tun0-43,SEC.tun0-39,W+KB+2.83],[SEC.tun0-28,SEC.tun0-17,W+KB+.77],[SEC.tun0-16,SEC.tun0+12,W+KB-.1],[SEC.tun1+1,SEC.tun1+14,W+KB+.77],[SEC.tun1+54,SEC.tun1+58,W+KB+.6],[SEC.deck.i0-9,SEC.deck.i0-3,W+KB-.25],[SEC.bellI-22,SEC.bellI-16,W+KB+.48]])for(let i=i0;i<=i1;i++)WF[idw(i)]=Math.min(WF[idw(i)],f); // tunnel: the kerb of the raised walkway
-const at=(i,o,y=0)=>{i=idw(Math.round(i));const p=P[i],n=NL[i];return v3(p.x+n.x*o,y+EL[i],p.z+n.z*o)}; // o>0 = driver's left
-const yawAt=i=>{const t=TG[idw(Math.round(i))];return Math.atan2(t.x,t.z)};
 // the bridge passes over the straight here: no retaining wall, an open girder instead
 const overStraight=i=>i>=SEC.bridge0&&i<=SEC.bridge1&&Math.abs(P[i].x)<30;
 // Phase 0: the middle of the bell bridge has an open edge (low kerb + lantern posts, no parapet): whoever leaves the deck there falls
@@ -267,7 +317,7 @@ const openEdge=i=>{i=idw(i);return i>=SEC.bridge0+12&&i<=SEC.bridge1-12};const R
 // Boxes in track coordinates: point i, side offset o, half length hs / half width hl, height above the deck y0..y1.
 // pw = deck edge (parapet inner face), post = post line (a vehicle whose middle passes it between two posts falls),
 // face = outer side of the deck (a falling vehicle stays on it until it is clear of it)
-const EDGE={pw:W+KB+.7,obs:[]};EDGE.post=EDGE.pw+.2;EDGE.face=EDGE.pw+.7;EDGE.tow=W+KB+3.2;
+const EDGE={pw:W+KB+.7,obs:[],near:i=>idw(i-SEC.bridge0+20)<=SEC.bridge1-SEC.bridge0+40};EDGE.post=EDGE.pw+.2;EDGE.face=EDGE.pw+.7;EDGE.tow=W+KB+3.2;
 for(let i=SEC.bridge0+12;i<=SEC.bridge1-12;i+=16)for(const s of[1,-1])EDGE.obs.push({i,o:s*EDGE.post,hs:.3,hl:.3,y0:-1.5,y1:1.8,post:1});
 for(let i=0;i<N;i+=12)if(openEdge(i))for(const s of[1,-1])EDGE.obs.push({i,o:s*(EDGE.pw+.35),hs:.42,hl:.42,y0:-1.5,y1:4.9});   // stone pillars with lanterns (rampart.js, every 12th point)
 for(const [i,d] of[[SEC.bridge0+11,-1],[SEC.bridge1-11,1]])for(const s of[1,-1])EDGE.obs.push({i,ds:d*5,o:s*(EDGE.pw+.35),hs:5,hl:.35,y0:-9,y1:1.05});
@@ -276,11 +326,12 @@ const DK=SEC.deck;
 function deckH(i,lat){const d=idw(i-DK.i0);if(d>=DK.tot||lat<=DK.o0||lat>=DK.o1)return 0;
   if(d<DK.a)return DK.h*sm(d/DK.a);if(d<DK.b)return DK.h;if(d<DK.c)return DK.h+DK.kh*(d-DK.b)/(DK.c-DK.b);if(d<DK.d)return -DK.pit;if(d<DK.e)return DK.h;return DK.h*(1-sm((d-DK.e)/(DK.tot-DK.e)))}
 const inGap=(i,lat)=>{const d=idw(i-DK.i0);return d>=DK.c&&d<DK.d&&lat>DK.o0&&lat<DK.o1};
-// ramps: {i0, len, o0..o1, h}; a ramp is a wedge with a clean, lit edge
 SEC.ramps.push({i0:2128,len:16,o0:-W+.6,o1:-3.2,h:1.45,name:'Schlussrampe'});
 SEC.pads.push({i:110,o:6,w:3.2},{i:1395,o:-6.5,w:3.2},{i:DK.i0+DK.d+20,o:(DK.o0+DK.o1)/2,w:3.2},{i:2104,o:-7.4,w:2.4});
+SEC.lips=[{i:DK.i0+DK.c,o0:DK.o0}];
+SEC.boxRows=[{i:420,o:[2.5,5.5,8.5,11.2],dbl:[5.5]},{i:1092},{i:1880}];
+SEC.gemRows=[[60,-5],[520,6],[880,-6],[1180,4],[1560,-4],[1950,5],[2280,-3]];
 SEC.critters.push({i:850,n:1,type:'guard',lo:-W+1.2,hi:-1.2},{i:948,n:1,type:'guard',lo:1.2,hi:W-1.2});
-function rampH(i,lat){i=idw(i);for(const r of SEC.ramps){const d=idw(i-r.i0);if(d<r.len&&lat>r.o0&&lat<r.o1)return r.h*(d+1)/r.len}return deckH(i,lat)}
 // bell: pendulum across the bridge; time-driven so every rider sees the same bell
 // v18: c is the lateral rest position of the bell (driver's left = +). Up to v17.2 the visible bell hung mirrored to its hit area; now pivot,
 // swing, shadow, zone, sound and hit circle all come from the same BELL.lat
@@ -301,14 +352,24 @@ function bellZone(){const m=new T.Mesh(new T.CircleGeometry(BELL.r*1.25,28).rota
   const sh=new T.Mesh(new T.CircleGeometry(R,28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:st,color:'#1a1420',transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));sh.renderOrder=2;S.add(sh);BELL.shad=sh}
 function bellTick(t){BELL.prev=BELL.ang;BELL.ang=BELL.amp*Math.sin(t*2*Math.PI/BELL.per);BELL.lat=BELL.c+BELL.len*Math.sin(BELL.ang);BELL.h=BELL.piv-BELL.len*Math.cos(BELL.ang);return BELL}
 
-// generic ribbon along the track: profile [[offset,height,abs?],...]; heights follow the track's elevation unless abs
-function ribbon(prof,vs,m,step=1,from=0,to=N,flt=null,sh=false){const pos=[],uv=[],idx=[],Rn=prof.length;let rows=0;
-  for(let i=from;i<=to;i+=step){const k=idw(i),p=P[k],n=NL[k],u=(i>=N?LEN+L[k]:L[k])/vs;
-    const ev=prof.map(([o,y,abs])=>[typeof o==='function'?o(k):o,typeof y==='function'?y(k):y,abs]);let tot=0;for(let j=1;j<Rn;j++)tot+=Math.hypot(ev[j][0]-ev[j-1][0],ev[j][1]-ev[j-1][1]);let acc=0;
-    ev.forEach(([oo,yy,abs],j)=>{pos.push(p.x+n.x*oo,abs?yy:yy+EL[k],p.z+n.z*oo);if(j)acc+=Math.hypot(oo-ev[j-1][0],yy-ev[j-1][1]);uv.push(u,acc/(tot||1))});rows++}
-  for(let r=0;r<rows-1;r++){if(flt&&!flt(idw(from+r*step)))continue;for(let j=0;j<Rn-1;j++){const a=r*Rn+j,b=a+Rn;idx.push(a,b,a+1,a+1,b,b+1)}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-  m.side=T.DoubleSide;const me=new T.Mesh(g,m);me.receiveShadow=true;me.castShadow=sh;S.add(me);return me}
+// floor is needed at once: ramps, pads, boxes and gems are placed with rampH() while the scenery is built
+Object.assign(TRACK,{id:'kronenring',name:'Kronenring',floor:deckH});
+// ---------- road surface: ramps (every track) plus what the track package adds ----------
+// ramps: {i0, len, o0..o1, h}; a ramp is a wedge with a clean, lit edge. Heights are metres above EL[i].
+function rampH(i,lat){i=idw(i);for(const r of SEC.ramps){const d=idw(i-r.i0);if(d<r.len&&lat>r.o0&&lat<r.o1)return r.h*(d+1)/r.len}return TRACK.floor(i,lat)}
+// just before an edge where a rider takes off: no drift hop, tricks count already
+function nearLip(r){for(const rm of SEC.ramps){const d=idw(rm.i0+rm.len-r.idx);if(d<12)return true}for(const l of SEC.lips){if(idw(l.i-r.idx)<12&&latOf(r)>l.o0)return true}return false}
+// ---------- walkers: figures that cross the road slowly (tunnel workers, forest folk ...) ----------
+// The track package builds the figures and fills `critters`; movement, contact and drawing are the same everywhere.
+// One entry: {m: mesh, i: track point, lat, lo..hi: way across, dir, spd, ph: phase, hit: Set, x, y, z, hop, r2: contact radius²}
+const critters=[];
+function walkersStep(dt){
+  for(const c of critters){c.lat+=c.dir*c.spd*dt;if(c.lat>c.hi){c.dir=-1;c.lat=c.hi}if(c.lat<c.lo){c.dir=1;c.lat=c.lo}const p=at(c.i,c.lat);c.x=p.x;c.z=p.z;c.y=p.y;if(c.hop>0)c.hop-=dt;
+    // one contact slows a rider once
+    for(const r of racers){const d2=(r.x-c.x)**2+(r.z-c.z)**2;if(d2<c.r2&&r.y<.9){if(!c.hit.has(r.id)){c.hit.add(r.id);c.hop=.3;if(!prot(r)&&r.stun<=0){gemLoss(r);r.spd*=.6;r.bump=.4;r.dDir=0;r.dT=0;if(r.me){sfx('bump');flash('Rums!','#ffd27a')}}}}else if(d2>16)c.hit.delete(r.id)}}}
+function walkersFrame(t){for(const c of critters){c.m.position.set(c.x,c.y+(c.hop>0?Math.sin(c.hop/.3*Math.PI)*.25:Math.abs(Math.sin(t*5+c.ph))*.04),c.z);c.m.rotation.y=yawAt(c.i)+(c.dir>0?-Math.PI/2:Math.PI/2)}}
+// AI: a lane beside a walker it sees
+function walkersDodge(r,to){for(const c of critters){const d=idw(c.i-r.idx);if(d>4&&d<80&&Math.abs(c.lat+c.dir*1.2-to)<2.8)return c.lat+(to>c.lat?3.4:-3.4)}return to}
 // ---------- v17 real surfaces: photo textures (Poly Haven, CC0, see assets/tex/QUELLEN.md) loaded at boot ----------
 // TX holds the loaded textures; TXA lists what to do once one has arrived. Until then (or if a file is missing) the drawn
 // canvas textures below stay in place, so the game never waits on them.
@@ -339,6 +400,157 @@ function grainMat(m,su,sv){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShade
  #endif
 }
 #endif`)};m.customProgramCacheKey=()=>'grain'+su+sv;return m}
+// ---------- v17 Meshy scenery (castle palace, towers, gatehouse, belfries, clockwork): each model is one mesh with one texture,
+// drawn as instances at fixed places. They stream in after the start screen is ready (until then the simple code shapes stand
+// there) and neither cast nor receive shadows. One shared shader, compiled at boot by a hidden dummy, so nothing stalls mid-race.
+const MAPM={q:[],on:{},busy:true};window.__map=MAPM;
+function mapMat(tex,em=.16){return new T.MeshStandardMaterial({map:tex,roughness:.82,metalness:0,envMapIntensity:.4,emissive:'#ffffff',emissiveMap:tex,emissiveIntensity:em})}
+function mapAdd(file,spots,after,em){MAPM.q.push([file,spots,after,em])}
+function mapNext(){const e=MAPM.q.shift();if(!e){MAPM.busy=false;return}MAPM.busy=true;const [file,spots0,after,em]=e,groups=spots0.some(s=>s.length&&Array.isArray(s[0]))?spots0:[spots0],L=MAPM.L||(MAPM.L=new GLTFLoader()),nx=()=>setTimeout(mapNext,60);
+  L.load('assets/models/map/'+file+'.glb?v='+BUILD,g=>{try{let src=null;g.scene.traverse(o=>{if(o.isMesh&&!src)src=o});const tex=src.material.map;tex.anisotropy=4;R.initTexture(tex);
+    const mt=mapMat(tex,em);let im=null;for(const spots of groups){if(!spots.length)continue;im=new T.InstancedMesh(src.geometry,mt,spots.length);spots.forEach(([x,y,z,ry,s,sy,sz],k)=>{dm.position.set(x,y,z);dm.rotation.set(0,ry,0);dm.scale.set(s,sy||s,sz||s);dm.updateMatrix();im.setMatrixAt(k,dm.matrix)});
+      im.castShadow=false;im.receiveShadow=false;im.computeBoundingSphere();S.add(im)}dm.scale.set(1,1,1);dm.rotation.set(0,0,0);MAPM.on[file]=im;if(after)after(im)}catch(e){console.warn('map',file,e)}nx()},undefined,nx)}
+// ---------- the crown sign: painted (banners) and as a solid (item boxes, start gantry) ----------
+function crownPath(g,cx,cy,s){g.beginPath();g.moveTo(cx-s,cy+s*.55);g.lineTo(cx-s*1.05,cy-s*.35);g.lineTo(cx-s*.5,cy+.05*s);g.lineTo(cx,cy-s*.75);g.lineTo(cx+s*.5,cy+.05*s);g.lineTo(cx+s*1.05,cy-s*.35);g.lineTo(cx+s,cy+s*.55);g.closePath();g.fill();g.fillRect(cx-s,cy+s*.68,2*s,s*.22);for(const [dx,dy] of[[-1.05,-.35],[0,-.75],[1.05,-.35]]){g.beginPath();g.arc(cx+dx*s,cy+dy*s-s*.12,s*.14,0,7);g.fill()}}
+// the Kronenring crown as a solid: body with three points, a band and three pearls (item boxes, start gantry)
+function crownGeo(){const sh=new T.Shape();[[-.4,-.2],[-.47,.26],[-.22,.02],[0,.4],[.22,.02],[.47,.26],[.4,-.2]].forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));
+  const gs=[new T.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false}).translate(0,0,-.1),new T.BoxGeometry(.92,.16,.27).translate(0,-.29,0)];for(const [x,y] of[[-.47,.3],[0,.45],[.47,.3]])gs.push(new T.OctahedronGeometry(.09).translate(x,y,0));
+  return mergeGeometries(gs.map(q=>{const n=q.index?q.toNonIndexed():q;for(const k of Object.keys(n.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')n.deleteAttribute(k);n.clearGroups();return n}))}
+// ---------- soft light helpers shared by the tracks: positions are collected while the scenery is built, drawn in one go later ----------
+const lightPools=[];   // light islands on the ground: [x, y, z, size, colour]
+const GLOWP=[];   // lantern positions: one soft glow sprite each, all in a single draw call
+// flags and banners wave a little (one shared time uniform, bent in the vertex shader)
+const WAVE={value:0};function wavy(m,amp=.18){m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.21;\n#else\nfloat ph=0.;\n#endif\ntransformed.z+=sin(uT*2.6+ph+position.y*1.7)*'+amp.toFixed(2)+'*(1.-uv.y);')};m.customProgramCacheKey=()=>'wavy'+amp;return m}
+// ---------- v18 tribuene: stands with four ranks, wooden benches, stairs, castle wall with doorways; the eight fan characters and their cheer
+// Spectators: eight fan characters (fox, frog, robot, moth, human, plant figure, raccoon, alien) from assets/models/map/fans.glb, all on
+// ONE atlas (assets/tex/fans_atlas.webp). They are pre-arranged as double blocks of seats (three arrangements) that repeat along every
+// stand. Near the camera the front rank uses the detailed meshes and the ranks behind the simple ones; further away only the two front
+// ranks are meshes and the rest are picture cards; far away everything is a card (CROWD.tick switches per piece by distance).
+// All movement is in the vertex shader: arms swing about the shoulder, hop, lean, ears/antennae/flag sway. The cheer is no timer:
+// CROWD.tick passes the positions of the twelve riders, a figure gets excited while riders are close (a group counts more than one
+// rider) and calms down after them. Every figure has its own small delay and its own way to cheer, so twins in one block differ.
+const CROWD={pieces:[],chunks:[],back:null,far:null,ZERO:new T.Matrix4().makeScale(0,0,0),near:46,mid:100,grp:Array.from({length:12},()=>new T.Vector3()),tick(){}};
+const FAN={H:2.3,names:['fox','frog','robot','moth','human','plant','raccoon','alien'],
+  // shoulder (x,y) and hand (x,y) of the unit-high master figures; the moth has wings instead of arms
+  arm:{fox:[.105,.5,.335,.335],frog:[.135,.46,.32,.26],robot:[.16,.39,.275,.19],human:[.105,.655,.245,.36],plant:[.21,.285,.418,.185],raccoon:[.15,.445,.36,.325],alien:[.115,.42,.28,.195]}};
+function fanAnim(m,card){m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.uniforms.uG={value:CROWD.grp};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
+uniform float uT;uniform vec3 uG[12];attribute vec4 aF;attribute vec4 aB;attribute vec3 aP;varying float vRole;
+vec3 fRot(vec3 v,vec3 ax,float a){float c=cos(a),s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.-c);}`).replace('#include <begin_vertex>',`#include <begin_vertex>
+{vRole=aF.w;float fx=max(1e-4,length(instanceMatrix[0].xyz)),ih=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453),fh=fract(aF.x*13.7+ih*5.3),f2=fract(fh*7.31),f3=fract(fh*3.17+.4);
+ vec3 wb=(instanceMatrix*vec4(aB.xyz,1.)).xyz;float ex=0.;
+ for(int k=0;k<12;k++){ex+=uG[k].z*(1.-smoothstep(30.,66.,distance(wb.xz,uG[k].xy)+(fh-.5)*18.));}
+ ex=min(1.,ex)*(.72+.28*f3);
+ int ty=int(aF.w+.5);float sw=sin(uT*(6.5+f2*3.)+fh*40.),idle=sin(uT*(1.1+f2)+fh*31.),hop=.12;
+`+(card?` if(ty==0)hop=.8;else if(ty==3||f2>=.5)hop=.3;
+ vec3 cd=cameraPosition-instanceMatrix[3].xyz;vec2 cl=normalize(vec2(dot(instanceMatrix[0].xyz,cd)/fx-aB.x*fx,dot(instanceMatrix[2].xyz,cd)-aB.z));
+ transformed=aB.xyz+vec3(cl.y/fx,0.,-cl.x)*aP.x+vec3(0.,aP.y+ex*hop*max(0.,sw)+.02*idle,0.);
+`:` float side=sign(aF.y),wgt=abs(aF.y),up=0.,osc=0.,lean=0.,rest=.06,work=0.,look=0.;
+ if(ty==0){up=2.05;osc=.16;hop=.8;}                                             // fox: jumps up, both arms high
+ else if(ty==1){up=2.25;osc=.08;hop=.1;}                                        // frog: lifts the fan scarf over its head
+ else if(ty==6){if(side>0.){up=2.1;osc=.4;rest=.8;}else{up=.5;osc=.1;}hop=.14;} // raccoon: waves the chequered flag
+ else if(ty==3){lean=.2;hop=.32;}                                               // moth: flutters and leans forward
+ else if(ty==8){if(side>0.){up=2.3;osc=.3;}else{up=.3;osc=.03;}hop=0.;lean=.05;}  // fox on the workshop gallery: lifts one hand and waves while riders pass
+ else if(ty==9){up=.15;hop=0.;rest=.15;float wk=sin(uT*.9);if(side>0.)work=1.85+.2*sin(uT*7.3)*step(0.,wk);look=.14*(1.-smoothstep(-.7,-.15,wk));} // robot at the workbench: turns a screw, then bends over the gear
+ else if(f2<.5){up=1.2;osc=.5;lean=.2;hop=.1;}else{up=1.95;osc=.2;lean=.05;hop=.3;} // robot, human, plant, alien: clap and lean, or arms up
+ if(f3<.25&&ty!=1&&ty!=6&&side<0.)up*=.3;                                       // some cheer with one arm only
+ float ang=(rest+.05*idle)*(1.-ex)+ex*(up+osc*sw);
+ vec3 fw=vec3(sin(aB.w),0.,cos(aB.w)),rt=vec3(fw.z,0.,-fw.x);
+ if(aF.z>1.5){float r=clamp(ang/2.25,0.,1.);transformed.y-=(1.-r)*aP.y;transformed+=fw*(1.-r)*aP.z;}   // the scarf travels with the hands
+ else{if(wgt>0.)transformed=aP+fRot(transformed-aP,fw,side*ang*min(1.,wgt*1.5));
+  if(work>0.&&wgt>0.)transformed=aP+fRot(transformed-aP,rt,-work*min(1.,wgt*1.5));
+  if(aF.z>0.){transformed+=rt*sin(uT*(2.3+f2*2.)+fh*17.+position.y*2.)*(.03+.07*ex)*aF.z;if(ty==3)transformed+=fw*aF.z*sin(uT*10.+fh*10.)*.16*(.25+ex)*sign(dot(transformed-aB.xyz,rt));}}
+ transformed=aB.xyz+fRot(transformed-aB.xyz,rt,ex*lean*(.7+.3*sw)+.025*idle+look);
+ transformed.y+=ex*hop*max(0.,sw)+.02*idle;transformed.x=aB.x+(transformed.x-aB.x)/fx;
+`)+` if(fh<.07&&ty<8)transformed=aB.xyz;}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vRole;');
+  // the workshop robot is copper: its pale shell takes the colour, eyes and dark parts stay
+  if(!card)sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vRole>8.5){float mx=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),mn=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.4,.16)*(.22+mx*.9),(1.-smoothstep(.18,.4,mx-mn))*smoothstep(.12,.3,mx));}').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.2;')};
+  m.customProgramCacheKey=()=>'fan18'+(card?'c':'m');return m}
+const FANM=fanAnim(new T.MeshStandardMaterial({color:'#ffffff',roughness:.82,metalness:0,envMapIntensity:.3}),false),FANC=fanAnim(new T.MeshBasicMaterial({color:'#efe4d8',alphaTest:.5,side:T.DoubleSide}),true);
+function fanTex(t){t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.needsUpdate=true;FANM.map=FANC.map=t;FANM.needsUpdate=FANC.needsUpdate=true}
+// called once when fans.glb has arrived (before the start button is released): builds the double blocks and puts one on every piece
+function fanBuild(scene){const src={};scene.traverse(o=>{if(o.isMesh){o.updateWorldMatrix(true,false);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);src[o.name]=g}});
+  const H=FAN.H,R4=(()=>{let s=977;return()=>(s=(s*16807)%2147483647)/2147483647})(),UW=2048,UH=1536;
+  const raw=(pos,uv,aw,idx)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('_aw',new T.Float32BufferAttribute(aw,3));g.setIndex(idx);g.computeVertexNormals();return g};
+  // props (unit space of the master figures): the raccoon's flag on its raised arm, the frog's scarf (modelled in the raised pose)
+  const flag=(()=>{const A=FAN.arm.raccoon,l=Math.hypot(A[2]-A[0],A[3]-A[1]),dx=(A[2]-A[0])/l,dy=(A[3]-A[1])/l,px=-dy,py=dx,z=.07,pos=[],uv=[],aw=[],idx=[];
+    const quad=(a,b,c,d,ua,ub,uc,ud,w)=>{const n=pos.length/3;for(const [p,u,k] of[[a,ua,0],[b,ub,1],[c,uc,2],[d,ud,3]]){pos.push(p[0],p[1],p[2]);uv.push(u[0],u[1]);aw.push(1,w[k],0)}idx.push(n,n+1,n+2,n,n+2,n+3,n,n+2,n+1,n,n+3,n+2)};
+    const at=t=>[A[2]+dx*t,A[3]+dy*t],p0=at(-.04),p1=at(.62),wu=[(768+32)/UW,(1280+32)/UH];
+    quad([p0[0]-px*.013,p0[1]-py*.013,z],[p1[0]-px*.013,p1[1]-py*.013,z],[p1[0]+px*.013,p1[1]+py*.013,z],[p0[0]+px*.013,p0[1]+py*.013,z],wu,wu,wu,wu,[0,0,0,0]);
+    quad([p0[0],p0[1],z-.013],[p1[0],p1[1],z-.013],[p1[0],p1[1],z+.013],[p0[0],p0[1],z+.013],wu,wu,wu,wu,[0,0,0,0]);
+    const a=at(.28),b=at(.6);quad([a[0],a[1],z],[b[0],b[1],z],[b[0]+px*.34,b[1]+py*.34,z],[a[0]+px*.34,a[1]+py*.34,z],[2/UW,1470/UH],[254/UW,1470/UH],[254/UW,1282/UH],[2/UW,1282/UH],[0,0,.8,.8]);
+    return raw(pos,uv,aw,idx)})();
+  const scarf=(()=>{const pts=[[-.175,.73],[-.3,.9]];for(let k=1;k<8;k++){const u=k/8;pts.push([-.3+.6*u,.9+.19*Math.sin(Math.PI*u)])}pts.push([.3,.9],[.175,.73]);const pos=[],uv=[],aw=[],idx=[],n=pts.length;
+    for(let k=0;k<n;k++){const a=pts[Math.max(0,k-1)],b=pts[Math.min(n-1,k+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l,u=(258+k/(n-1)*508)/UW;
+      pos.push(pts[k][0]+nx*.055,pts[k][1]+ny*.055,.06,pts[k][0]-nx*.055,pts[k][1]-ny*.055,.06);uv.push(u,1282/UH,u,1406/UH);aw.push(1,2,0,1,2,0);
+      if(k){const q=k*2;idx.push(q-2,q-1,q,q,q-1,q+1,q-2,q,q-1,q,q+1,q-1)}}
+    return raw(pos,uv,aw,idx)})();
+  // one figure (or prop) in block space: scaled, turned, moved; per vertex aF (id, arm weight, second weight, type), aB (foot point, yaw), aP (shoulder of its arm)
+  const put=(g0,ty,x,y,z,yaw,sc,id,role)=>{const A=FAN.arm[FAN.names[ty]],k=H*sc,c=Math.cos(yaw),s=Math.sin(yaw),P=g0.attributes.position,Nn=g0.attributes.normal,U=g0.attributes.uv,AW=g0.attributes._aw,n=P.count,
+      pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),aF=new Float32Array(n*4),aB=new Float32Array(n*4),aP=new Float32Array(n*3);
+    for(let i=0;i<n;i++){const px=P.getX(i)*k,py=P.getY(i)*k,pz=P.getZ(i)*k,aw=A&&AW?AW.getX(i):0,sec=AW?AW.getY(i):0,nx=Nn.getX(i),nz=Nn.getZ(i);
+      pos[i*3]=x+px*c+pz*s;pos[i*3+1]=y+py;pos[i*3+2]=z-px*s+pz*c;nor[i*3]=nx*c+nz*s;nor[i*3+1]=Nn.getY(i);nor[i*3+2]=-nx*s+nz*c;uv[i*2]=U.getX(i);uv[i*2+1]=U.getY(i);
+      aF[i*4]=id;aF[i*4+1]=aw;aF[i*4+2]=sec;aF[i*4+3]=role===undefined?ty:role;aB[i*4]=x;aB[i*4+1]=y;aB[i*4+2]=z;aB[i*4+3]=yaw;
+      if(sec>1.5){aP[i*3]=0;aP[i*3+1]=.55*k;aP[i*3+2]=.24*k}else if(aw){const sx=Math.sign(aw)*A[0]*k;aP[i*3]=x+sx*c;aP[i*3+1]=y+A[1]*k;aP[i*3+2]=z-sx*s}else{aP[i*3]=x;aP[i*3+1]=y;aP[i*3+2]=z}}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));
+    g.setAttribute('aF',new T.BufferAttribute(aF,4));g.setAttribute('aB',new T.BufferAttribute(aB,4));g.setAttribute('aP',new T.BufferAttribute(aP,3));g.setIndex(Array.from(g0.index.array));return g};
+  const card=(ty,x,y,z,yaw,sc,id)=>{const k=H*sc,w=1.04*k/2,y0=-.02*k,y1=1.02*k,u0=(ty*256+1.5)/UW,u1=(ty*256+254.5)/UW,v0=1025.5/UH,v1=1278.5/UH,g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute([x,y,z,x,y,z,x,y,z,x,y,z],3));g.setAttribute('normal',new T.Float32BufferAttribute([0,.6,-.8,0,.6,-.8,0,.6,-.8,0,.6,-.8],3));g.setAttribute('uv',new T.Float32BufferAttribute([u0,v1,u1,v1,u1,v0,u0,v0],2));
+    g.setAttribute('aF',new T.Float32BufferAttribute([id,0,0,ty,id,0,0,ty,id,0,0,ty,id,0,0,ty],4));g.setAttribute('aB',new T.Float32BufferAttribute([x,y,z,yaw,x,y,z,yaw,x,y,z,yaw,x,y,z,yaw],4));g.setAttribute('aP',new T.Float32BufferAttribute([-w,y0,0,w,y0,0,w,y1,0,-w,y1,0],3));g.setIndex([0,1,2,0,2,3]);return g};
+  const FRONT=[[1,0,4,6,2,7,3,0,5,1],[6,2,0,5,3,1,4,7,0,6],[0,7,1,3,6,2,0,5,4,1]],G={near:[],mid:[],back:[],all:[]},big=g=>{g.computeBoundingSphere();g.boundingSphere.radius+=3.2;return g};
+  for(let a=0;a<3;a++){const near=[],mid=[],back=[],all=[];let prev=[];
+    for(let r=0;r<4;r++){const row=[];for(let q=0;q<10;q++){let ty=FRONT[a][q],n=0;if(r)do{ty=(R4()*8)|0;n++}while(n<24&&(ty===row[q-1]||ty===row[q-2]||ty===prev[q]));row.push(ty);
+        const x=(q<5?-4.8:4.8)+((q%5)-2)*1.42+(r%2?.33:-.33)+(R4()-.5)*.24,y=CROWD.Y0+r*CROWD.RH,z=r*CROWD.RD+.95+(R4()-.5)*.3,yaw=Math.PI+(R4()-.5)*.6,sc=.9+R4()*.2,id=R4();
+        const mesh=lod=>{const g0=src['fan_'+FAN.names[ty]+'_'+lod];if(!g0)return [];const o=[put(g0,ty,x,y,z,yaw,sc,id)];if(ty===6)o.push(put(flag,ty,x,y,z,yaw,sc,id));if(ty===1)o.push(put(scarf,ty,x,y,z,yaw,sc,id));return o};
+        near.push(...mesh(r?1:0));if(r<2)mid.push(...mesh(1));else back.push(card(ty,x,y,z,yaw,sc,id));all.push(card(ty,x,y,z,yaw,sc,id))}prev=row}
+    G.near.push(big(mergeGeometries(near)));G.mid.push(big(mergeGeometries(mid)));G.back.push(big(mergeGeometries(back)));G.all.push(big(mergeGeometries(all)))}
+  // meshes: one object per piece and detail level (only what is near gets drawn). Cards: ONE object per arrangement for all stands; a piece
+  // that is not at that distance gets an empty matrix there, so the far crowd of the whole track costs six draw calls
+  const cnt=[0,1,2].map(a=>CROWD.pieces.filter(p=>p.a===a).length),cards=g=>g.map((q,a)=>{const o=new T.InstancedMesh(q,FANC,Math.max(1,cnt[a]));for(let k=0;k<o.count;k++)o.setMatrixAt(k,CROWD.ZERO);o.castShadow=o.receiveShadow=false;o.frustumCulled=false;S.add(o);return o});
+  CROWD.back=cards(G.back);CROWD.far=cards(G.all);const slot=[0,0,0];
+  for(const p of CROWD.pieces){const mk=g=>{const o=new T.InstancedMesh(g,FANM,1);o.setMatrixAt(0,p.M);o.instanceMatrix.needsUpdate=true;o.castShadow=o.receiveShadow=false;o.computeBoundingSphere();o.visible=false;S.add(o);return o};
+    CROWD.chunks.push({x:p.x,z:p.z,l:-1,a:p.a,k:slot[p.a]++,M:p.M,near:mk(G.near[p.a]),mid:mk(G.mid[p.a])})}
+  if(CROWD.shop)CROWD.shop({src,put,raw,UW,UH})} // v18: the robot and the fox of the workshop tunnel are two more figures of the same kind
+CROWD.Y0=.6;CROWD.RH=1.15;CROWD.RD=2.4;
+// v16 tyre barrier (Blender, one 4 m module): on the outside of the real bends on ground sections, bent along the curve
+// (one instance per 4 m, turned to the track), its front exactly on the wall face WF, so what you see is what you hit.
+// A wall contact pushes the nearby modules back a little and they spring back (drawing only).
+const BANDE={segs:[],hits:[]};
+function bandeBuild(geo){const segs=[];for(let i=0;i<N;){const c=CURV[i];if(Math.abs(c)>1/170&&okR(i)&&okR(i+4)&&okR(i-4)&&!openEdge(i)){const s=Math.sign(c),o=s*(WF[i]+.36),p=at(i,o);segs.push({i,s,x:p.x,y:p.y,z:p.z,h:yawAt(i),d:0,n:NL[i]})}
+    let j=i,len=0;while(len<4&&j<N-1){len+=L[j+1]-L[j];j++}i=j+(len<4?1:0)}
+  const m=new T.InstancedMesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.7,envMapIntensity:.4}),segs.length);m.receiveShadow=true;m.castShadow=true;
+  BANDE.m=m;BANDE.segs=segs;segs.forEach((g,k)=>bandeSet(k));S.add(m)}
+function bandeSet(k){const g=BANDE.segs[k];dm.position.set(g.x+g.n.x*g.s*g.d,g.y,g.z+g.n.z*g.s*g.d);dm.rotation.set(0,g.h,g.d*g.s*.15);dm.scale.set(1,1,1);dm.updateMatrix();BANDE.m.setMatrixAt(k,dm.matrix)}
+function bandeHit(x,z,f){if(!BANDE.m)return;for(let k=0;k<BANDE.segs.length;k++){const g=BANDE.segs[k],d2=(g.x-x)**2+(g.z-z)**2;if(d2<36)g.d=Math.max(g.d,.28*f*(1-Math.sqrt(d2)/6))}}
+function bandeTick(dt){if(!BANDE.m)return;let ch=false;for(let k=0;k<BANDE.segs.length;k++){const g=BANDE.segs[k];if(g.d>0){g.d=Math.max(0,g.d-dt*.9);bandeSet(k);ch=true}}if(ch)BANDE.m.instanceMatrix.needsUpdate=true}
+
+// final ramp: striped wedge with a lit lip (own design: yellow/blue chevrons)
+{const rT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#8e1f36';g.fillRect(0,0,w,h);g.fillStyle='#f6ecd6';for(let y=-h;y<h*2;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w/2,y-50);g.lineTo(w,y);g.lineTo(w,y+26);g.lineTo(w/2,y-24);g.lineTo(0,y+26);g.closePath();g.fill()}});
+ const rm=mat('#fff',{map:rT,roughness:.55,envMapIntensity:.4}),sideM=mat('#5a1424',{roughness:.6}),edgeM=glow('#fff3b0',1.6);
+ for(const r of SEC.ramps){const pos=[],uv=[];const ix=[];let row=0;
+  for(let d=0;d<=r.len;d++){const i=idw(r.i0+d),h=r.h*d/r.len;for(const o of[r.o0,r.o1]){const p=at(i,o,h+.05);pos.push(p.x,p.y,p.z);uv.push(o===r.o0?0:Math.max(1,(r.o1-r.o0)/4),d/r.len*1.5)}row++}
+  for(let q=0;q<row-1;q++){const a=q*2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+  const me=new T.Mesh(g,rm);me.material.side=T.DoubleSide;me.receiveShadow=true;me.castShadow=true;S.add(me);
+  const e=idw(r.i0+r.len),pa=at(e,r.o0,0),pb=at(e,r.o1,0),ta=at(e,r.o0,r.h+.05),tb=at(e,r.o1,r.h+.05);
+  const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute([pa.x,pa.y,pa.z,pb.x,pb.y,pb.z,ta.x,ta.y,ta.z,tb.x,tb.y,tb.z],3));fg.setIndex([0,1,2,2,1,3]);fg.computeVertexNormals();const fm=new T.Mesh(fg,sideM);fm.material.side=T.DoubleSide;S.add(fm);
+  for(const o of[r.o0,r.o1]){const sp=[];for(let d=0;d<=r.len;d++){const i=idw(r.i0+d),h=r.h*d/r.len,p0=at(i,o,0),p1=at(i,o,h+.05);sp.push(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z)}const si=[];for(let q=0;q<r.len;q++){const a=q*2;si.push(a,a+2,a+1,a+1,a+2,a+3)}const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));sg.setIndex(si);sg.computeVertexNormals();const smm=new T.Mesh(sg,sideM);smm.material.side=T.DoubleSide;S.add(smm)}
+  const lip=add(new T.BoxGeometry(r.o1-r.o0+.1,.22,.42),edgeM,S,0,0,0,false);lip.position.copy(at(e,(r.o0+r.o1)/2,r.h+.06));lip.rotation.y=yawAt(e);
+  // Phase 0 (grid 11): clean joint to the asphalt (dark rubber sill with a yellow edge) and a striped take-off edge under the glowing lip
+  {const sT=canvasTex(128,16,(q,w,hh)=>{for(let x=0;x<w;x+=16){q.fillStyle=(x/16)%2?'#1b2a4a':'#ffd23a';q.fillRect(x,0,16,hh)}});sT.wrapS=T.RepeatWrapping;sT.repeat.set(Math.round((r.o1-r.o0)/1.2),1);
+   const sill=add(new T.BoxGeometry(r.o1-r.o0+.2,.06,.9),mat('#2a2a30',{roughness:.9}),S,0,0,0,false);sill.position.copy(at(r.i0,(r.o0+r.o1)/2,.04));sill.rotation.y=yawAt(r.i0);
+   const se=add(new T.PlaneGeometry(r.o1-r.o0+.2,.22),mat('#fff',{map:sT,roughness:.6}),S,0,0,0,false);se.position.copy(at(r.i0-1,(r.o0+r.o1)/2,.075));se.rotation.set(-Math.PI/2,0,0);se.rotation.y=0;se.quaternion.setFromEuler(new T.Euler(-Math.PI/2,0,-yawAt(r.i0)+Math.PI,'YXZ'));
+   const fT=sT.clone();fT.needsUpdate=true;const face=add(new T.PlaneGeometry(r.o1-r.o0,r.h*.9),mat('#fff',{map:fT,roughness:.6,side:T.DoubleSide}),S,0,0,0,false);face.position.copy(at(e+.4,(r.o0+r.o1)/2,r.h*.47));face.rotation.y=yawAt(e)}
+  for(const o of[r.o0-.6,r.o1+.6]){const fp=at(e,o,0);add(new T.CylinderGeometry(.06,.06,3.2,6),mat('#eeeeee'),S,fp.x,fp.y+1.6,fp.z);const fl=add(new T.PlaneGeometry(1.1,.7),mat('#ffd23a',{side:T.DoubleSide,emissive:'#ffb000',emissiveIntensity:.35}),S,fp.x,fp.y+2.85,fp.z,false);fl.rotation.y=yawAt(e)+Math.PI/2}}}
+
+// boost pads: glowing orange/gold chevron plates (own design), clearly brighter than the asphalt
+const padT=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#ff6408';g.fillRect(0,0,w,h);g.fillStyle='#fff1a8';for(let y=8;y<h;y+=64){g.beginPath();g.moveTo(10,y+40);g.lineTo(w/2,y);g.lineTo(w-10,y+40);g.lineTo(w-10,y+58);g.lineTo(w/2,y+18);g.lineTo(10,y+58);g.closePath();g.fill()}
+  g.strokeStyle='#fff1a8';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8)});padT.wrapT=T.RepeatWrapping;
+const padM=mat('#fff',{map:padT,emissive:'#ff5a00',emissiveMap:padT,emissiveIntensity:.75,roughness:.4,envMapIntensity:.2});
+for(const pd of SEC.pads){const m=add(new T.PlaneGeometry(pd.w||3.2,6.2),padM,S,0,0,0,false);const p=at(pd.i,pd.o,.06+rampH(pd.i,pd.o));m.position.copy(p);m.rotation.set(-Math.PI/2,yawAt(pd.i),0,'YXZ');pd.m=m;pd.p=p}
+
+// ---------- Kronenring: road, painted lines, kerbs ----------
 // asphalt: the photo texture gives the grain (3 m tile); this drawn layer lies over it once per 24 m of road with soft colour
 // patches, darker wheel lines and a few repaired cracks (canvas x = along, y = across), neutral grey so it only modulates
 const asphalt=canvasTex(512,1024,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);
@@ -368,16 +580,6 @@ const kerb=canvasTex(256,64,(g,w,h)=>{for(const [x,c] of[[0,'#8a1c33'],[128,'#f1
   for(let i=0;i<1400;i++){g.fillStyle=rnd()<.5?'rgba(0,0,0,.07)':'rgba(255,255,255,.07)';g.fillRect(rnd()*w,rnd()*h,2,2)}
   for(let i=0;i<10;i++){g.strokeStyle='rgba(40,36,34,.13)';g.lineWidth=3+rnd()*5;const y=8+rnd()*48,x=rnd()*w;g.beginPath();g.moveTo(x,y);g.lineTo(x+40+rnd()*50,y+(rnd()-.5)*6);g.stroke()}});
 const kerbM=mat('#fff',{map:kerb,roughness:.62,envMapIntensity:.3});
-// ---------- v17 Meshy scenery (castle palace, towers, gatehouse, belfries, clockwork): each model is one mesh with one texture,
-// drawn as instances at fixed places. They stream in after the start screen is ready (until then the simple code shapes stand
-// there) and neither cast nor receive shadows. One shared shader, compiled at boot by a hidden dummy, so nothing stalls mid-race.
-const MAPM={q:[],on:{},busy:true};window.__map=MAPM;
-function mapMat(tex,em=.16){return new T.MeshStandardMaterial({map:tex,roughness:.82,metalness:0,envMapIntensity:.4,emissive:'#ffffff',emissiveMap:tex,emissiveIntensity:em})}
-function mapAdd(file,spots,after,em){MAPM.q.push([file,spots,after,em])}
-function mapNext(){const e=MAPM.q.shift();if(!e){MAPM.busy=false;return}MAPM.busy=true;const [file,spots0,after,em]=e,groups=spots0.some(s=>s.length&&Array.isArray(s[0]))?spots0:[spots0],L=MAPM.L||(MAPM.L=new GLTFLoader()),nx=()=>setTimeout(mapNext,60);
-  L.load('assets/models/map/'+file+'.glb?v='+BUILD,g=>{try{let src=null;g.scene.traverse(o=>{if(o.isMesh&&!src)src=o});const tex=src.material.map;tex.anisotropy=4;R.initTexture(tex);
-    const mt=mapMat(tex,em);let im=null;for(const spots of groups){if(!spots.length)continue;im=new T.InstancedMesh(src.geometry,mt,spots.length);spots.forEach(([x,y,z,ry,s,sy,sz],k)=>{dm.position.set(x,y,z);dm.rotation.set(0,ry,0);dm.scale.set(s,sy||s,sz||s);dm.updateMatrix();im.setMatrixAt(k,dm.matrix)});
-      im.castShadow=false;im.receiveShadow=false;im.computeBoundingSphere();S.add(im)}dm.scale.set(1,1,1);dm.rotation.set(0,0,0);MAPM.on[file]=im;if(after)after(im)}catch(e){console.warn('map',file,e)}nx()},undefined,nx)}
 {const d=new T.InstancedMesh(new T.PlaneGeometry(.01,.01),mapMat(roadT),1);d.position.set(0,-30,0);d.frustumCulled=false;S.add(d)}
 ribbon([[W,.035],[W+.15,.07],[W+KB-.15,.07],[W+KB,.035]],3.2,kerbM);
 ribbon([[-W-KB,.035],[-W-KB+.15,.07],[-W-.15,.07],[-W,.035]],3.2,kerbM.clone());
@@ -401,20 +603,11 @@ const stoneT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d9cdb5';g.fillRect(0,0,w,
 const stoneM=boxMap(mat('#fff',{map:stoneT,roughness:.86,envMapIntensity:.35}),1/4.2,false,'s'),stoneD=boxMap(mat('#fff',{map:stoneT.clone(),roughness:.9,color:'#b9ad98'}),1/3.6,false,'d');stoneD.userData.dark=true;
 const copperM=mat('#c9773d',{metalness:.65,roughness:.38}),patM=boxMap(mat('#2c6470',{metalness:.25,roughness:.5}),1/4,false,'rf'),woodM=grainMat(mat('#7a5433',{roughness:.8}),1/1.1,1/1.1),ironM=mat('#3a3d44',{metalness:.6,roughness:.45});
 
-const lightPools=[];
 // v13 art pass: stone balustrades with pillars, gold lanterns and crown banners along the ground sections; crenellated parapets on raised parts
 const aGoldM=mat('#d2a444',{metalness:.85,roughness:.28}),aBurgM=mat('#7d1730',{roughness:.75}),aNavyM=mat('#232b5e',{roughness:.7});
-function crownPath(g,cx,cy,s){g.beginPath();g.moveTo(cx-s,cy+s*.55);g.lineTo(cx-s*1.05,cy-s*.35);g.lineTo(cx-s*.5,cy+.05*s);g.lineTo(cx,cy-s*.75);g.lineTo(cx+s*.5,cy+.05*s);g.lineTo(cx+s*1.05,cy-s*.35);g.lineTo(cx+s,cy+s*.55);g.closePath();g.fill();g.fillRect(cx-s,cy+s*.68,2*s,s*.22);for(const [dx,dy] of[[-1.05,-.35],[0,-.75],[1.05,-.35]]){g.beginPath();g.arc(cx+dx*s,cy+dy*s-s*.12,s*.14,0,7);g.fill()}}
-// the Kronenring crown as a solid: body with three points, a band and three pearls (item boxes, start gantry)
-function crownGeo(){const sh=new T.Shape();[[-.4,-.2],[-.47,.26],[-.22,.02],[0,.4],[.22,.02],[.47,.26],[.4,-.2]].forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));
-  const gs=[new T.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false}).translate(0,0,-.1),new T.BoxGeometry(.92,.16,.27).translate(0,-.29,0)];for(const [x,y] of[[-.47,.3],[0,.45],[.47,.3]])gs.push(new T.OctahedronGeometry(.09).translate(x,y,0));
-  return mergeGeometries(gs.map(q=>{const n=q.index?q.toNonIndexed():q;for(const k of Object.keys(n.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')n.deleteAttribute(k);n.clearGroups();return n}))}
-const GLOWP=[];   // lantern positions: one soft glow sprite each, all in a single draw call
 const bannerT=(bg,edge='#d9b25a')=>canvasTex(128,256,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(0,0,0,.28)');gr.addColorStop(.35,'rgba(255,255,255,.08)');gr.addColorStop(.7,'rgba(0,0,0,.12)');gr.addColorStop(1,'rgba(0,0,0,.3)');g.fillStyle=gr;g.fillRect(0,0,w,h);
   g.strokeStyle=edge;g.lineWidth=7;g.strokeRect(7,7,w-14,h-14);g.fillStyle=edge;crownPath(g,w/2,h*.42,30)});
 const banNavyT=bannerT('#232b5e'),banBurgT=bannerT('#7d1730');
-// flags and banners wave a little (one shared time uniform, bent in the vertex shader)
-const WAVE={value:0};function wavy(m,amp=.18){m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.21;\n#else\nfloat ph=0.;\n#endif\ntransformed.z+=sin(uT*2.6+ph+position.y*1.7)*'+amp.toFixed(2)+'*(1.-uv.y);')};m.customProgramCacheKey=()=>'wavy'+amp;return m}
 const BOf=k=>WL[idw(k)]+.45,PWr=W+KB+.7,elvR=j=>ELV[idw(j)]&&!TUN[idw(j)],UBR=i=>i>=146&&i<=226; // UBR: the straight under the bell bridge
 // where the edge wall stands at index i on side s: [offset of its centre line, extra height]
 const edgeAt=(i,s)=>elvR(i)?[s*(PWr+.35),.25]:okR(i)?[s*(BOf(i)+.27),0]:null;
@@ -654,98 +847,6 @@ const FREE=[...(MAPM.free||[])];const freeOk=(x,z,r)=>{const cx=Math.floor(x/TG_
 // stadium: stepped stands with a copper roof, crowd, ad boards, pit wall and garages, floodlight masts
 const STANDS=[],KEEPFLAG=[];
 const rnd4=(()=>{let s=4711;return()=>(s=(s*16807)%2147483647)/2147483647})();
-// ---------- v18 tribuene: stands with four ranks, wooden benches, stairs, castle wall with doorways; the eight fan characters and their cheer
-// Spectators: eight fan characters (fox, frog, robot, moth, human, plant figure, raccoon, alien) from assets/models/map/fans.glb, all on
-// ONE atlas (assets/tex/fans_atlas.webp). They are pre-arranged as double blocks of seats (three arrangements) that repeat along every
-// stand. Near the camera the front rank uses the detailed meshes and the ranks behind the simple ones; further away only the two front
-// ranks are meshes and the rest are picture cards; far away everything is a card (CROWD.tick switches per piece by distance).
-// All movement is in the vertex shader: arms swing about the shoulder, hop, lean, ears/antennae/flag sway. The cheer is no timer:
-// CROWD.tick passes the positions of the twelve riders, a figure gets excited while riders are close (a group counts more than one
-// rider) and calms down after them. Every figure has its own small delay and its own way to cheer, so twins in one block differ.
-const CROWD={pieces:[],chunks:[],back:null,far:null,ZERO:new T.Matrix4().makeScale(0,0,0),near:46,mid:100,grp:Array.from({length:12},()=>new T.Vector3()),tick(){}};
-const FAN={H:2.3,names:['fox','frog','robot','moth','human','plant','raccoon','alien'],
-  // shoulder (x,y) and hand (x,y) of the unit-high master figures; the moth has wings instead of arms
-  arm:{fox:[.105,.5,.335,.335],frog:[.135,.46,.32,.26],robot:[.16,.39,.275,.19],human:[.105,.655,.245,.36],plant:[.21,.285,.418,.185],raccoon:[.15,.445,.36,.325],alien:[.115,.42,.28,.195]}};
-function fanAnim(m,card){m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.uniforms.uG={value:CROWD.grp};
-  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-uniform float uT;uniform vec3 uG[12];attribute vec4 aF;attribute vec4 aB;attribute vec3 aP;varying float vRole;
-vec3 fRot(vec3 v,vec3 ax,float a){float c=cos(a),s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.-c);}`).replace('#include <begin_vertex>',`#include <begin_vertex>
-{vRole=aF.w;float fx=max(1e-4,length(instanceMatrix[0].xyz)),ih=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453),fh=fract(aF.x*13.7+ih*5.3),f2=fract(fh*7.31),f3=fract(fh*3.17+.4);
- vec3 wb=(instanceMatrix*vec4(aB.xyz,1.)).xyz;float ex=0.;
- for(int k=0;k<12;k++){ex+=uG[k].z*(1.-smoothstep(30.,66.,distance(wb.xz,uG[k].xy)+(fh-.5)*18.));}
- ex=min(1.,ex)*(.72+.28*f3);
- int ty=int(aF.w+.5);float sw=sin(uT*(6.5+f2*3.)+fh*40.),idle=sin(uT*(1.1+f2)+fh*31.),hop=.12;
-`+(card?` if(ty==0)hop=.8;else if(ty==3||f2>=.5)hop=.3;
- vec3 cd=cameraPosition-instanceMatrix[3].xyz;vec2 cl=normalize(vec2(dot(instanceMatrix[0].xyz,cd)/fx-aB.x*fx,dot(instanceMatrix[2].xyz,cd)-aB.z));
- transformed=aB.xyz+vec3(cl.y/fx,0.,-cl.x)*aP.x+vec3(0.,aP.y+ex*hop*max(0.,sw)+.02*idle,0.);
-`:` float side=sign(aF.y),wgt=abs(aF.y),up=0.,osc=0.,lean=0.,rest=.06,work=0.,look=0.;
- if(ty==0){up=2.05;osc=.16;hop=.8;}                                             // fox: jumps up, both arms high
- else if(ty==1){up=2.25;osc=.08;hop=.1;}                                        // frog: lifts the fan scarf over its head
- else if(ty==6){if(side>0.){up=2.1;osc=.4;rest=.8;}else{up=.5;osc=.1;}hop=.14;} // raccoon: waves the chequered flag
- else if(ty==3){lean=.2;hop=.32;}                                               // moth: flutters and leans forward
- else if(ty==8){if(side>0.){up=2.3;osc=.3;}else{up=.3;osc=.03;}hop=0.;lean=.05;}  // fox on the workshop gallery: lifts one hand and waves while riders pass
- else if(ty==9){up=.15;hop=0.;rest=.15;float wk=sin(uT*.9);if(side>0.)work=1.85+.2*sin(uT*7.3)*step(0.,wk);look=.14*(1.-smoothstep(-.7,-.15,wk));} // robot at the workbench: turns a screw, then bends over the gear
- else if(f2<.5){up=1.2;osc=.5;lean=.2;hop=.1;}else{up=1.95;osc=.2;lean=.05;hop=.3;} // robot, human, plant, alien: clap and lean, or arms up
- if(f3<.25&&ty!=1&&ty!=6&&side<0.)up*=.3;                                       // some cheer with one arm only
- float ang=(rest+.05*idle)*(1.-ex)+ex*(up+osc*sw);
- vec3 fw=vec3(sin(aB.w),0.,cos(aB.w)),rt=vec3(fw.z,0.,-fw.x);
- if(aF.z>1.5){float r=clamp(ang/2.25,0.,1.);transformed.y-=(1.-r)*aP.y;transformed+=fw*(1.-r)*aP.z;}   // the scarf travels with the hands
- else{if(wgt>0.)transformed=aP+fRot(transformed-aP,fw,side*ang*min(1.,wgt*1.5));
-  if(work>0.&&wgt>0.)transformed=aP+fRot(transformed-aP,rt,-work*min(1.,wgt*1.5));
-  if(aF.z>0.){transformed+=rt*sin(uT*(2.3+f2*2.)+fh*17.+position.y*2.)*(.03+.07*ex)*aF.z;if(ty==3)transformed+=fw*aF.z*sin(uT*10.+fh*10.)*.16*(.25+ex)*sign(dot(transformed-aB.xyz,rt));}}
- transformed=aB.xyz+fRot(transformed-aB.xyz,rt,ex*lean*(.7+.3*sw)+.025*idle+look);
- transformed.y+=ex*hop*max(0.,sw)+.02*idle;transformed.x=aB.x+(transformed.x-aB.x)/fx;
-`)+` if(fh<.07&&ty<8)transformed=aB.xyz;}`);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vRole;');
-  // the workshop robot is copper: its pale shell takes the colour, eyes and dark parts stay
-  if(!card)sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vRole>8.5){float mx=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),mn=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.4,.16)*(.22+mx*.9),(1.-smoothstep(.18,.4,mx-mn))*smoothstep(.12,.3,mx));}').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.2;')};
-  m.customProgramCacheKey=()=>'fan18'+(card?'c':'m');return m}
-const FANM=fanAnim(new T.MeshStandardMaterial({color:'#ffffff',roughness:.82,metalness:0,envMapIntensity:.3}),false),FANC=fanAnim(new T.MeshBasicMaterial({color:'#efe4d8',alphaTest:.5,side:T.DoubleSide}),true);
-function fanTex(t){t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.needsUpdate=true;FANM.map=FANC.map=t;FANM.needsUpdate=FANC.needsUpdate=true}
-// called once when fans.glb has arrived (before the start button is released): builds the double blocks and puts one on every piece
-function fanBuild(scene){const src={};scene.traverse(o=>{if(o.isMesh){o.updateWorldMatrix(true,false);const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);src[o.name]=g}});
-  const H=FAN.H,R4=(()=>{let s=977;return()=>(s=(s*16807)%2147483647)/2147483647})(),UW=2048,UH=1536;
-  const raw=(pos,uv,aw,idx)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('_aw',new T.Float32BufferAttribute(aw,3));g.setIndex(idx);g.computeVertexNormals();return g};
-  // props (unit space of the master figures): the raccoon's flag on its raised arm, the frog's scarf (modelled in the raised pose)
-  const flag=(()=>{const A=FAN.arm.raccoon,l=Math.hypot(A[2]-A[0],A[3]-A[1]),dx=(A[2]-A[0])/l,dy=(A[3]-A[1])/l,px=-dy,py=dx,z=.07,pos=[],uv=[],aw=[],idx=[];
-    const quad=(a,b,c,d,ua,ub,uc,ud,w)=>{const n=pos.length/3;for(const [p,u,k] of[[a,ua,0],[b,ub,1],[c,uc,2],[d,ud,3]]){pos.push(p[0],p[1],p[2]);uv.push(u[0],u[1]);aw.push(1,w[k],0)}idx.push(n,n+1,n+2,n,n+2,n+3,n,n+2,n+1,n,n+3,n+2)};
-    const at=t=>[A[2]+dx*t,A[3]+dy*t],p0=at(-.04),p1=at(.62),wu=[(768+32)/UW,(1280+32)/UH];
-    quad([p0[0]-px*.013,p0[1]-py*.013,z],[p1[0]-px*.013,p1[1]-py*.013,z],[p1[0]+px*.013,p1[1]+py*.013,z],[p0[0]+px*.013,p0[1]+py*.013,z],wu,wu,wu,wu,[0,0,0,0]);
-    quad([p0[0],p0[1],z-.013],[p1[0],p1[1],z-.013],[p1[0],p1[1],z+.013],[p0[0],p0[1],z+.013],wu,wu,wu,wu,[0,0,0,0]);
-    const a=at(.28),b=at(.6);quad([a[0],a[1],z],[b[0],b[1],z],[b[0]+px*.34,b[1]+py*.34,z],[a[0]+px*.34,a[1]+py*.34,z],[2/UW,1470/UH],[254/UW,1470/UH],[254/UW,1282/UH],[2/UW,1282/UH],[0,0,.8,.8]);
-    return raw(pos,uv,aw,idx)})();
-  const scarf=(()=>{const pts=[[-.175,.73],[-.3,.9]];for(let k=1;k<8;k++){const u=k/8;pts.push([-.3+.6*u,.9+.19*Math.sin(Math.PI*u)])}pts.push([.3,.9],[.175,.73]);const pos=[],uv=[],aw=[],idx=[],n=pts.length;
-    for(let k=0;k<n;k++){const a=pts[Math.max(0,k-1)],b=pts[Math.min(n-1,k+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l,u=(258+k/(n-1)*508)/UW;
-      pos.push(pts[k][0]+nx*.055,pts[k][1]+ny*.055,.06,pts[k][0]-nx*.055,pts[k][1]-ny*.055,.06);uv.push(u,1282/UH,u,1406/UH);aw.push(1,2,0,1,2,0);
-      if(k){const q=k*2;idx.push(q-2,q-1,q,q,q-1,q+1,q-2,q,q-1,q,q+1,q-1)}}
-    return raw(pos,uv,aw,idx)})();
-  // one figure (or prop) in block space: scaled, turned, moved; per vertex aF (id, arm weight, second weight, type), aB (foot point, yaw), aP (shoulder of its arm)
-  const put=(g0,ty,x,y,z,yaw,sc,id,role)=>{const A=FAN.arm[FAN.names[ty]],k=H*sc,c=Math.cos(yaw),s=Math.sin(yaw),P=g0.attributes.position,Nn=g0.attributes.normal,U=g0.attributes.uv,AW=g0.attributes._aw,n=P.count,
-      pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),aF=new Float32Array(n*4),aB=new Float32Array(n*4),aP=new Float32Array(n*3);
-    for(let i=0;i<n;i++){const px=P.getX(i)*k,py=P.getY(i)*k,pz=P.getZ(i)*k,aw=A&&AW?AW.getX(i):0,sec=AW?AW.getY(i):0,nx=Nn.getX(i),nz=Nn.getZ(i);
-      pos[i*3]=x+px*c+pz*s;pos[i*3+1]=y+py;pos[i*3+2]=z-px*s+pz*c;nor[i*3]=nx*c+nz*s;nor[i*3+1]=Nn.getY(i);nor[i*3+2]=-nx*s+nz*c;uv[i*2]=U.getX(i);uv[i*2+1]=U.getY(i);
-      aF[i*4]=id;aF[i*4+1]=aw;aF[i*4+2]=sec;aF[i*4+3]=role===undefined?ty:role;aB[i*4]=x;aB[i*4+1]=y;aB[i*4+2]=z;aB[i*4+3]=yaw;
-      if(sec>1.5){aP[i*3]=0;aP[i*3+1]=.55*k;aP[i*3+2]=.24*k}else if(aw){const sx=Math.sign(aw)*A[0]*k;aP[i*3]=x+sx*c;aP[i*3+1]=y+A[1]*k;aP[i*3+2]=z-sx*s}else{aP[i*3]=x;aP[i*3+1]=y;aP[i*3+2]=z}}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));
-    g.setAttribute('aF',new T.BufferAttribute(aF,4));g.setAttribute('aB',new T.BufferAttribute(aB,4));g.setAttribute('aP',new T.BufferAttribute(aP,3));g.setIndex(Array.from(g0.index.array));return g};
-  const card=(ty,x,y,z,yaw,sc,id)=>{const k=H*sc,w=1.04*k/2,y0=-.02*k,y1=1.02*k,u0=(ty*256+1.5)/UW,u1=(ty*256+254.5)/UW,v0=1025.5/UH,v1=1278.5/UH,g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute([x,y,z,x,y,z,x,y,z,x,y,z],3));g.setAttribute('normal',new T.Float32BufferAttribute([0,.6,-.8,0,.6,-.8,0,.6,-.8,0,.6,-.8],3));g.setAttribute('uv',new T.Float32BufferAttribute([u0,v1,u1,v1,u1,v0,u0,v0],2));
-    g.setAttribute('aF',new T.Float32BufferAttribute([id,0,0,ty,id,0,0,ty,id,0,0,ty,id,0,0,ty],4));g.setAttribute('aB',new T.Float32BufferAttribute([x,y,z,yaw,x,y,z,yaw,x,y,z,yaw,x,y,z,yaw],4));g.setAttribute('aP',new T.Float32BufferAttribute([-w,y0,0,w,y0,0,w,y1,0,-w,y1,0],3));g.setIndex([0,1,2,0,2,3]);return g};
-  const FRONT=[[1,0,4,6,2,7,3,0,5,1],[6,2,0,5,3,1,4,7,0,6],[0,7,1,3,6,2,0,5,4,1]],G={near:[],mid:[],back:[],all:[]},big=g=>{g.computeBoundingSphere();g.boundingSphere.radius+=3.2;return g};
-  for(let a=0;a<3;a++){const near=[],mid=[],back=[],all=[];let prev=[];
-    for(let r=0;r<4;r++){const row=[];for(let q=0;q<10;q++){let ty=FRONT[a][q],n=0;if(r)do{ty=(R4()*8)|0;n++}while(n<24&&(ty===row[q-1]||ty===row[q-2]||ty===prev[q]));row.push(ty);
-        const x=(q<5?-4.8:4.8)+((q%5)-2)*1.42+(r%2?.33:-.33)+(R4()-.5)*.24,y=CROWD.Y0+r*CROWD.RH,z=r*CROWD.RD+.95+(R4()-.5)*.3,yaw=Math.PI+(R4()-.5)*.6,sc=.9+R4()*.2,id=R4();
-        const mesh=lod=>{const g0=src['fan_'+FAN.names[ty]+'_'+lod];if(!g0)return [];const o=[put(g0,ty,x,y,z,yaw,sc,id)];if(ty===6)o.push(put(flag,ty,x,y,z,yaw,sc,id));if(ty===1)o.push(put(scarf,ty,x,y,z,yaw,sc,id));return o};
-        near.push(...mesh(r?1:0));if(r<2)mid.push(...mesh(1));else back.push(card(ty,x,y,z,yaw,sc,id));all.push(card(ty,x,y,z,yaw,sc,id))}prev=row}
-    G.near.push(big(mergeGeometries(near)));G.mid.push(big(mergeGeometries(mid)));G.back.push(big(mergeGeometries(back)));G.all.push(big(mergeGeometries(all)))}
-  // meshes: one object per piece and detail level (only what is near gets drawn). Cards: ONE object per arrangement for all stands; a piece
-  // that is not at that distance gets an empty matrix there, so the far crowd of the whole track costs six draw calls
-  const cnt=[0,1,2].map(a=>CROWD.pieces.filter(p=>p.a===a).length),cards=g=>g.map((q,a)=>{const o=new T.InstancedMesh(q,FANC,Math.max(1,cnt[a]));for(let k=0;k<o.count;k++)o.setMatrixAt(k,CROWD.ZERO);o.castShadow=o.receiveShadow=false;o.frustumCulled=false;S.add(o);return o});
-  CROWD.back=cards(G.back);CROWD.far=cards(G.all);const slot=[0,0,0];
-  for(const p of CROWD.pieces){const mk=g=>{const o=new T.InstancedMesh(g,FANM,1);o.setMatrixAt(0,p.M);o.instanceMatrix.needsUpdate=true;o.castShadow=o.receiveShadow=false;o.computeBoundingSphere();o.visible=false;S.add(o);return o};
-    CROWD.chunks.push({x:p.x,z:p.z,l:-1,a:p.a,k:slot[p.a]++,M:p.M,near:mk(G.near[p.a]),mid:mk(G.mid[p.a])})}
-  if(CROWD.shop)CROWD.shop({src,put,raw,UW,UH})} // v18: the robot and the fox of the workshop tunnel are two more figures of the same kind
-CROWD.Y0=.6;CROWD.RH=1.15;CROWD.RD=2.4;
 {const STEP=8,SEG=LEN/N*STEP,RD=CROWD.RD,RH=CROWD.RH,Y0=CROWD.Y0,Y3=Y0+3*RH,HW=9.8;
  const steps=[],stairs=[],roofs=[],posts=[],benches=[],pass={p:[],c:[],i:[]};
  // awning: burgundy and cream stripes, a scalloped valance with a gold hem at the front (one texture, cut out by alpha)
@@ -1112,32 +1213,6 @@ const BELLG=new T.Group();
  {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(shade.flatMap(p=>[p.x,p.y,p.z]),3));g.computeVertexNormals();
   const m=new T.Mesh(g,new T.MeshBasicMaterial({color:'#1c1528',transparent:true,opacity:.36,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.renderOrder=2;m.userData.keep=true;S.add(m)}}
 // ---------- end v18 mauer
-
-// final ramp: striped wedge with a lit lip (own design: yellow/blue chevrons)
-{const rT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#8e1f36';g.fillRect(0,0,w,h);g.fillStyle='#f6ecd6';for(let y=-h;y<h*2;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w/2,y-50);g.lineTo(w,y);g.lineTo(w,y+26);g.lineTo(w/2,y-24);g.lineTo(0,y+26);g.closePath();g.fill()}});
- const rm=mat('#fff',{map:rT,roughness:.55,envMapIntensity:.4}),sideM=mat('#5a1424',{roughness:.6}),edgeM=glow('#fff3b0',1.6);
- for(const r of SEC.ramps){const pos=[],uv=[];const ix=[];let row=0;
-  for(let d=0;d<=r.len;d++){const i=idw(r.i0+d),h=r.h*d/r.len;for(const o of[r.o0,r.o1]){const p=at(i,o,h+.05);pos.push(p.x,p.y,p.z);uv.push(o===r.o0?0:Math.max(1,(r.o1-r.o0)/4),d/r.len*1.5)}row++}
-  for(let q=0;q<row-1;q++){const a=q*2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
-  const me=new T.Mesh(g,rm);me.material.side=T.DoubleSide;me.receiveShadow=true;me.castShadow=true;S.add(me);
-  const e=idw(r.i0+r.len),pa=at(e,r.o0,0),pb=at(e,r.o1,0),ta=at(e,r.o0,r.h+.05),tb=at(e,r.o1,r.h+.05);
-  const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute([pa.x,pa.y,pa.z,pb.x,pb.y,pb.z,ta.x,ta.y,ta.z,tb.x,tb.y,tb.z],3));fg.setIndex([0,1,2,2,1,3]);fg.computeVertexNormals();const fm=new T.Mesh(fg,sideM);fm.material.side=T.DoubleSide;S.add(fm);
-  for(const o of[r.o0,r.o1]){const sp=[];for(let d=0;d<=r.len;d++){const i=idw(r.i0+d),h=r.h*d/r.len,p0=at(i,o,0),p1=at(i,o,h+.05);sp.push(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z)}const si=[];for(let q=0;q<r.len;q++){const a=q*2;si.push(a,a+2,a+1,a+1,a+2,a+3)}const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));sg.setIndex(si);sg.computeVertexNormals();const smm=new T.Mesh(sg,sideM);smm.material.side=T.DoubleSide;S.add(smm)}
-  const lip=add(new T.BoxGeometry(r.o1-r.o0+.1,.22,.42),edgeM,S,0,0,0,false);lip.position.copy(at(e,(r.o0+r.o1)/2,r.h+.06));lip.rotation.y=yawAt(e);
-  // Phase 0 (grid 11): clean joint to the asphalt (dark rubber sill with a yellow edge) and a striped take-off edge under the glowing lip
-  {const sT=canvasTex(128,16,(q,w,hh)=>{for(let x=0;x<w;x+=16){q.fillStyle=(x/16)%2?'#1b2a4a':'#ffd23a';q.fillRect(x,0,16,hh)}});sT.wrapS=T.RepeatWrapping;sT.repeat.set(Math.round((r.o1-r.o0)/1.2),1);
-   const sill=add(new T.BoxGeometry(r.o1-r.o0+.2,.06,.9),mat('#2a2a30',{roughness:.9}),S,0,0,0,false);sill.position.copy(at(r.i0,(r.o0+r.o1)/2,.04));sill.rotation.y=yawAt(r.i0);
-   const se=add(new T.PlaneGeometry(r.o1-r.o0+.2,.22),mat('#fff',{map:sT,roughness:.6}),S,0,0,0,false);se.position.copy(at(r.i0-1,(r.o0+r.o1)/2,.075));se.rotation.set(-Math.PI/2,0,0);se.rotation.y=0;se.quaternion.setFromEuler(new T.Euler(-Math.PI/2,0,-yawAt(r.i0)+Math.PI,'YXZ'));
-   const fT=sT.clone();fT.needsUpdate=true;const face=add(new T.PlaneGeometry(r.o1-r.o0,r.h*.9),mat('#fff',{map:fT,roughness:.6,side:T.DoubleSide}),S,0,0,0,false);face.position.copy(at(e+.4,(r.o0+r.o1)/2,r.h*.47));face.rotation.y=yawAt(e)}
-  for(const o of[r.o0-.6,r.o1+.6]){const fp=at(e,o,0);add(new T.CylinderGeometry(.06,.06,3.2,6),mat('#eeeeee'),S,fp.x,fp.y+1.6,fp.z);const fl=add(new T.PlaneGeometry(1.1,.7),mat('#ffd23a',{side:T.DoubleSide,emissive:'#ffb000',emissiveIntensity:.35}),S,fp.x,fp.y+2.85,fp.z,false);fl.rotation.y=yawAt(e)+Math.PI/2}}}
-
-// boost pads: glowing orange/gold chevron plates (own design), clearly brighter than the asphalt
-const padT=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#ff6408';g.fillRect(0,0,w,h);g.fillStyle='#fff1a8';for(let y=8;y<h;y+=64){g.beginPath();g.moveTo(10,y+40);g.lineTo(w/2,y);g.lineTo(w-10,y+40);g.lineTo(w-10,y+58);g.lineTo(w/2,y+18);g.lineTo(10,y+58);g.closePath();g.fill()}
-  g.strokeStyle='#fff1a8';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8)});padT.wrapT=T.RepeatWrapping;
-const padM=mat('#fff',{map:padT,emissive:'#ff5a00',emissiveMap:padT,emissiveIntensity:.75,roughness:.4,envMapIntensity:.2});
-for(const pd of SEC.pads){const m=add(new T.PlaneGeometry(pd.w||3.2,6.2),padM,S,0,0,0,false);const p=at(pd.i,pd.o,.06+rampH(pd.i,pd.o));m.position.copy(p);m.rotation.set(-Math.PI/2,yawAt(pd.i),0,'YXZ');pd.m=m;pd.p=p}
-
 // every lantern gets a soft warm halo (points with the soft disc texture: one draw call for all of them)
 kitFlush();
 {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(GLOWP,3));const pm=new T.PointsMaterial({map:softT,color:'#ffc27a',size:3.4,sizeAttenuation:true,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false});
@@ -1200,17 +1275,6 @@ const treeSpots=[];
 const VEG={old:[],bush:null,files:['tree_a','tree_b','tree_c','bush_a','bush_b'],geo:{},uT:{value:0}};
 function vegMat(amp){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,envMapIntensity:.35});m.onBeforeCompile=s=>{s.uniforms.uT=VEG.uT;s.vertexShader='uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>',
   '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec4 ip=instanceMatrix[3];float ph=uT*1.6+ip.x*.13+ip.z*.11;float wv=max(0.,position.y-1.5)*'+amp+';transformed.x+=sin(ph)*wv;transformed.z+=cos(ph*.83)*wv*.6;\n#endif')};m.customProgramCacheKey=()=>'veg'+amp;return m}
-// v16 tyre barrier (Blender, one 4 m module): on the outside of the real bends on ground sections, bent along the curve
-// (one instance per 4 m, turned to the track), its front exactly on the wall face WF, so what you see is what you hit.
-// A wall contact pushes the nearby modules back a little and they spring back (drawing only).
-const BANDE={segs:[],hits:[]};
-function bandeBuild(geo){const segs=[];for(let i=0;i<N;){const c=CURV[i];if(Math.abs(c)>1/170&&okR(i)&&okR(i+4)&&okR(i-4)&&!openEdge(i)){const s=Math.sign(c),o=s*(WF[i]+.36),p=at(i,o);segs.push({i,s,x:p.x,y:p.y,z:p.z,h:yawAt(i),d:0,n:NL[i]})}
-    let j=i,len=0;while(len<4&&j<N-1){len+=L[j+1]-L[j];j++}i=j+(len<4?1:0)}
-  const m=new T.InstancedMesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.7,envMapIntensity:.4}),segs.length);m.receiveShadow=true;m.castShadow=true;
-  BANDE.m=m;BANDE.segs=segs;segs.forEach((g,k)=>bandeSet(k));S.add(m)}
-function bandeSet(k){const g=BANDE.segs[k];dm.position.set(g.x+g.n.x*g.s*g.d,g.y,g.z+g.n.z*g.s*g.d);dm.rotation.set(0,g.h,g.d*g.s*.15);dm.scale.set(1,1,1);dm.updateMatrix();BANDE.m.setMatrixAt(k,dm.matrix)}
-function bandeHit(x,z,f){if(!BANDE.m)return;for(let k=0;k<BANDE.segs.length;k++){const g=BANDE.segs[k],d2=(g.x-x)**2+(g.z-z)**2;if(d2<36)g.d=Math.max(g.d,.28*f*(1-Math.sqrt(d2)/6))}}
-function bandeTick(dt){if(!BANDE.m)return;let ch=false;for(let k=0;k<BANDE.segs.length;k++){const g=BANDE.segs[k];if(g.d>0){g.d=Math.max(0,g.d-dt*.9);bandeSet(k);ch=true}}if(ch)BANDE.m.instanceMatrix.needsUpdate=true}
 function vegBuild(){if(VEG.done||VEG.files.some(f=>!VEG.geo[f]))return;VEG.done=true;const tm=vegMat('.022'),bm=vegMat('.05');
   const trees=[0,1,2].map(v=>new T.InstancedMesh(VEG.geo[VEG.files[v]],tm,treeSpots.length)),cnt=[0,0,0];
   treeSpots.forEach(([x,z,s],k)=>{const v=k%3;dm.rotation.set(0,(k*2.399)%6.283,0);dm.position.set(x,-.1,z);dm.scale.setScalar(s*1.3);dm.updateMatrix();trees[v].setMatrixAt(cnt[v]++,dm.matrix)});
@@ -1397,7 +1461,7 @@ const gems=[];let gemI=null;{const gm=mat('#5ff2ff',{roughness:.15,metalness:.1,
        const a0=Q(.2),a1=Q(.78),L0=a0.clone().addScaledVector(d,-w),R0=a0.clone().addScaledVector(d,w),L1=a1.clone().addScaledVector(d,-w*.5),R1=a1.clone().addScaledVector(d,w*.5);
        tri(n,L0,c,a0,hi,a1,hi);tri(n,L0,c,a1,hi,L1,c);tri(n,a0,hi,R0,c,R1,c);tri(n,a0,hi,R1,c,a1,hi)}}
    const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(pos,3));o.setAttribute('normal',new T.Float32BufferAttribute(nor,3));o.setAttribute('color',new T.Float32BufferAttribute(colr,3));return o})();
- [[60,-5],[520,6],[880,-6],[1180,4],[1560,-4],[1950,5],[2280,-3]].forEach(([i,o])=>{for(let k=0;k<4;k++){const j=i+k*6;const m=new T.Object3D();m.position.copy(at(j,o,1.1+rampH(j,o)));m.scale.y=1.4;gems.push({m,i:j,o,t:0,y:m.position.y})}})
+ SEC.gemRows.forEach(([i,o])=>{for(let k=0;k<4;k++){const j=i+k*6;const m=new T.Object3D();m.position.copy(at(j,o,1.1+rampH(j,o)));m.scale.y=1.4;gems.push({m,i:j,o,t:0,y:m.position.y})}})
  gemI=new T.InstancedMesh(gg,gm,gems.length);gemI.frustumCulled=false;gemI.castShadow=false;gemI.receiveShadow=false;S.add(gemI)}
 // ---------- static batching: scenery that never moves is merged per material and map square, so the phone issues a few
 // dozen draw calls for the world instead of several hundred. Moving parts (bell, flywheel, flags, clouds, crystals) stay apart.
@@ -1449,14 +1513,6 @@ function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CEL
       if(rs<1.2&&!L.some(o=>o.material.emissiveIntensity>1&&o.material.emissive.getHex()!==0)&&!mt.isMeshBasicMaterial){mg.computeBoundingSphere();const b=mg.boundingSphere,far=Math.max(170,rs*600)+b.radius;FARCULL.push({o:m,x:b.center.x,y:b.center.y,z:b.center.z,d2:far*far})}}
     for(const o of L){if(o.children.length)o.geometry=new T.BufferGeometry();else o.parent.remove(o)}}
   bakeStatic.stat={before,after};bakeStatic.dbg=[...groups].map(([k,L])=>[k.split('|').slice(1).join('|'),L[0].material.color.getHexString()+(L[0].material.map?'m':''),L.length])}
-// v17: every copy of the two stone materials becomes the one shared material again (they only differed by being a copy), then the
-// photo textures are queued for them
-S.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m!==stoneM&&m!==stoneD&&m.map&&m.map.source===stoneT.source&&!m.emissiveMap)o.material=m.userData.dark?stoneD:stoneM});
-TXA.push(['stone_col',1,t=>{stoneM.map=t;stoneM.color.set('#fff6ea');stoneM.needsUpdate=true;stoneW.map=t;stoneW.color.set('#dcae80');stoneW.needsUpdate=true;for(const m of KIT.stoneLike){m.map=t;m.needsUpdate=true}}],['stone_nor',0,t=>{stoneM.normalMap=t;stoneM.normalScale.set(1.1,1.1);stoneM.needsUpdate=true}],
- ['stoned_col',1,t=>{stoneD.map=t;stoneD.color.set('#f3e9da');stoneD.needsUpdate=true;MECH.wallTex&&MECH.wallTex(t)}],['stoned_nor',0,t=>{stoneD.normalMap=t;stoneD.normalScale.set(.8,.8);stoneD.needsUpdate=true;MECH.wallNor&&MECH.wallNor(t)}]);
-bakeStatic([BELLG.userData.g,MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw,...MECH.more.map(w=>w[0]),...KEEPFLAG,...clouds,sunF,sunH,MAPM.hills,CASTLE.keep]);
-
-if(MECH.bake)MECH.bake();if(BELLG.userData.piv){BELLG.userData.piv.userData.keep=true;bake(BELLG.userData.g)}
 // raised arm that holds the current item beside the upper body (the other hand stays on the bar)
 function holdArm(UB,armM,handM,s=-1,w=1){const g=new T.Group();g.userData.keep=true;UB.add(g);const sh=v3(s*.36*w,.6,.46),el=v3(s*.74*w,.44,.58),hd=v3(s*.84*w,.98,.74);limb(sh,el,.12,armM,g);limb(el,hd,.105,armM,g);add(new T.SphereGeometry(.15,14,10),handM,g,hd.x,hd.y,hd.z);
   const anchor=new T.Group();anchor.position.set(hd.x+s*.03,hd.y+.2,hd.z+.04);g.add(anchor);g.visible=false;return {g,anchor}}
@@ -1468,11 +1524,20 @@ function depthKind(o){if(!o.isMesh||!o.castShadow||o.customDepthMaterial)return;
   const k=(o.isInstancedMesh?'i'+(o.instanceColor?'c':''):'')+(o.isSkinnedMesh?'s':'')+(n?'m'+n:'');if(k)o.customDepthMaterial=DEPTHK[k]||(DEPTHK[k]=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))}
 // riders: culled like everything else, with room for the rig's moving parts (rivals behind the camera are not drawn)
 function cullPad(g){if(g.userData.pad)return;g.computeBoundingSphere();g.boundingSphere.radius*=1.5;g.userData.pad=1}
-function drawTidy(root){const twin=new Map([stoneM,stoneD,copperM,ironM,woodM].map(m=>[m,null]));   // static materials (textures set before the start, never changed later)
+function drawTidy(root){const twin=new Map(TRACK.sharedMats.map(m=>[m,null]));   // static materials (textures set before the start, never changed later)
   root.traverse(o=>{if(!o.isMesh)return;depthKind(o);const m=o.material;if(Array.isArray(m))return;
     if(o.isInstancedMesh&&twin.has(m)){let t=twin.get(m);if(!t){t=m.clone();t.onBeforeCompile=m.onBeforeCompile;t.customProgramCacheKey=m.customProgramCacheKey;twin.set(m,t)}o.material=t}
     // two-sided see-through parts whose drawing order cannot change the picture (adding light, or one flat colour) are drawn in one pass
     if(m.transparent&&m.side===T.DoubleSide&&!m.depthWrite&&!m.forceSinglePass&&(m.blending===T.AdditiveBlending||(m.isMeshBasicMaterial&&m.blending===T.NormalBlending&&!m.map&&!m.alphaMap&&!m.vertexColors)))m.forceSinglePass=true})}
+// ---------- Kronenring: last step of building the scenery: shared stone, photo textures, merging what never moves ----------
+// v17: every copy of the two stone materials becomes the one shared material again (they only differed by being a copy), then the
+// photo textures are queued for them
+S.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m!==stoneM&&m!==stoneD&&m.map&&m.map.source===stoneT.source&&!m.emissiveMap)o.material=m.userData.dark?stoneD:stoneM});
+TXA.push(['stone_col',1,t=>{stoneM.map=t;stoneM.color.set('#fff6ea');stoneM.needsUpdate=true;stoneW.map=t;stoneW.color.set('#dcae80');stoneW.needsUpdate=true;for(const m of KIT.stoneLike){m.map=t;m.needsUpdate=true}}],['stone_nor',0,t=>{stoneM.normalMap=t;stoneM.normalScale.set(1.1,1.1);stoneM.needsUpdate=true}],
+ ['stoned_col',1,t=>{stoneD.map=t;stoneD.color.set('#f3e9da');stoneD.needsUpdate=true;MECH.wallTex&&MECH.wallTex(t)}],['stoned_nor',0,t=>{stoneD.normalMap=t;stoneD.normalScale.set(.8,.8);stoneD.needsUpdate=true;MECH.wallNor&&MECH.wallNor(t)}]);
+bakeStatic([BELLG.userData.g,MECH.fly,MECH.g1,MECH.g2,MECH.g3,MECH.cw,...MECH.more.map(w=>w[0]),...KEEPFLAG,...clouds,sunF,sunH,MAPM.hills,CASTLE.keep]);
+
+if(MECH.bake)MECH.bake();if(BELLG.userData.piv){BELLG.userData.piv.userData.keep=true;bake(BELLG.userData.g)}
 // ---------- Kaito's sport bike ----------
 const K=new T.Group(), B=new T.Group();K.add(B);S.add(K);
 const paint=rim(phys('#7b3cff',{roughness:.22,metalness:.05,clearcoat:1,clearcoatRoughness:.04}),'#e2d4ff',.35);
@@ -1693,12 +1758,13 @@ const SKID=(()=>{const n=OPT.spuren,pos=new Float32Array(n*12),ix=new Uint16Arra
     flush(){if(hi<0)return;pa.updateRange.offset=lo;pa.updateRange.count=hi-lo;pa.needsUpdate=true;lo=1e9;hi=-1},
     clear(){pos.fill(0);pa.updateRange.offset=0;pa.updateRange.count=-1;pa.needsUpdate=true;i=0;lo=1e9;hi=-1}}})();
 function firework(x,y,z,n=36){const c=RAINBOW[(Math.random()*7)|0],c2=RAINBOW[(Math.random()*7)|0];for(let k=0;k<n;k++){const a=Math.random()*6.28,b=Math.acos(2*Math.random()-1),s=12+Math.random()*4;emit(v3(x,y,z),k%3?c:c2,v3(Math.sin(b)*Math.cos(a)*s,Math.cos(b)*s,Math.sin(b)*Math.sin(a)*s),1.3,2.2,4)}}
-// ---------- v18 feuerwerk: fireworks behind the two castles, last lap only (reference 08)
+// ---------- v18 fireworks: the show of the last lap (each track lays out its own, see fireworkShow below)
 // One mesh of spark streaks, built once at load and moved in its vertex shader: one draw call, nothing is made at race time.
 // FW.fire() starts the show. Its only caller is the lap code of the human player (last lap, own progress), once per race;
 // reset() stops it and frees it for the next race. The clock is the render time step, so a pause holds it.
-const FW={t:-1,end:0,cue:0,cues:[],at:[1925,2060]};
-{const Q=[],V=[],K=[],C=[],A=[],F=[],I=[];let sd=18,nq=0;const r=()=>(sd=(sd*1664525+1013904223)>>>0)/4294967296;
+const FW={t:-1,end:0,cue:0,cues:[],at:[0,0]};
+// build(tools) places rockets and shells; at = [from, to] track points where the player's last lap starts the show
+function fireworkShow(at0,build){FW.at=at0;const Q=[],V=[],K=[],C=[],A=[],F=[],I=[];let sd=18,nq=0;const r=()=>(sd=(sd*1664525+1013904223)>>>0)/4294967296;
  const GOLD=[1.75,.92,.1,.9],PALE=[2.,1.45,.5,.8],RUBY=[1.9,.1,.3,.92],PINK=[2.1,.55,.75,.85];
  // one spark = one streak (a quad between where the spark is and where it was `trail` seconds ago); kind 1 = round glow
  const spark=(c,v,t0,life,drag,grav,width,col,trail,tw,kind=0)=>{for(const [al,sdn] of [[0,-1],[0,1],[1,-1],[1,1]]){Q.push(c[0],c[1],c[2]);V.push(v[0],v[1],v[2],t0);K.push(life,drag,grav,width);C.push(col[0],col[1],col[2],col[3]);A.push(al,sdn,trail);F.push(tw,kind)}
@@ -1711,14 +1777,7 @@ const FW={t:-1,end:0,cue:0,cues:[],at:[1925,2060]};
  const rocket=(c,h,t0,dur)=>{const k=2.6,e=(1-Math.exp(-k*dur))/k;spark([c[0],c[1]-h,c[2]],[(r()-.5)*3,h/e,(r()-.5)*3],t0-dur,dur,k,0,.9,[1.6,1.2,.7,.6],.16,0)};
  // a point behind a castle as the driver sees it from track index i: back metres behind the castle centre, lat metres to the driver's left
  const behind=(cx,cz,i,back,lat,y)=>{const p=P[i],dx=cx-p.x,dz=cz-p.z,l=Math.hypot(dx,dz);return [cx+dx/l*back+dz/l*lat,y,cz+dz/l*back-dx/l*lat]};
- // left castle: golden spark rain (a wide shell, a bigger slow one whose sparks hang and glitter, a small third one)
- {const a=behind(-16,-252,2000,55,-8,93),b=behind(-16,-252,2000,66,10,101),c=behind(-16,-252,2000,50,-26,82);
-  rocket(a,76,.6,.6);shell(a,.6,110,91,2.4,1.9,4.4,1.0,GOLD,.26,0,PALE,.8);
-  rocket(b,84,1.0,.66);shell(b,1.0,180,76,3.3,1.36,5.4,1.0,GOLD,.44,1,PALE,1);
-  rocket(c,64,1.7,.55);shell(c,1.7,60,46,2.0,2.,4.4,.9,GOLD,.26,1,0,.5)}
- // right castle: a smaller ruby bloom with a light core, then a few golden after-sparks
- {const a=behind(150,-175,2030,42,22,57);rocket(a,44,1.5,.5);shell(a,1.5,84,42,1.8,2.1,2.2,.8,RUBY,.16,0,PINK,.6);shell(a,1.5,28,17,1.4,2.1,1.6,.7,PINK,.12,0);
-  [[1.95,-17,60],[2.15,-25,50],[2.35,-11,68]].forEach(([t0,lat,y])=>shell(behind(150,-175,2030,36,lat,y),t0,12,17,.9,2.6,5,.75,GOLD,.12,1))}
+ build({shell,rocket,behind,GOLD,PALE,RUBY,PINK});
  FW.cues.sort((a,b)=>a[0]-b[0]);
  const g=new T.BufferGeometry(),at=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));at('position',Q,3);at('aV',V,4);at('aK',K,4);at('aC',C,4);at('aQ',A,3);at('aF',F,2);g.setIndex(I);
  FW.u={uT:{value:-1}};
@@ -1986,10 +2045,10 @@ const boxFM=mat('#e2b64e',{metalness:.9,roughness:.24,emissive:'#7a4a08',emissiv
 const coreG=crownGeo().scale(1.05,1.05,1.25);
 const coreM=mat('#ffc400',{emissive:'#e08400',emissiveIntensity:1.15,roughness:.3,metalness:.3});
 const coreO=mat('#7d1730',{roughness:.5,emissive:'#3a0a14',emissiveIntensity:.4});
-const ROWS=[420,1092,1880], BOX_O=[-9,-6,-3,0,3,6,9], BOXO={420:[2.5,5.5,8.5,11.2]}, BOX_APPEAR=1.2, BOX_BACK=.3, BOX_R2=5.2;   // v24.7: box is back after .3 s (was 1.0), pick-up radius 2.3 m (was 1.6)
-const BOX_DBL={420:[5.5]},BOX_DBL_O=[-6,6]; // stacked pairs: lane offsets whose box has a twin 1.55 m above (one pickup = two items)
-const boxes=[];ROWS.forEach(i=>(BOXO[i]||BOX_O).forEach(o=>{const m=new T.Object3D();const c=new T.Object3D();m.add(c);const co=new T.Object3D();co.scale.setScalar(1.14);co.position.z=-.03;m.add(co);m.userData.core=c;m.userData.coreO=co;const p=at(i,o,1.3+rampH(i,o));m.position.copy(p);m.scale.setScalar(.01);const pb={m,i,o,p,t:0,ph:Math.random()*6,glint:0};boxes.push(pb);
- if((BOX_DBL[i]||BOX_DBL_O).includes(o)){pb.dbl=true;const m2=m.clone(false);m2.userData={};const c2=new T.Object3D();m2.add(c2);const co2=new T.Object3D();co2.scale.setScalar(1.14);co2.position.z=-.03;m2.add(co2);m2.userData.core=c2;m2.userData.coreO=co2;const p2=p.clone();p2.y+=1.55;m2.position.copy(p2);m2.scale.setScalar(.01);boxes.push({m:m2,i,o,p:p2,t:0,ph:Math.random()*6,glint:0,tw:pb})}}));
+const BOX_O=[-9,-6,-3,0,3,6,9],BOX_DBL_O=[-6,6],BOX_APPEAR=1.2,BOX_BACK=.3,BOX_R2=5.2;   // lanes of a row; of these the stacked pairs (a twin 1.55 m above, one pick-up = two items); v24.7: box is back after .3 s (was 1.0), pick-up radius 2.3 m (was 1.6)
+const ROWS=SEC.boxRows.map(r=>r.i);   // a track row may name its own lanes: {i, o:[...], dbl:[...]}
+const boxes=[];SEC.boxRows.forEach(({i,o:lanes=BOX_O,dbl=BOX_DBL_O})=>lanes.forEach(o=>{const m=new T.Object3D();const c=new T.Object3D();m.add(c);const co=new T.Object3D();co.scale.setScalar(1.14);co.position.z=-.03;m.add(co);m.userData.core=c;m.userData.coreO=co;const p=at(i,o,1.3+rampH(i,o));m.position.copy(p);m.scale.setScalar(.01);const pb={m,i,o,p,t:0,ph:Math.random()*6,glint:0};boxes.push(pb);
+ if(dbl.includes(o)){pb.dbl=true;const m2=m.clone(false);m2.userData={};const c2=new T.Object3D();m2.add(c2);const co2=new T.Object3D();co2.scale.setScalar(1.14);co2.position.z=-.03;m2.add(co2);m2.userData.core=c2;m2.userData.coreO=co2;const p2=p.clone();p2.y+=1.55;m2.position.copy(p2);m2.scale.setScalar(.01);boxes.push({m:m2,i,o,p:p2,t:0,ph:Math.random()*6,glint:0,tw:pb})}}));
 const boxI={sh:new T.InstancedMesh(boxG,boxM,boxes.length),fr:new T.InstancedMesh(boxFG,boxFM,boxes.length),c:new T.InstancedMesh(coreG,coreM,boxes.length),co:new T.InstancedMesh(coreG,coreO,boxes.length)};boxI.sh.renderOrder=3;for(const k in boxI){boxI[k].frustumCulled=false;S.add(boxI[k])}
 function boxSync(){for(let k=0;k<boxes.length;k++){const m=boxes[k].m;m.updateMatrixWorld(true);boxI.sh.setMatrixAt(k,m.matrixWorld);boxI.fr.setMatrixAt(k,m.matrixWorld);boxI.c.setMatrixAt(k,m.userData.core.matrixWorld);boxI.co.setMatrixAt(k,m.userData.coreO.matrixWorld)}for(const k in boxI)boxI[k].instanceMatrix.needsUpdate=true}
 
@@ -2011,30 +2070,8 @@ const MSH={};
 function knall(m,sat=1.55){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float lq=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=clamp(mix(vec3(lq),diffuseColor.rgb,'+sat.toFixed(2)+')*1.1,0.,1.);}')};m.customProgramCacheKey=()=>'knall'+sat;if(m.map){m.emissive.set('#ffffff');m.emissiveMap=m.map;m.emissiveIntensity=.2}m.needsUpdate=true}
 function mshFit(k,size,base=true,ry=0,rx=0){const o=MSH[k].clone();o.rotation.set(rx,ry,0);o.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(o),sz=bb.getSize(new T.Vector3()),c=bb.getCenter(new T.Vector3()),s=size/Math.max(sz.x,sz.y,sz.z);o.scale.setScalar(s);o.position.set(-c.x*s,(base?-bb.min.y:-c.y)*s,-c.z*s);const g=new T.Group();g.add(o);return g}
 const MSH_HAND={hook:.8,comet:.91,beetle:.7,rball:.85,double:.6,curse:.7,weather:.7};
-function mshLoaded(k){if(k==='worker'){critterSwap();return}if(ITEMS[k])ICQ.push(k);if(MSH_HAND[k]&&HANDMK[k])HANDMK[k]=()=>mshFit(k,MSH_HAND[k],false);if(k==='hammer')racers.forEach(r=>{const h=r.hamMesh;if(!h)return;h.children.forEach(o=>o.visible=false);h.add(mshFit('hammer',1.75))});
-  else if(k==='keep'&&CASTLE.keep){const g=CASTLE.keep;g.children.forEach(o=>{if(!KEEPFLAG.includes(o)&&!(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.position.y>50))o.visible=false});const m=mshFit('keep',50);m.rotation.y=Math.PI*.25;g.add(m)}
-  else if(k==='bell'){const b=BELLG.userData.body;if(b){b.visible=false;const m=mshFit('bell',3.9*BELL.vs);bell18(m);m.position.copy(b.position);b.parent.add(m)}}}
-// v18: the big bell on the bridge. The streamed model becomes as wide as its hit circle (lip = 2 x BELL.r), gets a light patina (own
-// material, the item bell keeps its look) and a subtle crown relief on both faces that follows the curved surface.
-function bell18(m){m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert(),bb=new T.Box3().setFromObject(m).applyMatrix4(inv),sz=bb.getSize(new T.Vector3()),H=sz.y,sx=2*BELL.r*1.04/Math.max(sz.x,sz.z),sy=1.12;
-  let r1=0,r2=0;const v=new T.Vector3();
-  m.traverse(o=>{if(!o.isMesh)return;const M=inv.clone().multiply(o.matrixWorld),ps=o.geometry.attributes.position;
-    for(let i=0;i<ps.count;i++){v.fromBufferAttribute(ps,i).applyMatrix4(M);const h=v.y/H,r=Math.hypot(v.x,v.z);if(h>.2&&h<.3)r1=Math.max(r1,r);else if(h>.5&&h<.6)r2=Math.max(r2,r)}
-    const mm=o.material.clone();mm.onBeforeCompile=sh=>{sh.uniforms.uBM={value:M};sh.uniforms.uBH={value:H};
-      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 uBM;varying vec3 vBP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBP=(uBM*vec4(position,1.)).xyz;');
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uBH;varying vec3 vBP;\nfloat bellPat(){float h=vBP.y/uBH,a=atan(vBP.z,vBP.x),n=sin(a*7.+h*9.)*.5+sin(a*13.-h*5.3)*.3+sin(a*29.+h*17.)*.2;float lip=smoothstep(.17,.02,h),top=smoothstep(.56,.84,h),st=smoothstep(.25,.9,n*.5+.5)*smoothstep(.06,.5,h)*smoothstep(.95,.6,h);return clamp(lip*.5+top*.4+st*.3,0.,1.)*(.6+.4*(n*.5+.5));}')
-        .replace('#include <map_fragment>','#include <map_fragment>\nfloat bpt=bellPat();diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.72,.62),bpt*.44);')
-        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(.10,.22,.19),bpt*.6);')};
-    mm.customProgramCacheKey=()=>'bell18';o.material=mm});
-  m.scale.set(sx,sy,sx);
-  // crown relief: bent onto the cone between the two measured radii
-  const yc=.4*H,rAt=y=>(r1+(r2-r1)*((y/H-.25)/.3))*sx,S=1.55,sh=new T.Shape();[[-.4,-.2],[-.47,.26],[-.22,.02],[0,.4],[.22,.02],[.47,.26],[.4,-.2]].forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));
-  const gs=[new T.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false}),new T.BoxGeometry(.92,.13,.06,10,1,1).translate(0,-.3,.03)];for(const [x,y] of[[-.47,.31],[0,.46],[.47,.31]])gs.push(new T.SphereGeometry(.07,8,6).scale(1,1,.6).translate(x,y,.03));
-  const cg=kitMerge(gs),ps=cg.attributes.position;
-  for(let i=0;i<ps.count;i++){const x=ps.getX(i)*S,y=ps.getY(i)*S,z=ps.getZ(i)*S,R=rAt(yc+y/sy)-.02+z,a=x/R;ps.setXYZ(i,R*Math.sin(a),yc*sy+y,R*Math.cos(a))}
-  cg.computeVertexNormals();const cm=mat('#cf8f58',{metalness:.6,roughness:.36,emissive:'#6a3512',emissiveIntensity:.3});
-  for(const ry of[0,Math.PI]){const c=new T.Mesh(cg,cm);c.rotation.y=ry;c.castShadow=false;c.userData.keep=true;m.add(c);c.scale.set(1/sx,1/sy,1/sx)}}
-
+function mshLoaded(k){if(TRACK.model(k))return;if(ITEMS[k])ICQ.push(k);if(MSH_HAND[k]&&HANDMK[k])HANDMK[k]=()=>mshFit(k,MSH_HAND[k],false);if(k==='hammer')racers.forEach(r=>{const h=r.hamMesh;if(!h)return;h.children.forEach(o=>o.visible=false);h.add(mshFit('hammer',1.75))});
+}
 function mkDrone(){if(MSH.drone){const g=mshFit('drone',1.8,false);S.add(g);return g}const g=new T.Group();add(fxG.droneB,fxM.drone,g).scale.set(1,.6,1.2);add(new T.SphereGeometry(.16,10,8),fxM.droneEye,g,0,0,.5,false);
   [[.6,.6],[-.6,.6],[.6,-.6],[-.6,-.6]].forEach(([x,z])=>{add(fxG.rotor,fxM.rotor,g,x,.18,z,false)});const a1=add(fxG.arm,fxM.drone,g,0,.1,0);a1.rotation.y=Math.PI/4;const a2=add(fxG.arm,fxM.drone,g,0,.1,0);a2.rotation.y=-Math.PI/4;S.add(g);return g}
 function mkHammer(){const g=new T.Group();add(new T.CylinderGeometry(.06,.07,1.3,8),fxM.wood,g,0,.65,0);add(new T.BoxGeometry(.75,.42,.42),fxM.ham,g,0,1.35,0);
@@ -2349,59 +2386,278 @@ function applySkin(r,root,cfg){const m=r.model;m.K.traverse(o=>{if(o.isMesh&&!(o
 const CER={on:false},PICK={on:false,a:0},SHOW={cam:null};
 function riderSet(name){const j=racers.findIndex(r=>r.name===name);if(j<=0)return false;const a=racers[0],b=racers[j];
   for(const k of ['name','col','model','spec','arm','hamMesh','hands','flm','hw','mass']){const t=a[k];a[k]=b[k];b[k]=t}return true}
-// ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
-const BUILD='25.1',BOOT={ready:false,left:0,tot:0};
+// track residents: mechanical castle guards (own design) who push a tool cart slowly across one half of the road
+{const body=rim(mat('#c9773d',{metalness:.6,roughness:.35}),'#ffe2b8',.3),dark=mat('#2b2f38',{metalness:.5,roughness:.5}),eye=glow('#7ff6ff',2.4),lampM=glow('#ffd27a',3),cartM=mat('#7a5433',{roughness:.8}),wheelM=mat('#22252b',{roughness:.6}),toolM=mat('#cfd5dc',{metalness:.7,roughness:.3});
+ for(const spot of SEC.critters)for(let k=0;k<spot.n;k++){const g=new T.Group();S.add(g);
+  add(RB(.9,1.1,.7,.18,2),body,g,0,1.15,0);add(new T.CylinderGeometry(.12,.12,.5,8),dark,g,-.22,.35,0);add(new T.CylinderGeometry(.12,.12,.5,8),dark,g,.22,.35,0);
+  add(RB(.62,.48,.55,.14,2),body,g,0,1.98,0);add(new T.BoxGeometry(.42,.1,.05),eye,g,0,2.0,.29,false);
+  add(new T.SphereGeometry(.13,10,8),lampM,g,0,2.36,0,false);add(new T.CylinderGeometry(.03,.03,.2,6),dark,g,0,2.26,0);
+  flare('#ffd27a',2.6,g,0,2.4,0,.8);
+  [-1,1].forEach(s=>{const a=add(new T.CapsuleGeometry(.09,.5,4,8),dark,g,s*.5,1.25,.38);a.rotation.x=1.25});
+  const cart=new T.Group();cart.position.set(0,0,1.25);g.add(cart);add(RB(1.4,.55,1.0,.08,2),cartM,cart,0,.62,0);[[-.55,-.35],[.55,-.35],[-.55,.35],[.55,.35]].forEach(([x,z])=>add(new T.CylinderGeometry(.18,.18,.12,12),wheelM,cart,x,.18,z).rotation.z=Math.PI/2);
+  add(new T.BoxGeometry(.9,.12,.18),toolM,cart,-.1,1.0,.1);add(new T.CylinderGeometry(.08,.08,.7,8),toolM,cart,.35,1.1,-.1).rotation.z=1.2;add(RB(.36,.3,.3,.05,1),mat('#c9473d'),cart,-.35,1.05,-.2);
+  const lo=spot.lo??-W,hi=spot.hi??W;
+  bake(g);critters.push({m:g,feet:[],i:spot.i+k*14,lat:k?lo+1:hi-1,lo,hi,dir:k?1:-1,spd:.85+k*.15,ph:k*2,hit:new Set(),x:0,y:0,z:0,hop:0,r2:3.4})}}
+
+// v21.4: the tunnel workers get their Blender model (assets/models/items/worker.glb, front +z like the code shape, cart in front); the code shape is the fallback
+function critterSwap(){if(!MSH.worker)return;for(const c of critters){while(c.m.children.length)c.m.remove(c.m.children[0]);c.m.add(MSH.worker.clone());const p=c.m.position.clone(),q=c.m.rotation.y;c.m.position.set(0,0,0);c.m.rotation.set(0,0,0);bake(c.m);c.m.position.copy(p);c.m.rotation.y=q}}   // baked at the origin: before the start the critter position is still unset (NaN) and a NaN matrix made the merged mesh invisible forever
+// v18: the big bell on the bridge. The streamed model becomes as wide as its hit circle (lip = 2 x BELL.r), gets a light patina (own
+// material, the item bell keeps its look) and a subtle crown relief on both faces that follows the curved surface.
+function bell18(m){m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert(),bb=new T.Box3().setFromObject(m).applyMatrix4(inv),sz=bb.getSize(new T.Vector3()),H=sz.y,sx=2*BELL.r*1.04/Math.max(sz.x,sz.z),sy=1.12;
+  let r1=0,r2=0;const v=new T.Vector3();
+  m.traverse(o=>{if(!o.isMesh)return;const M=inv.clone().multiply(o.matrixWorld),ps=o.geometry.attributes.position;
+    for(let i=0;i<ps.count;i++){v.fromBufferAttribute(ps,i).applyMatrix4(M);const h=v.y/H,r=Math.hypot(v.x,v.z);if(h>.2&&h<.3)r1=Math.max(r1,r);else if(h>.5&&h<.6)r2=Math.max(r2,r)}
+    const mm=o.material.clone();mm.onBeforeCompile=sh=>{sh.uniforms.uBM={value:M};sh.uniforms.uBH={value:H};
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 uBM;varying vec3 vBP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBP=(uBM*vec4(position,1.)).xyz;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uBH;varying vec3 vBP;\nfloat bellPat(){float h=vBP.y/uBH,a=atan(vBP.z,vBP.x),n=sin(a*7.+h*9.)*.5+sin(a*13.-h*5.3)*.3+sin(a*29.+h*17.)*.2;float lip=smoothstep(.17,.02,h),top=smoothstep(.56,.84,h),st=smoothstep(.25,.9,n*.5+.5)*smoothstep(.06,.5,h)*smoothstep(.95,.6,h);return clamp(lip*.5+top*.4+st*.3,0.,1.)*(.6+.4*(n*.5+.5));}')
+        .replace('#include <map_fragment>','#include <map_fragment>\nfloat bpt=bellPat();diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.72,.62),bpt*.44);')
+        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance=mix(totalEmissiveRadiance,vec3(.10,.22,.19),bpt*.6);')};
+    mm.customProgramCacheKey=()=>'bell18';o.material=mm});
+  m.scale.set(sx,sy,sx);
+  // crown relief: bent onto the cone between the two measured radii
+  const yc=.4*H,rAt=y=>(r1+(r2-r1)*((y/H-.25)/.3))*sx,S=1.55,sh=new T.Shape();[[-.4,-.2],[-.47,.26],[-.22,.02],[0,.4],[.22,.02],[.47,.26],[.4,-.2]].forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));
+  const gs=[new T.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false}),new T.BoxGeometry(.92,.13,.06,10,1,1).translate(0,-.3,.03)];for(const [x,y] of[[-.47,.31],[0,.46],[.47,.31]])gs.push(new T.SphereGeometry(.07,8,6).scale(1,1,.6).translate(x,y,.03));
+  const cg=kitMerge(gs),ps=cg.attributes.position;
+  for(let i=0;i<ps.count;i++){const x=ps.getX(i)*S,y=ps.getY(i)*S,z=ps.getZ(i)*S,R=rAt(yc+y/sy)-.02+z,a=x/R;ps.setXYZ(i,R*Math.sin(a),yc*sy+y,R*Math.cos(a))}
+  cg.computeVertexNormals();const cm=mat('#cf8f58',{metalness:.6,roughness:.36,emissive:'#6a3512',emissiveIntensity:.3});
+  for(const ry of[0,Math.PI]){const c=new T.Mesh(cg,cm);c.rotation.y=ry;c.castShadow=false;c.userData.keep=true;m.add(c);c.scale.set(1/sx,1/sy,1/sx)}}
+
+// ---------- fireworks behind the two castles, last lap only (reference 08) ----------
+fireworkShow([1925,2060],({shell,rocket,behind,GOLD,PALE,RUBY,PINK})=>{
+ // left castle: golden spark rain (a wide shell, a bigger slow one whose sparks hang and glitter, a small third one)
+ {const a=behind(-16,-252,2000,55,-8,93),b=behind(-16,-252,2000,66,10,101),c=behind(-16,-252,2000,50,-26,82);
+  rocket(a,76,.6,.6);shell(a,.6,110,91,2.4,1.9,4.4,1.0,GOLD,.26,0,PALE,.8);
+  rocket(b,84,1.0,.66);shell(b,1.0,180,76,3.3,1.36,5.4,1.0,GOLD,.44,1,PALE,1);
+  rocket(c,64,1.7,.55);shell(c,1.7,60,46,2.0,2.,4.4,.9,GOLD,.26,1,0,.5)}
+ // right castle: a smaller ruby bloom with a light core, then a few golden after-sparks
+ {const a=behind(150,-175,2030,42,22,57);rocket(a,44,1.5,.5);shell(a,1.5,84,42,1.8,2.1,2.2,.8,RUBY,.16,0,PINK,.6);shell(a,1.5,28,17,1.4,2.1,1.6,.7,PINK,.12,0);
+  [[1.95,-17,60],[2.15,-25,50],[2.35,-11,68]].forEach(([t0,lat,y])=>shell(behind(150,-175,2030,36,lat,y),t0,12,17,.9,2.6,5,.75,GOLD,.12,1))}
+});
+// ---------- Kronenring: what happens on this track while the race runs (hooks of track/track_api.js) ----------
+// The bell on the bridge and the clockwork behind it share one clock (RACE.t), so every rider sees the same swing.
+
+function bellStep(){
+  // the bell swings across part of the bridge; a soft chime when it passes the middle
+  {const B=bellTick(RACE.t);if(Math.sign(B.ang)!==Math.sign(B.prev)&&B.prev!==0){const d=Math.sqrt(dist2(at(B.i,B.lat),st)),v=Math.max(0,1-d/180);if(v>0)sfx('bell',v)}
+   // v18: the mechanism clicks shortly before each turning point, i.e. before the bell swings back (same clock as bell and gears)
+   {const q=RACE.t*2/B.per+.5,fq=q-Math.floor(q);if(fq>=.86&&B.pfq<.86){const d=Math.sqrt(dist2(at(B.i,B.lat),st)),v=Math.max(0,1-d/110);if(v>0)sfx('ratchet',v)}B.pfq=fq}
+   for(const r of racers){const d=idw(r.idx-B.i),dd=(d>N/2?d-N:d)*.6;if(Math.abs(dd)>5){r.bellHit=false;continue}const dl=latOf(r)-B.lat;if(dd*dd+dl*dl<(B.r+.55)**2&&B.h-B.r<r.y+1.7){if(!r.bellHit){r.bellHit=true;if(hitRacer(r,'tumble','bell')&&r.me)flash('Gong!','#ffd27a')}}else if(Math.abs(dd)>4)r.bellHit=false}}
+}
+// the clockwork, the danger zone under the bell and the bell itself (drawing only)
+function bellFrame(t){
+  if(MECH.fly){// v16: the clockwork follows the bell: the escapement lets every gear advance one notch per half swing (on the same race clock)
+    const q=(RACE.go?RACE.t:0)*2/BELL.per+.5,fq=q-Math.floor(q),u=Math.min(1,Math.max(0,(fq-.72)/.28)),e=Math.floor(q)+u*u*(3-2*u);
+    for(const w of MECH.more)w[0].rotation.z=e*w[1]*.9;
+    if(BELL.zone){const k=1-Math.min(1,Math.abs(BELL.ang)/BELL.amp);BELL.zone.material.opacity=.04+.2*k*k;BELL.zone.position.copy(at(BELL.i,BELL.lat,.06));if(BELL.shad){BELL.shad.position.copy(at(BELL.i,BELL.lat,.05));BELL.shad.material.opacity=.62-.3*Math.min(1,Math.max(0,(BELL.h-2.8)/2.3))}}MECH.swing(Math.sin(BELL.ang/BELL.amp*1.5708))}
+  {const pv=BELLG.userData.piv;pv.position.x=BELL.c;pv.rotation.z=BELL.ang;if(BELL.clap)BELL.clap.rotation.z=Math.max(-.4,Math.min(.4,BELL.amp*Math.sin(((RACE.go?RACE.t:0)-.3)*2*Math.PI/BELL.per)-BELL.ang))}KEEPFLAG.forEach(f=>f.rotation.y=Math.sin(t*2)*.3);
+}
+
+// AI: upper or lower line on the rampart, a free lane past the bell
+function castleLane(r,a,lat,to){
+  // rampart: choose the upper line (needs speed) or the lower one; never steer into the side face
+  {const dd=idw(r.idx-DK.i0);if(dd>N-150&&dd<N-40&&a.deckLap!==r.lap){a.deckLap=r.lap;a.deckGo=Math.random()<.3+a.rampSkill*.7}
+   if(dd>N-110||dd<DK.tot){const onDeck=lat>DK.o0&&r.y>1.2,low=lat<DK.o0&&r.y<1&&dd<DK.tot&&dd>DK.a*.4;
+    if(onDeck){to=Math.max(DK.o0+2.2,Math.min(DK.o1-1.6,(DK.o0+DK.o1)/2));if(r.spd<24&&dd<DK.b)to=DK.o0-3}
+    else if(low)to=Math.min(to,DK.o0-2.2);
+    else if(dd>N-110||dd<DK.a*.4)to=a.deckGo?(DK.o0+DK.o1)/2:Math.min(to,-5)}}
+  // bell: read its swing and keep to a free lane (sometimes misjudged)
+  {const dd=idw(BELL.i-r.idx);if(dd>10&&dd<120){if(a.bellFor!==r.lap){a.bellFor=r.lap;a.bellLane=Math.random()<.45+.55*a.sight?(Math.random()<.75?-7.5:W-.9):null}if(a.bellLane!==null)to=a.bellLane}}
+  return to}
+
+const secName=i=>i>=SEC.tun0&&i<SEC.tun1?'Tunnel':i>=SEC.tun1&&i<SEC.bridge0?'Wall':i>=SEC.bridge0&&i<SEC.bridge1?'Glockenbrücke':i>=SEC.bridge1&&i<N-320?'Rückweg':i>=SEC.gate-60&&i<SEC.tun0?'Tor':'Stadion';
+
+Object.assign(TRACK,{
+  sharedMats:[stoneM,stoneD,copperM,ironM,woodM],
+  step(dt){bellStep();walkersStep(dt)},
+  gapBack:()=>({i:idw(DK.i0+DK.d+8),o:(DK.o0+DK.o1)/2,h:DK.h}),   // out of the moat, back onto the wall
+  rescueIdx(r,i){if(!r.fside)return i;const b=SEC.bellI,f=r.idx;return (f-b)*(i-b)<=0||Math.abs(i-b)<7?(f>b?b+7:b-7):i},   // v24.9: the carry never crosses a bell tower
+  aiDodge:(r,lat,to)=>walkersDodge(r,to),
+  aiLane:castleLane,
+  aiDrift:i=>idw(i-DK.i0+60)>DK.tot+60,
+  frame(dt,t){
+    GARD.tick();VEG.uT.value=t;walkersFrame(t);bellFrame(t);
+    waterT.offset.y+=dt*1.6;if(millSails)millSails.rotation.z+=dt*.6;clouds[0].rotation.y+=dt*.0022},
+  tier(k){GARD.near=[125,100,75][k];GARD.fade.value.set([88,70,52][k],[116,94,72][k])},
+  crowd:i=>i>N-320||i<700?1:0,
+  section:secName,
+  map(line){
+    for(const id of['mBrO','mBrW','mBr'])line(id,SEC.bridge0-60,SEC.bridge1+60);
+    line('mDeck',DK.i0+6,DK.i0+DK.tot-6,(DK.o0+DK.o1)/2+3);line('mTun',SEC.tun0,SEC.tun1)},
+  ready:bellZone,
+  load(job){
+    // v18: the castle garden (plants, their atlas and the bark picture) is there before the start, so its program is compiled in the warm-up
+    job.glb('map/garden',g=>gardenBuild(g.scene));
+    job.tex('garden_atlas.webp',t=>gardenTex(t,0));job.tex('garden_bark.jpg',t=>gardenTex(t,1));
+    job.item('bell');   // v18: the big bell has its own patina shader: it has to exist before the warm-up, so nothing compiles on the bridge
+    for(const f of VEG.files)job.glb('veg/'+f,g=>{
+      const geo=firstGeometry(g);if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}
+      VEG.geo[f]=geo;vegBuild()})},
+  model(key){
+    if(key==='worker')critterSwap();
+    else if(key==='keep'&&CASTLE.keep){const g=CASTLE.keep;g.children.forEach(o=>{if(!KEEPFLAG.includes(o)&&!(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.position.y>50))o.visible=false});const m=mshFit('keep',50);m.rotation.y=Math.PI*.25;g.add(m)}
+    else if(key==='bell'){const b=BELLG.userData.body;if(b){b.visible=false;const m=mshFit('bell',3.9*BELL.vs);bell18(m);m.position.copy(b.position);b.parent.add(m)}}
+    else return false;
+    return true},
+});
+
+// ---------- models that stream in after the start screen ----------
 // the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
 mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
 // belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
 {const i=SEC.bellI,y0=EL[i],ox=W+KB+3.2,a=at(i,ox),b=at(i,-ox),c=at(i,0),ry=yawAt(i);
  mapAdd('bell_tower_top',[[a.x,y0+BELL.piv+4.3,a.z,ry,3.0],[b.x,y0+BELL.piv+4.3,b.z,ry,3.0],[c.x,y0+BELL.piv+5.1,c.z,ry,4.6,4.2]],()=>{BELLG.userData.g.traverse(o=>{if(o.isMesh&&o.material===patM)o.visible=false})})}
+// ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
+const BUILD='25.1',BOOT={ready:false,left:0,tot:0};
+const fileUrl=path=>'assets/'+path+'?v='+BUILD;
+// runs fn; a broken file must never stop the start
+function safely(what,fn){try{fn()}catch(e){console.warn(what,e)}}
+
 // v21.2: a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after 0.8 s (once)
-function hardy(L){const ld=L.load.bind(L);L.load=(u,ok,pr,er)=>{let done=false,tries=0;const go=url=>{const tm=setTimeout(()=>{if(!done&&tries<1){tries++;go(u+(u.includes('?')?'&':'?')+'r=1')}},20000);
-  ld(url,g=>{if(done)return;done=true;clearTimeout(tm);ok(g)},pr,e=>{if(done)return;clearTimeout(tm);if(tries<1){tries++;setTimeout(()=>go(u+(u.includes('?')?'&':'?')+'r=1'),800)}else{done=true;er&&er(e)}})};go(u)};return L}
-function loadSkins(){const L=hardy(new GLTFLoader());const one=()=>{BOOT.last=performance.now();BOOT.left--;const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone))};
-  // v17 surface textures: small JPGs, loaded with the riders; each one is applied (and uploaded to the GPU) as soon as it is there
-  {const TL=hardy(new T.TextureLoader());for(const [n,srgb,cb] of TXA){BOOT.left++;BOOT.tot++;TL.load('assets/tex/'+n+'.jpg?v='+BUILD,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;TX[n]=t;try{cb(t);R.initTexture(t)}catch(e){console.warn('tex',n,e)}one()},undefined,()=>one())}}
-  for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;BOOT.left++;BOOT.tot++;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb?v='+BUILD;
-    // a rider model that arrives after the start screen still replaces its placeholder (and the minimap heads are taken again);
-    // a failed download is tried once more (every one of the 12 riders up to five times, a request that hangs is asked again after 30 s under a new URL (the loader merges identical requests); the countdown waits for all 12 riders, see step()), so nobody races as a placeholder
-    const ok=g=>{try{applySkin(r,g.scene,cfg);if(BOOT.ready){clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];try{mkHeads()}catch(e){}},300)}}catch(e){console.warn('skin',r.name,e)}one()};
-    let fin=false;const done1=g=>{if(fin)return;fin=true;g?ok(g):one()},tryLoad=n=>{if(fin)return;L.load(cfg.file+(n?'&r='+n:''),g=>done1(g),undefined,()=>{if(n<5)setTimeout(()=>tryLoad(n+1),1500);else done1(null)});setTimeout(()=>{if(!fin&&n<5)tryLoad(n+1)},n?20000:30000)};tryLoad(0)}
-  // v22: rigged drivers (skeleton + 25 face morphs; AyVe, Queen Sirin): the car stays its own model. Attached as soon as both files are there.
-  for(const [key,file] of[['ayve','assets/models/ayve2/ayve_game.glb'],['sirin','assets/models/sirin2/sirin_game.glb']]){BOOT.left++;BOOT.tot++;L.load(file+'?v='+BUILD,g=>{try{AYG[key]=g;for(const r of racers){const rd=r.model.rd;if(rd&&rd.dv&&(r.model.skin||{}).rig===key)ayveAttach(rd,rd.dv.root,key)}if(BOOT.ready){clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];try{mkHeads()}catch(e){}},300)}}catch(e){console.warn('rig',key,e)}one()},undefined,()=>one())}
-  BOOT.left++;BOOT.tot++;L.load('assets/models/veg/bande_seg.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});bandeBuild(geo)}catch(e){console.warn('bande',e)}one()},undefined,()=>one());
-  // only the Kronenwächter is needed for the countdown; every other Meshy model streams in after the start screen is ready (one after
-  // the other, texture uploaded at once), so the riders get all the bandwidth and a model that is not there yet just uses its code shape
-  const mshOne=(k,done)=>L.load('assets/models/items/'+k+'.glb?v='+BUILD,g=>{try{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material.envMapIntensity=.8;if(k!=='bell'&&k!=='keep'&&k!=='guard')knall(o.material);if(k==='curse'){o.material.vertexColors=true;o.material.emissive.set('#1c0c30');o.material.emissiveIntensity=.5;o.material.metalness=.7;o.material.roughness=.3}if(k==='bell'){o.material.metalness=.3;o.material.roughness=.35;o.material.envMapIntensity=1.3;o.material.emissive.set('#b0602a');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.45}}});if(k==='curse')curseEyes(g.scene);MSH[k]=g.scene;mshLoaded(k);g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)})}catch(e){console.warn('msh',k,e)}done()},undefined,done);
-  BOOT.left++;BOOT.tot++;mshOne('guard',one);
+function hardy(loader){
+  const load=loader.load.bind(loader),again=u=>u+(u.includes('?')?'&':'?')+'r=1';
+  loader.load=(u,ok,progress,fail)=>{
+    let done=false,tries=0;
+    const go=url=>{
+      const timer=setTimeout(()=>{if(!done&&tries<1){tries++;go(again(u))}},20000);
+      load(url,
+        res=>{if(done)return;done=true;clearTimeout(timer);ok(res)},
+        progress,
+        e=>{if(done)return;clearTimeout(timer);if(tries<1){tries++;setTimeout(()=>go(again(u)),800)}else{done=true;if(fail)fail(e)}});
+    };
+    go(u);
+  };
+  return loader;
+}
+const LOADER={glb:hardy(new GLTFLoader()),tex:hardy(new T.TextureLoader())};
+const firstGeometry=gltf=>{let geo=null;gltf.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});return geo};
+
+// ---------- boot jobs: every one of them has to finish (or fail) before the start button is released ----------
+function bootStep(){
+  BOOT.last=performance.now();BOOT.left--;
+  const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;
+  if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone));
+}
+function bootJob(run){BOOT.left++;BOOT.tot++;run(bootStep)}
+// what a track package gets in TRACK.load(): files it needs before the start
+const JOB={
+  glb(file,use){bootJob(done=>LOADER.glb.load(fileUrl('models/'+file+'.glb'),g=>{safely(file,()=>use(g));done()},undefined,done))},
+  tex(file,use){bootJob(done=>LOADER.tex.load(fileUrl('tex/'+file),t=>{safely(file,()=>{use(t);R.initTexture(t)});done()},undefined,done))},
+  item(key){bootJob(done=>loadItemModel(key,done))},
+};
+// v17 surface textures: each one is applied as soon as it is there (TXA: list of [name, colour texture?, use(texture)])
+function loadSurfaces(){
+  for(const [name,srgb,use] of TXA)JOB.tex(name+'.jpg',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;TX[name]=t;use(t)});
+}
+
+// ---------- riders ----------
+// minimap heads are pictures of the models: taken again when a model arrives late
+function retakeHeads(){if(!BOOT.ready)return;clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];safely('heads',mkHeads)},300)}
+// a rider model that arrives after the start screen still replaces its placeholder; a failed or hanging download is asked again up to
+// five times (new URL each time: the loader merges identical requests). The countdown waits for all twelve (see step()).
+function loadRider(r){
+  const cfg=SKINS[r.name];if(!cfg||r.model.skin)return;
+  cfg.file=fileUrl('models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb');
+  bootJob(done=>{
+    let fin=false;
+    const end=g=>{if(fin)return;fin=true;if(g){safely('skin '+r.name,()=>{applySkin(r,g.scene,cfg);retakeHeads()})}done()};
+    const attempt=n=>{
+      if(fin)return;
+      LOADER.glb.load(cfg.file+(n?'&r='+n:''),end,undefined,()=>{if(n<5)setTimeout(()=>attempt(n+1),1500);else end(null)});
+      setTimeout(()=>{if(!fin&&n<5)attempt(n+1)},n?20000:30000);
+    };
+    attempt(0);
+  });
+}
+// v22: rigged drivers (skeleton + 25 face morphs; AyVe, Queen Sirin): the car stays its own model. Attached as soon as both files are there.
+const RIGS=[['ayve','ayve2/ayve_game'],['sirin','sirin2/sirin_game']];
+function loadRig(key,file){
+  JOB.glb(file,g=>{
+    AYG[key]=g;
+    for(const r of racers){const rd=r.model.rd;if(rd&&rd.dv&&(r.model.skin||{}).rig===key)ayveAttach(rd,rd.dv.root,key)}
+    retakeHeads();
+  });
+}
+
+// ---------- item models ----------
+// Only the guard is needed for the countdown; the others stream in after the start screen is ready (one after the other, texture
+// uploaded at once), so the riders get all the bandwidth. A model that is not there yet just uses its code shape.
+const PLAIN_LOOK=['bell','keep','guard'];   // no extra colour boost for these
+function loadItemModel(key,done){
+  LOADER.glb.load(fileUrl('models/items/'+key+'.glb'),g=>{
+    safely('item '+key,()=>{
+      g.scene.traverse(o=>{
+        if(!o.isMesh)return;
+        const m=o.material;o.castShadow=false;m.envMapIntensity=.8;
+        if(!PLAIN_LOOK.includes(key))knall(m);
+        if(key==='curse'){m.vertexColors=true;m.emissive.set('#1c0c30');m.emissiveIntensity=.5;m.metalness=.7;m.roughness=.3}
+        if(key==='bell'){m.metalness=.3;m.roughness=.35;m.envMapIntensity=1.3;m.emissive.set('#b0602a');m.emissiveMap=m.map;m.emissiveIntensity=.45}
+      });
+      if(key==='curse')curseEyes(g.scene);
+      MSH[key]=g.scene;mshLoaded(key);
+      g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)});
+    });
+    done();
+  },undefined,done);
+}
+MSH.queue=['worker','hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
+MSH.next=()=>{const key=MSH.queue.shift();if(key)loadItemModel(key,()=>setTimeout(MSH.next,30))};
+
+function loadAll(){
+  loadSurfaces();
+  racers.forEach(loadRider);
+  for(const [key,file] of RIGS)loadRig(key,file);
+  JOB.glb('veg/bande_seg',g=>bandeBuild(firstGeometry(g)));
+  JOB.item('guard');
   // v18: the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
-  BOOT.left++;BOOT.tot++;L.load('assets/models/map/fans.glb?v='+BUILD,g=>{try{fanBuild(g.scene)}catch(e){console.warn('fans',e)}one()},undefined,()=>one());
-  BOOT.left++;BOOT.tot++;hardy(new T.TextureLoader()).load('assets/tex/fans_atlas.webp?v='+BUILD,t=>{try{fanTex(t);R.initTexture(t)}catch(e){console.warn('fans',e)}one()},undefined,()=>one());
-  // v18: the castle garden (plants, their atlas and the bark picture) is there before the start, so its program is compiled in the warm-up
-  BOOT.left++;BOOT.tot++;L.load('assets/models/map/garden.glb?v='+BUILD,g=>{try{gardenBuild(g.scene)}catch(e){console.warn('garden',e)}one()},undefined,()=>one());
-  for(const [f,b] of[['garden_atlas.webp',0],['garden_bark.jpg',1]]){BOOT.left++;BOOT.tot++;hardy(new T.TextureLoader()).load('assets/tex/'+f+'?v='+BUILD,t=>{try{gardenTex(t,b);R.initTexture(t)}catch(e){console.warn('garden',e)}one()},undefined,()=>one())}
-  BOOT.left++;BOOT.tot++;mshOne('bell',one);   // v18: the big bell has its own patina shader: it has to exist before the warm-up, so nothing compiles on the bridge
-  MSH.queue=['worker','hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
-  MSH.next=()=>{const k=MSH.queue.shift();if(k)mshOne(k,()=>setTimeout(MSH.next,30))};
-  for(const f of VEG.files){BOOT.left++;BOOT.tot++;L.load('assets/models/veg/'+f+'.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}VEG.geo[f]=geo;vegBuild()}catch(e){console.warn('veg',e)}one()},undefined,()=>one())}
-  if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,45000);BOOT.last=performance.now();const wd=setInterval(()=>{if(BOOT.ready)clearInterval(wd);else if(performance.now()-BOOT.last>20000)bootDone()},2000)}
+  JOB.glb('map/fans',g=>fanBuild(g.scene));
+  JOB.tex('fans_atlas.webp',fanTex);
+  TRACK.load(JOB);
+  if(!BOOT.tot)requestAnimationFrame(bootDone);
+  // no gate for ever: 45 s at most, or 20 s without any progress
+  setTimeout(bootDone,45000);BOOT.last=performance.now();
+  const watch=setInterval(()=>{if(BOOT.ready)clearInterval(watch);else if(performance.now()-BOOT.last>20000)bootDone()},2000);
+}
+
+// ---------- warm-up ----------
 // one hidden frame with everything visible and nothing culled: every shader variant (colour + shadow pass), mesh and texture is
 // created now, so nothing has to be built when it first shows up mid-race (that was the freeze at the tunnel and at first sight of things)
 const skinsReady=()=>racers.every(r=>r.model.skin||!SKINS[r.name]);
-function warmUp(){const G=new T.Group(),mk=f=>{try{const o=f();if(o)G.add(o)}catch(e){}};
-  for(const k in HANDMK)mk(HANDMK[k]);[mkDrone,()=>mkBall('gball'),()=>mkBall('rball'),mkMine,mkOil,mkHammer,mkBug,mkFake,()=>mkCrownM(1),()=>typeof mkComet==='function'?mkComet():null,()=>typeof mkCaps==='function'?mkCaps(1):null].forEach(mk);
+function warmUp(){
+  const G=new T.Group(),show=make=>{try{const o=make();if(o)G.add(o)}catch(e){}};
+  for(const k in HANDMK)show(HANDMK[k]);
+  [mkDrone,()=>mkBall('gball'),()=>mkBall('rball'),mkMine,mkOil,mkHammer,mkBug,mkFake,()=>mkCrownM(1),mkComet,()=>mkCaps(1)].forEach(show);
   for(const k in fxM)for(const sh of [false,true]){const m=new T.Mesh(PG,fxM[k]);m.castShadow=m.receiveShadow=sh;G.add(m)}
   G.position.copy(cam.position);S.add(G);drawTidy(S);
-  const hid=[],unc=[];(function walk(o){if(o.userData&&o.userData.dead)return;if(!o.visible){hid.push(o);o.visible=true}if(o.frustumCulled){unc.push(o);o.frustumCulled=false}for(const c of o.children)walk(c)})(S);
+  const hidden=[],culled=[];
+  (function walk(o){
+    if(o.userData&&o.userData.dead)return;
+    if(!o.visible){hidden.push(o);o.visible=true}
+    if(o.frustumCulled){culled.push(o);o.frustumCulled=false}
+    for(const c of o.children)walk(c);
+  })(S);
   try{comp.render()}catch(e){}
-  hid.forEach(o=>o.visible=false);unc.forEach(o=>o.frustumCulled=true);S.remove(G);
-  try{comp.render()}catch(e){}}   // the normal picture again at once: the warm-up picture (everything visible) must never reach the screen
-function bootDone(){if(BOOT.ready)return;BOOT.ready=true;try{bellZone()}catch(e){}try{guardInit()}catch(e){console.warn('guard',e)}try{warmUp()}catch(e){}IKEYS.forEach(bakeIcon);try{mkHeads()}catch(e){console.warn('heads',e)}if(MSH.next)setTimeout(MSH.next,200);setTimeout(mapNext,60);const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40}
-try{const n=JSON.parse(localStorage.getItem('ta_save_v1')||'{}').rider;if(n)riderSet(n)}catch(e){}   // v21.8: the saved rider takes the player's place BEFORE the models load (he gets the detailed lod0 file)
-loadSkins();
+  hidden.forEach(o=>o.visible=false);culled.forEach(o=>o.frustumCulled=true);S.remove(G);
+  try{comp.render()}catch(e){}   // the normal picture again at once: the warm-up picture (everything visible) must never reach the screen
+}
+function bootDone(){
+  if(BOOT.ready)return;BOOT.ready=true;
+  safely('track',TRACK.ready);safely('guard',guardInit);safely('warm-up',warmUp);
+  IKEYS.forEach(bakeIcon);safely('heads',mkHeads);
+  if(MSH.next)setTimeout(MSH.next,200);
+  setTimeout(mapNext,60);
+  const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40;
+}
+
+// v21.8: the saved rider takes the player's place BEFORE the models load (he gets the detailed lod0 file)
+try{const n=JSON.parse(localStorage.getItem('ta_save_v1')||'{}').rider;if(n)riderSet(n)}catch(e){}
+loadAll();
+
 // make sure the newest build is running: a home-screen app can hold on to the previous page for a few minutes after an update
-if(location.protocol==='https:')fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/turbo-arena-v([\d-]+)/.exec(t);if(!m)return;const v=m[1].replace(/-/g,'.');
-  let seen=null;try{seen=sessionStorage.getItem('ta_upd')}catch(e){}if(v!==BUILD&&seen!==v&&RACE.wait){try{sessionStorage.setItem('ta_upd',v)}catch(e){}location.replace(location.pathname+'?v='+v)}}).catch(()=>{});
+if(location.protocol==='https:')fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
+  const m=/turbo-arena-v([\d-]+)/.exec(t);if(!m)return;
+  const v=m[1].replace(/-/g,'.');let seen=null;try{seen=sessionStorage.getItem('ta_upd')}catch(e){}
+  if(v!==BUILD&&seen!==v&&RACE.wait){try{sessionStorage.setItem('ta_upd',v)}catch(e){}location.replace(location.pathname+'?v='+v)}
+}).catch(()=>{});
 let st=racers[0];
 const traps=[],drones=[],waves=[];
 const RACE={t:0,go:false,cd:3.6,lastC:4,gasAt:null,fin:false,wait:true,charge:false};
@@ -2412,7 +2668,7 @@ $('pHelp').innerHTML=$('tip').innerHTML;
 addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Enter')&&!e.repeat)useItem(st)});
 
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS=3;   // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in config/fahrwerte.js
+const LAPS=TRACK.laps;   // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in config/fahrwerte.js
 const big=$('big');let camInit=false,resT=0,PAUSED=false;
 const fmt=t=>{const m=t/60|0,s=t%60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function shout(t){big.textContent=t;big.classList.remove('on');void big.offsetWidth;big.classList.add('on')}
@@ -2429,46 +2685,31 @@ const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return
 const latOf=r=>{const p=P[r.idx],n=NL[r.idx];return (r.x-p.x)*n.x+(r.z-p.z)*n.z};
 const progOf=r=>(r.lap-1)*LEN+L[r.idx]-(r.idx>N/2&&!r.cp?LEN:0);
 const prot=r=>r.cap>0;
-let bestTot=null;try{bestTot=+localStorage.getItem('turboArenaBest2')||null}catch(e){}
+// best total time, one entry per track (the Kronenring keeps its old key)
+const BEST_KEY=TRACK.id==='kronenring'?'turboArenaBest2':'ta_best_'+TRACK.id;
+let bestTot=null;try{bestTot=+localStorage.getItem(BEST_KEY)||null}catch(e){}
 // ---------- local save (Phase 0): progress, permanent gems (separate from the 0-10 race counter), unlocks, graphics choice ----------
 // One JSON entry 'ta_save_v1'. Gems of a race are credited exactly once, at the regular finish, keyed by the race id:
 // a restart, a second look at the result card or a reload can never credit the same race again.
 const SAVE=(()=>{const K='ta_save_v1',D={v:1,gems:0,races:0,wins:0,podiums:0,best:{},unlocked:[],credited:[],gfx:null,first:Date.now()};let d=D;
   try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o&&typeof o==='object')d=Object.assign({},D,o)}catch(e){}
-  if(!d.best.kronenring&&bestTot)d.best.kronenring=bestTot;
+  if(!d.best[TRACK.id]&&bestTot)d.best[TRACK.id]=bestTot;
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(d));return true}catch(e){return false}};
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   return {get d(){return d},save,
     credit(raceId,gems,place,tot){if(d.credited.includes(raceId))return false;d.credited.push(raceId);if(d.credited.length>20)d.credited.splice(0,d.credited.length-20);
-      d.gems+=Math.max(0,gems|0);d.races++;if(place===1)d.wins++;if(place<=3)d.podiums++;if(!d.best.kronenring||tot<d.best.kronenring)d.best.kronenring=tot;save();return true},
+      d.gems+=Math.max(0,gems|0);d.races++;if(place===1)d.wins++;if(place<=3)d.podiums++;if(!d.best[TRACK.id]||tot<d.best[TRACK.id])d.best[TRACK.id]=tot;save();return true},
     has:id=>d.unlocked.includes(id),
     unlock(id,cost=0){if(d.unlocked.includes(id))return true;if(cost>d.gems)return false;d.gems-=cost;d.unlocked.push(id);save();return true},   // for later unlocks (no shop in Phase 0)
     setGfx(v){d.gfx=v;save()},reset(){d=Object.assign({},D,{first:Date.now()});save()}}})();
 function saveHud(){const e=$('bank');if(e)e.textContent=SAVE.d.gems}
 
-// track residents: mechanical castle guards (own design) who push a tool cart slowly across one half of the road
-const critters=[];
-{const body=rim(mat('#c9773d',{metalness:.6,roughness:.35}),'#ffe2b8',.3),dark=mat('#2b2f38',{metalness:.5,roughness:.5}),eye=glow('#7ff6ff',2.4),lampM=glow('#ffd27a',3),cartM=mat('#7a5433',{roughness:.8}),wheelM=mat('#22252b',{roughness:.6}),toolM=mat('#cfd5dc',{metalness:.7,roughness:.3});
- for(const spot of SEC.critters)for(let k=0;k<spot.n;k++){const g=new T.Group();S.add(g);
-  add(RB(.9,1.1,.7,.18,2),body,g,0,1.15,0);add(new T.CylinderGeometry(.12,.12,.5,8),dark,g,-.22,.35,0);add(new T.CylinderGeometry(.12,.12,.5,8),dark,g,.22,.35,0);
-  add(RB(.62,.48,.55,.14,2),body,g,0,1.98,0);add(new T.BoxGeometry(.42,.1,.05),eye,g,0,2.0,.29,false);
-  add(new T.SphereGeometry(.13,10,8),lampM,g,0,2.36,0,false);add(new T.CylinderGeometry(.03,.03,.2,6),dark,g,0,2.26,0);
-  flare('#ffd27a',2.6,g,0,2.4,0,.8);
-  [-1,1].forEach(s=>{const a=add(new T.CapsuleGeometry(.09,.5,4,8),dark,g,s*.5,1.25,.38);a.rotation.x=1.25});
-  const cart=new T.Group();cart.position.set(0,0,1.25);g.add(cart);add(RB(1.4,.55,1.0,.08,2),cartM,cart,0,.62,0);[[-.55,-.35],[.55,-.35],[-.55,.35],[.55,.35]].forEach(([x,z])=>add(new T.CylinderGeometry(.18,.18,.12,12),wheelM,cart,x,.18,z).rotation.z=Math.PI/2);
-  add(new T.BoxGeometry(.9,.12,.18),toolM,cart,-.1,1.0,.1);add(new T.CylinderGeometry(.08,.08,.7,8),toolM,cart,.35,1.1,-.1).rotation.z=1.2;add(RB(.36,.3,.3,.05,1),mat('#c9473d'),cart,-.35,1.05,-.2);
-  const lo=spot.lo??-W,hi=spot.hi??W;
-  bake(g);critters.push({m:g,feet:[],i:spot.i+k*14,lat:k?lo+1:hi-1,lo,hi,dir:k?1:-1,spd:.85+k*.15,ph:k*2,hit:new Set(),x:0,y:0,z:0,hop:0,r2:3.4})}}
-
-// v21.4: the tunnel workers get their Blender model (assets/models/items/worker.glb, front +z like the code shape, cart in front); the code shape is the fallback
-function critterSwap(){if(!MSH.worker)return;for(const c of critters){while(c.m.children.length)c.m.remove(c.m.children[0]);c.m.add(MSH.worker.clone());const p=c.m.position.clone(),q=c.m.rotation.y;c.m.position.set(0,0,0);c.m.rotation.set(0,0,0);bake(c.m);c.m.position.copy(p);c.m.rotation.y=q}}   // baked at the origin: before the start the critter position is still unset (NaN) and a NaN matrix made the merged mesh invisible forever
 function setupMap(){
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
   const s=96/Math.max(x1-x0,z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2;MAPF=(x,z)=>[(-(x-cx)*s).toFixed(1),(-(z-cz)*s).toFixed(1)];
   let d='';for(let i=0;i<=N;i+=4){const [a,b]=MAPF(P[i%N].x,P[i%N].z);d+=(i?'L':'M')+a+' '+b}d+='Z';['mT0','mT1','mT2'].forEach(id=>$(id).setAttribute('d',d));
   {const [a,b]=MAPF(P[0].x,P[0].z);$('mStart').setAttribute('transform','translate('+a+' '+b+') rotate('+(yawAt(0)*180/Math.PI)+')')}
-  {const seg=(i0,i1,o=0)=>{let d='';for(let i=i0;i<=i1;i+=4){const p=at(i,o);const [a,b]=MAPF(p.x,p.z);d+=(i===i0?'M':'L')+a+' '+b}return d};const br=seg(SEC.bridge0-60,SEC.bridge1+60);$('mBrO').setAttribute('d',br);$('mBrW').setAttribute('d',br);$('mBr').setAttribute('d',br);$('mDeck').setAttribute('d',seg(DK.i0+6,DK.i0+DK.tot-6,(DK.o0+DK.o1)/2+3))}
-  {let td='';for(let i=SEC.tun0;i<=SEC.tun1;i+=4){const [a,b]=MAPF(P[i].x,P[i].z);td+=(i===SEC.tun0?'M':'L')+a+' '+b}$('mTun').setAttribute('d',td)}
+  TRACK.map((id,i0,i1,o=0)=>{let d='';for(let i=i0;i<=i1;i+=4){const p=at(i,o),[a,b]=MAPF(p.x,p.z);d+=(i===i0?'M':'L')+a+' '+b}$(id).setAttribute('d',d)});
   mmBuild()}
 let MAPF=null;
 // ---------- v16 minimap: head portraits taken once from each rider's own model; position from race progress (so bridge and
@@ -2506,14 +2747,14 @@ function reset(){ceStop();const ord=[...Array(11).keys()];for(let i=10;i>0;i--){
     if(!r.me){const q=r.id;r.ai={t:0,line:-7+((q*5.3)%14),wf:.12+((q*.37)%.25),ph:q*1.7,err:.018+((q*.013)%.03),boxSkill:.6+((q*.11)%.32),inside:2.5+((q*1.7)%4),padSkill:.5+((q*.23)%.45),rampSkill:.4+((q*.31)%.5),trickSkill:.5+((q*.19)%.45),sight:.6+((q*.07)%.35),react:.12+((q*.05)%.2),
       wide:0,wideO:0,boxRow:-1,boxGo:false,boxO:0,padI:-1,padGo:false,rampI:-1,rampGo:false,drift:0,driftCool:2+Math.random()*4,useT:0,hamAt:null,hamFor:null,pass:0,passO:0,trickWait:0}}});
   traps.splice(0).forEach(t=>S.remove(t.mesh));X16.splice(0).forEach(o=>S.remove(o.m));GUARD.list.forEach(q=>{q.r=null;q.g.visible=false});drones.splice(0).forEach(d=>S.remove(d.mesh));waves.splice(0).forEach(w=>S.remove(w.m));balls.splice(0).forEach(b=>S.remove(b.m));
-  boxes.forEach(b=>{b.t=0;b.m.scale.setScalar(.01)});critters.forEach(c=>c.hit.clear());
+  boxes.forEach(b=>{b.t=0;b.m.scale.setScalar(.01)});critters.forEach(c=>c.hit.clear());TRACK.reset();
   $('tint').className=HUDC.tint='';
   FW.stop();SKID.clear();Object.assign(RACE,{t:0,go:false,droneN:0,droneMax:2,cd:3.6,lastC:4,gasAt:null,fin:false,fw:false,charge:false,srBusy:0,rain:0,rainBy:null,hold:0,id:Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),credit:null});st=racers[0];
   setLamps(0,false);$('res').classList.remove('on');gemHud(true);gems.forEach(g=>{g.m.visible=true;g.t=0});camInit=false;big.classList.remove('on');
   hudItem();$('inc').classList.remove('on');resT=0;standings()}
 function standings(){for(const r of racers)r.prog=r.fin?1e7-r.finT*100:progOf(r);const s=[...racers].sort((a,b)=>b.prog-a.prog);s.forEach((r,i)=>r.place=i+1);return s}
 function finish(r){r.fin=true;r.finT=RACE.t;r.dDir=0;r.pick=false;
-  if(!r.me)return;const tot=r.laps.reduce((a,b)=>a+b,0);let rec=false;if(bestTot===null||tot<bestTot){bestTot=tot;rec=true;try{localStorage.setItem('turboArenaBest2',tot)}catch(e){}}
+  if(!r.me)return;const tot=r.laps.reduce((a,b)=>a+b,0);let rec=false;if(bestTot===null||tot<bestTot){bestTot=tot;rec=true;try{localStorage.setItem(BEST_KEY,tot)}catch(e){}}
   if(SAVE.credit(RACE.id,r.gems,r.place,tot))RACE.credit=r.gems;saveHud();
   RACE.fin=true;RACE.rec=rec;shout(r.place+'. Platz!');elPlay('finish',.6);for(let k=0;k<5;k++)setTimeout(()=>firework(r.x+(Math.random()-.5)*60,30+Math.random()*25,r.z+(Math.random()-.5)*60,40),k*260);
   setTimeout(()=>{if(!RACE.fin)return;big.classList.remove('on');ceStart()},2400)}   // v21.8: podium ceremony first, the result card comes up at its end  // v20.6: 2.4 s to see AyVe's face first (a restart inside these 2.4 s must not bring the old result card up)
@@ -2688,16 +2929,9 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
   // overtaking: pick the free side of a rider just ahead
   if(a.pass>0){a.pass-=dt;if(!fixed)to=a.passO}else for(const q of racers){if(q===r)continue;const dd=q.prog-r.prog;if(dd>0&&dd<9){const ql=latOf(q);if(Math.abs(ql-lat)<1.9){const side=ql>lat?-1:1,o=ql+side*2.8;a.passO=Math.abs(o)<W-1?o:ql-side*2.8;a.pass=1.2;if(!fixed)to=a.passO;break}}}
   // dodge visible obstacles: residents and traps on the line
-  if(Math.random()<a.sight){for(const c of critters){const d=idw(c.i-r.idx);if(d>4&&d<80&&Math.abs(c.lat+c.dir*1.2-to)<2.8){to=c.lat+(to>c.lat?3.4:-3.4);break}}
+  if(Math.random()<a.sight){to=TRACK.aiDodge(r,lat,to);
     for(const t of traps){if(t.state!=='set'||t.owner===r)continue;const ti=nearestXZ(t.mesh.position.x,t.mesh.position.z,r.idx),d=idw(ti-r.idx);if(d>3&&d<55){const n=NL[ti],tl=(t.mesh.position.x-P[ti].x)*n.x+(t.mesh.position.z-P[ti].z)*n.z;if(Math.abs(tl-to)<2.2){to=tl+(to>tl?2.7:-2.7);break}}}}
-  // rampart: choose the upper line (needs speed) or the lower one; never steer into the side face
-  {const dd=idw(r.idx-DK.i0);if(dd>N-150&&dd<N-40&&a.deckLap!==r.lap){a.deckLap=r.lap;a.deckGo=Math.random()<.3+a.rampSkill*.7}
-   if(dd>N-110||dd<DK.tot){const onDeck=lat>DK.o0&&r.y>1.2,low=lat<DK.o0&&r.y<1&&dd<DK.tot&&dd>DK.a*.4;
-    if(onDeck){to=Math.max(DK.o0+2.2,Math.min(DK.o1-1.6,(DK.o0+DK.o1)/2));if(r.spd<24&&dd<DK.b)to=DK.o0-3}
-    else if(low)to=Math.min(to,DK.o0-2.2);
-    else if(dd>N-110||dd<DK.a*.4)to=a.deckGo?(DK.o0+DK.o1)/2:Math.min(to,-5);fixed=true}}
-  // bell: read its swing and keep to a free lane (sometimes misjudged)
-  {const dd=idw(BELL.i-r.idx);if(dd>10&&dd<120){if(a.bellFor!==r.lap){a.bellFor=r.lap;a.bellLane=Math.random()<.45+.55*a.sight?(Math.random()<.75?-7.5:W-.9):null}if(a.bellLane!==null)to=a.bellLane}}
+  to=TRACK.aiLane(r,a,lat,to);
   // traps: drop them on the follower's line
   if((r.item==='oil'||r.item==='mine'||r.item==='fakebox')&&r.roll<=0){for(const q of racers){const dd=r.prog-q.prog;if(q!==r&&dd>3&&dd<26){to=latOf(q);break}}}
   to=Math.max(-W+.8,Math.min(W-.8,to));
@@ -2712,7 +2946,7 @@ function aiCtl(r,dt){const a=r.ai;a.t+=dt;const lat=latOf(r);let to=a.line*.8+Ma
   // drift-turbos in real bends only, in the bend's direction
   const cD=CURV[idw(r.idx+25)];
   a.driftCool-=dt;if(a.drift>0){a.drift-=dt;drift=true;if(a.drift>a.driftLen-.3)steer=-Math.sign(a.dSign)*.7;if(Math.abs(cD)<1/200&&a.drift<a.driftLen-1)a.drift=0}
-  else if(a.driftCool<=0&&!a.boxGo&&r.spd>26&&r.stun<=0&&Math.abs(cD)>1/110&&r.ground&&idw(r.idx-DK.i0+60)>DK.tot+60){a.dSign=Math.sign(cD);a.driftLen=a.drift=2.4+Math.random()*2.6;a.driftCool=2+Math.random()*3.5;drift=true;steer=-a.dSign*.7}
+  else if(a.driftCool<=0&&!a.boxGo&&r.spd>26&&r.stun<=0&&Math.abs(cD)>1/110&&r.ground&&TRACK.aiDrift(r.idx)){a.dSign=Math.sign(cD);a.driftLen=a.drift=2.4+Math.random()*2.6;a.driftCool=2+Math.random()*3.5;drift=true;steer=-a.dSign*.7}
   // tricks off ramps (landing boost) — not always
   if(r.air&&!r.trick&&r.airT>.06){if(a.trickWait===0)a.trickWait=Math.random()<a.trickSkill?.05+Math.random()*.15:-1;if(a.trickWait>0&&r.airT>a.trickWait){return {steer:0,drift:false,gas:true,trick:true}}}
   if(r.ground)a.trickWait=0;
@@ -2748,7 +2982,7 @@ function mkGuard(){const g=new T.Group(),b=new T.Group();g.add(b);
 function guardInit(){if(!GUARD.list.length)for(let k=0;k<3;k++)GUARD.list.push(mkGuard());GUARD.cdG=GUARD.list[0]}
 // where the rider is set down: the last safe track point (right level: bridge or road below), a little back, towards the middle
 function rsTarget(r){let i=r.safeI??r.idx;if(i>=8)i-=6;
-  if(r.fside){const b=SEC.bellI,f=r.idx;if((f-b)*(i-b)<=0||Math.abs(i-b)<7)i=f>b?b+7:b-7}   // v24.9: the carry never crosses a bell tower
+  i=TRACK.rescueIdx(r,i);
   const lat=Math.max(-7,Math.min(7,(r.safeLat??0)*.6));return {i,lat,p:at(i,lat),y:rampH(i,lat)}}
 function guardTick(dt,t){if(!GUARD.list.length)return;
   // countdown: hovers over the grid in front of the last rows, numbers on its lamps come from RACE.cd
@@ -2783,11 +3017,11 @@ function startFall(r){if(r.fall||r.fin)return;
 function respawn(r){if(!r.fall)return;const tg=r.resc||rsTarget(r),i=tg.i,lat=tg.lat,p=tg.p;r.resc=null;
   Object.assign(r,{fall:false,fallT:0,x:p.x,z:p.z,idx:i,ey:EL[i],y:rampH(i,lat),vy:0,ground:true,air:false,slip:0,yr:0,steer:0,spd:6,dDir:0,dT:0,pick:false,stun:0,spinA:0,recover:1.6,pLat:undefined,rampV:0,trick:false,prevDrift:true,land:.22,landK:.11});
   r.fside=0;r.vh=r.h=yawAt(i);r.respawns=(r.respawns||0)+1;if(r.me||dist2(r,st)<900)sfx('land');if(r.me){flash('Kronenwächter: zurück auf der Strecke!','#9ff3ff');if(window.__fallLog)window.__fallLog.push(['respawn',RACE.t,i,+lat.toFixed(2)])}}
-// v24.9: solid things at the open edge of the bell bridge (EDGE.obs: posts, parapet ends, bell towers). The vehicle is two circles
+// v24.9: solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
 // (nose and tail, CONT) against boxes (and round towers) in track coordinates. It is pushed out along the nearest face in small steps (no snap); the part
 // of the motion into the face is taken away: while driving the travel direction turns along it (like the wall), while falling the
 // fall velocity loses that part. Returns true when it touched something.
-function edgePush(r){const i=r.idx;if(idw(i-SEC.bridge0+20)>SEC.bridge1-SEC.bridge0+40)return false;
+function edgePush(r){const i=r.idx;if(!EDGE.near(i))return false;
   const p=P[i],n=NL[i],t=TG[i],dx=r.x-p.x,dz=r.z-p.z,sK=dx*t.x+dz*t.z,lat=dx*n.x+dz*n.z,hx=Math.sin(r.h),hz=Math.cos(r.h),fa=hx*t.x+hz*t.z,fl=hx*n.x+hz*n.z;
   let ps=0,pl=0,hit=false,fw=0,bw=0,lq=0,sg=0;
   for(const o of EDGE.obs){const sd=L[o.i]+(o.ds||0)-L[i];if(Math.abs(sd)>(o.cr?o.cr+3:14)||r.y+1.3<o.y0||r.y>o.y1)continue;
@@ -2926,8 +3160,8 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
     if(flL-r.y<=.6){const cc=r.pLat-lat;r.x+=n.x*cc;r.z+=n.z*cc;lat=r.pLat;r.vh+=wrap(th-r.vh)*.2;fl=flL;if(r.hit<=0){r.spd*=.94;r.hit=.25}}
     else{r.x=r.px-fx*.45;r.z=r.pz-fz*.45;lat=r.pLat;fl=Math.min(rampH(r.pIdx,lat),rampH(idw(r.pIdx-2),lat));if(fl-r.y>.6)fl=-9;r.spd*=.25;r.boost=0}}
   r.hit-=dt;
-  // fell into the moat: back onto the wall, facing the right way
-  if(r.ground&&r.y<-1){r.pitT=(r.pitT||0)+dt;if(r.pitT>.3){const i=idw(DK.i0+DK.d+8),o=(DK.o0+DK.o1)/2,pp=at(i,o);r.x=pp.x;r.z=pp.z;r.idx=i;r.y=DK.h;r.vh=r.h=yawAt(i);r.slip=0;r.yr=0;r.spd=Math.max(16,r.spd*.4);r.dDir=0;r.dT=0;r.pick=false;r.pitT=0;r.recover=.8;lat=o;fl=DK.h;r.vy=0;if(r.me){flash('Zurück auf die Mauer','#9ff3ff');sfx('splat')}}}else r.pitT=0
+  // dropped into a gap: back onto the road behind it, facing the right way
+  if(r.ground&&r.y<-1){r.pitT=(r.pitT||0)+dt;if(r.pitT>.3){const {i,o,h}=TRACK.gapBack(r),pp=at(i,o);r.x=pp.x;r.z=pp.z;r.idx=i;r.y=h;r.vh=r.h=yawAt(i);r.slip=0;r.yr=0;r.spd=Math.max(16,r.spd*.4);r.dDir=0;r.dT=0;r.pick=false;r.pitT=0;r.recover=.8;lat=o;fl=h;r.vy=0;if(r.me){flash('Zurück auf die Mauer','#9ff3ff');sfx('splat')}}}else r.pitT=0
   r.px=r.x;r.pz=r.z;r.pIdx=r.idx;r.pLat=lat;
   if(r.ground&&r.stun<=0&&Math.abs(lat)<W+KB-.5&&!inGap(r.idx,lat)&&r.y>-.5){r.safeI=r.idx;r.safeLat=lat}
   // vertical: ramps launch, hops and tricks land; heights are above the local road surface
@@ -2939,7 +3173,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   const pr=r.idx/N;if(pr>.4&&pr<.6)r.cp=true;
   if(!r.fin&&r.prevPr>.85&&pr<.15&&r.cp){r.laps.push(r.lapT);r.cp=false;r.lapT=0;if(r.lap>=LAPS)finish(r);else{r.lap++;if(r.me){lapBanner(r.lap);beep(r.lap>=LAPS?1320:990,.2)}}}
   if(r.prevPr<.15&&pr>.85)r.cp=false;
-  if(r.me&&!RACE.fw&&r.lap===LAPS&&r.cp&&!r.fin&&r.idx>=FW.at[0]&&r.idx<FW.at[1]){RACE.fw=true;FW.fire()}   // v18: castle fireworks, once per race
+  if(r.me&&!RACE.fw&&r.lap===LAPS&&r.cp&&!r.fin&&r.idx>=FW.at[0]&&r.idx<FW.at[1]){RACE.fw=true;FW.fire()}   // v18: the fireworks of the track, once per race
   r.prevPr=pr;
   const near=r.me||dist2(r,st)<1600;
   // v16 drift charge: sparks come off the rear wheel contact (both rear wheels on cars, one on bikes), more and bigger as the
@@ -2957,7 +3191,6 @@ const massOf=r=>statsOf(r).gewicht;   // v23: rider × vehicle × tyres (config/
 // the rider's traction softens everything that is worse than asphalt. One scratch object per rider, no garbage per step.
 function surfOf(r,gk,rs){const o=r.su||(r.su={}),A=UNTERGRUND.asphalt,B=UNTERGRUND[r.testSurf||(RACE.rain>0&&RACE.rainBy!==r?'nass':'asphalt')],E=UNTERGRUND.erde,t=2-rs.traktion;
   for(const k in A){const b=B[k]+(E[k]-B[k])*gk;o[k]=A[k]+(b-A[k])*Math.max(0,t)}return o}
-function nearLip(r){for(const rm of SEC.ramps){const d=idw(rm.i0+rm.len-r.idx);if(d<12)return true}const d=idw(DK.i0+DK.c-r.idx);return d<12&&latOf(r)>DK.o0}
 function playerCtl(){const sIn=inp.steer||((keys.ArrowLeft||keys.KeyA)?1:0)-((keys.ArrowRight||keys.KeyD)?1:0), drift=!!(inp.drift||keys.Space||keys.ShiftLeft||keys.KeyX), brake=!!(keys.ArrowDown||keys.KeyS||inp.brake),gas=!brake&&!!(inp.gas||drift||keys.ArrowUp||keys.KeyW||(AUTOGAS&&RACE.go));const trick=inp.trick;inp.trick=false;return{steer:sIn,drift,gas,brake,trick}}
 const order=racers.map((_,i)=>i);
 // incoming homing projectiles per rider: the one that arrives first, with exact time to impact
@@ -3015,14 +3248,7 @@ function step(dt){const pc=playerCtl();
     if(r.me&&r.ws>.25&&Math.random()<.6){const hx=Math.sin(r.h),hz=Math.cos(r.h),sd=Math.random()<.5?-1:1;emit(v3(r.x+hz*sd*1.3+hx*2,r.ey+r.y+.6+Math.random()*.8,r.z-hx*sd*1.3+hz*2),'#e8f6ff',v3(-hx*30,0,-hz*30),.16,.22,0,true)}}
   gemTick(dt);gemHud();
   standings();
-  // the bell swings across part of the bridge; a soft chime when it passes the middle
-  {const B=bellTick(RACE.t);if(Math.sign(B.ang)!==Math.sign(B.prev)&&B.prev!==0){const d=Math.sqrt(dist2(at(B.i,B.lat),st)),v=Math.max(0,1-d/180);if(v>0)sfx('bell',v)}
-   // v18: the mechanism clicks shortly before each turning point, i.e. before the bell swings back (same clock as bell and gears)
-   {const q=RACE.t*2/B.per+.5,fq=q-Math.floor(q);if(fq>=.86&&B.pfq<.86){const d=Math.sqrt(dist2(at(B.i,B.lat),st)),v=Math.max(0,1-d/110);if(v>0)sfx('ratchet',v)}B.pfq=fq}
-   for(const r of racers){const d=idw(r.idx-B.i),dd=(d>N/2?d-N:d)*.6;if(Math.abs(dd)>5){r.bellHit=false;continue}const dl=latOf(r)-B.lat;if(dd*dd+dl*dl<(B.r+.55)**2&&B.h-B.r<r.y+1.7){if(!r.bellHit){r.bellHit=true;if(hitRacer(r,'tumble','bell')&&r.me)flash('Gong!','#ffd27a')}}else if(Math.abs(dd)>4)r.bellHit=false}}
-  // track residents: walk slowly across; one contact slows a rider once
-  for(const c of critters){c.lat+=c.dir*c.spd*dt;if(c.lat>c.hi){c.dir=-1;c.lat=c.hi}if(c.lat<c.lo){c.dir=1;c.lat=c.lo}const p=at(c.i,c.lat);c.x=p.x;c.z=p.z;c.y=p.y;if(c.hop>0)c.hop-=dt;
-    for(const r of racers){const d2=(r.x-c.x)**2+(r.z-c.z)**2;if(d2<c.r2&&r.y<.9){if(!c.hit.has(r.id)){c.hit.add(r.id);c.hop=.3;if(!prot(r)&&r.stun<=0){gemLoss(r);r.spd*=.6;r.bump=.4;r.dDir=0;r.dT=0;if(r.me){sfx('bump');flash('Rums!','#ffd27a')}}}}else if(d2>16)c.hit.delete(r.id)}}
+  TRACK.step(dt);   // moving obstacles of the track
   // boxes: whoever touches first gets it; riders with an item (or rolling) pass through
   for(let k=order.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[order[k],order[j]]=[order[j],order[k]]}
   for(const b of boxes){if(b.t>0){b.t-=dt;continue}if(RACE.t<BOX_APPEAR||b.tw)continue;
@@ -3103,7 +3329,7 @@ function sound(dt,T,E=ENG,X=SFX){if(T===undefined&&(!AC||!ENG))return;const t=T=
    if(nr){const d=Math.sqrt(nd),rx=nr.x-st.x,rz=nr.z-st.z,side=(rx*Math.cos(camYaw)-rz*Math.sin(camYaw))/Math.max(d,1);E.rival(t,!muted&&!PAUSED&&RACE.go,Math.max(0,1-d/26),Math.max(-1,Math.min(1,-side)),nr.spd/MAX,nr.boost>0,(SKINS[nr.name]||{}).car?.94:1.2)}else E.rival(t,false,0,0,0,false)}
   if(X&&X.coast)X.coast(t,!muted&&!PAUSED&&RACE.go&&!st.gas&&st.ground&&st.stun<=0?Math.min(1,st.spd/MAX):0,Math.min(1,st.spd/MAX));
   X.skid(t,!PAUSED&&st.dDir&&st.ground&&st.stun<=0?1:st.grass&&st.spd>10?.35:0,st.lvl||0,muted,st.kn||0);
-  {const k=st.idx,inStad=k>N-320||k<700;X.crowd(t,muted||PAUSED?0:inStad?(RACE.go?.5:.35):0)}
+  X.crowd(t,muted||PAUSED?0:TRACK.crowd(st.idx)*(RACE.go?.5:.35));
   // warning tone: beeps get denser exactly as the projectile closes in (time to impact)
   if(inc&&!PAUSED){if(t>=warnNext){if(T!==undefined)X.wbeep(t,inc.type,inc.t,PRJ[inc.type].hw);else sfx('wbeep',inc.type,inc.t,PRJ[inc.type].hw);warnNext=t+Math.max(.065,Math.min(.42,inc.t*.26))}}else warnNext=0}
 // ---------- HUD: item window roulette, item button, incoming warning ----------
@@ -3239,11 +3465,7 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(
     m.wheels.forEach(w=>w.sp.rotation.x+=r.spd*dt/w.r);m.anim.forEach(f=>f(r,t));m.head.rotation.z=-r.lean*.5}
   SKID.flush();
   for(const q of parts){if(q.life<=0)continue;q.life-=dt;q.v.y-=q.g*dt;q.m.position.addScaledVector(q.v,dt);const k=Math.max(0,q.life/q.max);q.m.scale.setScalar(q.sz*(q.g<0?1.6-k*.6:k));q.m.material.opacity=k;if(q.life<=0)q.m.visible=false}
-  WAVE.value=t;CROWD.tick();GARD.tick();FW.tick(dt);farTick();if(MECH.fly){// v16: the clockwork follows the bell: the escapement lets every gear advance one notch per half swing (on the same race clock)
-    const q=(RACE.go?RACE.t:0)*2/BELL.per+.5,fq=q-Math.floor(q),u=Math.min(1,Math.max(0,(fq-.72)/.28)),e=Math.floor(q)+u*u*(3-2*u);
-    for(const w of MECH.more)w[0].rotation.z=e*w[1]*.9;
-    if(BELL.zone){const k=1-Math.min(1,Math.abs(BELL.ang)/BELL.amp);BELL.zone.material.opacity=.04+.2*k*k;BELL.zone.position.copy(at(BELL.i,BELL.lat,.06));if(BELL.shad){BELL.shad.position.copy(at(BELL.i,BELL.lat,.05));BELL.shad.material.opacity=.62-.3*Math.min(1,Math.max(0,(BELL.h-2.8)/2.3))}}MECH.swing(Math.sin(BELL.ang/BELL.amp*1.5708))}waterT.offset.y+=dt*1.6;padT.offset.y-=dt*1.4;if(millSails)millSails.rotation.z+=dt*.6;{const pv=BELLG.userData.piv;pv.position.x=BELL.c;pv.rotation.z=BELL.ang;if(BELL.clap)BELL.clap.rotation.z=Math.max(-.4,Math.min(.4,BELL.amp*Math.sin(((RACE.go?RACE.t:0)-.3)*2*Math.PI/BELL.per)-BELL.ang))}KEEPFLAG.forEach(f=>f.rotation.y=Math.sin(t*2)*.3);
-  for(const c of critters){c.m.position.set(c.x,c.y+(c.hop>0?Math.sin(c.hop/.3*Math.PI)*.25:Math.abs(Math.sin(t*5+c.ph))*.04),c.z);c.m.rotation.y=yawAt(c.i)+(c.dir>0?-Math.PI/2:Math.PI/2)}
+  WAVE.value=t;CROWD.tick();FW.tick(dt);farTick();padT.offset.y-=dt*1.4;TRACK.frame(dt,t);
   for(const b of boxes){const on=(RACE.go&&RACE.t>=BOX_APPEAR||RACE.wait||!RACE.go)&&b.t<=0,s=b.m.scale.x,tg=on?1:.01;b.m.scale.setScalar(s+(tg-s)*Math.min(1,dt*(on?9:24)));b.m.rotation.set(Math.sin(t*.7+b.ph)*.12,t*.55+b.ph,Math.cos(t*.6+b.ph)*.1);b.m.position.y=b.p.y+Math.sin(t*1.6+b.ph)*.14;{const cy=Math.atan2(cam.position.x-b.p.x,cam.position.z-b.p.z)-b.m.rotation.y;b.m.userData.core.rotation.y=cy;b.m.userData.coreO.rotation.y=cy;}
     if(on&&Math.random()<dt*.9&&dist2(b.p,st)<3600)emit(v3(b.p.x+(Math.random()-.5)*1.2,b.p.y+(Math.random()-.5)*1.2,b.p.z+(Math.random()-.5)*1.2),'#ffffff',v3(0,.6,0),.5,.25,0,true)}
   boxSync();
@@ -3253,7 +3475,7 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(
   {const tc=RACE.rain>0?'rain on':st.slow>0?'blue on':'';if(HUDC.tint!==tc){HUDC.tint=tc;$('tint').className=tc}}
   const place=st.place;if(place!==st.lastPlace){const pe=$('place');pe.innerHTML=place+'<sup>.</sup>';pe.classList.toggle('p1',place===1);pe.classList.add('pop');setTimeout(()=>pe.classList.remove('pop'),200);st.lastPlace=place}
   gems.forEach((g,gk)=>{g.m.rotation.y=t*2+g.i;g.m.position.y=g.y+Math.sin(t*3+g.i)*.15;if(g.m.visible){g.m.updateMatrix();gemI.setMatrixAt(gk,g.m.matrix)}else gemI.setMatrixAt(gk,ZEROM)});gemI.instanceMatrix.needsUpdate=true;
-  mmTick(dt,t);guardTick(dt,t);VEG.uT.value=t;bandeTick(dt);
+  mmTick(dt,t);guardTick(dt,t);bandeTick(dt);
   // race camera: slightly raised chaser; looks into the bend ahead, follows the travel direction (so a drifting tail shows), soft over jumps
   const dist=CAM.d+camV.bk, hgt=CAM.h+camV.dip, sx=st.x+(st.vox||0), sz=st.z+(st.voz||0); // follows the shown car (a contact push glides, the camera too)
   const ahead=yawAt(st.idx+Math.round(14+st.spd*.45));
@@ -3282,8 +3504,7 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(
     px=sf.x+SHX.x*da+SHY.x*db,py=sf.ey+SHX.y*da+SHY.y*db,pz=sf.z+SHX.z*da+SHY.z*db;sun.position.set(px+SUND.x*100,py+SUND.y*100,pz+SUND.z*100);sun.target.position.set(px,py,pz)}
   sunF.position.set(sf.x+SUND.x*900,SUND.y*900,sf.z+SUND.z*900);sunH.position.set(sf.x+SUND.x*1000,SUND.y*1000-90,sf.z+SUND.z*1000);
   // tunnel: warm fill light that travels with the rider, so riders and items stay readable
-  {const it=TUN[st.idx]||TUN[idw(st.idx+12)];tunL.intensity+=((it?60:0)-tunL.intensity)*Math.min(1,dt*4);tunL.position.set(st.x+fx*4,st.ey+5.5,st.z+fz*4);hemi.intensity+=((it?.6:1.15)-hemi.intensity)*Math.min(1,dt*3)}
-  clouds[0].rotation.y+=dt*.0022;
+  {const it=TUN[st.idx]||TUN[idw(st.idx+12)];tunL.intensity+=((it?60:0)-tunL.intensity)*Math.min(1,dt*4);tunL.position.set(st.x+fx*4,st.ey+5.5,st.z+fz*4);hemi.intensity+=(TRACK.hemi[it?1:0]-hemi.intensity)*Math.min(1,dt*3)}
   {const a=Math.min(st.lap,LAPS)+'/'+LAPS;if(a!==HUDC.lap){HUDC.lap=a;HUDC.lapE.textContent=a}if((FRAME&1)===0){const b=fmt(st.tot);if(b!==HUDC.time){HUDC.time=b;HUDC.timeE.textContent=b}}}
   if(RACE.fin&&$('res').classList.contains('on')){resT+=dt;if(resT>.5){resT=0;fillResults()}}
   {const u=grade.uniforms,o=st.boost>0?Math.min(.8,st.boost*2):0;u.ln.value+=(o-u.ln.value)*Math.min(1,dt*18);if(u.ln.value<.004)u.ln.value=0;if(o>0)u.lr.value=Math.random()*.14;u.asp.value=cam.aspect}
@@ -3294,8 +3515,9 @@ function render(dt,t){FRAME++;if(CER.on)ceTick(dt,t);else if(PICK.on)pkPre();if(
 }
 const tunL=new T.PointLight('#ffc27a',0,34,1.6);S.add(tunL);
 const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4});const comp=new EffectComposer(R,rt);comp.renderTarget1.samples=0;comp.addPass(new RenderPass(S,cam));
-const bloom=new UnrealBloomPass(new T.Vector2(256,256),.16,.4,.97);comp.addPass(bloom);comp.addPass(new OutputPass());
-const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},sat:{value:1.02},vig:{value:.16},wb:{value:new T.Vector3(1.03,1.0,.91)},con:{value:1.04},ln:{value:0},lr:{value:0},asp:{value:2}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+const GRADE={sat:1.02,vig:.16,wb:[1.03,1.0,.91],con:1.04,bloom:[.16,.4,.97],...TRACK.grade};   // final picture; a track may set its own mood
+const bloom=new UnrealBloomPass(new T.Vector2(256,256),...GRADE.bloom);comp.addPass(bloom);comp.addPass(new OutputPass());
+const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},sat:{value:GRADE.sat},vig:{value:GRADE.vig},wb:{value:new T.Vector3(...GRADE.wb)},con:{value:GRADE.con},ln:{value:0},lr:{value:0},asp:{value:2}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform sampler2D tDiffuse;uniform float sat,vig,con,ln,lr,asp;uniform vec3 wb;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);c.rgb*=wb;c.rgb=clamp((c.rgb-.5)*con+.5,0.,1.);float l=dot(c.rgb,vec3(.299,.587,.114));c.rgb=mix(vec3(l),c.rgb,sat);float d=distance(vUv,vec2(.5));c.rgb*=1.-vig*smoothstep(.45,.9,d);'
     // speed lines while boosting: thin white wedges from the screen edges towards the vanishing point, new on every frame
     +'if(ln>0.){vec2 q=vec2((vUv.x-.5)*asp,vUv.y-.38);float a=(atan(q.y,q.x)+lr)*5.2087,s=fract(a),hh=fract(sin(floor(a)*12.9898+lr*91.)*43758.5453),hw=.02+.04*hh,w=smoothstep(.5-hw-.015,.5-hw,s)*(1.-smoothstep(.5+hw,.5+hw+.015,s)),R=sqrt(.36*asp*asp+.5184),r0=mix(.2,.5,fract(hh*7.31))*R;c.rgb=mix(c.rgb,vec3(1.),w*smoothstep(r0,r0+.35*R,length(q))*.9*ln);}gl_FragColor=c;}'});comp.addPass(grade);
@@ -3319,7 +3541,7 @@ document.addEventListener('visibilitychange',()=>{clearTouch();if(document.hidde
 // shadow refresh, number of particles); physics, input, AI and every obstacle are the same on all steps.
 const TIERS=[{pr:1.6,ms:4,bloom:1,sh:1,fx:1},{pr:1.3,ms:2,bloom:1,sh:1,fx:.75},{pr:1.05,ms:0,bloom:0,sh:2,fx:.5}];
 let SHN=1;const QA={n:0,sum:0,slow:0,lvl:0,wait:0,before:0,base:0,done:false,cap:false};
-function setTier(k){k=Math.max(0,Math.min(TIERS.length-1,k));QA.lvl=k;const q=TIERS[k];CROWD.near=[46,30,0][k];CROWD.mid=[100,80,55][k];GARD.near=[125,100,75][k];GARD.fade.value.set([88,70,52][k],[116,94,72][k]);PR=Math.min(devicePixelRatio,q.pr);R.setPixelRatio(PR);bloom.enabled=!!q.bloom;
+function setTier(k){k=Math.max(0,Math.min(TIERS.length-1,k));QA.lvl=k;const q=TIERS[k];CROWD.near=[46,30,0][k];CROWD.mid=[100,80,55][k];TRACK.tier(k);PR=Math.min(devicePixelRatio,q.pr);R.setPixelRatio(PR);bloom.enabled=!!q.bloom;
   const t2=comp.renderTarget2;if(t2.samples!==q.ms){t2.samples=q.ms;t2.dispose()}SHN=q.sh;FX=q.fx;R.shadowMap.autoUpdate=q.sh===1;R.shadowMap.needsUpdate=true;resize();try{localStorage.setItem('ta_tier',String(k))}catch(e){}}
 function quality(raw){if(QA.done||window.__noqa||!BOOT.ready||document.hidden||PAUSED||PERF.skip>0)return;QA.sum+=Math.min(raw,.05);QA.n++;if(raw>.0205)QA.slow++;if(QA.n<50)return;
   const avg=QA.sum/QA.n,slow=QA.slow;QA.n=0;QA.sum=0;QA.slow=0; // single long frames do not count: at least 6 of 10 frames must be slow
@@ -3330,7 +3552,6 @@ function quality(raw){if(QA.done||window.__noqa||!BOOT.ready||document.hidden||P
   if(slow>=30&&QA.lvl<TIERS.length-1){QA.before=avg;QA.base=QA.lvl;QA.wait=1;setTier(QA.lvl+1);PERF.skip=30}}
 const PERF={on:false,skip:0,ema:.017,ms:new Float32Array(24000),n:0,hit:[],acc:0,cnt:0,worst:0,fps:0,js:0,jsAcc:0,el:$('fps')};
 try{PERF.on=localStorage.getItem('ta_fps')==='1';const k=Math.min(TIERS.length-1,+localStorage.getItem('ta_tier')||0);if(k>1)setTier(k-1)}catch(e){}
-const secName=i=>i>=SEC.tun0&&i<SEC.tun1?'Tunnel':i>=SEC.tun1&&i<SEC.bridge0?'Wall':i>=SEC.bridge0&&i<SEC.bridge1?'Glockenbrücke':i>=SEC.bridge1&&i<N-320?'Rückweg':i>=SEC.gate-60&&i<SEC.tun0?'Tor':'Stadion';
 function perfFrame(raw,js){if(PERF.skip>0){PERF.skip--;return}if(raw>.5)return;
   if(RACE.go&&!PAUSED&&!st.fin){if(PERF.n<PERF.ms.length)PERF.ms[PERF.n++]=raw*1000;if(raw>.1&&raw>PERF.ema*2.5&&PERF.hit.length<40)PERF.hit.push([RACE.t,st.idx,Math.round(raw*1000)]);PERF.ema+=(Math.min(raw,.2)-PERF.ema)*.05}
   PERF.acc+=raw;PERF.cnt++;PERF.jsAcc+=js;if(raw>PERF.worst)PERF.worst=raw;
@@ -3339,7 +3560,7 @@ function perfReport(){const n=PERF.n;let gpu='?';try{const g=R.getContext(),e=g.
   let L=['Turbo Arena v'+BUILD+' · Stufe '+QA.lvl+' · Auflösung x'+PR.toFixed(2)+(QA.cap?' · 30er-Grenze erkannt (Stromsparmodus?)':''),'Bild '+resize.w+'x'+resize.h+' · Gerät x'+devicePixelRatio+' · '+gpu];
   if(n>30){const a=Array.from(PERF.ms.subarray(0,n)).sort((x,y)=>x-y),avg=a.reduce((x,y)=>x+y,0)/n,p=q=>a[Math.min(n-1,Math.floor(n*q))];
     L.push('Rennen: '+(1000/avg).toFixed(0)+' FPS im Schnitt · typisch '+(1000/p(.5)).toFixed(0)+' · schwächste 1 %: '+(1000/p(.99)).toFixed(0)+' FPS','Bilder: '+n+' · über 50 ms: '+a.filter(x=>x>50).length+' · über 100 ms: '+a.filter(x=>x>100).length);
-    if(PERF.hit.length)L.push('Hänger: '+PERF.hit.slice(0,12).map(h=>secName(h[1])+' '+fmt(h[0])+' '+h[2]+'ms').join(', '))}
+    if(PERF.hit.length)L.push('Hänger: '+PERF.hit.slice(0,12).map(h=>TRACK.section(h[1])+' '+fmt(h[0])+' '+h[2]+'ms').join(', '))}
   else L.push('Noch zu wenig Messwerte: erst ein Stück fahren, dann Pause.');
   L.push('Zeichnen: '+R.info.render.calls+' Aufrufe · '+Math.round(R.info.render.triangles/1000)+'k Dreiecke · Rechnen '+PERF.js.toFixed(1)+' ms');return L.join('\n')}
 function perfUI(){$('pFps').textContent='FPS-Anzeige: '+(PERF.on?'an':'aus');PERF.el.classList.toggle('on',PERF.on);$('pause').classList.toggle('fps',PERF.on);const r=$('perfRep');r.classList.toggle('on',PERF.on);if(PERF.on)r.textContent=perfReport()}
@@ -3382,7 +3603,7 @@ function ceFan(){if(!AC||muted)return;const t0=AC.currentTime+.05,v=.16*(typeof 
   [[523.25,0],[659.25,.16],[783.99,.32],[1046.5,.48]].forEach(([f,t])=>{note(f,t,.3,'square');note(f/2,t,.3,'triangle')});
   [523.25,659.25,783.99,1046.5].forEach(f=>{note(f,.8,1.4,'sawtooth');note(f/2,.8,1.4,'triangle')})}
 function ceStart(){if(CER.on)return;const S3=standings().slice(0,3);CER.top=S3;CER.t=0;CER.on=true;CER.card=false;CER.fw=0;
-  const i0=CER.i0??40,c=at(i0,0),y=yawAt(i0);CER.c=c;CER.y=y;CER.ey=EL[i0];
+  const i0=CER.i0??TRACK.podium,c=at(i0,0),y=yawAt(i0);CER.c=c;CER.y=y;CER.ey=EL[i0];
   CER.g.position.set(c.x,CER.ey,c.z);CER.g.rotation.y=y;CER.g.visible=true;gems.forEach(g=>g.m.visible=false);critters.forEach(c=>c.m.visible=false);document.body.classList.add('cer');$('cerBtn').classList.add('on');
   CER.foc={x:c.x,z:c.z,ey:CER.ey};CER.slot=S3.map((q,k)=>{const xl=[0,3.4,-3.4][k];return {x:c.x+Math.cos(y)*xl,z:c.z-Math.sin(y)*xl}});
   racers.forEach(r=>{r.item=r.item2=null;r.icount=0;r.cap=0;r.curse=0;r.invert=0});for(const L of [X16,balls,traps,drones])for(const o of L)for(const m of [o.m,o.mesh,o.h])if(m)m.visible=false;   // v24.7 podium: only riders and vehicles

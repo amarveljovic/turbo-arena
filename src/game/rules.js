@@ -1,5 +1,5 @@
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS=3;   // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in config/fahrwerte.js
+const LAPS=TRACK.laps;   // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in config/fahrwerte.js
 const big=$('big');let camInit=false,resT=0,PAUSED=false;
 const fmt=t=>{const m=t/60|0,s=t%60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function shout(t){big.textContent=t;big.classList.remove('on');void big.offsetWidth;big.classList.add('on')}
@@ -16,4 +16,6 @@ const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return
 const latOf=r=>{const p=P[r.idx],n=NL[r.idx];return (r.x-p.x)*n.x+(r.z-p.z)*n.z};
 const progOf=r=>(r.lap-1)*LEN+L[r.idx]-(r.idx>N/2&&!r.cp?LEN:0);
 const prot=r=>r.cap>0;
-let bestTot=null;try{bestTot=+localStorage.getItem('turboArenaBest2')||null}catch(e){}
+// best total time, one entry per track (the Kronenring keeps its old key)
+const BEST_KEY=TRACK.id==='kronenring'?'turboArenaBest2':'ta_best_'+TRACK.id;
+let bestTot=null;try{bestTot=+localStorage.getItem(BEST_KEY)||null}catch(e){}

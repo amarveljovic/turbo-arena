@@ -1,53 +1,152 @@
 // ---------- loading gate: models are fetched, uploaded to the GPU and all shaders compiled BEFORE the race can start ----------
 const BUILD='25.1',BOOT={ready:false,left:0,tot:0};
-// the palace: far behind the north wall on its hill (the backdrop of the start straight) and once in the infield of the stadium
-mapAdd('castle_keep',[[-46,5,400,Math.PI-.12,3.1]]);mapAdd('castle_keep_m',[[-118,-.4,40,Math.PI/2,1.2]],()=>{if(CASTLE.keep)CASTLE.keep.visible=false});
-// belfries with pointed roofs on the bell tower: one on each pier, a big one over the arch
-{const i=SEC.bellI,y0=EL[i],ox=W+KB+3.2,a=at(i,ox),b=at(i,-ox),c=at(i,0),ry=yawAt(i);
- mapAdd('bell_tower_top',[[a.x,y0+BELL.piv+4.3,a.z,ry,3.0],[b.x,y0+BELL.piv+4.3,b.z,ry,3.0],[c.x,y0+BELL.piv+5.1,c.z,ry,4.6,4.2]],()=>{BELLG.userData.g.traverse(o=>{if(o.isMesh&&o.material===patM)o.visible=false})})}
+const fileUrl=path=>'assets/'+path+'?v='+BUILD;
+// runs fn; a broken file must never stop the start
+function safely(what,fn){try{fn()}catch(e){console.warn(what,e)}}
+
 // v21.2: a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after 0.8 s (once)
-function hardy(L){const ld=L.load.bind(L);L.load=(u,ok,pr,er)=>{let done=false,tries=0;const go=url=>{const tm=setTimeout(()=>{if(!done&&tries<1){tries++;go(u+(u.includes('?')?'&':'?')+'r=1')}},20000);
-  ld(url,g=>{if(done)return;done=true;clearTimeout(tm);ok(g)},pr,e=>{if(done)return;clearTimeout(tm);if(tries<1){tries++;setTimeout(()=>go(u+(u.includes('?')?'&':'?')+'r=1'),800)}else{done=true;er&&er(e)}})};go(u)};return L}
-function loadSkins(){const L=hardy(new GLTFLoader());const one=()=>{BOOT.last=performance.now();BOOT.left--;const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone))};
-  // v17 surface textures: small JPGs, loaded with the riders; each one is applied (and uploaded to the GPU) as soon as it is there
-  {const TL=hardy(new T.TextureLoader());for(const [n,srgb,cb] of TXA){BOOT.left++;BOOT.tot++;TL.load('assets/tex/'+n+'.jpg?v='+BUILD,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;TX[n]=t;try{cb(t);R.initTexture(t)}catch(e){console.warn('tex',n,e)}one()},undefined,()=>one())}}
-  for(const r of racers){const cfg=SKINS[r.name];if(!cfg||r.model.skin)continue;BOOT.left++;BOOT.tot++;cfg.file='assets/models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb?v='+BUILD;
-    // a rider model that arrives after the start screen still replaces its placeholder (and the minimap heads are taken again);
-    // a failed download is tried once more (every one of the 12 riders up to five times, a request that hangs is asked again after 30 s under a new URL (the loader merges identical requests); the countdown waits for all 12 riders, see step()), so nobody races as a placeholder
-    const ok=g=>{try{applySkin(r,g.scene,cfg);if(BOOT.ready){clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];try{mkHeads()}catch(e){}},300)}}catch(e){console.warn('skin',r.name,e)}one()};
-    let fin=false;const done1=g=>{if(fin)return;fin=true;g?ok(g):one()},tryLoad=n=>{if(fin)return;L.load(cfg.file+(n?'&r='+n:''),g=>done1(g),undefined,()=>{if(n<5)setTimeout(()=>tryLoad(n+1),1500);else done1(null)});setTimeout(()=>{if(!fin&&n<5)tryLoad(n+1)},n?20000:30000)};tryLoad(0)}
-  // v22: rigged drivers (skeleton + 25 face morphs; AyVe, Queen Sirin): the car stays its own model. Attached as soon as both files are there.
-  for(const [key,file] of[['ayve','assets/models/ayve2/ayve_game.glb'],['sirin','assets/models/sirin2/sirin_game.glb']]){BOOT.left++;BOOT.tot++;L.load(file+'?v='+BUILD,g=>{try{AYG[key]=g;for(const r of racers){const rd=r.model.rd;if(rd&&rd.dv&&(r.model.skin||{}).rig===key)ayveAttach(rd,rd.dv.root,key)}if(BOOT.ready){clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];try{mkHeads()}catch(e){}},300)}}catch(e){console.warn('rig',key,e)}one()},undefined,()=>one())}
-  BOOT.left++;BOOT.tot++;L.load('assets/models/veg/bande_seg.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});bandeBuild(geo)}catch(e){console.warn('bande',e)}one()},undefined,()=>one());
-  // only the Kronenwächter is needed for the countdown; every other Meshy model streams in after the start screen is ready (one after
-  // the other, texture uploaded at once), so the riders get all the bandwidth and a model that is not there yet just uses its code shape
-  const mshOne=(k,done)=>L.load('assets/models/items/'+k+'.glb?v='+BUILD,g=>{try{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material.envMapIntensity=.8;if(k!=='bell'&&k!=='keep'&&k!=='guard')knall(o.material);if(k==='curse'){o.material.vertexColors=true;o.material.emissive.set('#1c0c30');o.material.emissiveIntensity=.5;o.material.metalness=.7;o.material.roughness=.3}if(k==='bell'){o.material.metalness=.3;o.material.roughness=.35;o.material.envMapIntensity=1.3;o.material.emissive.set('#b0602a');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.45}}});if(k==='curse')curseEyes(g.scene);MSH[k]=g.scene;mshLoaded(k);g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)})}catch(e){console.warn('msh',k,e)}done()},undefined,done);
-  BOOT.left++;BOOT.tot++;mshOne('guard',one);
+function hardy(loader){
+  const load=loader.load.bind(loader),again=u=>u+(u.includes('?')?'&':'?')+'r=1';
+  loader.load=(u,ok,progress,fail)=>{
+    let done=false,tries=0;
+    const go=url=>{
+      const timer=setTimeout(()=>{if(!done&&tries<1){tries++;go(again(u))}},20000);
+      load(url,
+        res=>{if(done)return;done=true;clearTimeout(timer);ok(res)},
+        progress,
+        e=>{if(done)return;clearTimeout(timer);if(tries<1){tries++;setTimeout(()=>go(again(u)),800)}else{done=true;if(fail)fail(e)}});
+    };
+    go(u);
+  };
+  return loader;
+}
+const LOADER={glb:hardy(new GLTFLoader()),tex:hardy(new T.TextureLoader())};
+const firstGeometry=gltf=>{let geo=null;gltf.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});return geo};
+
+// ---------- boot jobs: every one of them has to finish (or fail) before the start button is released ----------
+function bootStep(){
+  BOOT.last=performance.now();BOOT.left--;
+  const b=$('startBtn');if(!BOOT.ready&&b)b.textContent='Lädt … '+(BOOT.tot-BOOT.left)+'/'+BOOT.tot;
+  if(BOOT.left<=0)requestAnimationFrame(()=>requestAnimationFrame(bootDone));
+}
+function bootJob(run){BOOT.left++;BOOT.tot++;run(bootStep)}
+// what a track package gets in TRACK.load(): files it needs before the start
+const JOB={
+  glb(file,use){bootJob(done=>LOADER.glb.load(fileUrl('models/'+file+'.glb'),g=>{safely(file,()=>use(g));done()},undefined,done))},
+  tex(file,use){bootJob(done=>LOADER.tex.load(fileUrl('tex/'+file),t=>{safely(file,()=>{use(t);R.initTexture(t)});done()},undefined,done))},
+  item(key){bootJob(done=>loadItemModel(key,done))},
+};
+// v17 surface textures: each one is applied as soon as it is there (TXA: list of [name, colour texture?, use(texture)])
+function loadSurfaces(){
+  for(const [name,srgb,use] of TXA)JOB.tex(name+'.jpg',t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;TX[name]=t;use(t)});
+}
+
+// ---------- riders ----------
+// minimap heads are pictures of the models: taken again when a model arrives late
+function retakeHeads(){if(!BOOT.ready)return;clearTimeout(MM.re);MM.re=setTimeout(()=>{MM.url=[];safely('heads',mkHeads)},300)}
+// a rider model that arrives after the start screen still replaces its placeholder; a failed or hanging download is asked again up to
+// five times (new URL each time: the loader merges identical requests). The countdown waits for all twelve (see step()).
+function loadRider(r){
+  const cfg=SKINS[r.name];if(!cfg||r.model.skin)return;
+  cfg.file=fileUrl('models/'+cfg.f+(r.me?'_lod0':'_lod1')+'.glb');
+  bootJob(done=>{
+    let fin=false;
+    const end=g=>{if(fin)return;fin=true;if(g){safely('skin '+r.name,()=>{applySkin(r,g.scene,cfg);retakeHeads()})}done()};
+    const attempt=n=>{
+      if(fin)return;
+      LOADER.glb.load(cfg.file+(n?'&r='+n:''),end,undefined,()=>{if(n<5)setTimeout(()=>attempt(n+1),1500);else end(null)});
+      setTimeout(()=>{if(!fin&&n<5)attempt(n+1)},n?20000:30000);
+    };
+    attempt(0);
+  });
+}
+// v22: rigged drivers (skeleton + 25 face morphs; AyVe, Queen Sirin): the car stays its own model. Attached as soon as both files are there.
+const RIGS=[['ayve','ayve2/ayve_game'],['sirin','sirin2/sirin_game']];
+function loadRig(key,file){
+  JOB.glb(file,g=>{
+    AYG[key]=g;
+    for(const r of racers){const rd=r.model.rd;if(rd&&rd.dv&&(r.model.skin||{}).rig===key)ayveAttach(rd,rd.dv.root,key)}
+    retakeHeads();
+  });
+}
+
+// ---------- item models ----------
+// Only the guard is needed for the countdown; the others stream in after the start screen is ready (one after the other, texture
+// uploaded at once), so the riders get all the bandwidth. A model that is not there yet just uses its code shape.
+const PLAIN_LOOK=['bell','keep','guard'];   // no extra colour boost for these
+function loadItemModel(key,done){
+  LOADER.glb.load(fileUrl('models/items/'+key+'.glb'),g=>{
+    safely('item '+key,()=>{
+      g.scene.traverse(o=>{
+        if(!o.isMesh)return;
+        const m=o.material;o.castShadow=false;m.envMapIntensity=.8;
+        if(!PLAIN_LOOK.includes(key))knall(m);
+        if(key==='curse'){m.vertexColors=true;m.emissive.set('#1c0c30');m.emissiveIntensity=.5;m.metalness=.7;m.roughness=.3}
+        if(key==='bell'){m.metalness=.3;m.roughness=.35;m.envMapIntensity=1.3;m.emissive.set('#b0602a');m.emissiveMap=m.map;m.emissiveIntensity=.45}
+      });
+      if(key==='curse')curseEyes(g.scene);
+      MSH[key]=g.scene;mshLoaded(key);
+      g.scene.traverse(o=>{if(o.isMesh&&o.material.map)R.initTexture(o.material.map)});
+    });
+    done();
+  },undefined,done);
+}
+MSH.queue=['worker','hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
+MSH.next=()=>{const key=MSH.queue.shift();if(key)loadItemModel(key,()=>setTimeout(MSH.next,30))};
+
+function loadAll(){
+  loadSurfaces();
+  racers.forEach(loadRider);
+  for(const [key,file] of RIGS)loadRig(key,file);
+  JOB.glb('veg/bande_seg',g=>bandeBuild(firstGeometry(g)));
+  JOB.item('guard');
   // v18: the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
-  BOOT.left++;BOOT.tot++;L.load('assets/models/map/fans.glb?v='+BUILD,g=>{try{fanBuild(g.scene)}catch(e){console.warn('fans',e)}one()},undefined,()=>one());
-  BOOT.left++;BOOT.tot++;hardy(new T.TextureLoader()).load('assets/tex/fans_atlas.webp?v='+BUILD,t=>{try{fanTex(t);R.initTexture(t)}catch(e){console.warn('fans',e)}one()},undefined,()=>one());
-  // v18: the castle garden (plants, their atlas and the bark picture) is there before the start, so its program is compiled in the warm-up
-  BOOT.left++;BOOT.tot++;L.load('assets/models/map/garden.glb?v='+BUILD,g=>{try{gardenBuild(g.scene)}catch(e){console.warn('garden',e)}one()},undefined,()=>one());
-  for(const [f,b] of[['garden_atlas.webp',0],['garden_bark.jpg',1]]){BOOT.left++;BOOT.tot++;hardy(new T.TextureLoader()).load('assets/tex/'+f+'?v='+BUILD,t=>{try{gardenTex(t,b);R.initTexture(t)}catch(e){console.warn('garden',e)}one()},undefined,()=>one())}
-  BOOT.left++;BOOT.tot++;mshOne('bell',one);   // v18: the big bell has its own patina shader: it has to exist before the warm-up, so nothing compiles on the bridge
-  MSH.queue=['worker','hammer','turbo','drone','gball','rball','mine','oil','comet','beetle','hook','double','curse','weather'];
-  MSH.next=()=>{const k=MSH.queue.shift();if(k)mshOne(k,()=>setTimeout(MSH.next,30))};
-  for(const f of VEG.files){BOOT.left++;BOOT.tot++;L.load('assets/models/veg/'+f+'.glb?v='+BUILD,g=>{try{let geo=null;g.scene.traverse(o=>{if(o.isMesh&&!geo)geo=o.geometry});if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}VEG.geo[f]=geo;vegBuild()}catch(e){console.warn('veg',e)}one()},undefined,()=>one())}
-  if(!BOOT.tot)requestAnimationFrame(bootDone);setTimeout(bootDone,45000);BOOT.last=performance.now();const wd=setInterval(()=>{if(BOOT.ready)clearInterval(wd);else if(performance.now()-BOOT.last>20000)bootDone()},2000)}
+  JOB.glb('map/fans',g=>fanBuild(g.scene));
+  JOB.tex('fans_atlas.webp',fanTex);
+  TRACK.load(JOB);
+  if(!BOOT.tot)requestAnimationFrame(bootDone);
+  // no gate for ever: 45 s at most, or 20 s without any progress
+  setTimeout(bootDone,45000);BOOT.last=performance.now();
+  const watch=setInterval(()=>{if(BOOT.ready)clearInterval(watch);else if(performance.now()-BOOT.last>20000)bootDone()},2000);
+}
+
+// ---------- warm-up ----------
 // one hidden frame with everything visible and nothing culled: every shader variant (colour + shadow pass), mesh and texture is
 // created now, so nothing has to be built when it first shows up mid-race (that was the freeze at the tunnel and at first sight of things)
 const skinsReady=()=>racers.every(r=>r.model.skin||!SKINS[r.name]);
-function warmUp(){const G=new T.Group(),mk=f=>{try{const o=f();if(o)G.add(o)}catch(e){}};
-  for(const k in HANDMK)mk(HANDMK[k]);[mkDrone,()=>mkBall('gball'),()=>mkBall('rball'),mkMine,mkOil,mkHammer,mkBug,mkFake,()=>mkCrownM(1),()=>typeof mkComet==='function'?mkComet():null,()=>typeof mkCaps==='function'?mkCaps(1):null].forEach(mk);
+function warmUp(){
+  const G=new T.Group(),show=make=>{try{const o=make();if(o)G.add(o)}catch(e){}};
+  for(const k in HANDMK)show(HANDMK[k]);
+  [mkDrone,()=>mkBall('gball'),()=>mkBall('rball'),mkMine,mkOil,mkHammer,mkBug,mkFake,()=>mkCrownM(1),mkComet,()=>mkCaps(1)].forEach(show);
   for(const k in fxM)for(const sh of [false,true]){const m=new T.Mesh(PG,fxM[k]);m.castShadow=m.receiveShadow=sh;G.add(m)}
   G.position.copy(cam.position);S.add(G);drawTidy(S);
-  const hid=[],unc=[];(function walk(o){if(o.userData&&o.userData.dead)return;if(!o.visible){hid.push(o);o.visible=true}if(o.frustumCulled){unc.push(o);o.frustumCulled=false}for(const c of o.children)walk(c)})(S);
+  const hidden=[],culled=[];
+  (function walk(o){
+    if(o.userData&&o.userData.dead)return;
+    if(!o.visible){hidden.push(o);o.visible=true}
+    if(o.frustumCulled){culled.push(o);o.frustumCulled=false}
+    for(const c of o.children)walk(c);
+  })(S);
   try{comp.render()}catch(e){}
-  hid.forEach(o=>o.visible=false);unc.forEach(o=>o.frustumCulled=true);S.remove(G);
-  try{comp.render()}catch(e){}}   // the normal picture again at once: the warm-up picture (everything visible) must never reach the screen
-function bootDone(){if(BOOT.ready)return;BOOT.ready=true;try{bellZone()}catch(e){}try{guardInit()}catch(e){console.warn('guard',e)}try{warmUp()}catch(e){}IKEYS.forEach(bakeIcon);try{mkHeads()}catch(e){console.warn('heads',e)}if(MSH.next)setTimeout(MSH.next,200);setTimeout(mapNext,60);const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40}
-try{const n=JSON.parse(localStorage.getItem('ta_save_v1')||'{}').rider;if(n)riderSet(n)}catch(e){}   // v21.8: the saved rider takes the player's place BEFORE the models load (he gets the detailed lod0 file)
-loadSkins();
+  hidden.forEach(o=>o.visible=false);culled.forEach(o=>o.frustumCulled=true);S.remove(G);
+  try{comp.render()}catch(e){}   // the normal picture again at once: the warm-up picture (everything visible) must never reach the screen
+}
+function bootDone(){
+  if(BOOT.ready)return;BOOT.ready=true;
+  safely('track',TRACK.ready);safely('guard',guardInit);safely('warm-up',warmUp);
+  IKEYS.forEach(bakeIcon);safely('heads',mkHeads);
+  if(MSH.next)setTimeout(MSH.next,200);
+  setTimeout(mapNext,60);
+  const b=$('startBtn');b.disabled=false;b.textContent='Jetzt spielen';PERF.skip=40;
+}
+
+// v21.8: the saved rider takes the player's place BEFORE the models load (he gets the detailed lod0 file)
+try{const n=JSON.parse(localStorage.getItem('ta_save_v1')||'{}').rider;if(n)riderSet(n)}catch(e){}
+loadAll();
+
 // make sure the newest build is running: a home-screen app can hold on to the previous page for a few minutes after an update
-if(location.protocol==='https:')fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=/turbo-arena-v([\d-]+)/.exec(t);if(!m)return;const v=m[1].replace(/-/g,'.');
-  let seen=null;try{seen=sessionStorage.getItem('ta_upd')}catch(e){}if(v!==BUILD&&seen!==v&&RACE.wait){try{sessionStorage.setItem('ta_upd',v)}catch(e){}location.replace(location.pathname+'?v='+v)}}).catch(()=>{});
+if(location.protocol==='https:')fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
+  const m=/turbo-arena-v([\d-]+)/.exec(t);if(!m)return;
+  const v=m[1].replace(/-/g,'.');let seen=null;try{seen=sessionStorage.getItem('ta_upd')}catch(e){}
+  if(v!==BUILD&&seen!==v&&RACE.wait){try{sessionStorage.setItem('ta_upd',v)}catch(e){}location.replace(location.pathname+'?v='+v)}
+}).catch(()=>{});

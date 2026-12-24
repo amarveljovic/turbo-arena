@@ -115,8 +115,8 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
     if(flL-r.y<=.6){const cc=r.pLat-lat;r.x+=n.x*cc;r.z+=n.z*cc;lat=r.pLat;r.vh+=wrap(th-r.vh)*.2;fl=flL;if(r.hit<=0){r.spd*=.94;r.hit=.25}}
     else{r.x=r.px-fx*.45;r.z=r.pz-fz*.45;lat=r.pLat;fl=Math.min(rampH(r.pIdx,lat),rampH(idw(r.pIdx-2),lat));if(fl-r.y>.6)fl=-9;r.spd*=.25;r.boost=0}}
   r.hit-=dt;
-  // fell into the moat: back onto the wall, facing the right way
-  if(r.ground&&r.y<-1){r.pitT=(r.pitT||0)+dt;if(r.pitT>.3){const i=idw(DK.i0+DK.d+8),o=(DK.o0+DK.o1)/2,pp=at(i,o);r.x=pp.x;r.z=pp.z;r.idx=i;r.y=DK.h;r.vh=r.h=yawAt(i);r.slip=0;r.yr=0;r.spd=Math.max(16,r.spd*.4);r.dDir=0;r.dT=0;r.pick=false;r.pitT=0;r.recover=.8;lat=o;fl=DK.h;r.vy=0;if(r.me){flash('Zurück auf die Mauer','#9ff3ff');sfx('splat')}}}else r.pitT=0
+  // dropped into a gap: back onto the road behind it, facing the right way
+  if(r.ground&&r.y<-1){r.pitT=(r.pitT||0)+dt;if(r.pitT>.3){const {i,o,h}=TRACK.gapBack(r),pp=at(i,o);r.x=pp.x;r.z=pp.z;r.idx=i;r.y=h;r.vh=r.h=yawAt(i);r.slip=0;r.yr=0;r.spd=Math.max(16,r.spd*.4);r.dDir=0;r.dT=0;r.pick=false;r.pitT=0;r.recover=.8;lat=o;fl=h;r.vy=0;if(r.me){flash('Zurück auf die Mauer','#9ff3ff');sfx('splat')}}}else r.pitT=0
   r.px=r.x;r.pz=r.z;r.pIdx=r.idx;r.pLat=lat;
   if(r.ground&&r.stun<=0&&Math.abs(lat)<W+KB-.5&&!inGap(r.idx,lat)&&r.y>-.5){r.safeI=r.idx;r.safeLat=lat}
   // vertical: ramps launch, hops and tricks land; heights are above the local road surface
@@ -128,7 +128,7 @@ function drive(r,dt,c){let sIn=c.steer,drift=c.drift,gas=c.gas;const rs=statsOf(
   const pr=r.idx/N;if(pr>.4&&pr<.6)r.cp=true;
   if(!r.fin&&r.prevPr>.85&&pr<.15&&r.cp){r.laps.push(r.lapT);r.cp=false;r.lapT=0;if(r.lap>=LAPS)finish(r);else{r.lap++;if(r.me){lapBanner(r.lap);beep(r.lap>=LAPS?1320:990,.2)}}}
   if(r.prevPr<.15&&pr>.85)r.cp=false;
-  if(r.me&&!RACE.fw&&r.lap===LAPS&&r.cp&&!r.fin&&r.idx>=FW.at[0]&&r.idx<FW.at[1]){RACE.fw=true;FW.fire()}   // v18: castle fireworks, once per race
+  if(r.me&&!RACE.fw&&r.lap===LAPS&&r.cp&&!r.fin&&r.idx>=FW.at[0]&&r.idx<FW.at[1]){RACE.fw=true;FW.fire()}   // v18: the fireworks of the track, once per race
   r.prevPr=pr;
   const near=r.me||dist2(r,st)<1600;
   // v16 drift charge: sparks come off the rear wheel contact (both rear wheels on cars, one on bikes), more and bigger as the
