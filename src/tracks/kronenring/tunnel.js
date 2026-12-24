@@ -116,7 +116,7 @@ const NEART = [];
   const WIN0 = a + 64;
   const WIN1 = a + 148;
   const inWin = k => k >= WIN0 && k < WIN1;
-  // v18: bays in the left wall (machine, robot niche, two workbench niches), see "v18 tunnel"
+  // bays in the left wall (machine, robot niche, two workbench niches), see "life in the workshop tunnel"
   const BAYS = [
     [a + 32, a + 53],
     [a + 57, a + 65],
@@ -148,7 +148,7 @@ const NEART = [];
     b,
     k => !inWin(k)
   );
-  // v15.1: a raised stone walkway along both walls; its kerb is where a car touches (WF), the workshop props stand on
+  // a raised stone walkway along both walls; its kerb is where a car touches (WF), the workshop props stand on
   // it
   {
     const wk = k => WF[k];
@@ -330,7 +330,7 @@ const NEART = [];
         }
       }
     }
-    // v18: the big wheel, its gears, the rope winch and the counterweight are built further down ("v18 tunnel"); they
+    // the big wheel, its gears, the rope winch and the counterweight are built further down ("life in the workshop tunnel"); they
     // are baked into one mesh each
     MECH.bake = () => {
       [MECH.fly, MECH.g1, MECH.g2, MECH.g3, MECH.cw].forEach(plainBake);
@@ -356,7 +356,7 @@ const NEART = [];
   );
   let k = 0;
   let l = 0;
-  // v18: the first frame right behind the stone arch is half again as strong; every frame carries dark iron fittings
+  // the first frame right behind the stone arch is half again as strong; every frame carries dark iron fittings
   // (shoes at the feet, straps at the joints), and the lamps hang in a row over the middle of the road, so the
   // direction of the tunnel shows from outside
   const IRON = [];
@@ -500,7 +500,7 @@ const NEART = [];
   barrel.count = q;
   S.add(crate, barrel);
   dm.scale.set(1, 1, 1);
-  // ---------- v18 tunnel: life in the workshop tunnel (reference 05)
+  // ---------- tunnel: life in the workshop tunnel (reference 05)
   // The big copper wheel is a working part of the bell's machinery: it sits on an axle carried by a timber trestle in
   // front and a wall bearing behind, its brass gear drives a second gear and that one the pinion of the rope winch; the
   // rope runs over a sheave under the beam and carries the counterweight in its guide rails. Everything follows the ONE
@@ -1062,7 +1062,7 @@ const NEART = [];
       MECH.dust = dust;
     }
   }
-  // v17: steam machines (Meshy, 2500 triangles) against the walls (v20.6: pushed back onto the walkway, they stuck out
+  // steam machines (Meshy, 2500 triangles) against the walls (pushed back onto the walkway, they stuck out
   // over the kerb) and little brass mechanics with their tool carts beside them
   {
     const mc = [];
@@ -1103,7 +1103,7 @@ const NEART = [];
     S.add(g);
     add(archGeo(2 * TWo + 9, TH + 9.5, 2 * TWo - 0.2, 6.2, TH + 4.4, 7.2), stoneM, g, 0, 0, 0);
     for (const z of dir > 0 ? [3.75] : [-3.75, 3.75])
-      // v16: deeper gate with a darker voussoir ring at the facefor(const s
+      // deeper gate with a darker voussoir ring at the facefor(const s
       // of[1,-1]){add(RB(3.4,TH+9.5,5.2,.3,2),stoneM,g,s*(TWo+3.2),(TH+9.5)/2-.3,0);add(new
       // T.ConeGeometry(2.9,3.4,4),patM,g,s*(TWo+3.2),TH+10.8,0).rotation.y=Math.PI/4}
       add(archGeo(2 * TWo + 0.9, TH + 5.2, 2 * TWo - 0.2, 6.2, TH + 4.4, 0.7), stoneD, g, 0, 0, z);
@@ -1122,7 +1122,7 @@ const NEART = [];
       for (let x = -TWo + 1; x <= TWo; x += 3.4)
         add(new T.SphereGeometry(0.28, 10, 8), bulbs, g, x, TH + 1.9, dir * 2.1, false);
     if (dir > 0) {
-      // ---------- v18 werk: entrance of the castle workshop (reference 04)
+      // ---------- werk: entrance of the castle workshop (reference 04)
       // The entrance takes over the architecture of the stadium gate: wedge stones with a crowned keystone, two round
       // towers with slate cones, burgundy crown banners and lanterns. Its own mark is the dark wooden sign with the
       // copper gear (it turns with the clockwork inside). The strong first timber frame stands right behind the stone

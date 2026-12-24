@@ -175,7 +175,6 @@ function hammerStep(dt) {
       const broken = (p, colour) => {
         shatter(p, colour);
         if (heard(r)) sfx('clang');
-        if (r.me) flash('Abgewehrt!', '#9ff3ff');
       };
       for (let i = drones.length - 1; i >= 0; i--) {
         const d = drones[i];

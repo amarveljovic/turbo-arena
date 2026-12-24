@@ -1,5 +1,5 @@
 // ---------- Kronenring: last step of building the scenery: shared stone, photo textures, merging what never moves ----------
-// v17: every copy of the two stone materials becomes the one shared material again (they only differed by being a
+// every copy of the two stone materials becomes the one shared material again (they only differed by being a
 // copy), then the photo textures are queued for them
 S.traverse(o => {
   const m = o.material;

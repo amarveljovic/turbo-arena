@@ -51,10 +51,7 @@ function driftTurbo(r, level) {
     kick: Math.max(r.kick || 0, 0.2 + level * 0.06)
   });
   if (r.me || inView(r, 30)) turboFx(r, colour);
-  if (r.me) {
-    flash(LVN[level - 1] + ' Drift-Turbo!', colour);
-    sfx('turbo', 'd' + level);
-  }
+  if (r.me) sfx('turbo', 'd' + level);
 }
 
 // the charge follows the bend that is really driven (1/radius) and the speed; it starts with the hop, not in a ramp

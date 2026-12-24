@@ -1,4 +1,4 @@
-// ---------- v18 kit: shared castle parts for the nine reference places
+// ---------- kit: shared castle parts for the nine reference places
 // Shared parts for the reference places (stadium gate, workshop entrance, outer wall, bell arch): round towers with
 // slate cones, wedge-stone arches, wall lanterns whose light shows on the stone, pennants, ivy and flowers. Static
 // parts use the shared stone, roof and gold materials, so bakeStatic folds them into the existing draw calls; plants

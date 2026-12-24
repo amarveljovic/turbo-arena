@@ -12,15 +12,9 @@ function useItem(r) {
   const back = r.me && (lookBack() || aimY() > 0);
   const fwd = r.me && aimY() < 0;
   if ((r.item === 'rball' && !back) || r.item === 'beetle' || r.item === 'hook') {
-    if (!aheadOf(r)) {
-      if (r.me) flash('Niemand vor dir: Item bleibt in der Hand', '#ffd0c8');
-      return;
-    }
+    if (!aheadOf(r)) return; // nobody to aim at: it stays in the hand
   }
-  if (r.item === 'hook' && aheadOf(r).prog - r.prog > 35) {
-    if (r.me) flash('Greifarm: zu weit weg (bis 35 m)', '#ffd0c8');
-    return;
-  }
+  if (r.item === 'hook' && aheadOf(r).prog - r.prog > 35) return; // the grabber reaches 35 m
   const it = r.item;
   r.item = null;
   if (it === 'turbo') {
@@ -45,7 +39,6 @@ function useItem(r) {
         lat: latOf(r)
       });
       if (r.me || lead.me || dist2(r, st) < 900) sfx('use_drone');
-      if (r.me) flash('Jäger-Drohne auf ' + lead.name + '!', '#7fd0ff');
     }
   } else if (it === 'hammer') {
     r.ham = 0;
@@ -104,7 +97,6 @@ function useItem(r) {
       v: Math.max(66, r.spd + 22)
     });
     if (r.me || tg.me || dist2(r, st) < 900) sfx('use_rball');
-    if (r.me) flash('Spürkugel auf ' + tg.name + '!', '#ff9a8a');
   } else {
     use16(r, it);
   }
@@ -125,7 +117,6 @@ function bombBlow(p, owner, skip) {
     const b = balls[i];
     if (b.type === 'rball' && !b.str && dist2(b.m.position, p) < 31 && Math.abs(b.m.position.y - p.y) < 3) {
       shatter(b.m.position, '#ff4a3a');
-      if (b.target && b.target.me) flash('Abgewehrt!', '#9ff3ff');
       S.remove(b.m);
       balls.splice(i, 1);
     }

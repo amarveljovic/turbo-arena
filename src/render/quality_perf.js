@@ -50,7 +50,7 @@ function quality(raw) {
     // did the last step down help at all? if not, the limit is elsewhere (e.g. the phone's 30-fps battery saver): go
     // back up and stop
     QA.wait = 0;
-    // v24.5: at 30 Hz a lighter step only shows once the whole frame fits into 16.7 ms, so one step without gain proves
+    // at 30 Hz a lighter step only shows once the whole frame fits into 16.7 ms, so one step without gain proves
     // nothing: try the next one
     if (avg > QA.before * 0.93 && avg > 0.028 && avg < 0.04) {
       if (QA.lvl < TIERS.length - 1) {

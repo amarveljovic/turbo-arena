@@ -10,7 +10,7 @@ function bellStep() {
       const v = Math.max(0, 1 - d / 180);
       if (v > 0) sfx('bell', v);
     }
-    // v18: the mechanism clicks shortly before each turning point, i.e. before the bell swings back (same clock as bell
+    // the mechanism clicks shortly before each turning point, i.e. before the bell swings back (same clock as bell
     // and gears)
     {
       const q = (RACE.t * 2) / B.per + 0.5;
@@ -33,7 +33,7 @@ function bellStep() {
       if (dd * dd + dl * dl < (B.r + 0.55) ** 2 && B.h - B.r < r.y + 1.7) {
         if (!r.bellHit) {
           r.bellHit = true;
-          if (hitRacer(r, 'tumble', 'bell') && r.me) flash('Gong!', '#ffd27a');
+          hitRacer(r, 'tumble', 'bell');
         }
       } else if (Math.abs(dd) > 4) {
         r.bellHit = false;
@@ -44,7 +44,7 @@ function bellStep() {
 // the clockwork, the danger zone under the bell and the bell itself (drawing only)
 function bellFrame(t) {
   if (MECH.fly) {
-    // v16: the clockwork follows the bell: the escapement lets every gear advance one notch per half swing (on the same
+    // the clockwork follows the bell: the escapement lets every gear advance one notch per half swing (on the same
     // race clock)
     const q = ((RACE.go ? RACE.t : 0) * 2) / BELL.per + 0.5;
     const fq = q - Math.floor(q);
@@ -131,13 +131,13 @@ Object.assign(TRACK, {
     walkersStep(dt);
   },
   // out of the moat, back onto the wall
-  gapBack: () => ({ i: idw(DK.i0 + DK.d + 8), o: (DK.o0 + DK.o1) / 2, h: DK.h, say: 'Zurück auf die Mauer' }),
+  gapBack: () => ({ i: idw(DK.i0 + DK.d + 8), o: (DK.o0 + DK.o1) / 2, h: DK.h }),
   rescueIdx(r, i) {
     if (!r.fside) return i;
     const b = SEC.bellI;
     const f = r.idx;
     return (f - b) * (i - b) <= 0 || Math.abs(i - b) < 7 ? (f > b ? b + 7 : b - 7) : i;
-  }, // v24.9: the carry never crosses a bell tower
+  }, // the carry never crosses a bell tower
   aiDodge: (r, lat, to) => walkersDodge(r, to),
   aiLane: castleLane,
   aiDrift: i => idw(i - DK.i0 + 60) > DK.tot + 60,
@@ -166,7 +166,7 @@ Object.assign(TRACK, {
   },
   ready: bellZone,
   load(job) {
-    // v18: the castle garden (plants, their atlas and the bark picture) is there before the start, so its program is
+    // the castle garden (plants, their atlas and the bark picture) is there before the start, so its program is
     // compiled in the warm-up
     job.glb('map/garden', g => gardenBuild(g.scene));
     job.tex('garden_atlas.webp', t => gardenTex(t, 0));

@@ -1,5 +1,5 @@
 // ---------- Kronenring: trees, water, clouds, birds, mill and the far horizon ----------
-// v18: a spot inside the castle garden keeps its place in the list (the random sequence and the split into kinds stay
+// a spot inside the castle garden keeps its place in the list (the random sequence and the split into kinds stay
 // as they were) but gets size 0
 function tree(x, z, s, m = 4, i) {
   if (!freeOk(x, z, m + s * 2.4)) return;
@@ -24,7 +24,7 @@ for (let k = 0; k < 340; k++) {
   const r = 120 + rnd() * 215;
   tree(CX + Math.cos(a) * r, CZ + Math.sin(a) * r * 0.85, 1.1 + rnd() * 1.1, 8);
 }
-// v17: Meshy oak and fir stand next to the road (streamed after the start, 900 / 750 triangles each, six groups along
+// Meshy oak and fir stand next to the road (streamed after the start, 900 / 750 triangles each, six groups along
 // the lap so whole groups drop out of view), each with a soft ground shadow; the small Blender kinds remain for the
 // rest of the park
 {
@@ -56,7 +56,7 @@ for (let k = 0; k < 340; k++) {
   }
   treeSpots.length = 0;
   treeSpots.push(...rest);
-  // v18: the trees in front of the left outer wall (reference 06) come from a fixed list, see the wall
+  // the trees in front of the left outer wall (reference 06) come from a fixed list, see the wall
   for (const [i, o, s, kind] of KIT.treesL || []) {
     const p = at(i, o);
     const g = Math.min(5, ((i / N) * 6) | 0);
@@ -164,7 +164,7 @@ for (let k = 0; k < 340; k++) {
     BU.getMatrixAt(q, dm.matrix);
     VEG.bush.push(dm.matrix.clone());
   }
-  // v17: every third hedge is a flowering ball (Meshy, 400 triangles), sunk a little into the ground
+  // every third hedge is a flowering ball (Meshy, 400 triangles), sunk a little into the ground
   const fl = [];
   VEG.bush = VEG.bush.filter((mx, q) => {
     if (q % 3 !== 2) return true;
@@ -278,7 +278,7 @@ const clouds = [];
   S.add(cl);
   clouds.push(cl);
 }
-// v17: long thin cloud streaks low in the sky, lit warm from below; most of them on the sun side
+// long thin cloud streaks low in the sky, lit warm from below; most of them on the sun side
 {
   const gs = [];
   const sa = Math.atan2(-0.32, -0.8);
@@ -301,7 +301,7 @@ const clouds = [];
   S.add(st);
   clouds.push(st);
 }
-// v17: three small flocks of birds circling over the palace side, the stadium and the bell tower (one draw each, all
+// three small flocks of birds circling over the palace side, the stadium and the bell tower (one draw each, all
 // motion in the shader)
 {
   const g0 = new T.BufferGeometry();

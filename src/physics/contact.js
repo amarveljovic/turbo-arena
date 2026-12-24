@@ -121,10 +121,7 @@ function slipstreamStep(dt) {
         kick: 0.15,
         boostEdge: true
       });
-      if (r.me) {
-        sfx('pad');
-        flash('Windschatten!', '#dff6ff');
-      }
+      if (r.me) sfx('pad');
     }
     if (r.me && r.ws > 0.25 && dice() < 0.6) slipstreamFx(r);
   }

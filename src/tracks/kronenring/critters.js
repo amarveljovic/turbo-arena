@@ -64,7 +64,7 @@
   }
 }
 
-// v21.4: the tunnel workers get their Blender model (assets/models/kronenring/worker.glb, front +z like the code shape,
+// the tunnel workers get their Blender model (assets/models/kronenring/worker.glb, front +z like the code shape,
 // cart in front); the code shape is the fallback
 function critterSwap(model) {
   for (const c of critters) {

@@ -1,12 +1,12 @@
 // ---------- input ----------
 const inp = { steer: 0, gas: false, drift: false, back: false, aimY: 0 };
 const lookBack = () => inp.back || !!keys.KeyQ;
-// v24.7 aim with the thumb stick: pulled down = backwards (-> 1), pushed up = forwards (-> -1); read when an item is
+// aim with the thumb stick: pulled down = backwards (-> 1), pushed up = forwards (-> -1); read when an item is
 // used (keyboard: Q = back)
 const aimY = () => inp.aimY;
 const pad = $('pad');
 let padId = null;
-// v15.1 steering: an analog thumb stick. Only the sideways travel of the thumb counts (up/down does nothing), the value
+// steering: an analog thumb stick. Only the sideways travel of the thumb counts (up/down does nothing), the value
 // is stepless: a small push = a small correction, half way = a medium bend, full travel (about 84 % of the stick
 // radius) = full lock.
 // A thumb that lands on the stick steers at once from the stick centre; one that lands elsewhere in the big left touch
@@ -78,7 +78,7 @@ function padReset() {
   pad.classList.remove('act');
   stickShow(0, 0, 0, 0);
 }
-// v20.1 look-back button sits on the left (above the stick): a finger that lands on it holds it and never steers
+// look-back button sits on the left (above the stick): a finger that lands on it holds it and never steers
 let bbId = null;
 const bbEl = $('bb');
 const onBb = e => {
@@ -161,7 +161,7 @@ function rUpd() {
   $('drift').classList.toggle('on', d);
   if (window.__tlog) window.__tlog.push(['btn', performance.now(), g, d]);
 }
-// v16 AUTO: a tap switches automatic gas on/off (default off). It only gives gas once the race runs (the start trick at
+// AUTO: a tap switches automatic gas on/off (default off). It only gives gas once the race runs (the start trick at
 // "2" stays manual); off means the real button state again at once. Stun, fall/rescue and the finish override it in
 // drive().
 let AUTOGAS = false;

@@ -33,7 +33,7 @@ function makeEngine(ctx, out) {
   fb.connect(dl);
   dl.connect(wet);
   wet.connect(comp);
-  // v21.7: bright arcade kart engine: two slightly detuned saw waves + a triangle one octave down, through a lowpass
+  // bright arcade kart engine: two slightly detuned saw waves + a triangle one octave down, through a lowpass
   // that opens with load. pitch follows rpm (110 .. 420 Hz), the detune gives the typical buzz; no bass, so it never
   // drones.
   function voice(dest) {
@@ -163,7 +163,7 @@ function makeEngine(ctx, out) {
 let AC = null;
 let ENG = null;
 let muted = false;
-// v21.6: separate volume for music and engine (pause menu sliders), saved
+// separate volume for music and engine (pause menu sliders), saved
 const VOL = { mus: 1, eng: 1 };
 try {
   Object.assign(VOL, JSON.parse(localStorage.getItem('turboArenaVol') || '{}'));

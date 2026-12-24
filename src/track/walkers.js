@@ -32,10 +32,7 @@ function walkersStep(dt) {
             r.bump = 0.4;
             r.dDir = 0;
             r.dT = 0;
-            if (r.me) {
-              sfx('bump');
-              flash('Rums!', '#ffd27a');
-            }
+            if (r.me) sfx('bump');
           }
         }
       } else if (d2 > 16) {

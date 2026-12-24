@@ -1,5 +1,5 @@
 // ---------- walls: how far a vehicle may go to the side, and what happens when it touches ----------
-// v20.6: how far the vehicle's middle may go to each side here: the drawn wall face minus half its width, and a step up
+// how far the vehicle's middle may go to each side here: the drawn wall face minus half its width, and a step up
 // beside it (upper rampart line, side of a ramp) counts as a wall for the vehicle's SIDE, not only for its middle
 const WLIM = [0, 0];
 const stepUp = (i, j, l, y) => rampH(i, l) > y || rampH(j, l) > y;
@@ -12,7 +12,7 @@ function wallLim(r, i, lat) {
     WLIM[0] = -EDGE.face - 3;
     WLIM[1] = EDGE.face + 3;
     return WLIM;
-  } // v24.9 open edge: no wall line, the posts are solid (edgePush) and the middle past the post line falls
+  } // open edge: no wall line, the posts are solid (edgePush) and the middle past the post line falls
   const j = idw(i + 1);
   const y = r.y + 0.6; // this and the next point: the nose reaches past the point's border
   // a step right in front of his middle (far side of a gap) is no side wall: stepAhead() in height.js stops him there
@@ -55,7 +55,7 @@ function wallKeep(r) {
     r.z += n.z * (t - lat);
   }
 }
-// v24.9: solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
+// solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
 // (nose and tail, CONT) against boxes (and round towers) in track coordinates. It is pushed out along the nearest face
 // in small steps (no snap); the part of the motion into the face is taken away: while driving the travel direction
 // turns along it (like the wall), while falling the fall velocity loses that part. Returns true when it touched

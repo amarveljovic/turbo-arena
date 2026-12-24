@@ -133,18 +133,12 @@ function boxTaken(b, r) {
   b.who = r;
   if (b.dbl) boxes.find(q => q.tw === b).t = BOX_BACK;
   if (r.item2 || r.roll > 0) {
-    if (r.me) {
-      flash('Box weggeschnappt!', '#ffe9a8');
-      sfx('pop');
-    }
+    if (r.me) sfx('pop');
   } else {
     if (r.place === 1 && NOUSE1.includes(r.item)) {
       r.item = null;
       r.icount = 0;
-      if (r.me) {
-        hudItem();
-        flash('Item weggeworfen: neue Chance', '#ffe9a8');
-      }
+      if (r.me) hudItem();
     }
     giveItem(r, b.dbl);
   }

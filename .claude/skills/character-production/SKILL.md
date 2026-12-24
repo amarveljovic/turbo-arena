@@ -8,28 +8,28 @@ description: Turbo Arena rider/character design and model quality (12 riders, Ay
 
 **Wann:** neuer Fahrer, Fahrer überarbeiten (Modell, Gesicht, Farben, Material), Fahrer-Bewertung.
 
-## Stand
-12 Fahrer (Liste und Werte in `src/config/fahrwerte.js` → `STATS`, Referenzbilder in `design/board/`). Die Modelle sind Meshy-GLBs
-in `assets/models/<name>_lod0/1.glb`. **AyVe ist der Vorreiter:** getrennt in Karosserie, Fahrer und Kopf, mit Gesicht als Decal
-(`src/characters/face.js`). Alles, was bei AyVe klappt, wird danach auf die anderen 11 übertragen.
+## Stand (v27)
+Zwölf Fahrer: Liste, Farben und Werte in `src/config/garage.js` (`RIDERS`). AyVe und Queen Sirin sind eigene Modelle des Owners und bleiben,
+wie sie sind. Die anderen zehn entstehen in `tools/forge/fahrer.py` (Körperteile: `figure.py`) in der Designsprache „Sternenwerk“
+(`tools/forge/README.md`): eigene Figur und Silhouette, gemeinsame Formen, Messing, Funkelstern, ein Leuchtakzent.
 
 ## Standards
 - Eigene Silhouette: Man erkennt den Fahrer auch klein auf der Minikarte oder 30 m voraus. Nichts aus anderen Spielen nachbauen.
 - Proportionen: Chibi und Spielzeug-Look, großer Kopf, Gesicht von hinten-oben lesbar (das ist die Rennkamera).
-- Material: Für den flachen Toy-Look reicht eine Grundfarbtextur (`tools/glb_slim.py` entfernt Normal-, Metall- und Rauheitskarten).
+- Material: Farben nur aus `tools/forge/palette.py`, keine Texturen (nur AyVe und Queen Sirin haben welche).
 - Budgets (Größe, Textur, Dreiecke): siehe `rendering-and-performance`.
-- Teile benannt und getrennt (Karosserie, Fahrer, Kopf, Räder), damit Animation und Gesicht funktionieren.
+- Gleiche Knochen- und Formnamen wie alle anderen (`figure.py`), damit Haltung, Gesicht und jedes Fahrzeug sofort passen.
 
 ## Ablauf
-Referenz und Brief → Modell (Blender oder Meshy, siehe `blender-and-technical-art`) → schlank machen und Teile trennen →
-in `SKINS` (`racers/racers.js`) eintragen → intern aus der Rennkamera prüfen → Gesicht und Animation (`animation-production`) → QA.
+Brief → Bauplan in `fahrer.py` → bauen und in `tests/figuren.html` ansehen (Körper und alle Ausdrücke) → Eintrag in `RIDERS` →
+intern aus der Rennkamera prüfen (`tests/studio.js`) → QA.
 
 ## Qualitätskriterien
-Kein Z-Fighting oder Löcher aus der Rennkamera, Lesbarkeit bei lod1, Ladezeit gleich oder besser (`tests/loadsize.js`),
-keine neuen Shader nach dem Start (`tests/hitch.js`).
+Kein Z-Fighting oder Löcher aus der Rennkamera, Lesbarkeit in der fernen Fassung, Ladezeit gleich oder besser (`tests/loadsize.js`),
+keine neuen Shader nach dem Start (`tests/leistung.js`).
 
 ## Typische Fehler
-Meshy-Modelle sind ein einziges zusammengeschmolzenes Netz: Ohne Trennen gibt es keine Animation. Texturen werden zu groß.
+Fremde Modelle als ein zusammengeschmolzenes Netz: Ohne Skelett mit unseren Namen gibt es keine Animation. Texturen werden zu groß.
 Ein Fahrer wird fertig gemeldet, obwohl er nur als Modell existiert.
 
 ## Schnittstellen

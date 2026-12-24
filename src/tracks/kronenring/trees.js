@@ -20,7 +20,7 @@ const leafT = canvasTex(256, 256, (g, w, h) => {
 const leafM = rim(mat('#fff', { map: leafT, roughness: 0.85, envMapIntensity: 0.4 }), '#ffd9a8', 0.22);
 const barkM = mat('#6e4c30', { roughness: 0.85 });
 const treeSpots = [];
-// v16: own Blender trees (3 kinds) and bushes (2 kinds), vertex-coloured, solid crowns (nothing flickers in the
+// own Blender trees (3 kinds) and bushes (2 kinds), vertex-coloured, solid crowns (nothing flickers in the
 // distance), one instanced draw per kind, wind sways from the height up with a phase from each plant's position (never
 // in step)
 const VEG = {

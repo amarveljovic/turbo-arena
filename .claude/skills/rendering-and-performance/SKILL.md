@@ -9,8 +9,8 @@ description: Turbo Arena rendering quality, speed and all asset budgets (polygon
 **Wann:** neue Grafik oder Assets, Shader, Licht, Schatten, Post-Effekte, Ruckeln, Ladezeit, Qualitätsstufen.
 
 ## Wo
-Renderer und Helfer `src/core/base.js`, Licht `src/world/sky_light.js`, Batching `src/render/static_batching.js`, Qualitätsstufen `TIERS` und FPS in `src/render/quality_perf.js`,
-Vorwärmen `warmUp` in `22`, Messwerkzeuge in `tests/README.md`.
+Renderer und Helfer `src/core/base.js`, Himmel und Licht je Strecke in `src/tracks/<strecke>/`, Batching `src/render/static_batching.js`, Qualitätsstufen
+`TIERS` und FPS in `src/render/quality_perf.js`, Vorwärmen `warmUp` in `src/game/loading.js`, Messwerkzeuge in `tests/README.md`.
 
 ## Budgets (messbare Zielwerte)
 Zielgerät: aktuelles iPhone im Browser/PWA, Qualitätsstufe „Hoch“, Stromsparmodus aus. Die Zahlen sind Ziele, keine Naturgesetze.
@@ -18,9 +18,10 @@ Zielgerät: aktuelles iPhone im Browser/PWA, Qualitätsstufe „Hoch“, Stromsp
 |---|---|---|---|
 | Bildrate | 60 FPS stabil | FPS-Anzeige im Spiel (nur Gerät) | 60 FPS (v17.2, Gerät) |
 | Längster Frame im Rennen | ≤ 20 ms | FPS-Anzeige (Gerät) | 17–21 ms (v17.2) |
-| Neue Shader/Texturen/Geometrien nach Start | 0 | `tests/hitch.js` | 0 (v19) |
-| Zeichenaufrufe im Rennen | ≤ letzter Stand +5 % | `tests/bench.js` / `perf18.js` | ca. 270 (v19, Vergleichswert) |
-| Dreiecke im Bild | ≤ letzter Stand +5 % | wie oben | ca. 0,9 Mio (v19, Vergleichswert) |
+| Neue Shader nach dem Start | 0 | `tests/leistung.js` | 0 auf beiden Strecken (v27.0) |
+| Übrig nach „Nochmal fahren“ | nichts | `tests/neustart.js` | nichts (v27.0) |
+| Zeichenaufrufe, alle 12 Fahrer im Bild | ≤ letzter Stand +5 % | `tests/leistung.js` | Mittel 279 Kronenring, 254 Traumgipfel, höchstens 366 (v27.0) |
+| Dreiecke, alle 12 Fahrer im Bild | ≤ letzter Stand +5 % | wie oben | Mittel 0,66 Mio Kronenring, 0,64 Mio Traumgipfel, höchstens 0,83 Mio (v27.0) |
 | Download bis Startbildschirm | ≤ letzter Stand, Zuwachs begründet | `tests/loadsize.js` | ca. 11,4 MB (v18.4) |
 | Fahrer-Modell | lod0 ≤ 1 MB, lod1 ≤ 0,6 MB | Dateigröße | ca. 0,8–1,0 / 0,3–0,6 MB |
 | Item-Modell | ≤ 3.000 Dreiecke, Textur ≤ 512 px | Blender / `glbio.py` | – |

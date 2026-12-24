@@ -9,19 +9,20 @@ description: Turbo Arena tracks and surroundings (Kronenring layout, readability
 **Wann:** Streckenverlauf, Wände, Rampen, Abkürzungen, Hindernisse, Deko, Vegetation, Licht und Stimmung, neue Strecke.
 
 ## Wo
-Strecke `src/track/track.js` (`PTS`, `at()`, `SEC`, Höhen `EL`), Paket `src/world/` (Kit, Wehrgang, Tribünen, Tunnel, Glocke, Außenmauer,
-Garten, Szenerie), Batching `src/render/static_batching.js`. Vorlagen: `design/kronenring_raster.jpg`.
+Je Strecke ein Paket `src/tracks/<strecke>/` (Punkte, Abschnitte, Aussehen, Leben), Gemeinsames in `src/track/` (Vertrag `TRACK`, Geometrie, Hindernisse)
+und `src/world/` (Baukasten: Land, Straße, Lampenlicht, Teile, Zuschauer). Schritt für Schritt: `src/track/README.md`, Abschnitt „Neue Strecke“.
+Modelle: `tools/forge/`. Vorlagen des Kronenrings: `design/kronenring_raster.jpg`.
 
 ## Standards
 - **Lesbarkeit vor Deko:** Kurven früh erkennbar, Hindernisse sichtbar, kein Deko-Teil auf der Ideallinie.
 - Kontakt erst an sichtbaren Kanten (keine unsichtbaren Wände, v15.1).
-- Jede Kurve ist mit Drift fahrbar, alle drei Linien (innen, Mitte, außen) ohne Wandkontakt (`tests/drift.js`).
-- Wiederverwendbare Module (`KIT`), Instancing für Wiederholungen, Deko ohne neue `rnd()`-Aufrufe (stattdessen `rnd4`).
-- Kronenring ist eine Strecke von vielen: Das Spiel insgesamt ist nicht burg-thematisch.
+- Jede Kurve ist mit Drift fahrbar, alle drei Linien (innen, Mitte, außen) ohne Wandkontakt.
+- Wiederverwendbare Teile statt Einzelstücke, Wiederholungen als Instanzen. Kronenring: Deko ohne neue `rnd()`-Aufrufe (stattdessen `rnd4`).
+- Jede Strecke hat ihre eigene Welt, alle sprechen dieselbe Designsprache. Geteilte Pakete nennen nie ein Bauwerk einer Strecke.
 
 ## Ablauf
-Ziel und Spielmoment → Skizze oder Raster → Geometrie → Kanten- und Wandtest (`tests/walls.js`, `respawn.js`) → KI-Rennen →
-Deko → Leistung (`tests/hitch.js`, `perf18.js`) → interne Sichtprüfung aus der Rennkamera (`tests/tour.js`).
+Ziel und Spielmoment → Weg und Abschnitte → KI-Rennen (`tests/track_race.js`) → Wände (`tests/track_walls.js`) →
+Deko → Leistung (`tests/leistung.js`) → interne Sichtprüfung aus der Rennkamera (`tests/studio.js`).
 
 ## Typische Fehler
 Strecke umgebaut, aber KI-Linie und Minikarte nicht angepasst. Deko erzeugt nach dem Start neue Shader. Ein neuer `rnd()`-Aufruf verschiebt die ganze Zufallsdeko.

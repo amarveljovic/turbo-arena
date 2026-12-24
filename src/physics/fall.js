@@ -6,7 +6,7 @@ function startFall(r) {
   r.fvx = Math.sin(r.vh) * r.spd;
   r.fvz = Math.cos(r.vh) * r.spd;
   r.fside = 0;
-  // v24.9 over the open edge: it leaves the deck sideways (4-6 m/s outwards, less along the bridge: it tips over the
+  // over the open edge: it leaves the deck sideways (4-6 m/s outwards, less along the bridge: it tips over the
   // edge, it does not fly into the towers), so it never slides along the posts
   if (openEdge(r.idx)) {
     const n = NL[r.idx];
@@ -29,10 +29,7 @@ function startFall(r) {
   r.falls = (r.falls || 0) + 1;
   r.resc = null;
   guardCall(r);
-  if (r.me) {
-    flash('Absturz!', '#ff9a7a');
-    if (window.__fallLog) window.__fallLog.push(['fall', RACE.t, r.idx]);
-  }
+  if (r.me && window.__fallLog) window.__fallLog.push(['fall', RACE.t, r.idx]);
 }
 function respawn(r) {
   if (!r.fall) return;
@@ -73,10 +70,7 @@ function respawn(r) {
   r.vh = r.h = yawAt(i);
   r.respawns = (r.respawns || 0) + 1;
   if (r.me || dist2(r, st) < 900) sfx('land');
-  if (r.me) {
-    flash('Zurück auf der Strecke!', '#9ff3ff');
-    if (window.__fallLog) window.__fallLog.push(['respawn', RACE.t, i, +lat.toFixed(2)]);
-  }
+  if (r.me && window.__fallLog) window.__fallLog.push(['respawn', RACE.t, i, +lat.toFixed(2)]);
 }
 
 // one step of a fall: first he drops (off an open edge he tips over the side), then he is carried: up first, clear of

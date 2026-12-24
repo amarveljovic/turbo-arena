@@ -1,4 +1,4 @@
-// ---------- v17 Meshy scenery (castle palace, towers, gatehouse, belfries, clockwork): each model is one mesh with one
+// ---------- Meshy scenery (castle palace, towers, gatehouse, belfries, clockwork): each model is one mesh with one
 // texture, drawn as instances at fixed places. They stream in after the start screen is ready (until then the simple
 // code shapes stand there) and neither cast nor receive shadows. One shared shader, compiled at boot by a hidden dummy,
 // so nothing stalls mid-race. ----------

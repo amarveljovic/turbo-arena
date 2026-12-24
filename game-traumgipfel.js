@@ -261,10 +261,9 @@ const DRIFTART = {
 // mal Mini-Turbo-Wert des Sets. Gezählt wird die Kurve, die man wirklich fährt; an der Wand zählt nichts.
 // Ergebnis mit neutralem Stick: blau nach ≈ 1,0 s, orange ≈ 2,1 s, lila ≈ 3,2 s ab dem Hüpfer.
 const LADUNG = { proBild: [3.2, 4.9], tempoMin: 10, tempoVoll: 24, miniAnteil: 0.5 };
-// Stufen 1, 2, 3: nötige Einheiten, Funkenfarbe, Name
+// Stufen 1, 2, 3: nötige Einheiten, Funkenfarbe
 const LV = [216, 462, 708];
 const LVC = ['#3fa9ff', '#ff8a1f', '#c04dff'];
-const LVN = ['Blauer', 'Oranger', 'Lila'];
 // Drift-Turbo je Stufe: [Dauer, Tempo-Faktor, Schub 1/s]
 const BOOST = [
   [0.633, 1.25, 14],
@@ -703,7 +702,7 @@ const TRACK = {
   floor: (i, lat) => 0,
   // side slope of the road (+ = driver's left side higher): vehicles and camera lean with it
   bank: i => 0,
-  // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}; null = the guard carries him
+  // where a rider who dropped into a shallow gap goes on: {i, o, h}; null = the guard carries him
   gapBack: r => null,
   // a gap without a bottom: whoever drops into it falls and is carried back by the guard
   deepGap: i => false,
@@ -1624,10 +1623,7 @@ function walkersStep(dt) {
             r.bump = 0.4;
             r.dDir = 0;
             r.dT = 0;
-            if (r.me) {
-              sfx('bump');
-              flash('Rums!', '#ffd27a');
-            }
+            if (r.me) sfx('bump');
           }
         }
       } else if (d2 > 16) {
@@ -1654,12 +1650,12 @@ function walkersDodge(r, to) {
   }
   return to;
 }
-// ---------- v17 real surfaces: photo textures (Poly Haven, CC0, see assets/tex/QUELLEN.md) loaded at boot ----------
+// ---------- real surfaces: photo textures (Poly Haven, CC0, see assets/tex/QUELLEN.md) loaded at boot ----------
 // TX holds the loaded textures; TXA lists what to do once one has arrived. Until then (or if a file is missing) the
 // drawn canvas textures below stay in place, so the game never waits on them.
 const TX = {};
 const TXA = [];
-// ---------- v17 Meshy scenery (castle palace, towers, gatehouse, belfries, clockwork): each model is one mesh with one
+// ---------- Meshy scenery (castle palace, towers, gatehouse, belfries, clockwork): each model is one mesh with one
 // texture, drawn as instances at fixed places. They stream in after the start screen is ready (until then the simple
 // code shapes stand there) and neither cast nor receive shadows. One shared shader, compiled at boot by a hidden dummy,
 // so nothing stalls mid-race. ----------
@@ -1731,7 +1727,7 @@ function mapNext() {
     nx
   );
 }
-// ---------- v18 tribuene: stands with four ranks, wooden benches, stairs, castle wall with doorways; the eight fan
+// ---------- tribuene: stands with four ranks, wooden benches, stairs, castle wall with doorways; the eight fan
 // characters and their cheer ----------
 // Spectators: eight fan characters (fox, frog, robot, moth, human, plant figure, raccoon, alien) from
 // assets/models/map/fans.glb, all on ONE atlas (assets/tex/fans_atlas.webp). They are pre-arranged as double blocks of
@@ -2158,7 +2154,7 @@ function fanBuild(scene) {
     });
   }
   if (CROWD.shop) CROWD.shop({ src, put, raw, UW, UH });
-} // v18: the robot and the fox of the workshop tunnel are two more figures of the same kind
+} // the robot and the fox of the workshop tunnel are two more figures of the same kind
 CROWD.Y0 = 0.6;
 CROWD.RH = 1.15;
 CROWD.RD = 2.4;
@@ -4989,7 +4985,7 @@ const matSig = m => {
     m.onBeforeCompile ? String(m.onBeforeCompile).length : ''
   ].join('/'));
 };
-// v18: untextured standard materials (iron, gold, brass, copper, joints, dark wood, burgundy cloth ...) differ only in
+// untextured standard materials (iron, gold, brass, copper, joints, dark wood, burgundy cloth ...) differ only in
 // colour, roughness and metalness. bakeStatic writes those three into vertex attributes, so all such parts of a cell
 // are one draw call instead of one per material.
 const PLAIN = new Map();
@@ -5084,7 +5080,7 @@ function bakeStatic(skipRoots) {
       // long ribbons keep their own draw call
       const big = g.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) > CELL * 0.8;
       if (!big) {
-        // v18: plain parts of a cell are one pile whatever their shadow flags; elsewhere a raised part that only
+        // plain parts of a cell are one pile whatever their shadow flags; elsewhere a raised part that only
         // receives shadows joins the casting pile
         const pl = isPlain(o.material);
         let lift = pl;
@@ -5199,7 +5195,7 @@ function bakeStatic(skipRoots) {
     m.matrixAutoUpdate = false;
     S.add(m);
     after++;
-    // v18: a merged pile of small parts (lantern cages, iron fittings, joints, gold knobs) is not drawn once its parts
+    // a merged pile of small parts (lantern cages, iron fittings, joints, gold knobs) is not drawn once its parts
     // are below about a pixel
     {
       let rs = 0;
@@ -5229,7 +5225,7 @@ function bakeStatic(skipRoots) {
     L.length
   ]);
 }
-// ---------- v24.5 fewer shader switches per frame, same picture ----------
+// ---------- fewer shader switches per frame, same picture ----------
 // three.js looks up a new shader each time one material is drawn on another mesh kind (instanced / plain, skinned,
 // morphs), and draws see-through two-sided parts twice with a material rebuild in between. That cost about 40 look-ups
 // per frame.
@@ -5614,7 +5610,7 @@ const SKID = (() => {
     }
   };
 })();
-// ---------- v18 fireworks: the show of the last lap (each track lays out its own, see fireworkShow below)
+// ---------- fireworks: the show of the last lap (each track lays out its own, see fireworkShow below)
 // One mesh of spark streaks, built once at load and moved in its vertex shader: one draw call, nothing is made at race
 // time.
 // FW.fire() starts the show. Its only caller is the lap code of the human player (last lap, own progress), once per
@@ -5789,12 +5785,12 @@ window.__fw = FW;
 // ---------- input ----------
 const inp = { steer: 0, gas: false, drift: false, back: false, aimY: 0 };
 const lookBack = () => inp.back || !!keys.KeyQ;
-// v24.7 aim with the thumb stick: pulled down = backwards (-> 1), pushed up = forwards (-> -1); read when an item is
+// aim with the thumb stick: pulled down = backwards (-> 1), pushed up = forwards (-> -1); read when an item is
 // used (keyboard: Q = back)
 const aimY = () => inp.aimY;
 const pad = $('pad');
 let padId = null;
-// v15.1 steering: an analog thumb stick. Only the sideways travel of the thumb counts (up/down does nothing), the value
+// steering: an analog thumb stick. Only the sideways travel of the thumb counts (up/down does nothing), the value
 // is stepless: a small push = a small correction, half way = a medium bend, full travel (about 84 % of the stick
 // radius) = full lock.
 // A thumb that lands on the stick steers at once from the stick centre; one that lands elsewhere in the big left touch
@@ -5866,7 +5862,7 @@ function padReset() {
   pad.classList.remove('act');
   stickShow(0, 0, 0, 0);
 }
-// v20.1 look-back button sits on the left (above the stick): a finger that lands on it holds it and never steers
+// look-back button sits on the left (above the stick): a finger that lands on it holds it and never steers
 let bbId = null;
 const bbEl = $('bb');
 const onBb = e => {
@@ -5949,7 +5945,7 @@ function rUpd() {
   $('drift').classList.toggle('on', d);
   if (window.__tlog) window.__tlog.push(['btn', performance.now(), g, d]);
 }
-// v16 AUTO: a tap switches automatic gas on/off (default off). It only gives gas once the race runs (the start trick at
+// AUTO: a tap switches automatic gas on/off (default off). It only gives gas once the race runs (the start trick at
 // "2" stays manual); off means the real button state again at once. Stun, fall/rescue and the finish override it in
 // drive().
 let AUTOGAS = false;
@@ -6104,7 +6100,7 @@ function makeEngine(ctx, out) {
   fb.connect(dl);
   dl.connect(wet);
   wet.connect(comp);
-  // v21.7: bright arcade kart engine: two slightly detuned saw waves + a triangle one octave down, through a lowpass
+  // bright arcade kart engine: two slightly detuned saw waves + a triangle one octave down, through a lowpass
   // that opens with load. pitch follows rpm (110 .. 420 Hz), the detune gives the typical buzz; no bass, so it never
   // drones.
   function voice(dest) {
@@ -6234,7 +6230,7 @@ function makeEngine(ctx, out) {
 let AC = null;
 let ENG = null;
 let muted = false;
-// v21.6: separate volume for music and engine (pause menu sliders), saved
+// separate volume for music and engine (pause menu sliders), saved
 const VOL = { mus: 1, eng: 1 };
 try {
   Object.assign(VOL, JSON.parse(localStorage.getItem('turboArenaVol') || '{}'));
@@ -6509,7 +6505,7 @@ function makeSfx(ctx, out) {
     tick(t) {
       if (!play('tick', t, 0.35)) tone(t, 2400, 0.03, 0.05, 'square');
     },
-    // v18: the bell mechanism clicks before every swing (two dry ratchet clicks, the second with a low knock)
+    // the bell mechanism clicks before every swing (two dry ratchet clicks, the second with a low knock)
     ratchet(t, v = 1) {
       tone(t, 1700, 0.016, 0.05 * v, 'square');
       noise(t, 0.03, 0.05 * v, 'highpass', 3500);
@@ -6636,7 +6632,7 @@ function makeSfx(ctx, out) {
     swing(t) {
       noise(t, 0.25, 0.18, 'bandpass', 500, 2500, 2);
     },
-    // v21.2: own sound per item use and per hit type (synth)
+    // own sound per item use and per hit type (synth)
     use_gball(t) {
       tone(t, 500, 0.14, 0.1, 'triangle', 900);
       noise(t, 0.1, 0.12, 'bandpass', 1200, 2500, 2);
@@ -6845,7 +6841,7 @@ function drawItem(place, held = [], rnd = Math.random, real = place, gap = 0, la
   const w = [];
   for (const k of IKEYS) {
     let x = WT[k][b];
-    // v24.3 Rakete: only real places 7-12, rarest at 7, more likely the further back and the bigger the gap to the
+    // Rakete: only real places 7-12, rarest at 7, more likely the further back and the bigger the gap to the
     // leader
     if (k === 'comet') x = real >= 7 && lap >= 2 ? (real - 6) * 0.9 * (0.25 + Math.min(gap / 200, 1.5) * 1.1) : 0;
     if (
@@ -6876,7 +6872,7 @@ const PRJ = {
   hook: { fin: 0.6, hw: 0, name: 'Greifarm' },
   curse: { fin: 0.3, hw: 0, name: 'Königsfluch' }
 };
-// v21.2 hit levels: light .8 s, medium 1.2 s, heavy 2 s (ITEMS.md)
+// hit levels: light .8 s, medium 1.2 s, heavy 2 s (ITEMS.md)
 const DUR = { slip: 0.8, mine: 2, drone: 1.2, tumble: 1.2, ball: 1.2 };
 // ---------- item models: how big each item is, how it lies in the HUD picture and what moves on it ----------
 // One file from the forge (tools/forge/items.py) holds everything and it is there before the race starts, so nothing
@@ -7201,18 +7197,12 @@ function boxTaken(b, r) {
   b.who = r;
   if (b.dbl) boxes.find(q => q.tw === b).t = BOX_BACK;
   if (r.item2 || r.roll > 0) {
-    if (r.me) {
-      flash('Box weggeschnappt!', '#ffe9a8');
-      sfx('pop');
-    }
+    if (r.me) sfx('pop');
   } else {
     if (r.place === 1 && NOUSE1.includes(r.item)) {
       r.item = null;
       r.icount = 0;
-      if (r.me) {
-        hudItem();
-        flash('Item weggeworfen: neue Chance', '#ffe9a8');
-      }
+      if (r.me) hudItem();
     }
     giveItem(r, b.dbl);
   }
@@ -8316,7 +8306,7 @@ function safely(what, fn) {
   }
 }
 
-// v21.2: a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after
+// a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after
 // 0.8 s (once)
 function hardy(loader) {
   const load = loader.load.bind(loader);
@@ -8441,7 +8431,7 @@ const JOB = {
     });
   }
 };
-// v17 surface textures: each one is applied as soon as it is there (TXA: list of [name, colour texture?, use(texture)])
+// surface textures: each one is applied as soon as it is there (TXA: list of [name, colour texture?, use(texture)])
 function loadSurfaces() {
   for (const [name, srgb, use] of TXA)
     JOB.tex(name + '.jpg', t => {
@@ -8466,7 +8456,7 @@ function loadAll() {
   loadParts();
   JOB.glb('veg/bande_seg', g => bandeBuild(firstGeometry(g)));
   JOB.must('items/items', shelveItems);
-  // v18: the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
+  // the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
   JOB.glb('map/fans', g => fanBuild(g.scene));
   JOB.tex('fans_atlas.webp', fanTex);
   TRACK.load(JOB);
@@ -8590,7 +8580,7 @@ addEventListener('keydown', e => {
   if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) useItem(st);
 });
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS = TRACK.laps; // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in config/fahrwerte.js
+const LAPS = TRACK.laps;
 const big = $('big');
 let resT = 0;
 let PAUSED = false;
@@ -8605,11 +8595,8 @@ function shout(t) {
   void big.offsetWidth;
   big.classList.add('on');
 }
-// v19.5: no feedback texts during the race ("Getroffen!", "Blauer Drift-Turbo!" ...): like MK8 the game speaks through
-// sparks, sounds and animations. Only note() still shows text (lap number, 30-FPS hint). Calls to flash() stay as
-// markers, show nothing.
-function flash() {}
-// v24.7: only the small "Letzte Runde" tag at the top edge (the lap counter is the one at the left)
+// The race speaks through sparks, sounds and animations, not through texts. Only two things are written out:
+// the small tag "Letzte Runde" at the top edge and note() (30-FPS hint).
 const lapB = $('lapB');
 function lapBanner(n) {
   if (n < LAPS) return;
@@ -8617,13 +8604,13 @@ function lapBanner(n) {
   void lapB.offsetWidth;
   lapB.className = 'on';
 }
-function note(t, c) {
+function note(text, colour, seconds) {
   const m = $('msg');
-  m.textContent = t;
-  m.style.color = c || '#fff';
+  m.textContent = text;
+  m.style.color = colour;
   m.classList.add('on');
   clearTimeout(note.t);
-  note.t = setTimeout(() => m.classList.remove('on'), 1500);
+  note.t = setTimeout(() => m.classList.remove('on'), seconds * 1000);
 }
 function nearestXZ(x, z, h) {
   let bi = h;
@@ -8902,7 +8889,7 @@ function itemPicture(key, size = 170) {
   const d = box.getSize(new T.Vector3());
   return STUDIO([m], at, new T.Vector3(0, 0, Math.max(d.x, d.y) * 2.12 + d.z * 0.5), size);
 }
-// ---------- v16 minimap: head portraits taken once from each rider's own model; position from race progress (so bridge
+// ---------- minimap: head portraits taken once from each rider's own model; position from race progress (so bridge
 // and underpass never mix up), smoothed; a confirmed hit wobbles the head once (separate from the position) ----------
 const MM = { url: [], g: [], w: [], d: [] };
 function mkHeads() {
@@ -9130,7 +9117,7 @@ function finish(r) {
     big.classList.remove('on');
     ceStart();
   }, 2400);
-  // v21.8: podium ceremony first, the result card comes up at its end  // v20.6: 2.4 s to see AyVe's face first (a
+  // podium ceremony first, the result card comes up at its end  // 2.4 s to see AyVe's face first (a
   // restart inside these 2.4 s must not bring the old result card up)
 }
 function fillResults() {
@@ -9283,14 +9270,7 @@ $('rMenu').addEventListener('click', () => {
 // ---------- the start: waiting for everybody, three lamps, rocket start ----------
 function countdownStep(dt, gas) {
   // it only begins once all twelve have arrived (a slow connection), but after 90 s at the latest
-  if (RACE.cd > 3.5 && !racersReady() && (RACE.hold = (RACE.hold || 0) + dt) < 90) {
-    const half = Math.floor(RACE.hold * 2);
-    if (half !== RACE.holdN) {
-      RACE.holdN = half;
-      if (half % 2 === 0) flash('Fahrer laden …', '#ffffff');
-    }
-    return;
-  }
+  if (RACE.cd > 3.5 && !racersReady() && (RACE.hold = (RACE.hold || 0) + dt) < 90) return;
   RACE.cd -= dt;
   st.cd = RACE.cd;
   const count = Math.ceil(RACE.cd);
@@ -9335,14 +9315,13 @@ function raceOff() {
     st.kick = 0.35;
     st.boostEdge = true;
     sfx('turbo', 'start');
-    flash('Raketenstart!');
   }
   racers.forEach(r => {
     if (!r.me && Math.random() < 0.4) rocket(r);
   });
 }
 // ---------- hits, recovery, items ----------
-// v15.1: an effective item hit costs 3 gems (never below 0) and gives 3.5 s of protection against further ITEM hits (no
+// an effective item hit costs 3 gems (never below 0) and gives 3.5 s of protection against further ITEM hits (no
 // new stun, speed loss or gem loss; items landing in the same moment count once). Obstacles (the bell) keep their own
 // rule. hanging item: ball, mine and ram hits that come from behind (the source point lies behind the nose) only break
 // the hanging item
@@ -9370,7 +9349,6 @@ function hangBlock(r, type, from) {
   if (r.me) {
     promote(r);
     hudItem();
-    flash('Anhänger hat den Treffer abgefangen', '#ffe9a8');
   }
   return true;
 }
@@ -9411,15 +9389,9 @@ function hitRacer(r, type, src = 'item', by = null, from = null, coins = null) {
   }
   if (type === 'slip') r.slideDir = Math.random() < 0.5 ? -1 : 1;
   hitFx(r, type);
-  if (r.me) {
-    flash(
-      { slip: 'Ausgerutscht!', mine: 'Bumm!', drone: 'Getroffen!', tumble: 'Gerammt!', ball: 'Getroffen!' }[type],
-      '#ffd23a'
-    );
-  }
   return true;
 }
-// v21.2 hit feel by level (0 light, 1 medium, 2 heavy): camera shake, spark shower, short freeze (player only), own
+// hit feel by level (0 light, 1 medium, 2 heavy): camera shake, spark shower, short freeze (player only), own
 // sound, annoyed face longer
 let HSTOP = 0;
 function hitFx(r, type) {
@@ -9435,7 +9407,7 @@ function hitFx(r, type) {
     if (lv > 0) HSTOP = 0.04 + 0.03 * lv;
   }
 }
-// v24.7: stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m,
+// stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m,
 // flat), oil as before
 function throwTrap(r, type, fw) {
   const fx = Math.sin(r.vh);
@@ -9471,16 +9443,11 @@ const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 function gemHud(force) {
   const n = st.gems;
   if (!force && gemHud.n === n) return;
-  const up = gemHud.n !== undefined && n > gemHud.n;
   gemHud.n = n;
   $('gemN').textContent = String(n).padStart(2, '0');
   const b = $('gemBox');
   b.classList.toggle('max', n >= GEM.max);
-  if (force) {
-    b.classList.remove('pop');
-    return;
-  }
-  if (up && n >= GEM.max) flash('10 Edelsteine: Tempo-Bonus!', '#7ff6ff');
+  if (force) b.classList.remove('pop');
 }
 function gemLoss(r, n = GEM.loss) {
   if (r.fin || r.gems <= 0) return;
@@ -9540,15 +9507,9 @@ function useItem(r) {
   const back = r.me && (lookBack() || aimY() > 0);
   const fwd = r.me && aimY() < 0;
   if ((r.item === 'rball' && !back) || r.item === 'beetle' || r.item === 'hook') {
-    if (!aheadOf(r)) {
-      if (r.me) flash('Niemand vor dir: Item bleibt in der Hand', '#ffd0c8');
-      return;
-    }
+    if (!aheadOf(r)) return; // nobody to aim at: it stays in the hand
   }
-  if (r.item === 'hook' && aheadOf(r).prog - r.prog > 35) {
-    if (r.me) flash('Greifarm: zu weit weg (bis 35 m)', '#ffd0c8');
-    return;
-  }
+  if (r.item === 'hook' && aheadOf(r).prog - r.prog > 35) return; // the grabber reaches 35 m
   const it = r.item;
   r.item = null;
   if (it === 'turbo') {
@@ -9573,7 +9534,6 @@ function useItem(r) {
         lat: latOf(r)
       });
       if (r.me || lead.me || dist2(r, st) < 900) sfx('use_drone');
-      if (r.me) flash('Jäger-Drohne auf ' + lead.name + '!', '#7fd0ff');
     }
   } else if (it === 'hammer') {
     r.ham = 0;
@@ -9632,7 +9592,6 @@ function useItem(r) {
       v: Math.max(66, r.spd + 22)
     });
     if (r.me || tg.me || dist2(r, st) < 900) sfx('use_rball');
-    if (r.me) flash('Spürkugel auf ' + tg.name + '!', '#ff9a8a');
   } else {
     use16(r, it);
   }
@@ -9653,7 +9612,6 @@ function bombBlow(p, owner, skip) {
     const b = balls[i];
     if (b.type === 'rball' && !b.str && dist2(b.m.position, p) < 31 && Math.abs(b.m.position.y - p.y) < 3) {
       shatter(b.m.position, '#ff4a3a');
-      if (b.target && b.target.me) flash('Abgewehrt!', '#9ff3ff');
       S.remove(b.m);
       balls.splice(i, 1);
     }
@@ -9677,14 +9635,14 @@ const fxM = {
   hose: new T.MeshStandardMaterial({ color: '#c98f3a', roughness: 0.4, metalness: 0.7 })
 };
 const fxG = { hose: new T.CylinderGeometry(0.09, 0.09, 1, 10, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2) };
-// v23.5: the beetle sits with its underside on the rear of the target's kart/bike
+// the beetle sits with its underside on the rear of the target's kart/bike
 const BR = new T.Vector3();
 const BUG_BACK = 1.25;
 const BUG_UP = 0.85;
 function bugRear(v, t) {
   return v.set(t.x - Math.sin(t.h) * BUG_BACK, t.ey + t.y + BUG_UP, t.z - Math.cos(t.h) * BUG_BACK);
 }
-// v24.7 final approach of the homing items: straight at the target at constant speed (always faster than the kart,
+// final approach of the homing items: straight at the target at constant speed (always faster than the kart,
 // never trailing behind it); o.t / o.ft = time to impact
 function homeTo(p, to, v, dt, o, key = 't') {
   const dx = to.x - p.x;
@@ -9730,7 +9688,6 @@ function decoyHit(r) {
     shatter(v3(r.x + 1.6, r.ey + r.y + 1, r.z), '#5ff2ff');
     sfx('pop');
   }
-  if (r.me) flash('Doppel-Ich hat es abgefangen!', '#9ff3ff');
   return true;
 }
 function srDone(d) {
@@ -9776,7 +9733,6 @@ function use16(r, it) {
         v: Math.max(72, r.spd + 24)
       });
       if (near || tg.me) sfx('use_beetle');
-      if (me) flash('Spiegelkäfer auf ' + tg.name + '!', '#9ff3e0');
       break;
     }
     case 'hook': {
@@ -9800,7 +9756,6 @@ function use16(r, it) {
       X16.push({ k: 'curse', owner: r, target: tg, m, phase: 'final', t: PRJ.curse.fin });
       RACE.srBusy = 999;
       sfx('use_curse');
-      flash('Königsfluch auf ' + tg.name + '!', '#e0b3ff');
       break;
     }
     case 'weather':
@@ -9808,7 +9763,6 @@ function use16(r, it) {
       RACE.rainBy = r;
       srDone(IDUR.weather);
       sfx('use_weather');
-      flash(me ? 'Wetterumschwung: nur du hast Grip!' : 'Regen! Weniger Grip', '#9fb8ff');
       break;
   }
 }
@@ -9839,7 +9793,7 @@ function step16(dt) {
         const fi = ((((o.prog % LEN) + LEN) % LEN) / LEN) * N;
         const j = Math.floor(fi);
         o.m.position.copy(at(j, o.lat, 1.8));
-        // v24.7 leaves the kart straight ahead, never behind it
+        // leaves the kart straight ahead, never behind it
         if (o.t < 0.2) o.m.position.lerpVectors(o.s0, o.m.position, o.t / 0.2);
         o.m.rotation.y = yawAt(j);
         if (gap < 26) {
@@ -9859,10 +9813,7 @@ function step16(dt) {
             tg.invS = 0;
             o.phase = 'ride';
             o.t = 0;
-            if (tg.me) {
-              sfx('hit');
-              flash('Spiegelkäfer! Lenkung vertauscht: schnell hin und her schütteln', '#9ff3e0');
-            }
+            if (tg.me) sfx('hit');
           } else {
             dead = true;
             if (dist2(tg, st) < 2500) burst(o.m.position, '#2a8f86');
@@ -9878,7 +9829,7 @@ function step16(dt) {
         const tl = PRJ.hook.fin - o.t;
         const sx = Math.sin(w.vh);
         const cz = Math.cos(w.vh);
-        // v24.6 Greifarm (v24.7: from the kart front): the arm leaves the kart, the hose grows towards the rider ahead
+        // Greifarm: the arm leaves the kart, the hose grows towards the rider ahead
         // (claw head at its tip), the claw closes, hose and claw are pulled back
         const a = v3(w.x + sx * 1.7, w.ey + w.y + 1, w.z + cz * 1.7);
         const b = v3(tg.x, tg.ey + tg.y + 1.2, tg.z);
@@ -9911,10 +9862,7 @@ function step16(dt) {
               const n = tg.icount;
               tg.item = null;
               tg.icount = 0;
-              if (tg.me) {
-                hudItem();
-                flash(w.name + ' hat dein Item geklaut!', '#ff9a8a');
-              }
+              if (tg.me) hudItem();
               if (w.roll <= 0 && grant(w, k, k === 'turbo3' ? Math.max(1, n) : 0) && w.me) {
                 hudItem();
                 sfx('lock');
@@ -9953,14 +9901,13 @@ function step16(dt) {
         const e = k * k * (3 - 2 * k);
         o.m.position.set(tg.x, tg.ey + tg.y + CURSE_HEAD, tg.z);
         o.m.scale.setScalar(0.36 + 0.64 * e);
-        o.m.rotation.y += dt * 6; // v24.7 teleport: pops up above the target at once
+        o.m.rotation.y += dt * 6; // teleport: pops up above the target at once
         if (o.ft <= 0) {
           if (affect(tg, o.owner)) {
             tg.curse = IDUR.curse;
             o.phase = 'ride';
             o.target = tg;
             sfx('boom');
-            if (tg.me) flash('Königsfluch: schwer und langsamer. Ramm jemanden, um ihn loszuwerden!', '#e0b3ff');
           } else {
             dead = true;
             srDone(0);
@@ -9975,7 +9922,7 @@ function step16(dt) {
       X16.splice(i, 1);
     }
   }
-  // v21.2 trails: comet rainbow, Spürkugel red sparks, drone blue glints
+  // trails: comet rainbow, Spürkugel red sparks, drone blue glints
   for (const r of racers) if (r.cap > 0 && dice() < 0.8) cometFx(r);
   for (const b of balls)
     if (inView(b.m.position, 60)) trailFx(b.m.position, b.type === 'gball' ? '#5cf07a' : '#ff6a5a');
@@ -9987,7 +9934,7 @@ function step16(dt) {
   }
   if (RACE.srBusy > 0 && RACE.srBusy < 900) RACE.srBusy -= dt;
 }
-const CURSE_HEAD = 3.3; // v24.7 crown floats above rider and vehicle (height above the ground point)
+const CURSE_HEAD = 3.3; // crown floats above rider and vehicle (height above the ground point)
 function passCurse(a, b) {
   if (!(a.curse > 0) || b.curse > 0 || a.cCd > RACE.t || b.fin || RACE.cChain?.has(b.id)) return;
   RACE.cChain?.add(b.id);
@@ -9996,10 +9943,7 @@ function passCurse(a, b) {
   b.cCd = RACE.t + 1;
   const o = X16.find(x => x.k === 'curse' && x.target === a);
   if (o) o.target = b;
-  if (a.me || b.me) {
-    sfx('clang');
-    flash(a.me ? 'Fluch weitergegeben!' : 'Du hast den Königsfluch!', '#e0b3ff');
-  }
+  if (a.me || b.me) sfx('clang');
 }
 // ---------- two item slots: front = used by the button, back = moves up as soon as the front is free ----------
 // a bot gets its own wait before it uses the item (its "plan"); the hammer is used by the hammer logic itself (a.hamAt)
@@ -10044,7 +9988,7 @@ function promote(r) {
   if (!r.me) aiArm(r, r.item);
   return true;
 }
-// v21.2 fairness: far behind the leader counts as a worse place (stronger items), the box draw itself stays the weight
+// fairness: far behind the leader counts as a worse place (stronger items), the box draw itself stays the weight
 // table
 function fairPlace(r) {
   const lead = standings()[0];
@@ -10349,7 +10293,6 @@ function hammerStep(dt) {
       const broken = (p, colour) => {
         shatter(p, colour);
         if (heard(r)) sfx('clang');
-        if (r.me) flash('Abgewehrt!', '#9ff3ff');
       };
       for (let i = drones.length - 1; i >= 0; i--) {
         const d = drones[i];
@@ -10877,7 +10820,7 @@ function driveAll(dt, wishes) {
     });
 }
 // ---------- walls: how far a vehicle may go to the side, and what happens when it touches ----------
-// v20.6: how far the vehicle's middle may go to each side here: the drawn wall face minus half its width, and a step up
+// how far the vehicle's middle may go to each side here: the drawn wall face minus half its width, and a step up
 // beside it (upper rampart line, side of a ramp) counts as a wall for the vehicle's SIDE, not only for its middle
 const WLIM = [0, 0];
 const stepUp = (i, j, l, y) => rampH(i, l) > y || rampH(j, l) > y;
@@ -10890,7 +10833,7 @@ function wallLim(r, i, lat) {
     WLIM[0] = -EDGE.face - 3;
     WLIM[1] = EDGE.face + 3;
     return WLIM;
-  } // v24.9 open edge: no wall line, the posts are solid (edgePush) and the middle past the post line falls
+  } // open edge: no wall line, the posts are solid (edgePush) and the middle past the post line falls
   const j = idw(i + 1);
   const y = r.y + 0.6; // this and the next point: the nose reaches past the point's border
   // a step right in front of his middle (far side of a gap) is no side wall: stepAhead() in height.js stops him there
@@ -10933,7 +10876,7 @@ function wallKeep(r) {
     r.z += n.z * (t - lat);
   }
 }
-// v24.9: solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
+// solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
 // (nose and tail, CONT) against boxes (and round towers) in track coordinates. It is pushed out along the nearest face
 // in small steps (no snap); the part of the motion into the face is taken away: while driving the travel direction
 // turns along it (like the wall), while falling the fall velocity loses that part. Returns true when it touched
@@ -11133,7 +11076,7 @@ function startFall(r) {
   r.fvx = Math.sin(r.vh) * r.spd;
   r.fvz = Math.cos(r.vh) * r.spd;
   r.fside = 0;
-  // v24.9 over the open edge: it leaves the deck sideways (4-6 m/s outwards, less along the bridge: it tips over the
+  // over the open edge: it leaves the deck sideways (4-6 m/s outwards, less along the bridge: it tips over the
   // edge, it does not fly into the towers), so it never slides along the posts
   if (openEdge(r.idx)) {
     const n = NL[r.idx];
@@ -11156,10 +11099,7 @@ function startFall(r) {
   r.falls = (r.falls || 0) + 1;
   r.resc = null;
   guardCall(r);
-  if (r.me) {
-    flash('Absturz!', '#ff9a7a');
-    if (window.__fallLog) window.__fallLog.push(['fall', RACE.t, r.idx]);
-  }
+  if (r.me && window.__fallLog) window.__fallLog.push(['fall', RACE.t, r.idx]);
 }
 function respawn(r) {
   if (!r.fall) return;
@@ -11200,10 +11140,7 @@ function respawn(r) {
   r.vh = r.h = yawAt(i);
   r.respawns = (r.respawns || 0) + 1;
   if (r.me || dist2(r, st) < 900) sfx('land');
-  if (r.me) {
-    flash('Zurück auf der Strecke!', '#9ff3ff');
-    if (window.__fallLog) window.__fallLog.push(['respawn', RACE.t, i, +lat.toFixed(2)]);
-  }
+  if (r.me && window.__fallLog) window.__fallLog.push(['respawn', RACE.t, i, +lat.toFixed(2)]);
 }
 
 // one step of a fall: first he drops (off an open edge he tips over the side), then he is carried: up first, clear of
@@ -11392,10 +11329,7 @@ function spellStep(r, dt) {
     const side = Math.abs(CAR.steer) > 0.6 ? Math.sign(CAR.steer) : 0;
     if (side && side !== r.invS) {
       r.invS = side;
-      if (++r.invN >= 4) {
-        r.invert = 0;
-        if (r.me) flash('Käfer abgeschüttelt!', '#9ff3e0');
-      }
+      if (++r.invN >= 4) r.invert = 0;
     }
     CAR.steer = -CAR.steer;
   }
@@ -11512,10 +11446,7 @@ function driftTurbo(r, level) {
     kick: Math.max(r.kick || 0, 0.2 + level * 0.06)
   });
   if (r.me || inView(r, 30)) turboFx(r, colour);
-  if (r.me) {
-    flash(LVN[level - 1] + ' Drift-Turbo!', colour);
-    sfx('turbo', 'd' + level);
-  }
+  if (r.me) sfx('turbo', 'd' + level);
 }
 
 // the charge follows the bend that is really driven (1/radius) and the speed; it starts with the hop, not in a ramp
@@ -11811,7 +11742,7 @@ function stepAhead(r) {
 }
 
 // dropped into a gap: back onto the road behind it, facing the right way
-function outOfPit(r, { i, o, h, say }) {
+function outOfPit(r, { i, o, h }) {
   const p = at(i, o);
   const yaw = yawAt(i);
   Object.assign(r, {
@@ -11832,10 +11763,7 @@ function outOfPit(r, { i, o, h, say }) {
     vy: 0
   });
   CAR.lat = o;
-  if (r.me) {
-    flash(say, '#9ff3ff');
-    sfx('splat');
-  }
+  if (r.me) sfx('splat');
   return h;
 }
 
@@ -11868,10 +11796,7 @@ function land(r, floor) {
       }
       r.bCol = '#7ff6ff';
       r.kick = 0.25;
-      if (r.me) {
-        sfx('turbo', 'land');
-        flash('Landeboost!', '#7ff6ff');
-      }
+      if (r.me) sfx('turbo', 'land');
     }
   }
   r.air = r.trick = false;
@@ -12026,10 +11951,7 @@ function slipstreamStep(dt) {
         kick: 0.15,
         boostEdge: true
       });
-      if (r.me) {
-        sfx('pad');
-        flash('Windschatten!', '#dff6ff');
-      }
+      if (r.me) sfx('pad');
     }
     if (r.me && r.ws > 0.25 && dice() < 0.6) slipstreamFx(r);
   }
@@ -12661,7 +12583,7 @@ function hudRoll(dt) {
   const step = el < 0.65 ? 0.055 : el < 0.9 ? 0.11 : 0.2;
   const ix = Math.floor(el / step);
   if (ix !== rollUI.last) {
-    rollUI.last = ix; // v24.2: with a double box both slots spin at the same time
+    rollUI.last = ix; // with a double box both slots spin at the same time
     if (two || !back) $('itemIcon').innerHTML = slotImg(IKEYS[(ix * 5 + st.id) % IKEYS.length], 0);
     if (two || back) $('item2Icon').innerHTML = slotImg(IKEYS[(ix * 5 + st.id + (two ? 3 : 0)) % IKEYS.length], 0);
     sfx('tick');
@@ -12669,7 +12591,7 @@ function hudRoll(dt) {
 }
 const incEl = $('inc');
 let incType = null;
-// v21.2: edge arrow showing which side the incoming item comes from (camera frame), vibration once per warning
+// edge arrow showing which side the incoming item comes from (camera frame), vibration once per warning
 const incArr = $('incArr');
 function hudIncoming() {
   const inc = st.inc;
@@ -13623,7 +13545,7 @@ function quality(raw) {
     // did the last step down help at all? if not, the limit is elsewhere (e.g. the phone's 30-fps battery saver): go
     // back up and stop
     QA.wait = 0;
-    // v24.5: at 30 Hz a lighter step only shows once the whole frame fits into 16.7 ms, so one step without gain proves
+    // at 30 Hz a lighter step only shows once the whole frame fits into 16.7 ms, so one step without gain proves
     // nothing: try the next one
     if (avg > QA.before * 0.93 && avg > 0.028 && avg < 0.04) {
       if (QA.lvl < TIERS.length - 1) {
@@ -14203,7 +14125,7 @@ function ceStart() {
     r.invert = 0;
   });
   for (const L of [X16, balls, traps, drones])
-    // v24.7 podium: only riders and vehicles
+    // podium: only riders and vehicles
     for (const o of L) for (const m of [o.m, o.mesh, o.h]) if (m) m.visible = false;
   ceFan();
   confetti();
@@ -14415,17 +14337,14 @@ function pace(raw) {
 }
 const CAP30 = { t: 0, shown: false };
 function cap30(dt) {
-  // v24.5: only once the automatic picture steps are settled (while it still tries lighter steps, 30 fps is not the
+  // only once the automatic picture steps are settled (while it still tries lighter steps, 30 fps is not the
   // battery saver)
   if (CAP30.shown || !RACE.go || PAUSED || st.fin || !QA.done) return;
   if (PACE.p > 1 / 40 && PACE.p < 1 / 25) {
     CAP30.t += dt;
     if (CAP30.t > 3) {
       CAP30.shown = true;
-      note('Nur 30 FPS: Stromsparmodus an? Für 60 FPS ausschalten', '#ffd27a');
-      const m = $('msg');
-      clearTimeout(flash.t);
-      flash.t = setTimeout(() => m.classList.remove('on'), 4500);
+      note('Nur 30 FPS: Stromsparmodus an? Für 60 FPS ausschalten', '#ffd27a', 4.5);
     }
   } else {
     CAP30.t = 0;

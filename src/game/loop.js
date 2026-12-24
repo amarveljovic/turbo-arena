@@ -62,17 +62,14 @@ function pace(raw) {
 }
 const CAP30 = { t: 0, shown: false };
 function cap30(dt) {
-  // v24.5: only once the automatic picture steps are settled (while it still tries lighter steps, 30 fps is not the
+  // only once the automatic picture steps are settled (while it still tries lighter steps, 30 fps is not the
   // battery saver)
   if (CAP30.shown || !RACE.go || PAUSED || st.fin || !QA.done) return;
   if (PACE.p > 1 / 40 && PACE.p < 1 / 25) {
     CAP30.t += dt;
     if (CAP30.t > 3) {
       CAP30.shown = true;
-      note('Nur 30 FPS: Stromsparmodus an? Für 60 FPS ausschalten', '#ffd27a');
-      const m = $('msg');
-      clearTimeout(flash.t);
-      flash.t = setTimeout(() => m.classList.remove('on'), 4500);
+      note('Nur 30 FPS: Stromsparmodus an? Für 60 FPS ausschalten', '#ffd27a', 4.5);
     }
   } else {
     CAP30.t = 0;

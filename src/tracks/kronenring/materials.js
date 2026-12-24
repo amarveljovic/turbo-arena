@@ -151,7 +151,7 @@ const patM = boxMap(mat('#2c6470', { metalness: 0.25, roughness: 0.5 }), 1 / 4, 
 const woodM = grainMat(mat('#7a5433', { roughness: 0.8 }), 1 / 1.1, 1 / 1.1);
 const ironM = mat('#3a3d44', { metalness: 0.6, roughness: 0.45 });
 
-// v13 art pass: stone balustrades with pillars, gold lanterns and crown banners along the ground sections; crenellated
+// art pass: stone balustrades with pillars, gold lanterns and crown banners along the ground sections; crenellated
 // parapets on raised parts
 const aGoldM = mat('#d2a444', { metalness: 0.85, roughness: 0.28 });
 const aBurgM = mat('#7d1730', { roughness: 0.75 });

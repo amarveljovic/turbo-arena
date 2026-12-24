@@ -144,7 +144,7 @@ function finish(r) {
     big.classList.remove('on');
     ceStart();
   }, 2400);
-  // v21.8: podium ceremony first, the result card comes up at its end  // v20.6: 2.4 s to see AyVe's face first (a
+  // podium ceremony first, the result card comes up at its end  // 2.4 s to see AyVe's face first (a
   // restart inside these 2.4 s must not bring the old result card up)
 }
 function fillResults() {

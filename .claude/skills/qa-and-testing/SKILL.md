@@ -11,16 +11,19 @@ description: Turbo Arena QA (which test to run, regression, bug list, owner play
 ## Testkarte (Befehle in `tests/README.md`)
 | Änderung | Test |
 |---|---|
-| Lenkung, Drift, Fahrgefühl | `drift.js` (R+L), `steer.js`, `feel.js` / `feel21.js` |
-| Wände, Strecke, Sturz | `walls.js`, `respawn.js` |
-| Items, Treffer | `items14.js`, `multihit.js`, `balls.js`, `dbl.js` |
-| KI, Rennen | `race.js`, `ai.js`, `rivals.js` |
-| Fahrer, Modelle | `rider.js`, `rider_podium.js`, `loadsize.js` |
-| Touch, Pause, Spielstand | `touch.js`, `pause.js`, `save.js` |
-| Leistung, Hänger, Speicher | `hitch.js`, `bench.js`, `perf18.js`, `leak.js` |
-| Release | `accept.js` + Leistung + ein volles KI-Rennen |
+| Umbau ohne Spieländerung | `same.js` vorher und nachher, beide Strecken |
+| Lenkung, Drift, Fahrgefühl | `physik.js`, `gelaende.js` |
+| Werte der Fahrer, Fahrzeuge, Räder | `balance.js` |
+| Wände, Strecke, Sturz | `track_walls.js`, `edge_fall.js`, `respawn.js` |
+| Items, Treffer, Edelsteine | `items14.js`, `regeln.js` |
+| KI, Rennen | `track_race.js` |
+| Modelle, Gesichter, Bilder | `studio.js`, `modelle.js`, `figuren.html` |
+| Klang | `sfxtest.js` |
+| Touch, Pause, Spielstand | `touch.js`, `auto.js`, `pause.js`, `save.js` |
+| Leistung, Hänger, Speicher | `leistung.js`, `neustart.js`, `loadsize.js` |
+| Release | `alle.js` (alles zusammen, vier zugleich) |
 
-Testkopie immer mit `python3 tests/mk.py "$PWD/index.html"` nach `python3 tools/build.py`.
+Testkopie immer mit `python3 tests/mk.py "$PWD/index.html"` nach `python3 tools/build.py` (`alle.js` macht das selbst).
 
 ## Status-Stufen
 Siehe `CLAUDE.md`. Ergebnisse mit echten Zahlen, nie „bestanden“ ohne Lauf. Wackelige Tests als wackelig nennen (Quote).
@@ -51,8 +54,8 @@ Notizen vom iPhone (Stichpunkte, Sprachnotiz-Text) werden zu einer sortierten Li
 Ablage nur bei Bedarf: `design/studio/playtests/datum.md`.
 
 ## Release-Checkliste
-Build-Version erhöht (`BUILD` in `src/game/loading.js`, `build.py` zieht `sw.js` nach) · kurzer Test pro Änderung grün · volles KI-Rennen alle im Ziel ·
-`hitch.js` 0 neue Programme · Konsole ohne Fehler · PR mit Beschreibung · **Merge erst nach Freigabe des Owners** · Pages-Deploy über Actions-Run prüfen.
+Build-Version erhöht (`BUILD` in `src/core/version.js`, `build.py` zieht `sw.js` nach) · kurzer Test pro Änderung grün · `alle.js` ohne Fehler ·
+`leistung.js` 0 neue Programme · Konsole ohne Fehler · PR mit Beschreibung · **Merge erst nach Freigabe des Owners** · Pages-Deploy über Actions-Run prüfen.
 
 ## Rückmeldung an den Owner
 In klaren Worten: was geht, was nicht und was er auf dem iPhone testen soll (höchstens 3 Punkte). Sichtprüfungen laufen intern. Bilder gibt es nur auf Wunsch oder bei wichtigen Gestaltungsentscheidungen, keine Protokoll- oder Bildermengen.

@@ -1,4 +1,4 @@
-// ---------- v16 minimap: head portraits taken once from each rider's own model; position from race progress (so bridge
+// ---------- minimap: head portraits taken once from each rider's own model; position from race progress (so bridge
 // and underpass never mix up), smoothed; a confirmed hit wobbles the head once (separate from the position) ----------
 const MM = { url: [], g: [], w: [], d: [] };
 function mkHeads() {

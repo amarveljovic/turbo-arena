@@ -74,7 +74,7 @@ function drawItem(place, held = [], rnd = Math.random, real = place, gap = 0, la
   const w = [];
   for (const k of IKEYS) {
     let x = WT[k][b];
-    // v24.3 Rakete: only real places 7-12, rarest at 7, more likely the further back and the bigger the gap to the
+    // Rakete: only real places 7-12, rarest at 7, more likely the further back and the bigger the gap to the
     // leader
     if (k === 'comet') x = real >= 7 && lap >= 2 ? (real - 6) * 0.9 * (0.25 + Math.min(gap / 200, 1.5) * 1.1) : 0;
     if (
@@ -105,5 +105,5 @@ const PRJ = {
   hook: { fin: 0.6, hw: 0, name: 'Greifarm' },
   curse: { fin: 0.3, hw: 0, name: 'Königsfluch' }
 };
-// v21.2 hit levels: light .8 s, medium 1.2 s, heavy 2 s (ITEMS.md)
+// hit levels: light .8 s, medium 1.2 s, heavy 2 s (ITEMS.md)
 const DUR = { slip: 0.8, mine: 2, drone: 1.2, tumble: 1.2, ball: 1.2 };

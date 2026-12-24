@@ -120,10 +120,7 @@ function spellStep(r, dt) {
     const side = Math.abs(CAR.steer) > 0.6 ? Math.sign(CAR.steer) : 0;
     if (side && side !== r.invS) {
       r.invS = side;
-      if (++r.invN >= 4) {
-        r.invert = 0;
-        if (r.me) flash('Käfer abgeschüttelt!', '#9ff3e0');
-      }
+      if (++r.invN >= 4) r.invert = 0;
     }
     CAR.steer = -CAR.steer;
   }

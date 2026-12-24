@@ -46,7 +46,7 @@ function hudRoll(dt) {
   const step = el < 0.65 ? 0.055 : el < 0.9 ? 0.11 : 0.2;
   const ix = Math.floor(el / step);
   if (ix !== rollUI.last) {
-    rollUI.last = ix; // v24.2: with a double box both slots spin at the same time
+    rollUI.last = ix; // with a double box both slots spin at the same time
     if (two || !back) $('itemIcon').innerHTML = slotImg(IKEYS[(ix * 5 + st.id) % IKEYS.length], 0);
     if (two || back) $('item2Icon').innerHTML = slotImg(IKEYS[(ix * 5 + st.id + (two ? 3 : 0)) % IKEYS.length], 0);
     sfx('tick');
@@ -54,7 +54,7 @@ function hudRoll(dt) {
 }
 const incEl = $('inc');
 let incType = null;
-// v21.2: edge arrow showing which side the incoming item comes from (camera frame), vibration once per warning
+// edge arrow showing which side the incoming item comes from (camera frame), vibration once per warning
 const incArr = $('incArr');
 function hudIncoming() {
   const inc = st.inc;

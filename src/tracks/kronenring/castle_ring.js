@@ -156,7 +156,7 @@ const CZ = 30;
   }
 }
 
-// v17: a paler second ring of hills far behind (no fog: it is the haze), so the landscape has three depths
+// a paler second ring of hills far behind (no fog: it is the haze), so the landscape has three depths
 {
   const gs = [];
   const cc = [new T.Color('#b99bc6'), new T.Color('#c9a6c4')];
@@ -181,7 +181,7 @@ const CZ = 30;
   S.add(hm);
   MAPM.hills = hm;
 }
-// castle skyline (v17): groups of Meshy towers, curtain walls and a gatehouse around the course, so every view has the
+// castle skyline: groups of Meshy towers, curtain walls and a gatehouse around the course, so every view has the
 // castle behind it. Each group is its own instanced draw per model (culled when out of view); reduced models, no
 // shadows.
 {

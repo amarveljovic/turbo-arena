@@ -41,7 +41,7 @@ function promote(r) {
   if (!r.me) aiArm(r, r.item);
   return true;
 }
-// v21.2 fairness: far behind the leader counts as a worse place (stronger items), the box draw itself stays the weight
+// fairness: far behind the leader counts as a worse place (stronger items), the box draw itself stays the weight
 // table
 function fairPlace(r) {
   const lead = standings()[0];

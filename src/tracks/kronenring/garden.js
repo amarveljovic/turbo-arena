@@ -1,4 +1,4 @@
-// ---------- v18 garten: castle garden in the infield of the first right-hand bend (reference 02)
+// ---------- garten: castle garden in the infield of the first right-hand bend (reference 02)
 // Behind the low stone border of the inner side: blossoms, ferns and grasses in front, loose bushes with lawn between
 // them, one big deciduous tree with a forked trunk, smaller deciduous trees and darker firs behind. The plants are the
 // CC0 "Ultimate Stylized Nature" models by Quaternius (tools/garden.py -> garden.glb, garden_atlas.webp,
@@ -498,7 +498,7 @@ function gardenBuild(scene) {
     S.add(m);
     return m;
   };
-  // Shadows (v18.3): the cut-out leaves were the most expensive thing in the shadow pass (ten and more layers of leaf
+  // Shadows: the cut-out leaves were the most expensive thing in the shadow pass (ten and more layers of leaf
   // cards over each other in the shadow map, each texel looked up in the atlas). The plants themselves cast no shadow
   // now; a plain shape per crown (ball, cone for a fir) and per trunk does it for them. It writes neither colour nor
   // depth into the picture, so only its shadow shows.

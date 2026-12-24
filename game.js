@@ -261,10 +261,9 @@ const DRIFTART = {
 // mal Mini-Turbo-Wert des Sets. Gezählt wird die Kurve, die man wirklich fährt; an der Wand zählt nichts.
 // Ergebnis mit neutralem Stick: blau nach ≈ 1,0 s, orange ≈ 2,1 s, lila ≈ 3,2 s ab dem Hüpfer.
 const LADUNG = { proBild: [3.2, 4.9], tempoMin: 10, tempoVoll: 24, miniAnteil: 0.5 };
-// Stufen 1, 2, 3: nötige Einheiten, Funkenfarbe, Name
+// Stufen 1, 2, 3: nötige Einheiten, Funkenfarbe
 const LV = [216, 462, 708];
 const LVC = ['#3fa9ff', '#ff8a1f', '#c04dff'];
-const LVN = ['Blauer', 'Oranger', 'Lila'];
 // Drift-Turbo je Stufe: [Dauer, Tempo-Faktor, Schub 1/s]
 const BOOST = [
   [0.633, 1.25, 14],
@@ -703,7 +702,7 @@ const TRACK = {
   floor: (i, lat) => 0,
   // side slope of the road (+ = driver's left side higher): vehicles and camera lean with it
   bank: i => 0,
-  // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}; null = the guard carries him
+  // where a rider who dropped into a shallow gap goes on: {i, o, h}; null = the guard carries him
   gapBack: r => null,
   // a gap without a bottom: whoever drops into it falls and is carried back by the guard
   deepGap: i => false,
@@ -1221,7 +1220,7 @@ for (let i = 0; i < N; i++) {
   }
   for (let i = SEC.tun1 + 1; i < N && !ELV[i]; i++) WL[i] = TW;
 }
-// v15.1: WF = inner face of the wall as it is drawn (ground: the stone balustrade stands just outside WL; rampart,
+// WF = inner face of the wall as it is drawn (ground: the stone balustrade stands just outside WL; rampart,
 // bridges and tunnel: the wall is at WL). GRASS = there is grass beside the road (ground only, wide shoulders)
 const WF = [];
 const GRASS = [];
@@ -1232,7 +1231,7 @@ for (let i = 0; i < N; i++) {
   WF.push(okR(i) ? WL[i] + 0.38 : TUN[i] ? WL[i] - 1.2 * sm(Math.min(i - SEC.tun0, SEC.tun1 - i) / 12) : WL[i]);
   GRASS.push(!TUN[i] && !ELV[i] && WL[i] > W + KB + 1.5);
 }
-// v20.6 (tests/walls.js): where something drawn stands inside the usual wall line, the wall is where it is: castle gate
+// where something drawn stands inside the usual wall line, the wall is where it is: castle gate
 // piers, the iron threshold and the first (thicker) tunnel beams, the exit piers, a pier where the rampart starts, the
 // bell bridge parapet
 for (const [i0, i1, f] of [
@@ -1254,7 +1253,7 @@ const openEdge = i => {
   return i >= SEC.bridge0 + 12 && i <= SEC.bridge1 - 12;
 };
 const RESPAWN_T = 2.0;
-// v24.9: what stands at the open edge is solid (physics/walls_respawn.js edgePush): the gold posts (drawn by
+// what stands at the open edge is solid (physics/walls.js edgePush): the gold posts (drawn by
 // world/rampart.js from this list), the stone pillars, the ends of the parapet where the open part begins and ends, and
 // the two bell towers (bell_tower.js, 4.2 m square).
 // Boxes in track coordinates: point i, side offset o, half length hs / half width hl, height above the deck y0..y1.
@@ -1314,8 +1313,8 @@ SEC.critters.push(
   { i: 948, n: 1, type: 'guard', lo: 1.2, hi: W - 1.2 }
 );
 // bell: pendulum across the bridge; time-driven so every rider sees the same bell
-// v18: c is the lateral rest position of the bell (driver's left = +). Up to v17.2 the visible bell hung mirrored to
-// its hit area; now pivot, swing, shadow, zone, sound and hit circle all come from the same BELL.lat
+// c is the lateral rest position of the bell (driver's left = +); pivot, swing, shadow, zone, sound and hit circle all
+// come from the same BELL.lat
 const BELL = {
   i: SEC.bellI,
   c: 2.2,
@@ -1331,7 +1330,7 @@ const BELL = {
   prev: 0,
   pfq: 0
 };
-// v24.9 the bell towers with their brackets, the block and bay before the left one, the round gate towers at both ends
+// the bell towers with their brackets, the block and bay before the left one, the round gate towers at both ends
 // of the arch (measured from the drawn scene: tests/edge_fall.js); cr = round tower radius
 for (const s of [1, -1])
   EDGE.obs.push({ i: SEC.bellI, o: s * (EDGE.tow - 0.3), hs: 4.4, hl: 2.1, y0: -9, y1: BELL.piv + 6 });
@@ -1359,7 +1358,7 @@ for (const sg of [1, -1]) {
     }
   }
 }
-// v16 danger zone of the bell: a soft red patch on the road that follows the bell and glows strongest at the bottom of
+// danger zone of the bell: a soft red patch on the road that follows the bell and glows strongest at the bottom of
 // its swing
 function bellZone() {
   const m = new T.Mesh(
@@ -1376,7 +1375,7 @@ function bellZone() {
   m.renderOrder = 3;
   S.add(m);
   BELL.zone = m;
-  // v18: a dark, soft shadow straight under the bell. Its dark core is exactly the hit circle of step() (BELL.r + .55
+  // a dark, soft shadow straight under the bell. Its dark core is exactly the hit circle of step() (BELL.r + .55
   // m), so what the eye reads as "under the bell" is what counts; it gets lighter while the bell rises towards the
   // turning points
   const R = (BELL.r + 0.55) / 0.8;
@@ -1471,10 +1470,7 @@ function walkersStep(dt) {
             r.bump = 0.4;
             r.dDir = 0;
             r.dT = 0;
-            if (r.me) {
-              sfx('bump');
-              flash('Rums!', '#ffd27a');
-            }
+            if (r.me) sfx('bump');
           }
         }
       } else if (d2 > 16) {
@@ -1501,12 +1497,12 @@ function walkersDodge(r, to) {
   }
   return to;
 }
-// ---------- v17 real surfaces: photo textures (Poly Haven, CC0, see assets/tex/QUELLEN.md) loaded at boot ----------
+// ---------- real surfaces: photo textures (Poly Haven, CC0, see assets/tex/QUELLEN.md) loaded at boot ----------
 // TX holds the loaded textures; TXA lists what to do once one has arrived. Until then (or if a file is missing) the
 // drawn canvas textures below stay in place, so the game never waits on them.
 const TX = {};
 const TXA = [];
-// ---------- v17 Meshy scenery (castle palace, towers, gatehouse, belfries, clockwork): each model is one mesh with one
+// ---------- Meshy scenery (castle palace, towers, gatehouse, belfries, clockwork): each model is one mesh with one
 // texture, drawn as instances at fixed places. They stream in after the start screen is ready (until then the simple
 // code shapes stand there) and neither cast nor receive shadows. One shared shader, compiled at boot by a hidden dummy,
 // so nothing stalls mid-race. ----------
@@ -1578,7 +1574,7 @@ function mapNext() {
     nx
   );
 }
-// ---------- v18 tribuene: stands with four ranks, wooden benches, stairs, castle wall with doorways; the eight fan
+// ---------- tribuene: stands with four ranks, wooden benches, stairs, castle wall with doorways; the eight fan
 // characters and their cheer ----------
 // Spectators: eight fan characters (fox, frog, robot, moth, human, plant figure, raccoon, alien) from
 // assets/models/map/fans.glb, all on ONE atlas (assets/tex/fans_atlas.webp). They are pre-arranged as double blocks of
@@ -2005,7 +2001,7 @@ function fanBuild(scene) {
     });
   }
   if (CROWD.shop) CROWD.shop({ src, put, raw, UW, UH });
-} // v18: the robot and the fox of the workshop tunnel are two more figures of the same kind
+} // the robot and the fox of the workshop tunnel are two more figures of the same kind
 CROWD.Y0 = 0.6;
 CROWD.RH = 1.15;
 CROWD.RD = 2.4;
@@ -2784,7 +2780,7 @@ const patM = boxMap(mat('#2c6470', { metalness: 0.25, roughness: 0.5 }), 1 / 4, 
 const woodM = grainMat(mat('#7a5433', { roughness: 0.8 }), 1 / 1.1, 1 / 1.1);
 const ironM = mat('#3a3d44', { metalness: 0.6, roughness: 0.45 });
 
-// v13 art pass: stone balustrades with pillars, gold lanterns and crown banners along the ground sections; crenellated
+// art pass: stone balustrades with pillars, gold lanterns and crown banners along the ground sections; crenellated
 // parapets on raised parts
 const aGoldM = mat('#d2a444', { metalness: 0.85, roughness: 0.28 });
 const aBurgM = mat('#7d1730', { roughness: 0.75 });
@@ -2814,7 +2810,7 @@ const elvR = j => ELV[idw(j)] && !TUN[idw(j)];
 const UBR = i => i >= 146 && i <= 226; // UBR: the straight under the bell bridge
 // where the edge wall stands at index i on side s: [offset of its centre line, extra height]
 const edgeAt = (i, s) => (elvR(i) ? [s * (PWr + 0.35), 0.25] : okR(i) ? [s * (BOf(i) + 0.27), 0] : null);
-// ---------- v18 kit: shared castle parts for the nine reference places
+// ---------- kit: shared castle parts for the nine reference places
 // Shared parts for the reference places (stadium gate, workshop entrance, outer wall, bell arch): round towers with
 // slate cones, wedge-stone arches, wall lanterns whose light shows on the stone, pennants, ivy and flowers. Static
 // parts use the shared stone, roof and gold materials, so bakeStatic folds them into the existing draw calls; plants
@@ -3502,7 +3498,7 @@ function kitFlush() {
   ban[0].count = bq[0];
   ban[1].count = bq[1];
   S.add(pil, cap, lan, glass, bp, arm, ban[0], ban[1]);
-  // flower boxes between the pillars: stone troughs with pink and white blossoms (v24.9: none floating over the open
+  // flower boxes between the pillars: stone troughs with pink and white blossoms (none floating over the open
   // edge of the bell bridge)
   const PLANT = [[], [], [], [], [], []];
   const nF = Math.ceil(N / 24) * 2;
@@ -3547,7 +3543,7 @@ function kitFlush() {
   S.add(fbox, flo);
   dm.scale.set(1, 1, 1);
   dm.rotation.set(0, 0, 0);
-  // v17: Meshy planter (320 triangles) takes their place when it has streamed in
+  // Meshy planter (320 triangles) takes their place when it has streamed in
   mapAdd(
     'flower_planter_f',
     PLANT,
@@ -3556,7 +3552,7 @@ function kitFlush() {
     },
     0.2
   );
-  // v17: tall stone-footed lanterns (Meshy, 600 triangles) at the special places: start line, castle gate, final ramp
+  // tall stone-footed lanterns (Meshy, 600 triangles) at the special places: start line, castle gate, final ramp
   {
     const gl = [];
     for (const i of [SEC.gate - 18, SEC.gate - 46, 2096, 2164, N - 34, N - 150, 34, 118])
@@ -3738,7 +3734,7 @@ function kitFlush() {
       stoneD,
       false
     );
-    // ---------- v18 gate: stadium gate (reference 01 and 09)
+    // ---------- gate: stadium gate (reference 01 and 09)
     // The viaduct becomes a castle gate between the stands: a ring of wedge stones around the arch on both faces, a
     // keystone with the crown crest, ribs that carry the stone courses through the vault, a round tower on each side
     // (outside the parapet, the deck stays as wide as it was), lanterns that light piers and vault, garlands, flower
@@ -3898,7 +3894,7 @@ function kitFlush() {
           kitLit(TAG, sx * (A - 3.4), aY(sx * (A - 3.4)) - 0.56, p.z, sx * 0.75, -1, 0, 9.5, '#ffb866', 0.5);
         }
       }
-      // garlands under the parapet (v24.9: hung from under the deck edge, so a fall over the open edge does not pass
+      // garlands under the parapet (hung from under the deck edge, so a fall over the open edge does not pass
       // through them), flower boxes on corbels
       {
         const drape = (x0, x1, sag) => {
@@ -3990,7 +3986,7 @@ function kitFlush() {
       const p = at(i, s * (PW - 2));
       const pr = add(RB(5, EL[idw(i)] + 0.4, 5, 0.4, 2), stoneD, S, p.x, (EL[idw(i)] - 0.2) / 2, p.z);
       pr.rotation.y = yawAt(i);
-      // v16 bridge bearings: an iron cap wider than the pier with two brass rollers under the deck
+      // bridge bearings: an iron cap wider than the pier with two brass rollers under the deck
       const bg = new T.Group();
       bg.position.set(p.x, EL[idw(i)] - 0.55, p.z);
       bg.rotation.y = yawAt(i);
@@ -4830,7 +4826,7 @@ const NEART = [];
   const WIN0 = a + 64;
   const WIN1 = a + 148;
   const inWin = k => k >= WIN0 && k < WIN1;
-  // v18: bays in the left wall (machine, robot niche, two workbench niches), see "v18 tunnel"
+  // bays in the left wall (machine, robot niche, two workbench niches), see "life in the workshop tunnel"
   const BAYS = [
     [a + 32, a + 53],
     [a + 57, a + 65],
@@ -4862,7 +4858,7 @@ const NEART = [];
     b,
     k => !inWin(k)
   );
-  // v15.1: a raised stone walkway along both walls; its kerb is where a car touches (WF), the workshop props stand on
+  // a raised stone walkway along both walls; its kerb is where a car touches (WF), the workshop props stand on
   // it
   {
     const wk = k => WF[k];
@@ -5044,7 +5040,7 @@ const NEART = [];
         }
       }
     }
-    // v18: the big wheel, its gears, the rope winch and the counterweight are built further down ("v18 tunnel"); they
+    // the big wheel, its gears, the rope winch and the counterweight are built further down ("life in the workshop tunnel"); they
     // are baked into one mesh each
     MECH.bake = () => {
       [MECH.fly, MECH.g1, MECH.g2, MECH.g3, MECH.cw].forEach(plainBake);
@@ -5070,7 +5066,7 @@ const NEART = [];
   );
   let k = 0;
   let l = 0;
-  // v18: the first frame right behind the stone arch is half again as strong; every frame carries dark iron fittings
+  // the first frame right behind the stone arch is half again as strong; every frame carries dark iron fittings
   // (shoes at the feet, straps at the joints), and the lamps hang in a row over the middle of the road, so the
   // direction of the tunnel shows from outside
   const IRON = [];
@@ -5214,7 +5210,7 @@ const NEART = [];
   barrel.count = q;
   S.add(crate, barrel);
   dm.scale.set(1, 1, 1);
-  // ---------- v18 tunnel: life in the workshop tunnel (reference 05)
+  // ---------- tunnel: life in the workshop tunnel (reference 05)
   // The big copper wheel is a working part of the bell's machinery: it sits on an axle carried by a timber trestle in
   // front and a wall bearing behind, its brass gear drives a second gear and that one the pinion of the rope winch; the
   // rope runs over a sheave under the beam and carries the counterweight in its guide rails. Everything follows the ONE
@@ -5776,7 +5772,7 @@ const NEART = [];
       MECH.dust = dust;
     }
   }
-  // v17: steam machines (Meshy, 2500 triangles) against the walls (v20.6: pushed back onto the walkway, they stuck out
+  // steam machines (Meshy, 2500 triangles) against the walls (pushed back onto the walkway, they stuck out
   // over the kerb) and little brass mechanics with their tool carts beside them
   {
     const mc = [];
@@ -5817,7 +5813,7 @@ const NEART = [];
     S.add(g);
     add(archGeo(2 * TWo + 9, TH + 9.5, 2 * TWo - 0.2, 6.2, TH + 4.4, 7.2), stoneM, g, 0, 0, 0);
     for (const z of dir > 0 ? [3.75] : [-3.75, 3.75])
-      // v16: deeper gate with a darker voussoir ring at the facefor(const s
+      // deeper gate with a darker voussoir ring at the facefor(const s
       // of[1,-1]){add(RB(3.4,TH+9.5,5.2,.3,2),stoneM,g,s*(TWo+3.2),(TH+9.5)/2-.3,0);add(new
       // T.ConeGeometry(2.9,3.4,4),patM,g,s*(TWo+3.2),TH+10.8,0).rotation.y=Math.PI/4}
       add(archGeo(2 * TWo + 0.9, TH + 5.2, 2 * TWo - 0.2, 6.2, TH + 4.4, 0.7), stoneD, g, 0, 0, z);
@@ -5836,7 +5832,7 @@ const NEART = [];
       for (let x = -TWo + 1; x <= TWo; x += 3.4)
         add(new T.SphereGeometry(0.28, 10, 8), bulbs, g, x, TH + 1.9, dir * 2.1, false);
     if (dir > 0) {
-      // ---------- v18 werk: entrance of the castle workshop (reference 04)
+      // ---------- werk: entrance of the castle workshop (reference 04)
       // The entrance takes over the architecture of the stadium gate: wedge stones with a crowned keystone, two round
       // towers with slate cones, burgundy crown banners and lanterns. Its own mark is the dark wooden sign with the
       // copper gear (it turns with the clockwork inside). The strong first timber frame stands right behind the stone
@@ -6066,7 +6062,7 @@ const BELLG = new T.Group();
   bellBody.scale.setScalar(BELL.vs);
   bellBody.material.side = T.DoubleSide;
   bellBody.userData.nomerge = true;
-  // v18: the dark clapper hangs in the bell on its own joint and follows the swing a little late (render)
+  // the dark clapper hangs in the bell on its own joint and follows the swing a little late (render)
   {
     const cl = new T.Group();
     cl.position.set(0, -BELL.len + 3.3, 0);
@@ -6082,7 +6078,7 @@ const BELLG = new T.Group();
   BELLG.userData.g = g;
   BELLG.userData.body = bellBody;
   bellBody.castShadow = false;
-  // ---------- v18 glocke: bell arch (reference 07)
+  // ---------- glocke: bell arch (reference 07)
   // The bell arch after the reference: wedge stones with a crowned keystone on both faces of the arch, lit windows,
   // crown banners and lanterns on the two slender towers, the oak beam in iron bearings, a gear with a chain that is
   // led down the side of the left tower into a small lit workshop bay under it. Position, swing and hit area of the
@@ -6198,7 +6194,7 @@ const BELLG = new T.Group();
   for (const s of [1, -1])
     for (const y of [4, 10]) add(new T.BoxGeometry(4.4, 0.35, 4.4), copperM, g, s * ox, y, 0, false);
 }
-// ---------- v18 mauer: left outer wall before the right-hand bend (reference 06)
+// ---------- mauer: left outer wall before the right-hand bend (reference 06)
 // A long castle wall on the left behind the trees: strong buttresses that get slimmer towards the top, a wall walk with
 // merlons, a recessed oak side gate with two lanterns and a crown banner, ivy at some pier feet, a round tower at each
 // end. The real sun stands behind this wall, so its evening light is painted: the road side glows warm by itself
@@ -6611,7 +6607,7 @@ const CZ = 30;
   }
 }
 
-// v17: a paler second ring of hills far behind (no fog: it is the haze), so the landscape has three depths
+// a paler second ring of hills far behind (no fog: it is the haze), so the landscape has three depths
 {
   const gs = [];
   const cc = [new T.Color('#b99bc6'), new T.Color('#c9a6c4')];
@@ -6636,7 +6632,7 @@ const CZ = 30;
   S.add(hm);
   MAPM.hills = hm;
 }
-// castle skyline (v17): groups of Meshy towers, curtain walls and a gatehouse around the course, so every view has the
+// castle skyline: groups of Meshy towers, curtain walls and a gatehouse around the course, so every view has the
 // castle behind it. Each group is its own instanced draw per model (culled when out of view); reduced models, no
 // shadows.
 {
@@ -6759,7 +6755,7 @@ const leafT = canvasTex(256, 256, (g, w, h) => {
 const leafM = rim(mat('#fff', { map: leafT, roughness: 0.85, envMapIntensity: 0.4 }), '#ffd9a8', 0.22);
 const barkM = mat('#6e4c30', { roughness: 0.85 });
 const treeSpots = [];
-// v16: own Blender trees (3 kinds) and bushes (2 kinds), vertex-coloured, solid crowns (nothing flickers in the
+// own Blender trees (3 kinds) and bushes (2 kinds), vertex-coloured, solid crowns (nothing flickers in the
 // distance), one instanced draw per kind, wind sways from the height up with a phase from each plant's position (never
 // in step)
 const VEG = {
@@ -6829,7 +6825,7 @@ function vegBuild() {
   });
   VEG.meshes = [...trees, ...bu];
 }
-// ---------- v18 garten: castle garden in the infield of the first right-hand bend (reference 02)
+// ---------- garten: castle garden in the infield of the first right-hand bend (reference 02)
 // Behind the low stone border of the inner side: blossoms, ferns and grasses in front, loose bushes with lawn between
 // them, one big deciduous tree with a forked trunk, smaller deciduous trees and darker firs behind. The plants are the
 // CC0 "Ultimate Stylized Nature" models by Quaternius (tools/garden.py -> garden.glb, garden_atlas.webp,
@@ -7329,7 +7325,7 @@ function gardenBuild(scene) {
     S.add(m);
     return m;
   };
-  // Shadows (v18.3): the cut-out leaves were the most expensive thing in the shadow pass (ten and more layers of leaf
+  // Shadows: the cut-out leaves were the most expensive thing in the shadow pass (ten and more layers of leaf
   // cards over each other in the shadow map, each texel looked up in the atlas). The plants themselves cast no shadow
   // now; a plain shape per crown (ball, cone for a fir) and per trunk does it for them. It writes neither colour nor
   // depth into the picture, so only its shadow shows.
@@ -7458,7 +7454,7 @@ function gardenBuild(scene) {
   S.add(m);
 }
 // ---------- Kronenring: trees, water, clouds, birds, mill and the far horizon ----------
-// v18: a spot inside the castle garden keeps its place in the list (the random sequence and the split into kinds stay
+// a spot inside the castle garden keeps its place in the list (the random sequence and the split into kinds stay
 // as they were) but gets size 0
 function tree(x, z, s, m = 4, i) {
   if (!freeOk(x, z, m + s * 2.4)) return;
@@ -7483,7 +7479,7 @@ for (let k = 0; k < 340; k++) {
   const r = 120 + rnd() * 215;
   tree(CX + Math.cos(a) * r, CZ + Math.sin(a) * r * 0.85, 1.1 + rnd() * 1.1, 8);
 }
-// v17: Meshy oak and fir stand next to the road (streamed after the start, 900 / 750 triangles each, six groups along
+// Meshy oak and fir stand next to the road (streamed after the start, 900 / 750 triangles each, six groups along
 // the lap so whole groups drop out of view), each with a soft ground shadow; the small Blender kinds remain for the
 // rest of the park
 {
@@ -7515,7 +7511,7 @@ for (let k = 0; k < 340; k++) {
   }
   treeSpots.length = 0;
   treeSpots.push(...rest);
-  // v18: the trees in front of the left outer wall (reference 06) come from a fixed list, see the wall
+  // the trees in front of the left outer wall (reference 06) come from a fixed list, see the wall
   for (const [i, o, s, kind] of KIT.treesL || []) {
     const p = at(i, o);
     const g = Math.min(5, ((i / N) * 6) | 0);
@@ -7623,7 +7619,7 @@ for (let k = 0; k < 340; k++) {
     BU.getMatrixAt(q, dm.matrix);
     VEG.bush.push(dm.matrix.clone());
   }
-  // v17: every third hedge is a flowering ball (Meshy, 400 triangles), sunk a little into the ground
+  // every third hedge is a flowering ball (Meshy, 400 triangles), sunk a little into the ground
   const fl = [];
   VEG.bush = VEG.bush.filter((mx, q) => {
     if (q % 3 !== 2) return true;
@@ -7737,7 +7733,7 @@ const clouds = [];
   S.add(cl);
   clouds.push(cl);
 }
-// v17: long thin cloud streaks low in the sky, lit warm from below; most of them on the sun side
+// long thin cloud streaks low in the sky, lit warm from below; most of them on the sun side
 {
   const gs = [];
   const sa = Math.atan2(-0.32, -0.8);
@@ -7760,7 +7756,7 @@ const clouds = [];
   S.add(st);
   clouds.push(st);
 }
-// v17: three small flocks of birds circling over the palace side, the stadium and the bell tower (one draw each, all
+// three small flocks of birds circling over the palace side, the stadium and the bell tower (one draw each, all
 // motion in the shader)
 {
   const g0 = new T.BufferGeometry();
@@ -7874,7 +7870,7 @@ const matSig = m => {
     m.onBeforeCompile ? String(m.onBeforeCompile).length : ''
   ].join('/'));
 };
-// v18: untextured standard materials (iron, gold, brass, copper, joints, dark wood, burgundy cloth ...) differ only in
+// untextured standard materials (iron, gold, brass, copper, joints, dark wood, burgundy cloth ...) differ only in
 // colour, roughness and metalness. bakeStatic writes those three into vertex attributes, so all such parts of a cell
 // are one draw call instead of one per material.
 const PLAIN = new Map();
@@ -7969,7 +7965,7 @@ function bakeStatic(skipRoots) {
       // long ribbons keep their own draw call
       const big = g.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) > CELL * 0.8;
       if (!big) {
-        // v18: plain parts of a cell are one pile whatever their shadow flags; elsewhere a raised part that only
+        // plain parts of a cell are one pile whatever their shadow flags; elsewhere a raised part that only
         // receives shadows joins the casting pile
         const pl = isPlain(o.material);
         let lift = pl;
@@ -8084,7 +8080,7 @@ function bakeStatic(skipRoots) {
     m.matrixAutoUpdate = false;
     S.add(m);
     after++;
-    // v18: a merged pile of small parts (lantern cages, iron fittings, joints, gold knobs) is not drawn once its parts
+    // a merged pile of small parts (lantern cages, iron fittings, joints, gold knobs) is not drawn once its parts
     // are below about a pixel
     {
       let rs = 0;
@@ -8114,7 +8110,7 @@ function bakeStatic(skipRoots) {
     L.length
   ]);
 }
-// ---------- v24.5 fewer shader switches per frame, same picture ----------
+// ---------- fewer shader switches per frame, same picture ----------
 // three.js looks up a new shader each time one material is drawn on another mesh kind (instanced / plain, skinned,
 // morphs), and draws see-through two-sided parts twice with a material rebuild in between. That cost about 40 look-ups
 // per frame.
@@ -8236,7 +8232,7 @@ function setsTick() {
   }
 }
 // ---------- Kronenring: last step of building the scenery: shared stone, photo textures, merging what never moves ----------
-// v17: every copy of the two stone materials becomes the one shared material again (they only differed by being a
+// every copy of the two stone materials becomes the one shared material again (they only differed by being a
 // copy), then the photo textures are queued for them
 S.traverse(o => {
   const m = o.material;
@@ -8573,7 +8569,7 @@ const SKID = (() => {
     }
   };
 })();
-// ---------- v18 fireworks: the show of the last lap (each track lays out its own, see fireworkShow below)
+// ---------- fireworks: the show of the last lap (each track lays out its own, see fireworkShow below)
 // One mesh of spark streaks, built once at load and moved in its vertex shader: one draw call, nothing is made at race
 // time.
 // FW.fire() starts the show. Its only caller is the lap code of the human player (last lap, own progress), once per
@@ -8748,12 +8744,12 @@ window.__fw = FW;
 // ---------- input ----------
 const inp = { steer: 0, gas: false, drift: false, back: false, aimY: 0 };
 const lookBack = () => inp.back || !!keys.KeyQ;
-// v24.7 aim with the thumb stick: pulled down = backwards (-> 1), pushed up = forwards (-> -1); read when an item is
+// aim with the thumb stick: pulled down = backwards (-> 1), pushed up = forwards (-> -1); read when an item is
 // used (keyboard: Q = back)
 const aimY = () => inp.aimY;
 const pad = $('pad');
 let padId = null;
-// v15.1 steering: an analog thumb stick. Only the sideways travel of the thumb counts (up/down does nothing), the value
+// steering: an analog thumb stick. Only the sideways travel of the thumb counts (up/down does nothing), the value
 // is stepless: a small push = a small correction, half way = a medium bend, full travel (about 84 % of the stick
 // radius) = full lock.
 // A thumb that lands on the stick steers at once from the stick centre; one that lands elsewhere in the big left touch
@@ -8825,7 +8821,7 @@ function padReset() {
   pad.classList.remove('act');
   stickShow(0, 0, 0, 0);
 }
-// v20.1 look-back button sits on the left (above the stick): a finger that lands on it holds it and never steers
+// look-back button sits on the left (above the stick): a finger that lands on it holds it and never steers
 let bbId = null;
 const bbEl = $('bb');
 const onBb = e => {
@@ -8908,7 +8904,7 @@ function rUpd() {
   $('drift').classList.toggle('on', d);
   if (window.__tlog) window.__tlog.push(['btn', performance.now(), g, d]);
 }
-// v16 AUTO: a tap switches automatic gas on/off (default off). It only gives gas once the race runs (the start trick at
+// AUTO: a tap switches automatic gas on/off (default off). It only gives gas once the race runs (the start trick at
 // "2" stays manual); off means the real button state again at once. Stun, fall/rescue and the finish override it in
 // drive().
 let AUTOGAS = false;
@@ -9063,7 +9059,7 @@ function makeEngine(ctx, out) {
   fb.connect(dl);
   dl.connect(wet);
   wet.connect(comp);
-  // v21.7: bright arcade kart engine: two slightly detuned saw waves + a triangle one octave down, through a lowpass
+  // bright arcade kart engine: two slightly detuned saw waves + a triangle one octave down, through a lowpass
   // that opens with load. pitch follows rpm (110 .. 420 Hz), the detune gives the typical buzz; no bass, so it never
   // drones.
   function voice(dest) {
@@ -9193,7 +9189,7 @@ function makeEngine(ctx, out) {
 let AC = null;
 let ENG = null;
 let muted = false;
-// v21.6: separate volume for music and engine (pause menu sliders), saved
+// separate volume for music and engine (pause menu sliders), saved
 const VOL = { mus: 1, eng: 1 };
 try {
   Object.assign(VOL, JSON.parse(localStorage.getItem('turboArenaVol') || '{}'));
@@ -9468,7 +9464,7 @@ function makeSfx(ctx, out) {
     tick(t) {
       if (!play('tick', t, 0.35)) tone(t, 2400, 0.03, 0.05, 'square');
     },
-    // v18: the bell mechanism clicks before every swing (two dry ratchet clicks, the second with a low knock)
+    // the bell mechanism clicks before every swing (two dry ratchet clicks, the second with a low knock)
     ratchet(t, v = 1) {
       tone(t, 1700, 0.016, 0.05 * v, 'square');
       noise(t, 0.03, 0.05 * v, 'highpass', 3500);
@@ -9595,7 +9591,7 @@ function makeSfx(ctx, out) {
     swing(t) {
       noise(t, 0.25, 0.18, 'bandpass', 500, 2500, 2);
     },
-    // v21.2: own sound per item use and per hit type (synth)
+    // own sound per item use and per hit type (synth)
     use_gball(t) {
       tone(t, 500, 0.14, 0.1, 'triangle', 900);
       noise(t, 0.1, 0.12, 'bandpass', 1200, 2500, 2);
@@ -9804,7 +9800,7 @@ function drawItem(place, held = [], rnd = Math.random, real = place, gap = 0, la
   const w = [];
   for (const k of IKEYS) {
     let x = WT[k][b];
-    // v24.3 Rakete: only real places 7-12, rarest at 7, more likely the further back and the bigger the gap to the
+    // Rakete: only real places 7-12, rarest at 7, more likely the further back and the bigger the gap to the
     // leader
     if (k === 'comet') x = real >= 7 && lap >= 2 ? (real - 6) * 0.9 * (0.25 + Math.min(gap / 200, 1.5) * 1.1) : 0;
     if (
@@ -9835,7 +9831,7 @@ const PRJ = {
   hook: { fin: 0.6, hw: 0, name: 'Greifarm' },
   curse: { fin: 0.3, hw: 0, name: 'Königsfluch' }
 };
-// v21.2 hit levels: light .8 s, medium 1.2 s, heavy 2 s (ITEMS.md)
+// hit levels: light .8 s, medium 1.2 s, heavy 2 s (ITEMS.md)
 const DUR = { slip: 0.8, mine: 2, drone: 1.2, tumble: 1.2, ball: 1.2 };
 // ---------- item models: how big each item is, how it lies in the HUD picture and what moves on it ----------
 // One file from the forge (tools/forge/items.py) holds everything and it is there before the race starts, so nothing
@@ -10160,18 +10156,12 @@ function boxTaken(b, r) {
   b.who = r;
   if (b.dbl) boxes.find(q => q.tw === b).t = BOX_BACK;
   if (r.item2 || r.roll > 0) {
-    if (r.me) {
-      flash('Box weggeschnappt!', '#ffe9a8');
-      sfx('pop');
-    }
+    if (r.me) sfx('pop');
   } else {
     if (r.place === 1 && NOUSE1.includes(r.item)) {
       r.item = null;
       r.icount = 0;
-      if (r.me) {
-        hudItem();
-        flash('Item weggeworfen: neue Chance', '#ffe9a8');
-      }
+      if (r.me) hudItem();
     }
     giveItem(r, b.dbl);
   }
@@ -11262,7 +11252,7 @@ function loadParts() {
   }
 }
 
-// v21.4: the tunnel workers get their Blender model (assets/models/kronenring/worker.glb, front +z like the code shape,
+// the tunnel workers get their Blender model (assets/models/kronenring/worker.glb, front +z like the code shape,
 // cart in front); the code shape is the fallback
 function critterSwap(model) {
   for (const c of critters) {
@@ -11328,7 +11318,7 @@ function fitModel(root, size) {
   return g;
 }
 
-// v18: the big bell on the bridge. The streamed model becomes as wide as its hit circle (lip = 2 x BELL.r), gets a
+// the big bell on the bridge. The streamed model becomes as wide as its hit circle (lip = 2 x BELL.r), gets a
 // light patina (own material, the item bell keeps its look) and a subtle crown relief on both faces that follows the
 // curved surface.
 function bell18(m) {
@@ -11464,7 +11454,7 @@ function bellStep() {
       const v = Math.max(0, 1 - d / 180);
       if (v > 0) sfx('bell', v);
     }
-    // v18: the mechanism clicks shortly before each turning point, i.e. before the bell swings back (same clock as bell
+    // the mechanism clicks shortly before each turning point, i.e. before the bell swings back (same clock as bell
     // and gears)
     {
       const q = (RACE.t * 2) / B.per + 0.5;
@@ -11487,7 +11477,7 @@ function bellStep() {
       if (dd * dd + dl * dl < (B.r + 0.55) ** 2 && B.h - B.r < r.y + 1.7) {
         if (!r.bellHit) {
           r.bellHit = true;
-          if (hitRacer(r, 'tumble', 'bell') && r.me) flash('Gong!', '#ffd27a');
+          hitRacer(r, 'tumble', 'bell');
         }
       } else if (Math.abs(dd) > 4) {
         r.bellHit = false;
@@ -11498,7 +11488,7 @@ function bellStep() {
 // the clockwork, the danger zone under the bell and the bell itself (drawing only)
 function bellFrame(t) {
   if (MECH.fly) {
-    // v16: the clockwork follows the bell: the escapement lets every gear advance one notch per half swing (on the same
+    // the clockwork follows the bell: the escapement lets every gear advance one notch per half swing (on the same
     // race clock)
     const q = ((RACE.go ? RACE.t : 0) * 2) / BELL.per + 0.5;
     const fq = q - Math.floor(q);
@@ -11585,13 +11575,13 @@ Object.assign(TRACK, {
     walkersStep(dt);
   },
   // out of the moat, back onto the wall
-  gapBack: () => ({ i: idw(DK.i0 + DK.d + 8), o: (DK.o0 + DK.o1) / 2, h: DK.h, say: 'Zurück auf die Mauer' }),
+  gapBack: () => ({ i: idw(DK.i0 + DK.d + 8), o: (DK.o0 + DK.o1) / 2, h: DK.h }),
   rescueIdx(r, i) {
     if (!r.fside) return i;
     const b = SEC.bellI;
     const f = r.idx;
     return (f - b) * (i - b) <= 0 || Math.abs(i - b) < 7 ? (f > b ? b + 7 : b - 7) : i;
-  }, // v24.9: the carry never crosses a bell tower
+  }, // the carry never crosses a bell tower
   aiDodge: (r, lat, to) => walkersDodge(r, to),
   aiLane: castleLane,
   aiDrift: i => idw(i - DK.i0 + 60) > DK.tot + 60,
@@ -11620,7 +11610,7 @@ Object.assign(TRACK, {
   },
   ready: bellZone,
   load(job) {
-    // v18: the castle garden (plants, their atlas and the bark picture) is there before the start, so its program is
+    // the castle garden (plants, their atlas and the bark picture) is there before the start, so its program is
     // compiled in the warm-up
     job.glb('map/garden', g => gardenBuild(g.scene));
     job.tex('garden_atlas.webp', t => gardenTex(t, 0));
@@ -11690,7 +11680,7 @@ function safely(what, fn) {
   }
 }
 
-// v21.2: a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after
+// a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after
 // 0.8 s (once)
 function hardy(loader) {
   const load = loader.load.bind(loader);
@@ -11815,7 +11805,7 @@ const JOB = {
     });
   }
 };
-// v17 surface textures: each one is applied as soon as it is there (TXA: list of [name, colour texture?, use(texture)])
+// surface textures: each one is applied as soon as it is there (TXA: list of [name, colour texture?, use(texture)])
 function loadSurfaces() {
   for (const [name, srgb, use] of TXA)
     JOB.tex(name + '.jpg', t => {
@@ -11840,7 +11830,7 @@ function loadAll() {
   loadParts();
   JOB.glb('veg/bande_seg', g => bandeBuild(firstGeometry(g)));
   JOB.must('items/items', shelveItems);
-  // v18: the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
+  // the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
   JOB.glb('map/fans', g => fanBuild(g.scene));
   JOB.tex('fans_atlas.webp', fanTex);
   TRACK.load(JOB);
@@ -11964,7 +11954,7 @@ addEventListener('keydown', e => {
   if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) useItem(st);
 });
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS = TRACK.laps; // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in config/fahrwerte.js
+const LAPS = TRACK.laps;
 const big = $('big');
 let resT = 0;
 let PAUSED = false;
@@ -11979,11 +11969,8 @@ function shout(t) {
   void big.offsetWidth;
   big.classList.add('on');
 }
-// v19.5: no feedback texts during the race ("Getroffen!", "Blauer Drift-Turbo!" ...): like MK8 the game speaks through
-// sparks, sounds and animations. Only note() still shows text (lap number, 30-FPS hint). Calls to flash() stay as
-// markers, show nothing.
-function flash() {}
-// v24.7: only the small "Letzte Runde" tag at the top edge (the lap counter is the one at the left)
+// The race speaks through sparks, sounds and animations, not through texts. Only two things are written out:
+// the small tag "Letzte Runde" at the top edge and note() (30-FPS hint).
 const lapB = $('lapB');
 function lapBanner(n) {
   if (n < LAPS) return;
@@ -11991,13 +11978,13 @@ function lapBanner(n) {
   void lapB.offsetWidth;
   lapB.className = 'on';
 }
-function note(t, c) {
+function note(text, colour, seconds) {
   const m = $('msg');
-  m.textContent = t;
-  m.style.color = c || '#fff';
+  m.textContent = text;
+  m.style.color = colour;
   m.classList.add('on');
   clearTimeout(note.t);
-  note.t = setTimeout(() => m.classList.remove('on'), 1500);
+  note.t = setTimeout(() => m.classList.remove('on'), seconds * 1000);
 }
 function nearestXZ(x, z, h) {
   let bi = h;
@@ -12276,7 +12263,7 @@ function itemPicture(key, size = 170) {
   const d = box.getSize(new T.Vector3());
   return STUDIO([m], at, new T.Vector3(0, 0, Math.max(d.x, d.y) * 2.12 + d.z * 0.5), size);
 }
-// ---------- v16 minimap: head portraits taken once from each rider's own model; position from race progress (so bridge
+// ---------- minimap: head portraits taken once from each rider's own model; position from race progress (so bridge
 // and underpass never mix up), smoothed; a confirmed hit wobbles the head once (separate from the position) ----------
 const MM = { url: [], g: [], w: [], d: [] };
 function mkHeads() {
@@ -12504,7 +12491,7 @@ function finish(r) {
     big.classList.remove('on');
     ceStart();
   }, 2400);
-  // v21.8: podium ceremony first, the result card comes up at its end  // v20.6: 2.4 s to see AyVe's face first (a
+  // podium ceremony first, the result card comes up at its end  // 2.4 s to see AyVe's face first (a
   // restart inside these 2.4 s must not bring the old result card up)
 }
 function fillResults() {
@@ -12657,14 +12644,7 @@ $('rMenu').addEventListener('click', () => {
 // ---------- the start: waiting for everybody, three lamps, rocket start ----------
 function countdownStep(dt, gas) {
   // it only begins once all twelve have arrived (a slow connection), but after 90 s at the latest
-  if (RACE.cd > 3.5 && !racersReady() && (RACE.hold = (RACE.hold || 0) + dt) < 90) {
-    const half = Math.floor(RACE.hold * 2);
-    if (half !== RACE.holdN) {
-      RACE.holdN = half;
-      if (half % 2 === 0) flash('Fahrer laden …', '#ffffff');
-    }
-    return;
-  }
+  if (RACE.cd > 3.5 && !racersReady() && (RACE.hold = (RACE.hold || 0) + dt) < 90) return;
   RACE.cd -= dt;
   st.cd = RACE.cd;
   const count = Math.ceil(RACE.cd);
@@ -12709,14 +12689,13 @@ function raceOff() {
     st.kick = 0.35;
     st.boostEdge = true;
     sfx('turbo', 'start');
-    flash('Raketenstart!');
   }
   racers.forEach(r => {
     if (!r.me && Math.random() < 0.4) rocket(r);
   });
 }
 // ---------- hits, recovery, items ----------
-// v15.1: an effective item hit costs 3 gems (never below 0) and gives 3.5 s of protection against further ITEM hits (no
+// an effective item hit costs 3 gems (never below 0) and gives 3.5 s of protection against further ITEM hits (no
 // new stun, speed loss or gem loss; items landing in the same moment count once). Obstacles (the bell) keep their own
 // rule. hanging item: ball, mine and ram hits that come from behind (the source point lies behind the nose) only break
 // the hanging item
@@ -12744,7 +12723,6 @@ function hangBlock(r, type, from) {
   if (r.me) {
     promote(r);
     hudItem();
-    flash('Anhänger hat den Treffer abgefangen', '#ffe9a8');
   }
   return true;
 }
@@ -12785,15 +12763,9 @@ function hitRacer(r, type, src = 'item', by = null, from = null, coins = null) {
   }
   if (type === 'slip') r.slideDir = Math.random() < 0.5 ? -1 : 1;
   hitFx(r, type);
-  if (r.me) {
-    flash(
-      { slip: 'Ausgerutscht!', mine: 'Bumm!', drone: 'Getroffen!', tumble: 'Gerammt!', ball: 'Getroffen!' }[type],
-      '#ffd23a'
-    );
-  }
   return true;
 }
-// v21.2 hit feel by level (0 light, 1 medium, 2 heavy): camera shake, spark shower, short freeze (player only), own
+// hit feel by level (0 light, 1 medium, 2 heavy): camera shake, spark shower, short freeze (player only), own
 // sound, annoyed face longer
 let HSTOP = 0;
 function hitFx(r, type) {
@@ -12809,7 +12781,7 @@ function hitFx(r, type) {
     if (lv > 0) HSTOP = 0.04 + 0.03 * lv;
   }
 }
-// v24.7: stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m,
+// stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m,
 // flat), oil as before
 function throwTrap(r, type, fw) {
   const fx = Math.sin(r.vh);
@@ -12845,16 +12817,11 @@ const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 function gemHud(force) {
   const n = st.gems;
   if (!force && gemHud.n === n) return;
-  const up = gemHud.n !== undefined && n > gemHud.n;
   gemHud.n = n;
   $('gemN').textContent = String(n).padStart(2, '0');
   const b = $('gemBox');
   b.classList.toggle('max', n >= GEM.max);
-  if (force) {
-    b.classList.remove('pop');
-    return;
-  }
-  if (up && n >= GEM.max) flash('10 Edelsteine: Tempo-Bonus!', '#7ff6ff');
+  if (force) b.classList.remove('pop');
 }
 function gemLoss(r, n = GEM.loss) {
   if (r.fin || r.gems <= 0) return;
@@ -12914,15 +12881,9 @@ function useItem(r) {
   const back = r.me && (lookBack() || aimY() > 0);
   const fwd = r.me && aimY() < 0;
   if ((r.item === 'rball' && !back) || r.item === 'beetle' || r.item === 'hook') {
-    if (!aheadOf(r)) {
-      if (r.me) flash('Niemand vor dir: Item bleibt in der Hand', '#ffd0c8');
-      return;
-    }
+    if (!aheadOf(r)) return; // nobody to aim at: it stays in the hand
   }
-  if (r.item === 'hook' && aheadOf(r).prog - r.prog > 35) {
-    if (r.me) flash('Greifarm: zu weit weg (bis 35 m)', '#ffd0c8');
-    return;
-  }
+  if (r.item === 'hook' && aheadOf(r).prog - r.prog > 35) return; // the grabber reaches 35 m
   const it = r.item;
   r.item = null;
   if (it === 'turbo') {
@@ -12947,7 +12908,6 @@ function useItem(r) {
         lat: latOf(r)
       });
       if (r.me || lead.me || dist2(r, st) < 900) sfx('use_drone');
-      if (r.me) flash('Jäger-Drohne auf ' + lead.name + '!', '#7fd0ff');
     }
   } else if (it === 'hammer') {
     r.ham = 0;
@@ -13006,7 +12966,6 @@ function useItem(r) {
       v: Math.max(66, r.spd + 22)
     });
     if (r.me || tg.me || dist2(r, st) < 900) sfx('use_rball');
-    if (r.me) flash('Spürkugel auf ' + tg.name + '!', '#ff9a8a');
   } else {
     use16(r, it);
   }
@@ -13027,7 +12986,6 @@ function bombBlow(p, owner, skip) {
     const b = balls[i];
     if (b.type === 'rball' && !b.str && dist2(b.m.position, p) < 31 && Math.abs(b.m.position.y - p.y) < 3) {
       shatter(b.m.position, '#ff4a3a');
-      if (b.target && b.target.me) flash('Abgewehrt!', '#9ff3ff');
       S.remove(b.m);
       balls.splice(i, 1);
     }
@@ -13051,14 +13009,14 @@ const fxM = {
   hose: new T.MeshStandardMaterial({ color: '#c98f3a', roughness: 0.4, metalness: 0.7 })
 };
 const fxG = { hose: new T.CylinderGeometry(0.09, 0.09, 1, 10, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2) };
-// v23.5: the beetle sits with its underside on the rear of the target's kart/bike
+// the beetle sits with its underside on the rear of the target's kart/bike
 const BR = new T.Vector3();
 const BUG_BACK = 1.25;
 const BUG_UP = 0.85;
 function bugRear(v, t) {
   return v.set(t.x - Math.sin(t.h) * BUG_BACK, t.ey + t.y + BUG_UP, t.z - Math.cos(t.h) * BUG_BACK);
 }
-// v24.7 final approach of the homing items: straight at the target at constant speed (always faster than the kart,
+// final approach of the homing items: straight at the target at constant speed (always faster than the kart,
 // never trailing behind it); o.t / o.ft = time to impact
 function homeTo(p, to, v, dt, o, key = 't') {
   const dx = to.x - p.x;
@@ -13104,7 +13062,6 @@ function decoyHit(r) {
     shatter(v3(r.x + 1.6, r.ey + r.y + 1, r.z), '#5ff2ff');
     sfx('pop');
   }
-  if (r.me) flash('Doppel-Ich hat es abgefangen!', '#9ff3ff');
   return true;
 }
 function srDone(d) {
@@ -13150,7 +13107,6 @@ function use16(r, it) {
         v: Math.max(72, r.spd + 24)
       });
       if (near || tg.me) sfx('use_beetle');
-      if (me) flash('Spiegelkäfer auf ' + tg.name + '!', '#9ff3e0');
       break;
     }
     case 'hook': {
@@ -13174,7 +13130,6 @@ function use16(r, it) {
       X16.push({ k: 'curse', owner: r, target: tg, m, phase: 'final', t: PRJ.curse.fin });
       RACE.srBusy = 999;
       sfx('use_curse');
-      flash('Königsfluch auf ' + tg.name + '!', '#e0b3ff');
       break;
     }
     case 'weather':
@@ -13182,7 +13137,6 @@ function use16(r, it) {
       RACE.rainBy = r;
       srDone(IDUR.weather);
       sfx('use_weather');
-      flash(me ? 'Wetterumschwung: nur du hast Grip!' : 'Regen! Weniger Grip', '#9fb8ff');
       break;
   }
 }
@@ -13213,7 +13167,7 @@ function step16(dt) {
         const fi = ((((o.prog % LEN) + LEN) % LEN) / LEN) * N;
         const j = Math.floor(fi);
         o.m.position.copy(at(j, o.lat, 1.8));
-        // v24.7 leaves the kart straight ahead, never behind it
+        // leaves the kart straight ahead, never behind it
         if (o.t < 0.2) o.m.position.lerpVectors(o.s0, o.m.position, o.t / 0.2);
         o.m.rotation.y = yawAt(j);
         if (gap < 26) {
@@ -13233,10 +13187,7 @@ function step16(dt) {
             tg.invS = 0;
             o.phase = 'ride';
             o.t = 0;
-            if (tg.me) {
-              sfx('hit');
-              flash('Spiegelkäfer! Lenkung vertauscht: schnell hin und her schütteln', '#9ff3e0');
-            }
+            if (tg.me) sfx('hit');
           } else {
             dead = true;
             if (dist2(tg, st) < 2500) burst(o.m.position, '#2a8f86');
@@ -13252,7 +13203,7 @@ function step16(dt) {
         const tl = PRJ.hook.fin - o.t;
         const sx = Math.sin(w.vh);
         const cz = Math.cos(w.vh);
-        // v24.6 Greifarm (v24.7: from the kart front): the arm leaves the kart, the hose grows towards the rider ahead
+        // Greifarm: the arm leaves the kart, the hose grows towards the rider ahead
         // (claw head at its tip), the claw closes, hose and claw are pulled back
         const a = v3(w.x + sx * 1.7, w.ey + w.y + 1, w.z + cz * 1.7);
         const b = v3(tg.x, tg.ey + tg.y + 1.2, tg.z);
@@ -13285,10 +13236,7 @@ function step16(dt) {
               const n = tg.icount;
               tg.item = null;
               tg.icount = 0;
-              if (tg.me) {
-                hudItem();
-                flash(w.name + ' hat dein Item geklaut!', '#ff9a8a');
-              }
+              if (tg.me) hudItem();
               if (w.roll <= 0 && grant(w, k, k === 'turbo3' ? Math.max(1, n) : 0) && w.me) {
                 hudItem();
                 sfx('lock');
@@ -13327,14 +13275,13 @@ function step16(dt) {
         const e = k * k * (3 - 2 * k);
         o.m.position.set(tg.x, tg.ey + tg.y + CURSE_HEAD, tg.z);
         o.m.scale.setScalar(0.36 + 0.64 * e);
-        o.m.rotation.y += dt * 6; // v24.7 teleport: pops up above the target at once
+        o.m.rotation.y += dt * 6; // teleport: pops up above the target at once
         if (o.ft <= 0) {
           if (affect(tg, o.owner)) {
             tg.curse = IDUR.curse;
             o.phase = 'ride';
             o.target = tg;
             sfx('boom');
-            if (tg.me) flash('Königsfluch: schwer und langsamer. Ramm jemanden, um ihn loszuwerden!', '#e0b3ff');
           } else {
             dead = true;
             srDone(0);
@@ -13349,7 +13296,7 @@ function step16(dt) {
       X16.splice(i, 1);
     }
   }
-  // v21.2 trails: comet rainbow, Spürkugel red sparks, drone blue glints
+  // trails: comet rainbow, Spürkugel red sparks, drone blue glints
   for (const r of racers) if (r.cap > 0 && dice() < 0.8) cometFx(r);
   for (const b of balls)
     if (inView(b.m.position, 60)) trailFx(b.m.position, b.type === 'gball' ? '#5cf07a' : '#ff6a5a');
@@ -13361,7 +13308,7 @@ function step16(dt) {
   }
   if (RACE.srBusy > 0 && RACE.srBusy < 900) RACE.srBusy -= dt;
 }
-const CURSE_HEAD = 3.3; // v24.7 crown floats above rider and vehicle (height above the ground point)
+const CURSE_HEAD = 3.3; // crown floats above rider and vehicle (height above the ground point)
 function passCurse(a, b) {
   if (!(a.curse > 0) || b.curse > 0 || a.cCd > RACE.t || b.fin || RACE.cChain?.has(b.id)) return;
   RACE.cChain?.add(b.id);
@@ -13370,10 +13317,7 @@ function passCurse(a, b) {
   b.cCd = RACE.t + 1;
   const o = X16.find(x => x.k === 'curse' && x.target === a);
   if (o) o.target = b;
-  if (a.me || b.me) {
-    sfx('clang');
-    flash(a.me ? 'Fluch weitergegeben!' : 'Du hast den Königsfluch!', '#e0b3ff');
-  }
+  if (a.me || b.me) sfx('clang');
 }
 // ---------- two item slots: front = used by the button, back = moves up as soon as the front is free ----------
 // a bot gets its own wait before it uses the item (its "plan"); the hammer is used by the hammer logic itself (a.hamAt)
@@ -13418,7 +13362,7 @@ function promote(r) {
   if (!r.me) aiArm(r, r.item);
   return true;
 }
-// v21.2 fairness: far behind the leader counts as a worse place (stronger items), the box draw itself stays the weight
+// fairness: far behind the leader counts as a worse place (stronger items), the box draw itself stays the weight
 // table
 function fairPlace(r) {
   const lead = standings()[0];
@@ -13723,7 +13667,6 @@ function hammerStep(dt) {
       const broken = (p, colour) => {
         shatter(p, colour);
         if (heard(r)) sfx('clang');
-        if (r.me) flash('Abgewehrt!', '#9ff3ff');
       };
       for (let i = drones.length - 1; i >= 0; i--) {
         const d = drones[i];
@@ -14251,7 +14194,7 @@ function driveAll(dt, wishes) {
     });
 }
 // ---------- walls: how far a vehicle may go to the side, and what happens when it touches ----------
-// v20.6: how far the vehicle's middle may go to each side here: the drawn wall face minus half its width, and a step up
+// how far the vehicle's middle may go to each side here: the drawn wall face minus half its width, and a step up
 // beside it (upper rampart line, side of a ramp) counts as a wall for the vehicle's SIDE, not only for its middle
 const WLIM = [0, 0];
 const stepUp = (i, j, l, y) => rampH(i, l) > y || rampH(j, l) > y;
@@ -14264,7 +14207,7 @@ function wallLim(r, i, lat) {
     WLIM[0] = -EDGE.face - 3;
     WLIM[1] = EDGE.face + 3;
     return WLIM;
-  } // v24.9 open edge: no wall line, the posts are solid (edgePush) and the middle past the post line falls
+  } // open edge: no wall line, the posts are solid (edgePush) and the middle past the post line falls
   const j = idw(i + 1);
   const y = r.y + 0.6; // this and the next point: the nose reaches past the point's border
   // a step right in front of his middle (far side of a gap) is no side wall: stepAhead() in height.js stops him there
@@ -14307,7 +14250,7 @@ function wallKeep(r) {
     r.z += n.z * (t - lat);
   }
 }
-// v24.9: solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
+// solid things at an open edge (EDGE.obs of the track: posts, parapet ends, towers). The vehicle is two circles
 // (nose and tail, CONT) against boxes (and round towers) in track coordinates. It is pushed out along the nearest face
 // in small steps (no snap); the part of the motion into the face is taken away: while driving the travel direction
 // turns along it (like the wall), while falling the fall velocity loses that part. Returns true when it touched
@@ -14507,7 +14450,7 @@ function startFall(r) {
   r.fvx = Math.sin(r.vh) * r.spd;
   r.fvz = Math.cos(r.vh) * r.spd;
   r.fside = 0;
-  // v24.9 over the open edge: it leaves the deck sideways (4-6 m/s outwards, less along the bridge: it tips over the
+  // over the open edge: it leaves the deck sideways (4-6 m/s outwards, less along the bridge: it tips over the
   // edge, it does not fly into the towers), so it never slides along the posts
   if (openEdge(r.idx)) {
     const n = NL[r.idx];
@@ -14530,10 +14473,7 @@ function startFall(r) {
   r.falls = (r.falls || 0) + 1;
   r.resc = null;
   guardCall(r);
-  if (r.me) {
-    flash('Absturz!', '#ff9a7a');
-    if (window.__fallLog) window.__fallLog.push(['fall', RACE.t, r.idx]);
-  }
+  if (r.me && window.__fallLog) window.__fallLog.push(['fall', RACE.t, r.idx]);
 }
 function respawn(r) {
   if (!r.fall) return;
@@ -14574,10 +14514,7 @@ function respawn(r) {
   r.vh = r.h = yawAt(i);
   r.respawns = (r.respawns || 0) + 1;
   if (r.me || dist2(r, st) < 900) sfx('land');
-  if (r.me) {
-    flash('Zurück auf der Strecke!', '#9ff3ff');
-    if (window.__fallLog) window.__fallLog.push(['respawn', RACE.t, i, +lat.toFixed(2)]);
-  }
+  if (r.me && window.__fallLog) window.__fallLog.push(['respawn', RACE.t, i, +lat.toFixed(2)]);
 }
 
 // one step of a fall: first he drops (off an open edge he tips over the side), then he is carried: up first, clear of
@@ -14766,10 +14703,7 @@ function spellStep(r, dt) {
     const side = Math.abs(CAR.steer) > 0.6 ? Math.sign(CAR.steer) : 0;
     if (side && side !== r.invS) {
       r.invS = side;
-      if (++r.invN >= 4) {
-        r.invert = 0;
-        if (r.me) flash('Käfer abgeschüttelt!', '#9ff3e0');
-      }
+      if (++r.invN >= 4) r.invert = 0;
     }
     CAR.steer = -CAR.steer;
   }
@@ -14886,10 +14820,7 @@ function driftTurbo(r, level) {
     kick: Math.max(r.kick || 0, 0.2 + level * 0.06)
   });
   if (r.me || inView(r, 30)) turboFx(r, colour);
-  if (r.me) {
-    flash(LVN[level - 1] + ' Drift-Turbo!', colour);
-    sfx('turbo', 'd' + level);
-  }
+  if (r.me) sfx('turbo', 'd' + level);
 }
 
 // the charge follows the bend that is really driven (1/radius) and the speed; it starts with the hop, not in a ramp
@@ -15185,7 +15116,7 @@ function stepAhead(r) {
 }
 
 // dropped into a gap: back onto the road behind it, facing the right way
-function outOfPit(r, { i, o, h, say }) {
+function outOfPit(r, { i, o, h }) {
   const p = at(i, o);
   const yaw = yawAt(i);
   Object.assign(r, {
@@ -15206,10 +15137,7 @@ function outOfPit(r, { i, o, h, say }) {
     vy: 0
   });
   CAR.lat = o;
-  if (r.me) {
-    flash(say, '#9ff3ff');
-    sfx('splat');
-  }
+  if (r.me) sfx('splat');
   return h;
 }
 
@@ -15242,10 +15170,7 @@ function land(r, floor) {
       }
       r.bCol = '#7ff6ff';
       r.kick = 0.25;
-      if (r.me) {
-        sfx('turbo', 'land');
-        flash('Landeboost!', '#7ff6ff');
-      }
+      if (r.me) sfx('turbo', 'land');
     }
   }
   r.air = r.trick = false;
@@ -15400,10 +15325,7 @@ function slipstreamStep(dt) {
         kick: 0.15,
         boostEdge: true
       });
-      if (r.me) {
-        sfx('pad');
-        flash('Windschatten!', '#dff6ff');
-      }
+      if (r.me) sfx('pad');
     }
     if (r.me && r.ws > 0.25 && dice() < 0.6) slipstreamFx(r);
   }
@@ -16035,7 +15957,7 @@ function hudRoll(dt) {
   const step = el < 0.65 ? 0.055 : el < 0.9 ? 0.11 : 0.2;
   const ix = Math.floor(el / step);
   if (ix !== rollUI.last) {
-    rollUI.last = ix; // v24.2: with a double box both slots spin at the same time
+    rollUI.last = ix; // with a double box both slots spin at the same time
     if (two || !back) $('itemIcon').innerHTML = slotImg(IKEYS[(ix * 5 + st.id) % IKEYS.length], 0);
     if (two || back) $('item2Icon').innerHTML = slotImg(IKEYS[(ix * 5 + st.id + (two ? 3 : 0)) % IKEYS.length], 0);
     sfx('tick');
@@ -16043,7 +15965,7 @@ function hudRoll(dt) {
 }
 const incEl = $('inc');
 let incType = null;
-// v21.2: edge arrow showing which side the incoming item comes from (camera frame), vibration once per warning
+// edge arrow showing which side the incoming item comes from (camera frame), vibration once per warning
 const incArr = $('incArr');
 function hudIncoming() {
   const inc = st.inc;
@@ -16997,7 +16919,7 @@ function quality(raw) {
     // did the last step down help at all? if not, the limit is elsewhere (e.g. the phone's 30-fps battery saver): go
     // back up and stop
     QA.wait = 0;
-    // v24.5: at 30 Hz a lighter step only shows once the whole frame fits into 16.7 ms, so one step without gain proves
+    // at 30 Hz a lighter step only shows once the whole frame fits into 16.7 ms, so one step without gain proves
     // nothing: try the next one
     if (avg > QA.before * 0.93 && avg > 0.028 && avg < 0.04) {
       if (QA.lvl < TIERS.length - 1) {
@@ -17577,7 +17499,7 @@ function ceStart() {
     r.invert = 0;
   });
   for (const L of [X16, balls, traps, drones])
-    // v24.7 podium: only riders and vehicles
+    // podium: only riders and vehicles
     for (const o of L) for (const m of [o.m, o.mesh, o.h]) if (m) m.visible = false;
   ceFan();
   confetti();
@@ -17789,17 +17711,14 @@ function pace(raw) {
 }
 const CAP30 = { t: 0, shown: false };
 function cap30(dt) {
-  // v24.5: only once the automatic picture steps are settled (while it still tries lighter steps, 30 fps is not the
+  // only once the automatic picture steps are settled (while it still tries lighter steps, 30 fps is not the
   // battery saver)
   if (CAP30.shown || !RACE.go || PAUSED || st.fin || !QA.done) return;
   if (PACE.p > 1 / 40 && PACE.p < 1 / 25) {
     CAP30.t += dt;
     if (CAP30.t > 3) {
       CAP30.shown = true;
-      note('Nur 30 FPS: Stromsparmodus an? Für 60 FPS ausschalten', '#ffd27a');
-      const m = $('msg');
-      clearTimeout(flash.t);
-      flash.t = setTimeout(() => m.classList.remove('on'), 4500);
+      note('Nur 30 FPS: Stromsparmodus an? Für 60 FPS ausschalten', '#ffd27a', 4.5);
     }
   } else {
     CAP30.t = 0;

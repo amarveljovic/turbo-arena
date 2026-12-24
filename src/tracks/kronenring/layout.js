@@ -31,7 +31,7 @@ for (let i = 0; i < N; i++) {
   }
   for (let i = SEC.tun1 + 1; i < N && !ELV[i]; i++) WL[i] = TW;
 }
-// v15.1: WF = inner face of the wall as it is drawn (ground: the stone balustrade stands just outside WL; rampart,
+// WF = inner face of the wall as it is drawn (ground: the stone balustrade stands just outside WL; rampart,
 // bridges and tunnel: the wall is at WL). GRASS = there is grass beside the road (ground only, wide shoulders)
 const WF = [];
 const GRASS = [];
@@ -42,7 +42,7 @@ for (let i = 0; i < N; i++) {
   WF.push(okR(i) ? WL[i] + 0.38 : TUN[i] ? WL[i] - 1.2 * sm(Math.min(i - SEC.tun0, SEC.tun1 - i) / 12) : WL[i]);
   GRASS.push(!TUN[i] && !ELV[i] && WL[i] > W + KB + 1.5);
 }
-// v20.6 (tests/walls.js): where something drawn stands inside the usual wall line, the wall is where it is: castle gate
+// where something drawn stands inside the usual wall line, the wall is where it is: castle gate
 // piers, the iron threshold and the first (thicker) tunnel beams, the exit piers, a pier where the rampart starts, the
 // bell bridge parapet
 for (const [i0, i1, f] of [
@@ -64,7 +64,7 @@ const openEdge = i => {
   return i >= SEC.bridge0 + 12 && i <= SEC.bridge1 - 12;
 };
 const RESPAWN_T = 2.0;
-// v24.9: what stands at the open edge is solid (physics/walls_respawn.js edgePush): the gold posts (drawn by
+// what stands at the open edge is solid (physics/walls.js edgePush): the gold posts (drawn by
 // world/rampart.js from this list), the stone pillars, the ends of the parapet where the open part begins and ends, and
 // the two bell towers (bell_tower.js, 4.2 m square).
 // Boxes in track coordinates: point i, side offset o, half length hs / half width hl, height above the deck y0..y1.
@@ -124,8 +124,8 @@ SEC.critters.push(
   { i: 948, n: 1, type: 'guard', lo: 1.2, hi: W - 1.2 }
 );
 // bell: pendulum across the bridge; time-driven so every rider sees the same bell
-// v18: c is the lateral rest position of the bell (driver's left = +). Up to v17.2 the visible bell hung mirrored to
-// its hit area; now pivot, swing, shadow, zone, sound and hit circle all come from the same BELL.lat
+// c is the lateral rest position of the bell (driver's left = +); pivot, swing, shadow, zone, sound and hit circle all
+// come from the same BELL.lat
 const BELL = {
   i: SEC.bellI,
   c: 2.2,
@@ -141,7 +141,7 @@ const BELL = {
   prev: 0,
   pfq: 0
 };
-// v24.9 the bell towers with their brackets, the block and bay before the left one, the round gate towers at both ends
+// the bell towers with their brackets, the block and bay before the left one, the round gate towers at both ends
 // of the arch (measured from the drawn scene: tests/edge_fall.js); cr = round tower radius
 for (const s of [1, -1])
   EDGE.obs.push({ i: SEC.bellI, o: s * (EDGE.tow - 0.3), hs: 4.4, hl: 2.1, y0: -9, y1: BELL.piv + 6 });
@@ -169,7 +169,7 @@ for (const sg of [1, -1]) {
     }
   }
 }
-// v16 danger zone of the bell: a soft red patch on the road that follows the bell and glows strongest at the bottom of
+// danger zone of the bell: a soft red patch on the road that follows the bell and glows strongest at the bottom of
 // its swing
 function bellZone() {
   const m = new T.Mesh(
@@ -186,7 +186,7 @@ function bellZone() {
   m.renderOrder = 3;
   S.add(m);
   BELL.zone = m;
-  // v18: a dark, soft shadow straight under the bell. Its dark core is exactly the hit circle of step() (BELL.r + .55
+  // a dark, soft shadow straight under the bell. Its dark core is exactly the hit circle of step() (BELL.r + .55
   // m), so what the eye reads as "under the bell" is what counts; it gets lighter while the bell rises towards the
   // turning points
   const R = (BELL.r + 0.55) / 0.8;

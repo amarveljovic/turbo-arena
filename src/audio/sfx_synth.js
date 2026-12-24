@@ -171,7 +171,7 @@ function makeSfx(ctx, out) {
     tick(t) {
       if (!play('tick', t, 0.35)) tone(t, 2400, 0.03, 0.05, 'square');
     },
-    // v18: the bell mechanism clicks before every swing (two dry ratchet clicks, the second with a low knock)
+    // the bell mechanism clicks before every swing (two dry ratchet clicks, the second with a low knock)
     ratchet(t, v = 1) {
       tone(t, 1700, 0.016, 0.05 * v, 'square');
       noise(t, 0.03, 0.05 * v, 'highpass', 3500);
@@ -298,7 +298,7 @@ function makeSfx(ctx, out) {
     swing(t) {
       noise(t, 0.25, 0.18, 'bandpass', 500, 2500, 2);
     },
-    // v21.2: own sound per item use and per hit type (synth)
+    // own sound per item use and per hit type (synth)
     use_gball(t) {
       tone(t, 500, 0.14, 0.1, 'triangle', 900);
       noise(t, 0.1, 0.12, 'bandpass', 1200, 2500, 2);

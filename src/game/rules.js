@@ -1,5 +1,5 @@
 // ---------- game: shared rules for all twelve riders ----------
-const LAPS = TRACK.laps; // Fahrwerte (MAX, DR, LV, BOOST, CAM, CONT ...) stehen in config/fahrwerte.js
+const LAPS = TRACK.laps;
 const big = $('big');
 let resT = 0;
 let PAUSED = false;
@@ -14,11 +14,8 @@ function shout(t) {
   void big.offsetWidth;
   big.classList.add('on');
 }
-// v19.5: no feedback texts during the race ("Getroffen!", "Blauer Drift-Turbo!" ...): like MK8 the game speaks through
-// sparks, sounds and animations. Only note() still shows text (lap number, 30-FPS hint). Calls to flash() stay as
-// markers, show nothing.
-function flash() {}
-// v24.7: only the small "Letzte Runde" tag at the top edge (the lap counter is the one at the left)
+// The race speaks through sparks, sounds and animations, not through texts. Only two things are written out:
+// the small tag "Letzte Runde" at the top edge and note() (30-FPS hint).
 const lapB = $('lapB');
 function lapBanner(n) {
   if (n < LAPS) return;
@@ -26,13 +23,13 @@ function lapBanner(n) {
   void lapB.offsetWidth;
   lapB.className = 'on';
 }
-function note(t, c) {
+function note(text, colour, seconds) {
   const m = $('msg');
-  m.textContent = t;
-  m.style.color = c || '#fff';
+  m.textContent = text;
+  m.style.color = colour;
   m.classList.add('on');
   clearTimeout(note.t);
-  note.t = setTimeout(() => m.classList.remove('on'), 1500);
+  note.t = setTimeout(() => m.classList.remove('on'), seconds * 1000);
 }
 function nearestXZ(x, z, h) {
   let bi = h;

@@ -2,16 +2,11 @@
 function gemHud(force) {
   const n = st.gems;
   if (!force && gemHud.n === n) return;
-  const up = gemHud.n !== undefined && n > gemHud.n;
   gemHud.n = n;
   $('gemN').textContent = String(n).padStart(2, '0');
   const b = $('gemBox');
   b.classList.toggle('max', n >= GEM.max);
-  if (force) {
-    b.classList.remove('pop');
-    return;
-  }
-  if (up && n >= GEM.max) flash('10 Edelsteine: Tempo-Bonus!', '#7ff6ff');
+  if (force) b.classList.remove('pop');
 }
 function gemLoss(r, n = GEM.loss) {
   if (r.fin || r.gems <= 0) return;

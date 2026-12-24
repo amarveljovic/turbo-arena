@@ -10,14 +10,14 @@ const fxM = {
   hose: new T.MeshStandardMaterial({ color: '#c98f3a', roughness: 0.4, metalness: 0.7 })
 };
 const fxG = { hose: new T.CylinderGeometry(0.09, 0.09, 1, 10, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2) };
-// v23.5: the beetle sits with its underside on the rear of the target's kart/bike
+// the beetle sits with its underside on the rear of the target's kart/bike
 const BR = new T.Vector3();
 const BUG_BACK = 1.25;
 const BUG_UP = 0.85;
 function bugRear(v, t) {
   return v.set(t.x - Math.sin(t.h) * BUG_BACK, t.ey + t.y + BUG_UP, t.z - Math.cos(t.h) * BUG_BACK);
 }
-// v24.7 final approach of the homing items: straight at the target at constant speed (always faster than the kart,
+// final approach of the homing items: straight at the target at constant speed (always faster than the kart,
 // never trailing behind it); o.t / o.ft = time to impact
 function homeTo(p, to, v, dt, o, key = 't') {
   const dx = to.x - p.x;
@@ -63,7 +63,6 @@ function decoyHit(r) {
     shatter(v3(r.x + 1.6, r.ey + r.y + 1, r.z), '#5ff2ff');
     sfx('pop');
   }
-  if (r.me) flash('Doppel-Ich hat es abgefangen!', '#9ff3ff');
   return true;
 }
 function srDone(d) {
@@ -109,7 +108,6 @@ function use16(r, it) {
         v: Math.max(72, r.spd + 24)
       });
       if (near || tg.me) sfx('use_beetle');
-      if (me) flash('Spiegelkäfer auf ' + tg.name + '!', '#9ff3e0');
       break;
     }
     case 'hook': {
@@ -133,7 +131,6 @@ function use16(r, it) {
       X16.push({ k: 'curse', owner: r, target: tg, m, phase: 'final', t: PRJ.curse.fin });
       RACE.srBusy = 999;
       sfx('use_curse');
-      flash('Königsfluch auf ' + tg.name + '!', '#e0b3ff');
       break;
     }
     case 'weather':
@@ -141,7 +138,6 @@ function use16(r, it) {
       RACE.rainBy = r;
       srDone(IDUR.weather);
       sfx('use_weather');
-      flash(me ? 'Wetterumschwung: nur du hast Grip!' : 'Regen! Weniger Grip', '#9fb8ff');
       break;
   }
 }
@@ -172,7 +168,7 @@ function step16(dt) {
         const fi = ((((o.prog % LEN) + LEN) % LEN) / LEN) * N;
         const j = Math.floor(fi);
         o.m.position.copy(at(j, o.lat, 1.8));
-        // v24.7 leaves the kart straight ahead, never behind it
+        // leaves the kart straight ahead, never behind it
         if (o.t < 0.2) o.m.position.lerpVectors(o.s0, o.m.position, o.t / 0.2);
         o.m.rotation.y = yawAt(j);
         if (gap < 26) {
@@ -192,10 +188,7 @@ function step16(dt) {
             tg.invS = 0;
             o.phase = 'ride';
             o.t = 0;
-            if (tg.me) {
-              sfx('hit');
-              flash('Spiegelkäfer! Lenkung vertauscht: schnell hin und her schütteln', '#9ff3e0');
-            }
+            if (tg.me) sfx('hit');
           } else {
             dead = true;
             if (dist2(tg, st) < 2500) burst(o.m.position, '#2a8f86');
@@ -211,7 +204,7 @@ function step16(dt) {
         const tl = PRJ.hook.fin - o.t;
         const sx = Math.sin(w.vh);
         const cz = Math.cos(w.vh);
-        // v24.6 Greifarm (v24.7: from the kart front): the arm leaves the kart, the hose grows towards the rider ahead
+        // Greifarm: the arm leaves the kart, the hose grows towards the rider ahead
         // (claw head at its tip), the claw closes, hose and claw are pulled back
         const a = v3(w.x + sx * 1.7, w.ey + w.y + 1, w.z + cz * 1.7);
         const b = v3(tg.x, tg.ey + tg.y + 1.2, tg.z);
@@ -244,10 +237,7 @@ function step16(dt) {
               const n = tg.icount;
               tg.item = null;
               tg.icount = 0;
-              if (tg.me) {
-                hudItem();
-                flash(w.name + ' hat dein Item geklaut!', '#ff9a8a');
-              }
+              if (tg.me) hudItem();
               if (w.roll <= 0 && grant(w, k, k === 'turbo3' ? Math.max(1, n) : 0) && w.me) {
                 hudItem();
                 sfx('lock');
@@ -286,14 +276,13 @@ function step16(dt) {
         const e = k * k * (3 - 2 * k);
         o.m.position.set(tg.x, tg.ey + tg.y + CURSE_HEAD, tg.z);
         o.m.scale.setScalar(0.36 + 0.64 * e);
-        o.m.rotation.y += dt * 6; // v24.7 teleport: pops up above the target at once
+        o.m.rotation.y += dt * 6; // teleport: pops up above the target at once
         if (o.ft <= 0) {
           if (affect(tg, o.owner)) {
             tg.curse = IDUR.curse;
             o.phase = 'ride';
             o.target = tg;
             sfx('boom');
-            if (tg.me) flash('Königsfluch: schwer und langsamer. Ramm jemanden, um ihn loszuwerden!', '#e0b3ff');
           } else {
             dead = true;
             srDone(0);
@@ -308,7 +297,7 @@ function step16(dt) {
       X16.splice(i, 1);
     }
   }
-  // v21.2 trails: comet rainbow, Spürkugel red sparks, drone blue glints
+  // trails: comet rainbow, Spürkugel red sparks, drone blue glints
   for (const r of racers) if (r.cap > 0 && dice() < 0.8) cometFx(r);
   for (const b of balls)
     if (inView(b.m.position, 60)) trailFx(b.m.position, b.type === 'gball' ? '#5cf07a' : '#ff6a5a');
@@ -320,7 +309,7 @@ function step16(dt) {
   }
   if (RACE.srBusy > 0 && RACE.srBusy < 900) RACE.srBusy -= dt;
 }
-const CURSE_HEAD = 3.3; // v24.7 crown floats above rider and vehicle (height above the ground point)
+const CURSE_HEAD = 3.3; // crown floats above rider and vehicle (height above the ground point)
 function passCurse(a, b) {
   if (!(a.curse > 0) || b.curse > 0 || a.cCd > RACE.t || b.fin || RACE.cChain?.has(b.id)) return;
   RACE.cChain?.add(b.id);
@@ -329,8 +318,5 @@ function passCurse(a, b) {
   b.cCd = RACE.t + 1;
   const o = X16.find(x => x.k === 'curse' && x.target === a);
   if (o) o.target = b;
-  if (a.me || b.me) {
-    sfx('clang');
-    flash(a.me ? 'Fluch weitergegeben!' : 'Du hast den Königsfluch!', '#e0b3ff');
-  }
+  if (a.me || b.me) sfx('clang');
 }

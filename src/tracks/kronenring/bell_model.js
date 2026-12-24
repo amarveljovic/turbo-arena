@@ -47,7 +47,7 @@ function fitModel(root, size) {
   return g;
 }
 
-// v18: the big bell on the bridge. The streamed model becomes as wide as its hit circle (lip = 2 x BELL.r), gets a
+// the big bell on the bridge. The streamed model becomes as wide as its hit circle (lip = 2 x BELL.r), gets a
 // light patina (own material, the item bell keeps its look) and a subtle crown relief on both faces that follows the
 // curved surface.
 function bell18(m) {

@@ -9,7 +9,7 @@ function safely(what, fn) {
   }
 }
 
-// v21.2: a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after
+// a download that hangs (mobile network, cold CDN) is asked again after 20 s under a new URL, a failed one after
 // 0.8 s (once)
 function hardy(loader) {
   const load = loader.load.bind(loader);
@@ -134,7 +134,7 @@ const JOB = {
     });
   }
 };
-// v17 surface textures: each one is applied as soon as it is there (TXA: list of [name, colour texture?, use(texture)])
+// surface textures: each one is applied as soon as it is there (TXA: list of [name, colour texture?, use(texture)])
 function loadSurfaces() {
   for (const [name, srgb, use] of TXA)
     JOB.tex(name + '.jpg', t => {
@@ -159,7 +159,7 @@ function loadAll() {
   loadParts();
   JOB.glb('veg/bande_seg', g => bandeBuild(firstGeometry(g)));
   JOB.must('items/items', shelveItems);
-  // v18: the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
+  // the fan characters of the stands (two detail levels of eight figures in one file) and their shared atlas
   JOB.glb('map/fans', g => fanBuild(g.scene));
   JOB.tex('fans_atlas.webp', fanTex);
   TRACK.load(JOB);

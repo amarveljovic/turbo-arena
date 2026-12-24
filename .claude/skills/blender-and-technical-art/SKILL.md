@@ -12,15 +12,16 @@ description: Turbo Arena asset pipeline (Blender via MCP on the owner's computer
 Verfügbarkeit, Versionen und Credits **vor jeder Planung neu prüfen** (z. B. Addon-Status über das Blender-MCP abfragen). Diese Liste ist nur ein Stand.
 - **Blender über Blender-MCP** auf dem Rechner des Owners. Geht nur, wenn der Rechner verbunden ist, Blender offen ist und das Addon verbunden ist.
 - **Meshy** (über das Blender-Addon), **Poly Haven** für freie Texturen und HDRIs. Stand 2026-12-13: Meshy-Credits aufgebraucht, darum Blender bevorzugt.
-- Repo-Tools: `tools/glb_slim.py` (nur Grundfarbe, Textur verkleinern), `tools/glbio.py` (GLB lesen/schreiben, Teile),
-  `tools/wheels.py` (Räder trennen), `tools/fans.py`, `tools/garden.py` (mit `bpy`).
+- **Modell-Werkstatt `tools/forge/`** (Python + `bpy`, läuft ohne den Rechner des Owners): erster Weg für alles Neue. Anleitung und Designsprache: `tools/forge/README.md`.
+- Repo-Tools für fremde Modelle: `tools/glb_slim.py` (nur Grundfarbe, Textur verkleinern), `tools/glbio.py` (GLB lesen/schreiben, Teile),
+  `tools/fans.py`, `tools/garden.py` (mit `bpy`).
 - Dateien vom Modellier-Rechner kommen über den Thread oder die Projektdateien ins Repo, nicht direkt per git.
 
 ## Standards
 - `.blend`-Originale bleiben beim Owner gesichert, Meshy-Originale liegen in `assets/models/map/src/`.
 - Export als **GLB**, Y nach oben, Ursprung am Boden, Meter, benannte Teile, angewendete Transformationen.
-- Eine Textur pro Modell (Atlas), keine Normal- oder ORM-Karten für den Toy-Look. Budgets: siehe `rendering-and-performance`.
-- LOD: lod0 für Spieler und Nähe, lod1 etwa halb so viele Dreiecke. Viele gleiche Teile als InstancedMesh.
+- Modelle aus der Werkstatt haben keine Texturen. Fremde Modelle: eine Textur (Atlas), keine Normal- oder ORM-Karten. Budgets: siehe `rendering-and-performance`.
+- Zwei Fassungen: nah (`name`) und fern (`name~`). Viele gleiche Teile als Instanzen.
 - Lizenzen von Fremd-Assets prüfen (nur CC0 oder frei für kommerziell) und notieren.
 
 ## Ablauf

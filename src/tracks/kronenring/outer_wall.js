@@ -1,4 +1,4 @@
-// ---------- v18 mauer: left outer wall before the right-hand bend (reference 06)
+// ---------- mauer: left outer wall before the right-hand bend (reference 06)
 // A long castle wall on the left behind the trees: strong buttresses that get slimmer towards the top, a wall walk with
 // merlons, a recessed oak side gate with two lanterns and a crown banner, ivy at some pier feet, a round tower at each
 // end. The real sun stands behind this wall, so its evening light is painted: the road side glows warm by itself

@@ -61,7 +61,7 @@ Dem Owner werden Vorschauen nur gezeigt, wenn er darum bittet oder eine wichtige
     Shader mit Geräteproblemen, kritische Architektur-Reviews. Eine Physik-Werteänderung nach fertigem Plan ist keine Opus-Aufgabe.
   - **Fable** nur auf Wunsch des Owners.
   Kann die Sitzung das Modell nicht selbst wechseln, gibt sie eine Empfehlung mit einem Satz Begründung und behauptet nie einen Wechsel.
-- **Kontext:** gezielt greppen statt ganze Dateien lesen; `game.js` nie lesen (ist nur `src/` hintereinander); **zuerst `CODEMAP.md`, dann nur das README und die Dateien des einen Pakets**; dokumentiertes
+- **Kontext:** gezielt greppen statt ganze Dateien lesen; `game.js` und `game-*.js` nie lesen (sind nur `src/` hintereinander); **zuerst `CODEMAP.md`, dann nur das README und die Dateien des einen Pakets**; dokumentiertes
   Wissen nutzen statt neu analysieren; Antworten kurz.
 - **Subagenten** nur mit klarem Gewinn: unabhängige Prüfung einer kritischen Physik-/Rendering-Änderung, echte Parallelarbeit
   in getrennten Bereichen, separate Recherche. Nie für Kleinkram, nie zwei Agenten auf dieselben Dateien. Brief = nur das Nötige,
@@ -69,7 +69,9 @@ Dem Owner werden Vorschauen nur gezeigt, wenn er darum bittet oder eine wichtige
 - **Skripte und Hooks:** Lokale Skripte (`tools/build.py`, `tests/*`) kosten selbst keine Modell-Tokens, Tokens kostet nur das,
   was von ihrer Ausgabe gelesen wird. Darum Ausgaben kurz halten. Hooks gibt es vorerst keine. Einer wird erst ergänzt, wenn er
   einen konkreten Nutzen hat (z. B. ein automatischer Build-Check), und muss dann still bleiben, solange alles in Ordnung ist.
-- **Tests:** pro Änderung ein kurzer passender Test; volles Rennen/Abnahme nur zum Release.
+- **Tests:** pro Änderung ein kurzer passender Test, `tests/alle.js` nur zum Release.
+- **Schreibweise:** Prettier mit `.prettierrc.json` (`npx prettier --write "src/**/*.js" "tests/**/*.js"`), eine Anweisung je Zeile, jede Datei
+  beginnt mit einem Satz, was sie tut.
 
 ### Veränderliche Angaben
 Werkzeugversionen, Verbindungen (Blender-MCP, Geräte), Credits (Meshy, ElevenLabs) und API-Grenzen ändern sich. Angaben dazu in den
@@ -83,10 +85,12 @@ Docs sind **Stand-Angaben mit Datum**. Vor einer Planung, die davon abhängt, ne
 - Persönliche Arbeitsvorlieben und Geräte-Details gehören nicht in dieses öffentliche Repo, sondern in den privaten Projektspeicher.
 
 ## Wo steht was (jede Info nur an einer Stelle)
-- `CODEMAP.md`: Paket-Karte (19 Pakete in `src/<paket>/`, je mit `README.md`), Lade-Reihenfolge, Build-Ablauf. **Immer in `src/` ändern, dann `python3 tools/build.py`.**
+- `CODEMAP.md`: Paket-Karte (`src/<paket>/`, je mit `README.md`), Lade-Reihenfolge, Build-Ablauf. **Immer in `src/` ändern, dann `python3 tools/build.py`.**
+  Jede Strecke ist ein eigenes Paket in `src/tracks/<strecke>/` und ergibt eine eigene Spieldatei.
 - `docs/ARCHITEKTUR.md`: Technik, Spielschleife, Physikmodell, Rendering, Engine-Portabilität (Unity), Werkzeug-Grenzen.
 - Skill `rendering-and-performance`: **alle Budgets** (Polygone, Texturen, Speicher, Ladegröße, Frame-Zeit). Andere Skills verweisen nur darauf.
-- `src/config/fahrwerte.js`: alle Fahr-, Drift-, Kamera- und Fahrerwerte.
+- `src/config/fahrwerte.js`: alle Fahr-, Drift- und Kamerawerte. `src/config/garage.js`: Fahrer, Fahrzeuge und Räder mit ihren Werten.
+- `tools/forge/README.md`: Modell-Werkstatt (Fahrer, Fahrzeuge, Räder, Items und Kulissen entstehen aus Python-Bauplänen).
 - `ROADMAP.md`: Plan und Häkchen. `ITEMS.md`: Item-Katalog und Verteilung. `AUDIO_QUELLEN.md`: Klangquellen/Lizenzen.
-- `tests/README.md`: alle Tests und Befehle.
+- `tests/README.md`: alle Tests und Befehle. `node tests/alle.js` prüft alles auf beiden Strecken.
 - `design/studio/`: dauerhafte Berichte aus Skills (Balance, QA, Perf), nur wenn sie bleiben sollen.

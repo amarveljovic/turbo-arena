@@ -89,7 +89,7 @@ const BELLG = new T.Group();
   bellBody.scale.setScalar(BELL.vs);
   bellBody.material.side = T.DoubleSide;
   bellBody.userData.nomerge = true;
-  // v18: the dark clapper hangs in the bell on its own joint and follows the swing a little late (render)
+  // the dark clapper hangs in the bell on its own joint and follows the swing a little late (render)
   {
     const cl = new T.Group();
     cl.position.set(0, -BELL.len + 3.3, 0);
@@ -105,7 +105,7 @@ const BELLG = new T.Group();
   BELLG.userData.g = g;
   BELLG.userData.body = bellBody;
   bellBody.castShadow = false;
-  // ---------- v18 glocke: bell arch (reference 07)
+  // ---------- glocke: bell arch (reference 07)
   // The bell arch after the reference: wedge stones with a crowned keystone on both faces of the arch, lit windows,
   // crown banners and lanterns on the two slender towers, the oak beam in iron bearings, a gear with a chain that is
   // led down the side of the left tower into a small lit workshop bay under it. Position, swing and hit area of the

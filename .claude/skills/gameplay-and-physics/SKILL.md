@@ -9,8 +9,8 @@ description: Turbo Arena driving feel and balancing (acceleration, steering, dri
 **Wann:** Fahrwerte, Drift, Lenkung, Antritt, Gewicht, Kollisionen, Trefferreaktionen, Fahrerwerte, Balance.
 
 ## Wo
-Werte: **nur** `src/config/fahrwerte.js` (`MAX`, `FAHR`, `DR`, `LV`, `BOOST`, `WAND`, `CONT`, `GEWICHT`, `STATS`, `CAM`, `OPT`).
-Logik: `drive()` und `step()` in `src/physics/drive.js` und `src/physics/step.js`. Modell und Formeln: `docs/ARCHITEKTUR.md`. Keine Zahlen im Code verstecken.
+Werte: **nur** `src/config/fahrwerte.js` (Fahrgefühl) und `src/config/garage.js` (Unterschiede der Fahrer, Fahrzeuge, Räder).
+Logik: Paket `src/physics/`, ein Baustein je Aufgabe (Lenkung, Drift, Tempo, Höhe, Mauern, Sturz, Rempler), Übersicht im README dort. Modell: `docs/ARCHITEKTUR.md`. Keine Zahlen im Code verstecken.
 
 ## Standards
 - Eingabe wirkt sofort, die Optik folgt gedämpft. Die Steuerung wird nie durch Animation verzögert.
@@ -23,12 +23,12 @@ Logik: `drive()` und `step()` in `src/physics/drive.js` und `src/physics/step.js
 
 ## Ablauf
 1. Gefühl in Worten festhalten („Nase wackelt im Drift“), Ursache im Code finden und mit Datei:Zeile belegen.
-2. Vorher messen (`tests/drift.js` mit `scenR/L.json`, `tests/steer.js`, `tests/feel.js`). Werte als Tabelle alt → neu vorschlagen, bei größeren Änderungen erst das Go des Owners.
-3. Ändern, `python3 tools/build.py`, gleich messen und vergleichen. KI-Rennen (`tests/race.js` oder `ai.js`): alle kommen ins Ziel, keine Stürze, Rundenzeit plausibel.
+2. Vorher messen (`tests/physik.js` Antritt, Bremse, Drift, Turbo; `tests/gelaende.js` Berg, Steilkurve, Untergrund, Sprung). Werte als Tabelle alt → neu vorschlagen, bei größeren Änderungen erst das Go des Owners.
+3. Ändern, `python3 tools/build.py`, gleich messen und vergleichen. KI-Rennen (`tests/track_race.js`, beide Strecken): alle kommen ins Ziel, Rundenzeit plausibel.
 4. Der Owner testet auf dem iPhone. Sein Urteil ist die Abnahme.
 
 ## Balance-Check (bei „ist das fair?“)
-Soll-Werte aus `ITEMS.md` und `ROADMAP.md`, Ist-Werte per Grep. Jede Abweichung als Tabelle (Wert, Soll, Ist, Problem).
+Sets: `tests/balance.js` (bestes und schwächstes Set höchstens rund 6 % auseinander, Stand v27). Items: Soll-Werte aus `ITEMS.md`, Ist-Werte per Grep. Jede Abweichung als Tabelle (Wert, Soll, Ist, Problem).
 Dominante oder nutzlose Optionen suchen. Wirkung aufs ganze Rennen abschätzen (Treffer pro Runde, Zeitverlust).
 Ohne Daten: „NICHT BEWERTET – KEINE DATEN“. Ablage nur bei Bedarf in `design/studio/balance/`.
 

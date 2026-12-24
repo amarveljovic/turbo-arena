@@ -32,7 +32,7 @@ const matSig = m => {
     m.onBeforeCompile ? String(m.onBeforeCompile).length : ''
   ].join('/'));
 };
-// v18: untextured standard materials (iron, gold, brass, copper, joints, dark wood, burgundy cloth ...) differ only in
+// untextured standard materials (iron, gold, brass, copper, joints, dark wood, burgundy cloth ...) differ only in
 // colour, roughness and metalness. bakeStatic writes those three into vertex attributes, so all such parts of a cell
 // are one draw call instead of one per material.
 const PLAIN = new Map();
@@ -127,7 +127,7 @@ function bakeStatic(skipRoots) {
       // long ribbons keep their own draw call
       const big = g.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) > CELL * 0.8;
       if (!big) {
-        // v18: plain parts of a cell are one pile whatever their shadow flags; elsewhere a raised part that only
+        // plain parts of a cell are one pile whatever their shadow flags; elsewhere a raised part that only
         // receives shadows joins the casting pile
         const pl = isPlain(o.material);
         let lift = pl;
@@ -242,7 +242,7 @@ function bakeStatic(skipRoots) {
     m.matrixAutoUpdate = false;
     S.add(m);
     after++;
-    // v18: a merged pile of small parts (lantern cages, iron fittings, joints, gold knobs) is not drawn once its parts
+    // a merged pile of small parts (lantern cages, iron fittings, joints, gold knobs) is not drawn once its parts
     // are below about a pixel
     {
       let rs = 0;
@@ -272,7 +272,7 @@ function bakeStatic(skipRoots) {
     L.length
   ]);
 }
-// ---------- v24.5 fewer shader switches per frame, same picture ----------
+// ---------- fewer shader switches per frame, same picture ----------
 // three.js looks up a new shader each time one material is drawn on another mesh kind (instanced / plain, skinned,
 // morphs), and draws see-through two-sided parts twice with a material rebuild in between. That cost about 40 look-ups
 // per frame.

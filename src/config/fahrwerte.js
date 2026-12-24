@@ -107,10 +107,9 @@ const DRIFTART = {
 // mal Mini-Turbo-Wert des Sets. Gezählt wird die Kurve, die man wirklich fährt; an der Wand zählt nichts.
 // Ergebnis mit neutralem Stick: blau nach ≈ 1,0 s, orange ≈ 2,1 s, lila ≈ 3,2 s ab dem Hüpfer.
 const LADUNG = { proBild: [3.2, 4.9], tempoMin: 10, tempoVoll: 24, miniAnteil: 0.5 };
-// Stufen 1, 2, 3: nötige Einheiten, Funkenfarbe, Name
+// Stufen 1, 2, 3: nötige Einheiten, Funkenfarbe
 const LV = [216, 462, 708];
 const LVC = ['#3fa9ff', '#ff8a1f', '#c04dff'];
-const LVN = ['Blauer', 'Oranger', 'Lila'];
 // Drift-Turbo je Stufe: [Dauer, Tempo-Faktor, Schub 1/s]
 const BOOST = [
   [0.633, 1.25, 14],

@@ -1,14 +1,7 @@
 // ---------- the start: waiting for everybody, three lamps, rocket start ----------
 function countdownStep(dt, gas) {
   // it only begins once all twelve have arrived (a slow connection), but after 90 s at the latest
-  if (RACE.cd > 3.5 && !racersReady() && (RACE.hold = (RACE.hold || 0) + dt) < 90) {
-    const half = Math.floor(RACE.hold * 2);
-    if (half !== RACE.holdN) {
-      RACE.holdN = half;
-      if (half % 2 === 0) flash('Fahrer laden …', '#ffffff');
-    }
-    return;
-  }
+  if (RACE.cd > 3.5 && !racersReady() && (RACE.hold = (RACE.hold || 0) + dt) < 90) return;
   RACE.cd -= dt;
   st.cd = RACE.cd;
   const count = Math.ceil(RACE.cd);
@@ -53,7 +46,6 @@ function raceOff() {
     st.kick = 0.35;
     st.boostEdge = true;
     sfx('turbo', 'start');
-    flash('Raketenstart!');
   }
   racers.forEach(r => {
     if (!r.me && Math.random() < 0.4) rocket(r);

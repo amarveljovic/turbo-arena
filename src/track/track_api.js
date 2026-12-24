@@ -33,7 +33,7 @@ const TRACK = {
   floor: (i, lat) => 0,
   // side slope of the road (+ = driver's left side higher): vehicles and camera lean with it
   bank: i => 0,
-  // where a rider who dropped into a shallow gap goes on: {i, o, h, say: message}; null = the guard carries him
+  // where a rider who dropped into a shallow gap goes on: {i, o, h}; null = the guard carries him
   gapBack: r => null,
   // a gap without a bottom: whoever drops into it falls and is carried back by the guard
   deepGap: i => false,

@@ -1,4 +1,4 @@
-// ---------- v18 tribuene: stands with four ranks, wooden benches, stairs, castle wall with doorways; the eight fan
+// ---------- tribuene: stands with four ranks, wooden benches, stairs, castle wall with doorways; the eight fan
 // characters and their cheer ----------
 // Spectators: eight fan characters (fox, frog, robot, moth, human, plant figure, raccoon, alien) from
 // assets/models/map/fans.glb, all on ONE atlas (assets/tex/fans_atlas.webp). They are pre-arranged as double blocks of
@@ -425,7 +425,7 @@ function fanBuild(scene) {
     });
   }
   if (CROWD.shop) CROWD.shop({ src, put, raw, UW, UH });
-} // v18: the robot and the fox of the workshop tunnel are two more figures of the same kind
+} // the robot and the fox of the workshop tunnel are two more figures of the same kind
 CROWD.Y0 = 0.6;
 CROWD.RH = 1.15;
 CROWD.RD = 2.4;

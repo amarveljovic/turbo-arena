@@ -1,4 +1,4 @@
-// ---------- v18 fireworks: the show of the last lap (each track lays out its own, see fireworkShow below)
+// ---------- fireworks: the show of the last lap (each track lays out its own, see fireworkShow below)
 // One mesh of spark streaks, built once at load and moved in its vertex shader: one draw call, nothing is made at race
 // time.
 // FW.fire() starts the show. Its only caller is the lap code of the human player (last lap, own progress), once per

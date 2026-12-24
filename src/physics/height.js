@@ -64,7 +64,7 @@ function stepAhead(r) {
 }
 
 // dropped into a gap: back onto the road behind it, facing the right way
-function outOfPit(r, { i, o, h, say }) {
+function outOfPit(r, { i, o, h }) {
   const p = at(i, o);
   const yaw = yawAt(i);
   Object.assign(r, {
@@ -85,10 +85,7 @@ function outOfPit(r, { i, o, h, say }) {
     vy: 0
   });
   CAR.lat = o;
-  if (r.me) {
-    flash(say, '#9ff3ff');
-    sfx('splat');
-  }
+  if (r.me) sfx('splat');
   return h;
 }
 
@@ -121,10 +118,7 @@ function land(r, floor) {
       }
       r.bCol = '#7ff6ff';
       r.kick = 0.25;
-      if (r.me) {
-        sfx('turbo', 'land');
-        flash('Landeboost!', '#7ff6ff');
-      }
+      if (r.me) sfx('turbo', 'land');
     }
   }
   r.air = r.trick = false;

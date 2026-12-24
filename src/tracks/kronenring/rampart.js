@@ -122,7 +122,7 @@
   ban[0].count = bq[0];
   ban[1].count = bq[1];
   S.add(pil, cap, lan, glass, bp, arm, ban[0], ban[1]);
-  // flower boxes between the pillars: stone troughs with pink and white blossoms (v24.9: none floating over the open
+  // flower boxes between the pillars: stone troughs with pink and white blossoms (none floating over the open
   // edge of the bell bridge)
   const PLANT = [[], [], [], [], [], []];
   const nF = Math.ceil(N / 24) * 2;
@@ -167,7 +167,7 @@
   S.add(fbox, flo);
   dm.scale.set(1, 1, 1);
   dm.rotation.set(0, 0, 0);
-  // v17: Meshy planter (320 triangles) takes their place when it has streamed in
+  // Meshy planter (320 triangles) takes their place when it has streamed in
   mapAdd(
     'flower_planter_f',
     PLANT,
@@ -176,7 +176,7 @@
     },
     0.2
   );
-  // v17: tall stone-footed lanterns (Meshy, 600 triangles) at the special places: start line, castle gate, final ramp
+  // tall stone-footed lanterns (Meshy, 600 triangles) at the special places: start line, castle gate, final ramp
   {
     const gl = [];
     for (const i of [SEC.gate - 18, SEC.gate - 46, 2096, 2164, N - 34, N - 150, 34, 118])
@@ -358,7 +358,7 @@
       stoneD,
       false
     );
-    // ---------- v18 gate: stadium gate (reference 01 and 09)
+    // ---------- gate: stadium gate (reference 01 and 09)
     // The viaduct becomes a castle gate between the stands: a ring of wedge stones around the arch on both faces, a
     // keystone with the crown crest, ribs that carry the stone courses through the vault, a round tower on each side
     // (outside the parapet, the deck stays as wide as it was), lanterns that light piers and vault, garlands, flower
@@ -518,7 +518,7 @@
           kitLit(TAG, sx * (A - 3.4), aY(sx * (A - 3.4)) - 0.56, p.z, sx * 0.75, -1, 0, 9.5, '#ffb866', 0.5);
         }
       }
-      // garlands under the parapet (v24.9: hung from under the deck edge, so a fall over the open edge does not pass
+      // garlands under the parapet (hung from under the deck edge, so a fall over the open edge does not pass
       // through them), flower boxes on corbels
       {
         const drape = (x0, x1, sag) => {
@@ -610,7 +610,7 @@
       const p = at(i, s * (PW - 2));
       const pr = add(RB(5, EL[idw(i)] + 0.4, 5, 0.4, 2), stoneD, S, p.x, (EL[idw(i)] - 0.2) / 2, p.z);
       pr.rotation.y = yawAt(i);
-      // v16 bridge bearings: an iron cap wider than the pier with two brass rollers under the deck
+      // bridge bearings: an iron cap wider than the pier with two brass rollers under the deck
       const bg = new T.Group();
       bg.position.set(p.x, EL[idw(i)] - 0.55, p.z);
       bg.rotation.y = yawAt(i);

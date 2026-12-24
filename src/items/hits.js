@@ -1,5 +1,5 @@
 // ---------- hits, recovery, items ----------
-// v15.1: an effective item hit costs 3 gems (never below 0) and gives 3.5 s of protection against further ITEM hits (no
+// an effective item hit costs 3 gems (never below 0) and gives 3.5 s of protection against further ITEM hits (no
 // new stun, speed loss or gem loss; items landing in the same moment count once). Obstacles (the bell) keep their own
 // rule. hanging item: ball, mine and ram hits that come from behind (the source point lies behind the nose) only break
 // the hanging item
@@ -27,7 +27,6 @@ function hangBlock(r, type, from) {
   if (r.me) {
     promote(r);
     hudItem();
-    flash('Anhänger hat den Treffer abgefangen', '#ffe9a8');
   }
   return true;
 }
@@ -68,15 +67,9 @@ function hitRacer(r, type, src = 'item', by = null, from = null, coins = null) {
   }
   if (type === 'slip') r.slideDir = Math.random() < 0.5 ? -1 : 1;
   hitFx(r, type);
-  if (r.me) {
-    flash(
-      { slip: 'Ausgerutscht!', mine: 'Bumm!', drone: 'Getroffen!', tumble: 'Gerammt!', ball: 'Getroffen!' }[type],
-      '#ffd23a'
-    );
-  }
   return true;
 }
-// v21.2 hit feel by level (0 light, 1 medium, 2 heavy): camera shake, spark shower, short freeze (player only), own
+// hit feel by level (0 light, 1 medium, 2 heavy): camera shake, spark shower, short freeze (player only), own
 // sound, annoyed face longer
 let HSTOP = 0;
 function hitFx(r, type) {
@@ -92,7 +85,7 @@ function hitFx(r, type) {
     if (lv > 0) HSTOP = 0.04 + 0.03 * lv;
   }
 }
-// v24.7: stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m,
+// stick pushed up = thrown ahead (bomb 17 m, oil 12 m); otherwise behind: the bomb is only laid down (3.2 m,
 // flat), oil as before
 function throwTrap(r, type, fw) {
   const fx = Math.sin(r.vh);
