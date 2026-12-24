@@ -70,7 +70,7 @@
  for(const [i,s] of[[N-250,1],[N-120,-1],[20,1],[150,-1],[300,1],[420,1],[560,1],[650,-1]]){const p=at(i,s*(WALL+12));const yw=yawAt(i);
   add(new T.CylinderGeometry(.35,.6,26,10),mastM,S,p.x,13,p.z);const hd=new T.Group();hd.position.set(p.x,26.5,p.z);hd.rotation.y=yw+(s>0?-Math.PI/2:Math.PI/2);S.add(hd);
   add(new T.BoxGeometry(5,3,.6),mastM,hd,0,0,0);for(let a=0;a<3;a++)for(let b=0;b<2;b++)add(new T.BoxGeometry(1.4,1.1,.2),lampM,hd,-1.6+a*1.6,.6-b*1.3,.4,false);
-  flare('#dfeaff',22,S,p.x,26.6,p.z,.55);lightPools.push([at(i,s*4.5).x,EL[idw(i)]+.06,at(i,s*4.5).z,26,'#cfe0ff'])}
+  flare('#dfeaff',22,S,p.x,26.6,p.z,.55);lightPools.push([at(i,s*4.5).x,EL[idw(i)]+.06,at(i,s*4.5).z,26,'#cfe0ff',idw(i)])}
  // start/finish gantry with a banner, visible from the high point
  {const g=new T.Group();g.position.copy(at(0,0));g.rotation.y=yawAt(0);S.add(g);
   [-1,1].forEach(s=>{add(RB(2.2,10.4,2.2,.14,1),stoneM,g,s*(W+KB+1.3),5.0,0);add(RB(2.7,.5,2.7,.1,1),stoneD,g,s*(W+KB+1.3),10.3,0);add(new T.ConeGeometry(1.5,2.4,4).rotateY(Math.PI/4),patM,g,s*(W+KB+1.3),11.7,0);add(new T.SphereGeometry(.3,8,6),aGoldM,g,s*(W+KB+1.3),13.1,0)});add(RB(2*(W+KB)+1.2,2.0,.9,.12,1),aBurgM,g,0,9.3,0);for(const y of[8.24,10.36])add(new T.BoxGeometry(2*(W+KB)+1.2,.14,1.04),aGoldM,g,0,y,0);

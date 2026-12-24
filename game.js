@@ -580,7 +580,7 @@ function crownGeo(){const sh=new T.Shape();[[-.4,-.2],[-.47,.26],[-.22,.02],[0,.
   const gs=[new T.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false}).translate(0,0,-.1),new T.BoxGeometry(.92,.16,.27).translate(0,-.29,0)];for(const [x,y] of[[-.47,.3],[0,.45],[.47,.3]])gs.push(new T.OctahedronGeometry(.09).translate(x,y,0));
   return mergeGeometries(gs.map(q=>{const n=q.index?q.toNonIndexed():q;for(const k of Object.keys(n.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')n.deleteAttribute(k);n.clearGroups();return n}))}
 // ---------- soft light helpers shared by the tracks: positions are collected while the scenery is built, drawn in one go later ----------
-const lightPools=[];   // light islands on the ground: [x, y, z, size, colour]
+const lightPools=[];   // light islands on the ground: [x, y, z, size, colour, track point if it is big and has to follow the slope of the road]
 const GLOWP=[];   // lantern positions: one soft glow sprite each, all in a single draw call
 // flags and banners wave a little (one shared time uniform, bent in the vertex shader)
 const WAVE={value:0};function wavy(m,amp=.18){m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.21;\n#else\nfloat ph=0.;\n#endif\ntransformed.z+=sin(uT*2.6+ph+position.y*1.7)*'+amp.toFixed(2)+'*(1.-uv.y);')};m.customProgramCacheKey=()=>'wavy'+amp;return m}
@@ -1087,7 +1087,7 @@ const rnd4=(()=>{let s=4711;return()=>(s=(s*16807)%2147483647)/2147483647})();
  for(const [i,s] of[[N-250,1],[N-120,-1],[20,1],[150,-1],[300,1],[420,1],[560,1],[650,-1]]){const p=at(i,s*(WALL+12));const yw=yawAt(i);
   add(new T.CylinderGeometry(.35,.6,26,10),mastM,S,p.x,13,p.z);const hd=new T.Group();hd.position.set(p.x,26.5,p.z);hd.rotation.y=yw+(s>0?-Math.PI/2:Math.PI/2);S.add(hd);
   add(new T.BoxGeometry(5,3,.6),mastM,hd,0,0,0);for(let a=0;a<3;a++)for(let b=0;b<2;b++)add(new T.BoxGeometry(1.4,1.1,.2),lampM,hd,-1.6+a*1.6,.6-b*1.3,.4,false);
-  flare('#dfeaff',22,S,p.x,26.6,p.z,.55);lightPools.push([at(i,s*4.5).x,EL[idw(i)]+.06,at(i,s*4.5).z,26,'#cfe0ff'])}
+  flare('#dfeaff',22,S,p.x,26.6,p.z,.55);lightPools.push([at(i,s*4.5).x,EL[idw(i)]+.06,at(i,s*4.5).z,26,'#cfe0ff',idw(i)])}
  // start/finish gantry with a banner, visible from the high point
  {const g=new T.Group();g.position.copy(at(0,0));g.rotation.y=yawAt(0);S.add(g);
   [-1,1].forEach(s=>{add(RB(2.2,10.4,2.2,.14,1),stoneM,g,s*(W+KB+1.3),5.0,0);add(RB(2.7,.5,2.7,.1,1),stoneD,g,s*(W+KB+1.3),10.3,0);add(new T.ConeGeometry(1.5,2.4,4).rotateY(Math.PI/4),patM,g,s*(W+KB+1.3),11.7,0);add(new T.SphereGeometry(.3,8,6),aGoldM,g,s*(W+KB+1.3),13.1,0)});add(RB(2*(W+KB)+1.2,2.0,.9,.12,1),aBurgM,g,0,9.3,0);for(const y of[8.24,10.36])add(new T.BoxGeometry(2*(W+KB)+1.2,.14,1.04),aGoldM,g,0,y,0);
@@ -1382,7 +1382,11 @@ kitFlush();
 {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(GLOWP,3));const pm=new T.PointsMaterial({map:softT,color:'#ffc27a',size:3.4,sizeAttenuation:true,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false});
  const pts=new T.Points(g,pm);pts.frustumCulled=false;pts.renderOrder=3;S.add(pts)}
 // soft light islands (floodlights, workshop lamps): additive discs on the asphalt
-{const geos=[];for(const [x,y,z,s] of lightPools){const g=new T.PlaneGeometry(s,s);g.rotateX(-Math.PI/2);g.translate(x,y,z);geos.push(g)}
+function lightPool([x,y,z,size,,point]){
+  const n=point===undefined?1:10,g=new T.PlaneGeometry(size,size,n,n),p=g.attributes.position;g.rotateX(-Math.PI/2);g.translate(x,y,z);
+  if(n>1)for(let k=0;k<p.count;k++)p.setY(k,EL[nearestXZ(p.getX(k),p.getZ(k),point)]+.07);   // a net that lies on the road like a cloth
+  return g}
+{const geos=lightPools.map(lightPool);
  const cool=[],warm=[];lightPools.forEach((l,k)=>(l[4]==='#ffb45a'?warm:cool).push(geos[k]));
  for(const [list,c,o] of[[cool,'#9fb8ff',.32],[warm,'#ffb45a',.55]])if(list.length){const m=new T.Mesh(mergeGeometries(list),new T.MeshBasicMaterial({map:softT,color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false}));m.renderOrder=2;S.add(m)}}
 

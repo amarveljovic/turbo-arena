@@ -3,7 +3,11 @@ kitFlush();
 {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(GLOWP,3));const pm=new T.PointsMaterial({map:softT,color:'#ffc27a',size:3.4,sizeAttenuation:true,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false});
  const pts=new T.Points(g,pm);pts.frustumCulled=false;pts.renderOrder=3;S.add(pts)}
 // soft light islands (floodlights, workshop lamps): additive discs on the asphalt
-{const geos=[];for(const [x,y,z,s] of lightPools){const g=new T.PlaneGeometry(s,s);g.rotateX(-Math.PI/2);g.translate(x,y,z);geos.push(g)}
+function lightPool([x,y,z,size,,point]){
+  const n=point===undefined?1:10,g=new T.PlaneGeometry(size,size,n,n),p=g.attributes.position;g.rotateX(-Math.PI/2);g.translate(x,y,z);
+  if(n>1)for(let k=0;k<p.count;k++)p.setY(k,EL[nearestXZ(p.getX(k),p.getZ(k),point)]+.07);   // a net that lies on the road like a cloth
+  return g}
+{const geos=lightPools.map(lightPool);
  const cool=[],warm=[];lightPools.forEach((l,k)=>(l[4]==='#ffb45a'?warm:cool).push(geos[k]));
  for(const [list,c,o] of[[cool,'#9fb8ff',.32],[warm,'#ffb45a',.55]])if(list.length){const m=new T.Mesh(mergeGeometries(list),new T.MeshBasicMaterial({map:softT,color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false}));m.renderOrder=2;S.add(m)}}
 
