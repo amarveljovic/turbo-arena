@@ -44,7 +44,7 @@ function spotTick(r,k){const m=r.model,air=Math.max(0,1-r.y*.22),on=m.K.visible&
   SPOTS.setMatrixAt(k,SPOT.m.compose(SPOT.p.set(r.x,r.ey+.05+(r.y<1.2&&r.ground?r.y:0),r.z),SPOT.q.setFromEuler(SPOT.e),SPOT.s))}
 
 // drawn at all? how fine? and how often does he move? (the twelfth racer far ahead needs no fresh pose sixty times a second)
-function racerFrameTick(r,dt,t){const m=r.model,d=m.d;placeRacer(r,dt);
+function racerFrameTick(r,dt,t){const m=r.model;placeRacer(r,dt);
   if(r.kick>0)r.kick-=dt;m.wait=(m.wait||0)+dt;
   if(!m.built||!m.K.visible){hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);return}
   const dist=r.me?0:Math.hypot(r.x-cam.position.x,r.z-cam.position.z);detail(r,r.me||dist<(m.near?Math.min(RFR.far,RFR.last*1.12):Math.min(RFR.near,RFR.last)));

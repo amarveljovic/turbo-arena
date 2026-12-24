@@ -2,7 +2,7 @@
 // Each piece is a cross-section pulled along the track (world/forge_build.js). The inner face of every wall stands exactly at WL,
 // where the physics stops the vehicle.
 const FM=forgeMat({far:true,rim:.16});
-function edgesBuild(){const b=forgeBuilder(150),wall=i=>WL[idw(i)],alt=(a,c,n=8)=>i=>Math.floor(i/n)%2?a:c,at1=(s,o)=>i=>WL[idw(i)]*0+o;
+function edgesBuild(){const b=forgeBuilder(150),wall=i=>WL[idw(i)],alt=(a,c,n=8)=>i=>Math.floor(i/n)%2?a:c;
   const snowy=i=>snowAt(P[idw(i)].x,P[idw(i)].z,EL[idw(i)])>.5,line=i=>{const p=placeAt(i).id;return p==='hoehle'||p==='eis'||p==='grat'||p==='schloss'||p==='warte'?'kristall':'laterne'},soil=i=>snowy(i)?'schnee':placeAt(i).look==='pflaster'?'steinhell':'moos';
   const runs=(from,to,f)=>{for(const s of[1,-1])f(s,from,to)};
   for(const pl of PLACES)runs(pl.from,pl.to+1,(s,from,to)=>{const skip=inGap,put=(parts,l=wall,o={})=>b.along({from,to,s,line:l,parts,skip,...o}),deck=isDeck(from),tun=pl.edge==='tunnel';
@@ -32,7 +32,7 @@ function edgesBuild(){const b=forgeBuilder(150),wall=i=>WL[idw(i)],alt=(a,c,n=8)
   for(const pd of SEC.pads){const h=TRACK.floor(pd.i,pd.o);for(const sd of[-1,1]){const p=at(pd.i,pd.o+sd*(pd.w/2+.12),h);b.box(p.x,p.y,p.z,[.18,.1,6.3],yawAt(pd.i),'glut')}addLamp(...at(pd.i,pd.o,h+1).toArray(),'#ff9a3a',6,.5)}
   b.done(FM)}
 // the middle line of this world: small stars laid into the road
-function starLine(b){const flat=(i,o,pts)=>{const t=TG[idw(i)],n=NL[idw(i)],c=pts.map(([a,e])=>{const v=at(i,o+e,rampFloor(i,o+e)+.035);return [v.x+t.x*a,v.y,v.z+t.z*a]});b.quad(c[0],c[1],c[2],c[3],'sternlicht',1,[0,1,0])};
+function starLine(b){const flat=(i,o,pts)=>{const t=TG[idw(i)],c=pts.map(([a,e])=>{const v=at(i,o+e,rampFloor(i,o+e)+.035);return [v.x+t.x*a,v.y,v.z+t.z*a]});b.quad(c[0],c[1],c[2],c[3],'sternlicht',1,[0,1,0])};
   const blocked=i=>inGap(i)||SEC.ramps.some(r=>{const d=idw(i-r.i0);return (d<r.len+3||d>N-4)&&r.o0<1&&r.o1>-1})||SEC.pads.some(p=>Math.abs(p.o)<3&&Math.abs(p.i-i)<8);
   for(let i=8;i<N;i+=16)if(!blocked(i)){const l=1.15,w=.17,s=.42;flat(i,0,[[-l,0],[0,w],[l,0],[0,-w]]);flat(i,0,[[-w,0],[0,s],[w,0],[0,-s]])}}
 // flat strip between two side offsets, level with the road's bank (down = seen from below)
@@ -43,7 +43,7 @@ function tunnelBuild(b,pl,{rib,wall,crystal}){const from=pl.from,to=pl.to+1,H=cr
   for(const s of[1,-1]){const L=i=>WL[idw(i)],bump=(i,k)=>crystal?(smoothNoise(i*.23+k*9,k*3.7+s)-.5)*1.5*(k>0&&k<5?1:.3):0;
     for(let i=from;i<to;i+=4){const j=Math.min(to,i+4);for(let k=0;k<5;k++){const A=(q,n)=>{const v=at(q,s*(L(q)+VAULT[n][0]+Math.max(0,bump(q,n))*(n<3?1:0)),VAULT[n][1]*H+(n>=3?Math.abs(bump(q,n)):0));return [v.x,v.y,v.z]};
         const m=wall[(k+Math.floor(i/4)*(crystal?1:0))%4],a=A(i,k),c=A(j,k),d=A(j,k+1),e=A(i,k+1),sh=.75+.25*smoothNoise(i*.7,k*2.3);if(s>0)b.quad(a,c,d,e,m,sh);else b.quad(c,a,e,d,m,sh)}}
-    for(let i=from;i<=to;i+=12)for(let k=0;k<5;k++){const y=yawAt(i),e=q=>{const v=at(i,s*(L(i)+VAULT[q][0]-.25),VAULT[q][1]*H);return v},p=e(k),q=e(k+1),d=q.clone().sub(p),t=TG[idw(i)],w=i===from||i===to-(to-from)%12?1.1:.42,n=d.clone().cross(v3(t.x,0,t.z)).normalize().multiplyScalar(s*.5),V=(a,f,g)=>[a.x+t.x*f+n.x*g,a.y+n.y*g,a.z+t.z*f+n.z*g];
+    for(let i=from;i<=to;i+=12)for(let k=0;k<5;k++){const e=q=>{const v=at(i,s*(L(i)+VAULT[q][0]-.25),VAULT[q][1]*H);return v},p=e(k),q=e(k+1),d=q.clone().sub(p),t=TG[idw(i)],w=i===from||i===to-(to-from)%12?1.1:.42,n=d.clone().cross(v3(t.x,0,t.z)).normalize().multiplyScalar(s*.5),V=(a,f,g)=>[a.x+t.x*f+n.x*g,a.y+n.y*g,a.z+t.z*f+n.z*g];
         const f1=[V(p,-w,1),V(p,w,1),V(q,w,1),V(q,-w,1)];if(s>0)b.quad(...f1,rib);else b.quad(f1[1],f1[0],f1[3],f1[2],rib);
         for(const z of[-1,1]){const g=[V(p,z*w,0),V(p,z*w,1),V(q,z*w,1),V(q,z*w,0)];if((s>0)===(z>0))b.quad(...g,'eisen');else b.quad(g[1],g[0],g[3],g[2],'eisen')}}
     // outer skin above the ground, so the vault is no paper wall from outside
@@ -56,7 +56,7 @@ function tunnelBuild(b,pl,{rib,wall,crystal}){const from=pl.from,to=pl.to+1,H=cr
 function starVault(b,from,to,H){for(const s of[1,-1]){let last=null;for(let i=from+3;i<to-2;i+=2){const r=smoothNoise(i*1.7,s*5.3),k=1+Math.floor(smoothNoise(i*.9+4,s*2.1)*3.99),f=.15+.7*smoothNoise(i*2.3,s*9.1);if(r<.4)continue;
       const A=q=>at(i,s*(WL[i]+VAULT[q][0]-.22),VAULT[q][1]*H-.1),p=A(k).lerp(A(k+1),f),u=A(k+1).sub(A(k)).normalize(),t=TG[idw(i)],z=.16+.75*r*r,P2=(a,e)=>[p.x+t.x*a+u.x*e,p.y+u.y*e,p.z+t.z*a+u.z*e],both=(w,x,y,q,m)=>{b.quad(w,x,y,q,m);b.quad(q,y,x,w,m)},m=i%5?'sternlicht':'kristall';
       both(P2(-z,0),P2(0,-z*.2),P2(z,0),P2(0,z*.2),m);both(P2(0,-z),P2(z*.2,0),P2(0,z),P2(-z*.2,0),m);
-      if(last&&last.p.distanceTo(p)<9&&r>.5){const d=p.clone().sub(last.p).normalize(),w=.035;both([last.p.x-u.x*w,last.p.y-u.y*w,last.p.z-u.z*w],[p.x-u.x*w,p.y-u.y*w,p.z-u.z*w],[p.x+u.x*w,p.y+u.y*w,p.z+u.z*w],[last.p.x+u.x*w,last.p.y+u.y*w,last.p.z+u.z*w],'flieder')}last={p}}}}
+      if(last&&last.p.distanceTo(p)<9&&r>.5){const w=.035;both([last.p.x-u.x*w,last.p.y-u.y*w,last.p.z-u.z*w],[p.x-u.x*w,p.y-u.y*w,p.z-u.z*w],[p.x+u.x*w,p.y+u.y*w,p.z+u.z*w],[last.p.x+u.x*w,last.p.y+u.y*w,last.p.z+u.z*w],'flieder')}last={p}}}}
 // where the road breaks off at the canyon: rock face with crystal veins on both sides
 function canyonWalls(b){for(const [i,d] of[[CANYON.from,1],[CANYON.to,-1]]){const t=TG[i],n=24,A=(k,y,r)=>{const o=(k/n*2-1)*24,v=at(i,o,y),q=d*(r+(smoothNoise(k*.9,y*.3+i)-.3)*2.4*(y<-.5?1:0));return [v.x+t.x*q,v.y,v.z+t.z*q]};
     const Y=[0,-1.2,-5,-11,-19,-30],R=[0,.5,-.4,-1.8,-3.6,-7];for(let k=0;k<n;k++)for(let q=0;q<5;q++){const a=A(k,Y[q],R[q]),c=A(k+1,Y[q],R[q]),e=A(k+1,Y[q+1],R[q+1]),f=A(k,Y[q+1],R[q+1]),m=q===0?'steinhell':(k+q)%3?'fels':'felsdunkel',sh=[1,1,.8-q*.08,.8-q*.08];if(d>0)b.quad(a,f,e,c,m,[sh[0],sh[2],sh[2],sh[0]]);else b.quad(c,e,f,a,m,[sh[0],sh[2],sh[2],sh[0]])}

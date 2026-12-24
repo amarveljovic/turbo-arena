@@ -27,5 +27,5 @@ void main(){vec3 e=vW-cameraPosition;float dist=length(e);e/=dist;float k=1./(1.
 }`,transparent:true});
  const m=new T.Mesh(g,LAKEW.mat);m.userData.keep=true;m.name='lake';m.renderOrder=1;S.add(m);LAKEW.mesh=m}
 // the mirror picture: everything around the lake, once, with the water itself hidden
-function lakeMirror(){const c=v3(LAKE.x-40,LAKE.y+7,LAKE.z),cc=new T.CubeCamera(1,1600,LAKEW.cube),l=cam.position.clone();cc.position.copy(c);S.add(cc);LAKEW.mesh.visible=false;LAKEW.mat.uniforms.uC.value.copy(c);
+function lakeMirror(){const c=v3(LAKE.x-40,LAKE.y+7,LAKE.z),cc=new T.CubeCamera(1,1600,LAKEW.cube);cc.position.copy(c);S.add(cc);LAKEW.mesh.visible=false;LAKEW.mat.uniforms.uC.value.copy(c);
   SKY.g.position.copy(c);PROPS.fill(c,()=>true);const sh=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;cc.update(R,S);R.shadowMap.autoUpdate=sh;LAKEW.mesh.visible=true;S.remove(cc);PROPS.last=null}

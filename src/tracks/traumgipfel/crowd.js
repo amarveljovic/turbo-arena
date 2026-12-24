@@ -1,6 +1,6 @@
 // ---------- Traumgipfel: stands full of fans, giant fans between them ----------
 // A stand is the model "tribuene" (four ranks, 19.2 m) plus one block of the shared fan figures (world/crowd_fans.js).
-const STAND_W=19.2,GIANTS=[];
+const GIANTS=[];
 function standAt(i,s,o,y=null){const p=at(i,s*o),n=NL[idw(i)],out=v3(n.x*s,0,n.z*s),along=v3(out.z,0,-out.x),h=y===null?EL[idw(i)]+.1:y;PROPS.put('tribuene',p.x,h,p.z,Math.atan2(out.x,out.z));
   const M=new T.Matrix4().makeBasis(along,v3(0,1,0),out);M.setPosition(p.x-out.x*.18,h,p.z-out.z*.18);CROWD.pieces.push({M,a:CROWD.pieces.length%3,x:p.x+out.x*4.8,z:p.z+out.z*4.8});take(p.x+out.x*5,p.z+out.z*5,11)}
 // giant fan: body and two arms, waves when riders come (figures.js moves them)

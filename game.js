@@ -22,86 +22,14 @@ S.fog=new T.Fog('#cfe9fb',220,900);
 
 // ---------- helpers ----------
 const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.5,metalness:0,...o});
-const glow=(c,i=1.6)=>mat(c,{emissive:c,emissiveIntensity:i,roughness:.3});
 function add(geo,m,parent,x=0,y=0,z=0,sh=true){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;parent.add(o);return o}
 function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}
-let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-const UP=new T.Vector3(0,1,0), v3=(x,y,z)=>new T.Vector3(x,y,z);
+const v3=(x,y,z)=>new T.Vector3(x,y,z);
 const RB=(w,h,d,r,s=2)=>new RoundedBoxGeometry(w,h,d,s,r);
-const FONT='"Lilita One",sans-serif';
-const dm=new T.Object3D(), col=new T.Color();
-// rim light: soft bright edges, like toys in sunlight
-function rim(m,c='#ffffff',s=.45,p=2.8){m.onBeforeCompile=sh=>{sh.uniforms.rimC={value:new T.Color(c)};sh.uniforms.rimS={value:s};sh.uniforms.rimP={value:p};
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 rimC;uniform float rimS;uniform float rimP;').replace('#include <opaque_fragment>','float rf=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),rimP);outgoingLight+=rimC*rf*rimS;\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'rim';return m}
-// lets the surface colour glow a little by itself (crowd, flowers): they stay colourful at dusk
-function selfLit(m,k=.3){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*'+k.toFixed(2)+';')};m.customProgramCacheKey=()=>'lit'+k;return m}
+const dm=new T.Object3D();
 const softT=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 const flare=(c,s,parent,x,y,z,o=.9)=>{const sp=new T.Sprite(new T.SpriteMaterial({map:softT,color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,fog:false}));sp.scale.set(s,s,1);sp.position.set(x,y,z);parent.add(sp);return sp};
-const noUV=q=>{const n=q.index?q.toNonIndexed():q;n.deleteAttribute('uv');return n};   // merge helper: non-indexed copy without UVs (so differently textured parts can be merged)
-// ---------- colour world of the game: name -> [colour, roughness, metal, glow] ----------
-// Written by tools/forge/palette.py (python3 tools/forge/palette.py). Change colours there, not here.
-const PALETTE={
-  nacht:['#232a63',0.55,0,0],
-  tiefblau:['#1a1f4a',0.6,0,0],
-  violett:['#6a4bd0',0.5,0,0],
-  flieder:['#a78be8',0.55,0,0],
-  creme:['#fff1d6',0.5,0,0],
-  weiss:['#f6f8ff',0.45,0,0],
-  schwarz:['#15172b',0.5,0,0],
-  gold:['#f2b84b',0.28,0.85,0],
-  abzeichen:['#ffcb52',0.3,0.35,0.14],
-  messing:['#c98f3a',0.35,0.8,0],
-  silber:['#cfd8ea',0.25,0.85,0],
-  eisen:['#4a5170',0.45,0.6,0],
-  kupfer:['#d07a4a',0.35,0.75,0],
-  kristall:['#6ff2ff',0.15,0,0.85],
-  kristallviolett:['#b98cff',0.15,0,0.75],
-  kristallpink:['#ff8fd0',0.15,0,0.75],
-  sternlicht:['#fff3b8',0.3,0,1],
-  laterne:['#ffc45c',0.3,0,0.95],
-  fenster:['#ffb347',0.4,0,0.9],
-  glut:['#ff7a2e',0.4,0,0.9],
-  neongruen:['#7dff9a',0.3,0,0.8],
-  neonrot:['#ff4d5e',0.3,0,0.85],
-  fels:['#6d74a3',0.9,0,0],
-  felsdunkel:['#474d7c',0.92,0,0],
-  felshell:['#9aa2cf',0.88,0,0],
-  schnee:['#e6f0ff',0.7,0,0],
-  eis:['#a9dcff',0.15,0,0.12],
-  moos:['#3f9a7e',0.9,0,0],
-  laub:['#2f8a83',0.85,0,0],
-  laubhell:['#57c2a0',0.85,0,0],
-  laubviolett:['#7f62d8',0.85,0,0],
-  laubpink:['#e07ac0',0.85,0,0],
-  tanne:['#23636f',0.88,0,0],
-  rinde:['#6b4a63',0.9,0,0],
-  holz:['#a06a4e',0.75,0,0],
-  holzdunkel:['#5e3f52',0.8,0,0],
-  holzhell:['#d79a68',0.7,0,0],
-  pilzrot:['#e8506a',0.5,0,0.1],
-  pilzblau:['#4d8df0',0.5,0,0.16],
-  pilzstiel:['#f3e3d8',0.7,0,0.05],
-  putz:['#e9dcd9',0.85,0,0],
-  putzwarm:['#f2cfae',0.85,0,0],
-  putzblau:['#a9b9ea',0.85,0,0],
-  stein:['#9298bd',0.88,0,0],
-  steinhell:['#c4c9e6',0.85,0,0],
-  dachblau:['#3557b8',0.6,0,0],
-  dachrot:['#c04468',0.6,0,0],
-  dachviolett:['#6a43b5',0.6,0,0],
-  dachtuerkis:['#2a94a6',0.6,0,0],
-  gummi:['#20222e',0.85,0,0],
-  gummihell:['#3a3e52',0.8,0,0],
-  glas:['#8fd3ff',0.08,0.1,0.1],
-  glasdunkel:['#1b2b52',0.08,0.3,0.02],
-  rot:['#e23b4e',0.32,0,0],
-  orange:['#ff8a2b',0.32,0,0],
-  gelb:['#ffcf3a',0.32,0,0],
-  gruen:['#48c063',0.35,0,0],
-  tuerkis:['#1fb8b0',0.32,0,0],
-  blau:['#2f6df0',0.32,0,0],
-  pink:['#ff5fa8',0.32,0,0],
-  lila:['#8a4df0',0.32,0,0]};
+const WAVE={value:0};   // the clock of everything that sways in the wind (flags, fans, leaves): one shared time value in the shaders
 // ---------- the one material of everything that is modelled with tools/forge ----------
 // These models carry no textures. Every vertex brings its colour (sRGB) and _mat = (roughness, metalness, glow, sway in the wind), so
 // they stay sharp at any distance and world, riders, vehicles, wheels and items share the same shader and the same colour world
@@ -403,6 +331,45 @@ function trackPath(pts,start){
   // index 0 = start line
   let bi=0,bd=1e9;P.forEach((p,i)=>{const d=Math.abs(p[0]-start.x)+Math.abs(p[1]-start.z)+(i&&P[(i+1)%P.length][1]>p[1]?0:100);if(d<bd){bd=d;bi=i}});
   return P.slice(bi).concat(P.slice(0,bi))}
+// ---------- Kronenring: small building helpers only this track uses ----------
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const UP=new T.Vector3(0,1,0), col=new T.Color();
+const FONT='"Lilita One",sans-serif';
+const glow=(c,i=1.6)=>mat(c,{emissive:c,emissiveIntensity:i,roughness:.3});
+// rim light: soft bright edges, like toys in sunlight
+function rim(m,c='#ffffff',s=.45,p=2.8){m.onBeforeCompile=sh=>{sh.uniforms.rimC={value:new T.Color(c)};sh.uniforms.rimS={value:s};sh.uniforms.rimP={value:p};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 rimC;uniform float rimS;uniform float rimP;').replace('#include <opaque_fragment>','float rf=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),rimP);outgoingLight+=rimC*rf*rimS;\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'rim';return m}
+// lets the surface colour glow a little by itself (crowd, flowers): they stay colourful at dusk
+function selfLit(m,k=.3){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*'+k.toFixed(2)+';')};m.customProgramCacheKey=()=>'lit'+k;return m}
+const noUV=q=>{const n=q.index?q.toNonIndexed():q;n.deleteAttribute('uv');return n};   // merge helper: non-indexed copy without UVs (so differently textured parts can be merged)
+// generic ribbon along the track: profile [[offset,height,abs?],...]; heights follow the track's elevation unless abs
+function ribbon(prof,vs,m,step=1,from=0,to=N,flt=null,sh=false){const pos=[],uv=[],idx=[],Rn=prof.length;let rows=0;
+  for(let i=from;i<=to;i+=step){const k=idw(i),p=P[k],n=NL[k],u=(i>=N?LEN+L[k]:L[k])/vs;
+    const ev=prof.map(([o,y,abs])=>[typeof o==='function'?o(k):o,typeof y==='function'?y(k):y,abs]);let tot=0;for(let j=1;j<Rn;j++)tot+=Math.hypot(ev[j][0]-ev[j-1][0],ev[j][1]-ev[j-1][1]);let acc=0;
+    ev.forEach(([oo,yy,abs],j)=>{pos.push(p.x+n.x*oo,abs?yy:yy+EL[k],p.z+n.z*oo);if(j)acc+=Math.hypot(oo-ev[j-1][0],yy-ev[j-1][1]);uv.push(u,acc/(tot||1))});rows++}
+  for(let r=0;r<rows-1;r++){if(flt&&!flt(idw(from+r*step)))continue;for(let j=0;j<Rn-1;j++){const a=r*Rn+j,b=a+Rn;idx.push(a,b,a+1,a+1,b,b+1)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  m.side=T.DoubleSide;const me=new T.Mesh(g,m);me.receiveShadow=true;me.castShadow=sh;S.add(me);return me}
+// a moving group whose parts are plain materials becomes ONE mesh (colour, roughness, metal and glow per corner), so a machine part costs one draw call
+function plainBake(root){if(!root)return;root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),gs=[],rm=[];let env=1,cs=false;
+  root.traverse(o=>{if(o===root||!o.isMesh||o.userData.merged||!isPlain(o.material))return;const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),n=g.attributes.position.count,m=o.material;
+    for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);if(!g.attributes.normal)g.computeVertexNormals();
+    const cl=new Float32Array(n*3),mr=new Float32Array(n*2),em=new Float32Array(n*3),e=m.emissive,ei=plainE(m)?m.emissiveIntensity:0;
+    for(let i=0;i<n;i++){cl[i*3]=m.color.r;cl[i*3+1]=m.color.g;cl[i*3+2]=m.color.b;mr[i*2]=m.roughness;mr[i*2+1]=m.metalness;em[i*3]=e.r*ei;em[i*3+1]=e.g*ei;em[i*3+2]=e.b*ei}
+    g.setAttribute('color',new T.BufferAttribute(cl,3));g.setAttribute('aMR',new T.BufferAttribute(mr,2));g.setAttribute('aE',new T.BufferAttribute(em,3));
+    g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));gs.push(g);rm.push(o);env=m.envMapIntensity;cs=cs||o.castShadow});
+  if(!gs.length)return;rm.forEach(o=>o.parent.remove(o));const me=new T.Mesh(mergeGeometries(gs,false),plainM(env));me.castShadow=cs;me.receiveShadow=true;me.userData.merged=true;root.add(me)}
+// bake(): merges the static meshes of a model into one mesh per material, so a figure made of many small parts stays cheap to draw
+function bake(root){const keeps=[];root.traverse(o=>{if(o!==root&&o.userData.keep)keeps.push(o)});keeps.reverse().forEach(mergeInto);mergeInto(root)}
+function mergeInto(g){g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),buckets=new Map(),rm=[];
+  (function walk(o){for(const c of o.children){if(c.userData.keep||c.userData.merged)continue;
+    if(c.isMesh&&!c.userData.nomerge){const m=new T.Matrix4().multiplyMatrices(inv,c.matrixWorld);let geo=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();geo.applyMatrix4(m);
+      for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')geo.deleteAttribute(k);
+      if(!geo.attributes.uv)geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
+      const key=c.material.uuid+(c.castShadow?'s':'');if(!buckets.has(key))buckets.set(key,{m:c.material,cs:c.castShadow,g:[]});buckets.get(key).g.push(geo);rm.push(c)}
+    walk(c)}})(g);
+  rm.forEach(c=>c.parent&&c.parent.remove(c));
+  for(const b of buckets.values()){const me=new T.Mesh(mergeGeometries(b.g),b.m);me.castShadow=b.cs;me.receiveShadow=true;me.userData.merged=true;g.add(me)}}
 // ---------- sky + light: dusk over the castle; low warm sun from the west, cool floodlights, warm workshop lamps ----------
 {const g=new T.SphereGeometry(1400,48,32),c=[],p=g.attributes.position,A=new T.Color(),B=new T.Color();
   const stops=[[-1,'#54447a'],[0,'#f6b892'],[.04,'#f9c7a0'],[.1,'#f3a3b0'],[.2,'#cf8fc6'],[.34,'#9879cc'],[.52,'#6462b8'],[.75,'#3f4899'],[1,'#27337a']],GL=new T.Color('#ffe2a6'),CO=new T.Color('#8c7ccc'),sa=Math.atan2(-.32,-.8);
@@ -449,14 +416,6 @@ for(let i=0;i<N;i++){const a=TG[idw(i-6)],b=TG[idw(i+6)];CURV.push((a.x*b.z-a.z*
 const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const at=(i,o,y=0)=>{i=idw(Math.round(i));const p=P[i],n=NL[i];return v3(p.x+n.x*o,y+EL[i],p.z+n.z*o)}; // o>0 = driver's left
 const yawAt=i=>{const t=TG[idw(Math.round(i))];return Math.atan2(t.x,t.z)};
-// generic ribbon along the track: profile [[offset,height,abs?],...]; heights follow the track's elevation unless abs
-function ribbon(prof,vs,m,step=1,from=0,to=N,flt=null,sh=false){const pos=[],uv=[],idx=[],Rn=prof.length;let rows=0;
-  for(let i=from;i<=to;i+=step){const k=idw(i),p=P[k],n=NL[k],u=(i>=N?LEN+L[k]:L[k])/vs;
-    const ev=prof.map(([o,y,abs])=>[typeof o==='function'?o(k):o,typeof y==='function'?y(k):y,abs]);let tot=0;for(let j=1;j<Rn;j++)tot+=Math.hypot(ev[j][0]-ev[j-1][0],ev[j][1]-ev[j-1][1]);let acc=0;
-    ev.forEach(([oo,yy,abs],j)=>{pos.push(p.x+n.x*oo,abs?yy:yy+EL[k],p.z+n.z*oo);if(j)acc+=Math.hypot(oo-ev[j-1][0],yy-ev[j-1][1]);uv.push(u,acc/(tot||1))});rows++}
-  for(let r=0;r<rows-1;r++){if(flt&&!flt(idw(from+r*step)))continue;for(let j=0;j<Rn-1;j++){const a=r*Rn+j,b=a+Rn;idx.push(a,b,a+1,a+1,b,b+1)}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-  m.side=T.DoubleSide;const me=new T.Mesh(g,m);me.receiveShadow=true;me.castShadow=sh;S.add(me);return me}
 // ---------- Kronenring: sections, walls, open edge, upper level, bell (indices at 0.6 m) ----------
 const SEC={tun0:790,tun1:995,gate:770,bridge0:1630,bridge1:1785,bellI:1702,ramps:[],pads:[],critters:[],
   deck:{i0:1322,a:42,b:66,c:73,d:89,e:131,tot:177,h:2.8,kh:.7,pit:3.4,o0:1.4,o1:W+KB+.2}};
@@ -537,32 +496,6 @@ function walkersDodge(r,to){for(const c of critters){const d=idw(c.i-r.idx);if(d
 // TX holds the loaded textures; TXA lists what to do once one has arrived. Until then (or if a file is missing) the drawn
 // canvas textures below stay in place, so the game never waits on them.
 const TX={},TXA=[];
-// world-space box projection (stone, grass, wood): the texture has the same size on every wall, tower and step, whatever the
-// mesh's own UVs or its instance scale are. One sample, the axis is chosen per pixel from the surface normal.
-const MACRO='\ndiffuseColor.rgb*=.93+.07*(sin(vBp.x*.031+sin(vBp.z*.017)*2.)*sin(vBp.z*.027)+sin(vBp.x*.0071+vBp.z*.0093));';
-function boxMap(m,sc,macro=false,tag=''){m.onBeforeCompile=sh=>{
-   sh.vertexShader='varying vec3 vBp;varying vec3 vBn;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 bw=vec4(transformed,1.);vec3 bn=objectNormal;\n#ifdef USE_INSTANCING\nbw=instanceMatrix*bw;bn=mat3(instanceMatrix)*bn;\n#endif\nvBp=(modelMatrix*bw).xyz;vBn=mat3(modelMatrix)*bn;');
-   const F=c=>T.ShaderChunk[c].replace(/vMapUv|vNormalMapUv|vRoughnessMapUv/g,'bUv');
-   sh.fragmentShader='varying vec3 vBp;varying vec3 vBn;\n'+sh.fragmentShader.replace('#include <map_fragment>','vec3 ban=abs(normalize(vBn));vec2 bUv=(ban.y>.7?vBp.xz:(ban.x>ban.z?vBp.zy:vBp.xy))*'+sc.toFixed(4)+';\n'+F('map_fragment')+(macro?MACRO:''))
-     .replace('#include <normal_fragment_begin>',F('normal_fragment_begin')).replace('#include <normal_fragment_maps>',F('normal_fragment_maps')).replace('#include <roughnessmap_fragment>',F('roughnessmap_fragment'))};
-  m.customProgramCacheKey=()=>'box'+sc+macro+tag;return m}
-// timber: instanced unit boxes get their texture along the longest side of each instance (grain follows the beam), in metres
-function grainMat(m,su,sv){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
-#ifdef USE_INSTANCING
-{vec3 gs=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),gp=position*gs,ga=abs(normal);vec2 gw;
- if(gs.x>=gs.y&&gs.x>=gs.z)gw=vec2(gp.x,ga.y>.5?gp.z:gp.y);else if(gs.y>=gs.z)gw=vec2(gp.y,ga.x>.5?gp.z:gp.x);else gw=vec2(gp.z,ga.x>.5?gp.y:gp.x);
- gw=gw*vec2(${su.toFixed(4)},${sv.toFixed(4)})+vec2(instanceMatrix[3].x*.37,instanceMatrix[3].z*.23+instanceMatrix[3].y*.11);
- #ifdef USE_MAP
- vMapUv=gw;
- #endif
- #ifdef USE_EMISSIVEMAP
- vEmissiveMapUv=gw;
- #endif
- #ifdef USE_NORMALMAP
- vNormalMapUv=gw;
- #endif
-}
-#endif`)};m.customProgramCacheKey=()=>'grain'+su+sv;return m}
 // ---------- v17 Meshy scenery (castle palace, towers, gatehouse, belfries, clockwork): each model is one mesh with one texture,
 // drawn as instances at fixed places. They stream in after the start screen is ready (until then the simple code shapes stand
 // there) and neither cast nor receive shadows. One shared shader, compiled at boot by a hidden dummy, so nothing stalls mid-race.
@@ -573,17 +506,6 @@ function mapNext(){const e=MAPM.q.shift();if(!e){MAPM.busy=false;return}MAPM.bus
   L.load('assets/models/map/'+file+'.glb?v='+BUILD,g=>{try{let src=null;g.scene.traverse(o=>{if(o.isMesh&&!src)src=o});const tex=src.material.map;tex.anisotropy=4;R.initTexture(tex);
     const mt=mapMat(tex,em);let im=null;for(const spots of groups){if(!spots.length)continue;im=new T.InstancedMesh(src.geometry,mt,spots.length);spots.forEach(([x,y,z,ry,s,sy,sz],k)=>{dm.position.set(x,y,z);dm.rotation.set(0,ry,0);dm.scale.set(s,sy||s,sz||s);dm.updateMatrix();im.setMatrixAt(k,dm.matrix)});
       im.castShadow=false;im.receiveShadow=false;im.computeBoundingSphere();S.add(im)}dm.scale.set(1,1,1);dm.rotation.set(0,0,0);MAPM.on[file]=im;if(after)after(im)}catch(e){console.warn('map',file,e)}nx()},undefined,nx)}
-// ---------- the crown sign: painted (banners) and as a solid (item boxes, start gantry) ----------
-function crownPath(g,cx,cy,s){g.beginPath();g.moveTo(cx-s,cy+s*.55);g.lineTo(cx-s*1.05,cy-s*.35);g.lineTo(cx-s*.5,cy+.05*s);g.lineTo(cx,cy-s*.75);g.lineTo(cx+s*.5,cy+.05*s);g.lineTo(cx+s*1.05,cy-s*.35);g.lineTo(cx+s,cy+s*.55);g.closePath();g.fill();g.fillRect(cx-s,cy+s*.68,2*s,s*.22);for(const [dx,dy] of[[-1.05,-.35],[0,-.75],[1.05,-.35]]){g.beginPath();g.arc(cx+dx*s,cy+dy*s-s*.12,s*.14,0,7);g.fill()}}
-// the Kronenring crown as a solid: body with three points, a band and three pearls (item boxes, start gantry)
-function crownGeo(){const sh=new T.Shape();[[-.4,-.2],[-.47,.26],[-.22,.02],[0,.4],[.22,.02],[.47,.26],[.4,-.2]].forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));
-  const gs=[new T.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false}).translate(0,0,-.1),new T.BoxGeometry(.92,.16,.27).translate(0,-.29,0)];for(const [x,y] of[[-.47,.3],[0,.45],[.47,.3]])gs.push(new T.OctahedronGeometry(.09).translate(x,y,0));
-  return mergeGeometries(gs.map(q=>{const n=q.index?q.toNonIndexed():q;for(const k of Object.keys(n.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')n.deleteAttribute(k);n.clearGroups();return n}))}
-// ---------- soft light helpers shared by the tracks: positions are collected while the scenery is built, drawn in one go later ----------
-const lightPools=[];   // light islands on the ground: [x, y, z, size, colour, track point if it is big and has to follow the slope of the road]
-const GLOWP=[];   // lantern positions: one soft glow sprite each, all in a single draw call
-// flags and banners wave a little (one shared time uniform, bent in the vertex shader)
-const WAVE={value:0};function wavy(m,amp=.18){m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.21;\n#else\nfloat ph=0.;\n#endif\ntransformed.z+=sin(uT*2.6+ph+position.y*1.7)*'+amp.toFixed(2)+'*(1.-uv.y);')};m.customProgramCacheKey=()=>'wavy'+amp;return m}
 // ---------- v18 tribuene: stands with four ranks, wooden benches, stairs, castle wall with doorways; the eight fan characters and their cheer
 // Spectators: eight fan characters (fox, frog, robot, moth, human, plant figure, raccoon, alien) from assets/models/map/fans.glb, all on
 // ONE atlas (assets/tex/fans_atlas.webp). They are pre-arranged as double blocks of seats (three arrangements) that repeat along every
@@ -698,6 +620,44 @@ const padT=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#ff6408';g.fillRect(0,0,w,h)
 const padM=mat('#fff',{map:padT,emissive:'#ff5a00',emissiveMap:padT,emissiveIntensity:.75,roughness:.4,envMapIntensity:.2});
 for(const pd of SEC.pads){const m=add(new T.PlaneGeometry(pd.w||3.2,6.2),padM,S,0,0,0,false);const p=at(pd.i,pd.o,.06+rampH(pd.i,pd.o));m.position.copy(p);m.rotation.set(-Math.PI/2,yawAt(pd.i),0,'YXZ');pd.m=m;pd.p=p}
 
+// ---------- Kronenring: photo textures that keep their size in metres on every wall, step and beam ----------
+// world-space box projection (stone, grass, wood): the texture has the same size on every wall, tower and step, whatever the
+// mesh's own UVs or its instance scale are. One sample, the axis is chosen per pixel from the surface normal.
+const MACRO='\ndiffuseColor.rgb*=.93+.07*(sin(vBp.x*.031+sin(vBp.z*.017)*2.)*sin(vBp.z*.027)+sin(vBp.x*.0071+vBp.z*.0093));';
+function boxMap(m,sc,macro=false,tag=''){m.onBeforeCompile=sh=>{
+   sh.vertexShader='varying vec3 vBp;varying vec3 vBn;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 bw=vec4(transformed,1.);vec3 bn=objectNormal;\n#ifdef USE_INSTANCING\nbw=instanceMatrix*bw;bn=mat3(instanceMatrix)*bn;\n#endif\nvBp=(modelMatrix*bw).xyz;vBn=mat3(modelMatrix)*bn;');
+   const F=c=>T.ShaderChunk[c].replace(/vMapUv|vNormalMapUv|vRoughnessMapUv/g,'bUv');
+   sh.fragmentShader='varying vec3 vBp;varying vec3 vBn;\n'+sh.fragmentShader.replace('#include <map_fragment>','vec3 ban=abs(normalize(vBn));vec2 bUv=(ban.y>.7?vBp.xz:(ban.x>ban.z?vBp.zy:vBp.xy))*'+sc.toFixed(4)+';\n'+F('map_fragment')+(macro?MACRO:''))
+     .replace('#include <normal_fragment_begin>',F('normal_fragment_begin')).replace('#include <normal_fragment_maps>',F('normal_fragment_maps')).replace('#include <roughnessmap_fragment>',F('roughnessmap_fragment'))};
+  m.customProgramCacheKey=()=>'box'+sc+macro+tag;return m}
+// timber: instanced unit boxes get their texture along the longest side of each instance (grain follows the beam), in metres
+function grainMat(m,su,sv){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+#ifdef USE_INSTANCING
+{vec3 gs=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),gp=position*gs,ga=abs(normal);vec2 gw;
+ if(gs.x>=gs.y&&gs.x>=gs.z)gw=vec2(gp.x,ga.y>.5?gp.z:gp.y);else if(gs.y>=gs.z)gw=vec2(gp.y,ga.x>.5?gp.z:gp.x);else gw=vec2(gp.z,ga.x>.5?gp.y:gp.x);
+ gw=gw*vec2(${su.toFixed(4)},${sv.toFixed(4)})+vec2(instanceMatrix[3].x*.37,instanceMatrix[3].z*.23+instanceMatrix[3].y*.11);
+ #ifdef USE_MAP
+ vMapUv=gw;
+ #endif
+ #ifdef USE_EMISSIVEMAP
+ vEmissiveMapUv=gw;
+ #endif
+ #ifdef USE_NORMALMAP
+ vNormalMapUv=gw;
+ #endif
+}
+#endif`)};m.customProgramCacheKey=()=>'grain'+su+sv;return m}
+// ---------- the crown sign: painted (banners) and as a solid (item boxes, start gantry) ----------
+function crownPath(g,cx,cy,s){g.beginPath();g.moveTo(cx-s,cy+s*.55);g.lineTo(cx-s*1.05,cy-s*.35);g.lineTo(cx-s*.5,cy+.05*s);g.lineTo(cx,cy-s*.75);g.lineTo(cx+s*.5,cy+.05*s);g.lineTo(cx+s*1.05,cy-s*.35);g.lineTo(cx+s,cy+s*.55);g.closePath();g.fill();g.fillRect(cx-s,cy+s*.68,2*s,s*.22);for(const [dx,dy] of[[-1.05,-.35],[0,-.75],[1.05,-.35]]){g.beginPath();g.arc(cx+dx*s,cy+dy*s-s*.12,s*.14,0,7);g.fill()}}
+// the Kronenring crown as a solid: body with three points, a band and three pearls (item boxes, start gantry)
+function crownGeo(){const sh=new T.Shape();[[-.4,-.2],[-.47,.26],[-.22,.02],[0,.4],[.22,.02],[.47,.26],[.4,-.2]].forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));
+  const gs=[new T.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false}).translate(0,0,-.1),new T.BoxGeometry(.92,.16,.27).translate(0,-.29,0)];for(const [x,y] of[[-.47,.3],[0,.45],[.47,.3]])gs.push(new T.OctahedronGeometry(.09).translate(x,y,0));
+  return mergeGeometries(gs.map(q=>{const n=q.index?q.toNonIndexed():q;for(const k of Object.keys(n.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')n.deleteAttribute(k);n.clearGroups();return n}))}
+// ---------- soft light on the ground and around lanterns: positions are collected while the scenery is built, drawn in one go later ----------
+const lightPools=[];   // light islands on the ground: [x, y, z, size, colour, track point if it is big and has to follow the slope of the road]
+const GLOWP=[];   // lantern positions: one soft glow sprite each, all in a single draw call
+// flags and banners wave a little (WAVE, core/base.js, bent in the vertex shader)
+function wavy(m,amp=.18){m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVE;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.21;\n#else\nfloat ph=0.;\n#endif\ntransformed.z+=sin(uT*2.6+ph+position.y*1.7)*'+amp.toFixed(2)+'*(1.-uv.y);')};m.customProgramCacheKey=()=>'wavy'+amp;return m}
 // ---------- Kronenring: ramps with burgundy chevrons, side flags and a lit lip ----------
 
 // final ramp: striped wedge with a lit lip (own design: yellow/blue chevrons)
@@ -1632,15 +1592,6 @@ function plainM(env){let m=PLAIN.get(env);if(!m){m=new T.MeshStandardMaterial({c
   m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aMR;attribute vec3 aE;varying vec2 vMR;varying vec3 vE;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMR=aMR;vE=aE;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vMR;varying vec3 vE;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vMR.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vMR.y;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vE;')};
   m.customProgramCacheKey=()=>'plain18';PLAIN.set(env,m)}return m}
-// a moving group whose parts are plain materials becomes ONE mesh (colour, roughness, metal and glow per corner), so a machine part costs one draw call
-function plainBake(root){if(!root)return;root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert(),gs=[],rm=[];let env=1,cs=false;
-  root.traverse(o=>{if(o===root||!o.isMesh||o.userData.merged||!isPlain(o.material))return;const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),n=g.attributes.position.count,m=o.material;
-    for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);if(!g.attributes.normal)g.computeVertexNormals();
-    const cl=new Float32Array(n*3),mr=new Float32Array(n*2),em=new Float32Array(n*3),e=m.emissive,ei=plainE(m)?m.emissiveIntensity:0;
-    for(let i=0;i<n;i++){cl[i*3]=m.color.r;cl[i*3+1]=m.color.g;cl[i*3+2]=m.color.b;mr[i*2]=m.roughness;mr[i*2+1]=m.metalness;em[i*3]=e.r*ei;em[i*3+1]=e.g*ei;em[i*3+2]=e.b*ei}
-    g.setAttribute('color',new T.BufferAttribute(cl,3));g.setAttribute('aMR',new T.BufferAttribute(mr,2));g.setAttribute('aE',new T.BufferAttribute(em,3));
-    g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));gs.push(g);rm.push(o);env=m.envMapIntensity;cs=cs||o.castShadow});
-  if(!gs.length)return;rm.forEach(o=>o.parent.remove(o));const me=new T.Mesh(mergeGeometries(gs,false),plainM(env));me.castShadow=cs;me.receiveShadow=true;me.userData.merged=true;root.add(me)}
 const FARCULL=[];function farTick(){const p=cam.position;for(const e of FARCULL){const dx=p.x-e.x,dy=p.y-e.y,dz=p.z-e.z;e.o.visible=dx*dx+dy*dy+dz*dz<e.d2}}
 function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CELL=150,groups=new Map();let before=0,after=0;S.updateMatrixWorld(true);const c=new T.Vector3(),bx=new T.Box3();
   (function walk(o){if(skip.has(o)||!o.visible)return;
@@ -1670,17 +1621,6 @@ function bakeStatic(skipRoots){const skip=new Set(skipRoots.filter(Boolean)),CEL
       if(rs<1.2&&!L.some(o=>o.material.emissiveIntensity>1&&o.material.emissive.getHex()!==0)&&!mt.isMeshBasicMaterial){mg.computeBoundingSphere();const b=mg.boundingSphere,far=Math.max(170,rs*600)+b.radius;FARCULL.push({o:m,x:b.center.x,y:b.center.y,z:b.center.z,d2:far*far})}}
     for(const o of L){if(o.children.length)o.geometry=new T.BufferGeometry();else o.parent.remove(o)}}
   bakeStatic.stat={before,after};bakeStatic.dbg=[...groups].map(([k,L])=>[k.split('|').slice(1).join('|'),L[0].material.color.getHexString()+(L[0].material.map?'m':''),L.length])}
-// bake(): merges the static meshes of a model into one mesh per material, so a figure made of many small parts stays cheap to draw
-function bake(root){const keeps=[];root.traverse(o=>{if(o!==root&&o.userData.keep)keeps.push(o)});keeps.reverse().forEach(mergeInto);mergeInto(root)}
-function mergeInto(g){g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),buckets=new Map(),rm=[];
-  (function walk(o){for(const c of o.children){if(c.userData.keep||c.userData.merged)continue;
-    if(c.isMesh&&!c.userData.nomerge){const m=new T.Matrix4().multiplyMatrices(inv,c.matrixWorld);let geo=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();geo.applyMatrix4(m);
-      for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')geo.deleteAttribute(k);
-      if(!geo.attributes.uv)geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
-      const key=c.material.uuid+(c.castShadow?'s':'');if(!buckets.has(key))buckets.set(key,{m:c.material,cs:c.castShadow,g:[]});buckets.get(key).g.push(geo);rm.push(c)}
-    walk(c)}})(g);
-  rm.forEach(c=>c.parent&&c.parent.remove(c));
-  for(const b of buckets.values()){const me=new T.Mesh(mergeGeometries(b.g),b.m);me.castShadow=b.cs;me.receiveShadow=true;me.userData.merged=true;g.add(me)}}
 // ---------- v24.5 fewer shader switches per frame, same picture ----------
 // three.js looks up a new shader each time one material is drawn on another mesh kind (instanced / plain, skinned, morphs),
 // and draws see-through two-sided parts twice with a material rebuild in between. That cost about 40 look-ups per frame.
@@ -3967,7 +3907,7 @@ function spotTick(r,k){const m=r.model,air=Math.max(0,1-r.y*.22),on=m.K.visible&
   SPOTS.setMatrixAt(k,SPOT.m.compose(SPOT.p.set(r.x,r.ey+.05+(r.y<1.2&&r.ground?r.y:0),r.z),SPOT.q.setFromEuler(SPOT.e),SPOT.s))}
 
 // drawn at all? how fine? and how often does he move? (the twelfth racer far ahead needs no fresh pose sixty times a second)
-function racerFrameTick(r,dt,t){const m=r.model,d=m.d;placeRacer(r,dt);
+function racerFrameTick(r,dt,t){const m=r.model;placeRacer(r,dt);
   if(r.kick>0)r.kick-=dt;m.wait=(m.wait||0)+dt;
   if(!m.built||!m.K.visible){hangTick(r,t);orbTick(r,t);holoTick(r,dt,t);flameTick(r,t);return}
   const dist=r.me?0:Math.hypot(r.x-cam.position.x,r.z-cam.position.z);detail(r,r.me||dist<(m.near?Math.min(RFR.far,RFR.last*1.12):Math.min(RFR.near,RFR.last)));

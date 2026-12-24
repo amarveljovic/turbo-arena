@@ -63,7 +63,7 @@ for(let i=0;i<N;i+=2)for(const s of[1,-1]){const id=placeAt(i).id,L=BORDER[id];i
   if(deco()<.5){const [m,,a,b]=pick(L),o=1.9+deco()*deco()*7,p=at(i,s*(w+o)),big=/baum|tanne/.test(m)?1.6:.6;if(taken(p.x,p.z,big)||LAND.d(p.x,p.z)<w+1)continue;beside(m,i,s,o+(big>1?2:0),{size:deco.in(a,b),yaw:deco()*6.28,sink:.25})}}
 
 // ---------- the land between and around: woods, meadows of mushrooms, rocks; everything by height, slope and distance to the road ----------
-{const q=10.5,isle=[];for(let x=LAND.x0+70;x<LAND.x0+(LAND.nx-1)*LAND.g-70;x+=q)for(let z=LAND.z0+70;z<LAND.z0+(LAND.nz-1)*LAND.g-70;z+=q){
+{const q=10.5;for(let x=LAND.x0+70;x<LAND.x0+(LAND.nx-1)*LAND.g-70;x+=q)for(let z=LAND.z0+70;z<LAND.z0+(LAND.nz-1)*LAND.g-70;z+=q){
    const X=x+deco.in(-.42,.42)*q,Z=z+deco.in(-.42,.42)*q,d=LAND.d(X,Z);if(d<23||d>235)continue;const y=LAND.h(X,Z);if(y<-8)continue;const [sx,sz]=LAND.slope(X,Z),steep=Math.hypot(sx,sz);
    const wet=X>40&&y<LAKE.y+.5;if(wet)continue;const wood=fbm(X*.017+4,Z*.017+2,3),snow=snowAt(X,Z,y)>.5,near=sm((120-d)/90),want=sm((wood-.36)/.2)*(.4+.5*near);
    if(steep>.95||taken(X,Z,2.6))continue;

@@ -18,9 +18,9 @@ HEAD = 'core/imports'  # die import-Zeilen; danach öffnet build.py den gemeinsa
 
 # Paket/Datei. "@name" = Platz für die Dateien, die das Streckenpaket unter diesem Namen liefert (siehe TRACKS).
 ORDER = '''
-core/imports core/version core/base core/palette core/forge config/fahrwerte config/garage config/strecken
+core/imports core/version core/base core/forge config/fahrwerte config/garage config/strecken
 track/track_api track/spline @sky @points track/core @layout track/surface track/walkers
-world/surfaces world/model_stream world/emblems world/soft_lights world/crowd_fans world/bande track/boost_pads @world
+world/surfaces world/model_stream world/crowd_fans world/bande track/boost_pads @world
 gems/gem_meshes render/static_batching render/view @finish
 fx/particles fx/skid_marks fx/fireworks
 input/input audio/sound_engine audio/sfx_synth
@@ -39,10 +39,11 @@ ui/garage ui/podium game/loop
 TRACKS = {
     'kronenring': {
         'out': 'game.js',
-        '@sky': 'sky_light',
+        '@sky': 'helpers sky_light',
         '@points': 'points',
         '@layout': 'layout',
-        '@world': 'ramps textures materials kit rampart stands tunnel bell_tower outer_wall castle_ring trees garden scenery',
+        '@world': '''box_textures emblems soft_lights ramps textures materials kit rampart stands tunnel bell_tower outer_wall
+            castle_ring trees garden scenery''',
         '@finish': 'finish',
         '@live': 'critters bell_model fireworks_show live',
     },
@@ -51,7 +52,7 @@ TRACKS = {
         '@sky': 'night_sky',
         '@points': 'points',
         '@layout': 'layout',
-        '@world': '''track/hazards world/lamplight world/forge_build world/land world/road world/prop_field
+        '@world': '''core/palette track/hazards world/lamplight world/forge_build world/land world/road world/prop_field
             road_looks land_shape edges props crowd planting figures lake''',
         '@finish': 'finish',
         '@live': 'fireworks_show live',

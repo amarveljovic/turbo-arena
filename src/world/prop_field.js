@@ -8,7 +8,7 @@ PROPS.put=(kind,x,y,z,yaw=0,s=1,tint=null)=>{const k=PROPS.kinds[kind];if(!k)thr
   if(k.lamps)for(const [a,b,e,col,reach=12,pow=1] of k.lamps)addLamp(x+a*c+e*n,y+b*s,z-a*n+e*c,col,reach*Math.sqrt(s),pow)};
 PROPS.models=scene=>{scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.isMesh){const g=o.geometry,m=o.matrixWorld.clone();g.computeBoundingSphere();PROPS.geo[o.name]={g,m,r:g.boundingSphere.radius*m.getMaxScaleOnAxis(),c:g.boundingSphere.center.clone().applyMatrix4(m)}}})};
 // after the files are there: one instanced mesh per model and detail, squares with their content
-PROPS.build=(parent=S)=>{const M=forgeMat({far:true}),lit=[0,0,0],q=new T.Matrix4(),cells=new Map(),q0=PROPS.cell;let missing=new Set();
+PROPS.build=(parent=S)=>{const M=forgeMat({far:true}),lit=[0,0,0],cells=new Map(),q0=PROPS.cell;let missing=new Set();
   for(const [name,k] of Object.entries(PROPS.kinds)){const n=PROPS.all.filter(p=>p.kind===name).length;k.lod=[];if(!n)continue;
     for(const lod of[name,name+'~']){const e=PROPS.geo[lod];if(!e){if(lod===name)missing.add(name);k.lod.push(null);continue}
       const g=e.g.clone();const cap=Math.min(n,k.max||n),im=new T.InstancedMesh(g,k.mat||M,cap);im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);g.setAttribute('aLit',new T.InstancedBufferAttribute(new Float32Array(cap*3),3));
