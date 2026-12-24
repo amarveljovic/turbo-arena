@@ -15,7 +15,7 @@ const TABS={
     list:()=>Object.keys(VEHICLES).map(id=>({id,name:VEHICLES[id].name,img:partPicture('vehicle',id)})),
     now:()=>racers[0].vehicle,
     pick(id){choosePart('vehicle',id);SAVE.save()},
-    head:()=>[VEHICLES[racers[0].vehicle].name,VEHICLES[racers[0].vehicle].txt+' · '+driftKind(racers[0]).txt]},
+    head:()=>[VEHICLES[racers[0].vehicle].name,VEHICLES[racers[0].vehicle].txt+'\n'+driftKind(racers[0]).txt]},
   raeder:{label:'Räder',cols:3,things:true,
     list:()=>Object.keys(WHEELS).map(id=>({id,name:WHEELS[id].name,img:partPicture('wheels',id)})),
     now:()=>racers[0].wheels,

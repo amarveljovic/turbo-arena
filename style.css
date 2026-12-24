@@ -301,7 +301,7 @@ body.touch #bb{display:grid}
 .wide .gHead{display:none}
 #pkName{font-size:calc(6*var(--u));line-height:1.05;color:var(--stern);text-shadow:0 calc(.5*var(--u)) 0 #3b2210}
 #pkName::before{content:"✦";font-size:.7em;color:var(--messing);margin-right:.35em;vertical-align:.08em}
-#pkTxt{margin:calc(.4*var(--u)) 0 calc(1.4*var(--u));font-size:calc(2.9*var(--u));line-height:1.25;color:#d9d0ff}
+#pkTxt{margin:calc(.4*var(--u)) 0 calc(1.4*var(--u));font-size:calc(2.9*var(--u));line-height:1.25;white-space:pre-line;color:#d9d0ff}
 #pkBars{display:grid;gap:calc(.75*var(--u))}#pkBars div{display:grid;grid-template-columns:37% 1fr;align-items:center;gap:calc(1.2*var(--u));font-size:calc(2.9*var(--u))}
 #pkBars i{display:flex;height:calc(2.3*var(--u));border-radius:99px;background:rgba(6,4,30,.75);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(226,173,79,.45)}
 #pkBars b{display:block;height:100%;border-radius:99px 0 0 99px;background:linear-gradient(90deg,#7a5cff,var(--kristall));box-shadow:0 0 8px rgba(111,233,255,.6);transition:width .25s}

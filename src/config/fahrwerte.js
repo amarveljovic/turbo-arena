@@ -64,8 +64,8 @@ const FAHR={
 // innen/mitte/aussen = Radius in Metern, je nachdem ob der Stick in die Kurve, neutral oder dagegen zeigt; winkel = Schräglage (rad);
 // schub = Anteil der Kurve, der am Anfang noch fehlt (minus = Extra-Biss), schubZeit = so schnell verschwindet er (s); laden = Ladetempo
 const DRIFTART={
-  breit:{txt:'driftet weit',innen:36,mitte:80,aussen:220,winkel:.58,schub:.45,schubZeit:.2,laden:1},
-  eng:{txt:'driftet eng',innen:31,mitte:66,aussen:190,winkel:.42,schub:-.3,schubZeit:.18,laden:.93}};
+  breit:{txt:'Kart: driftet weit, lädt schneller',innen:36,mitte:80,aussen:220,winkel:.58,schub:.45,schubZeit:.2,laden:1},
+  eng:{txt:'Bike: driftet eng, dreht sofort ein',innen:31,mitte:66,aussen:190,winkel:.42,schub:-.3,schubZeit:.18,laden:.93}};
 // v23 Drift-Ladung in Einheiten (Schwellen wie in der MK8DX-Tabelle bei Mini-Turbo-Stufe 18: 216 / 462 / 708).
 // MK8 zählt pro Bild 2 (locker) oder 5 (fest) Einheiten; wir zählen stufenlos nach der tatsächlich gefahrenen Kurve:
 // Einheiten pro 1/60 s = weit .. eng (proBild), mal Tempo-Anteil (unter tempoMin nichts, ab tempoVoll alles), mal Mini-Turbo-Wert.
