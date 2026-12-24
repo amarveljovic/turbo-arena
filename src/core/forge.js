@@ -34,3 +34,6 @@ function forgeMat({far=false,rim=.35,env=.7,sway=.6,...o}={}){
       .replace('#include <opaque_fragment>',`{float fr=1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.);outgoingLight=outgoingLight*uGain+uRimC*(fr*fr*fr*uRimS*(1.-vForge.z));}
 #include <opaque_fragment>`)};
   m.customProgramCacheKey=()=>'forge'+(far?'F':'N');return m}
+// a part of a loaded file: its geometry and the place it had there (forge files store small whole numbers, the node scales them back)
+const partMesh=(root,name)=>{const o=root.getObjectByName(name);o.updateMatrix();return {geometry:o.geometry,material:o.material,matrix:o.matrix.clone()}};
+const partOf=(p,parent)=>{const o=new T.Mesh(p.geometry,p.material);p.matrix.decompose(o.position,o.quaternion,o.scale);parent.add(o);return o};

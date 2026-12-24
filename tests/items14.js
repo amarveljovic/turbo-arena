@@ -8,9 +8,9 @@ await p.goto('http://localhost:8765/'+(process.argv[2]||''),{waitUntil:'load'});
 let fails=0;const ok=(c,m)=>{console.log((c?'OK   ':'FEHL ')+m);if(!c)fails++};
 // 1 catalogue and weights
 const cat=await p.evaluate(()=>{const G=window.__G,sums=[0,0,0,0];for(const k of G.IKEYS)G.WT[k].forEach((w,i)=>sums[i]+=w);
-  G.RACE.droneN=1;const c={},M=6000;for(let i=0;i<M;i++){const k=G.drawItemT(12,[]);c[k]=(c[k]||0)+1}
-  let dup=0,sr=0,p1=0;for(let i=0;i<3000;i++){if(G.drawItemT(5,['turbo'])==='turbo3'||G.drawItemT(5,['turbo'])==='turbo')dup++;G.RACE.srBusy=0;if(['curse','weather'].includes(G.drawItemT(12,['curse'])))sr++;const k=G.drawItemT(1,[]);if(['rball','drone','hook','comet','curse','weather'].includes(k))p1++}
-  G.RACE.srBusy=30;let busy=0;for(let i=0;i<2000;i++)if(['curse','weather'].includes(G.drawItemT(12,[])))busy++;G.RACE.srBusy=0;
+  G.RACE.droneN=1;const c={},M=6000;for(let i=0;i<M;i++){const k=G.drawItem(12,[]);c[k]=(c[k]||0)+1}
+  let dup=0,sr=0,p1=0;for(let i=0;i<3000;i++){if(G.drawItem(5,['turbo'])==='turbo3'||G.drawItem(5,['turbo'])==='turbo')dup++;G.RACE.srBusy=0;if(['curse','weather'].includes(G.drawItem(12,['curse'])))sr++;const k=G.drawItem(1,[]);if(['rball','drone','hook','comet','curse','weather'].includes(k))p1++}
+  G.RACE.srBusy=30;let busy=0;for(let i=0;i<2000;i++)if(['curse','weather'].includes(G.drawItem(12,[])))busy++;G.RACE.srBusy=0;
   return {keys:G.IKEYS.slice().sort(),sums,dup,sr,p1,busy,last:Object.keys(c).length}});
 ok(JSON.stringify(cat.keys)===JSON.stringify(['beetle','comet','curse','double','drone','fakebox','gball','hammer','hook','mine','oil','rball','turbo','turbo3','weather'].sort()),'14 Items (Turbo-Kapsel einzeln + 3er): '+cat.keys.join(','));
 ok(cat.sums.every(s=>s===100),'jede Gewichtsspalte ergibt 100 '+cat.sums);ok(cat.dup===0,'kein Duplikat des gehaltenen Items (Turbo einzeln/3er zählt gleich)');
@@ -43,7 +43,7 @@ ok(hg.noHang===true,'ohne Hänger trifft ein Treffer von hinten normal');ok(hg.d
 // 4 look-back throw
 const lb=await p.evaluate(()=>{const G=window.__G,st=G.st,o={};const rv=G.racers.filter(r=>!r.me);for(const r of G.racers){r.hitProt=0;r.stun=0;r.recover=0}
   G.inp.back=true;st.item='gball';const n0=G.balls.length;G.useItem(st);const b=G.balls[G.balls.length-1];o.gball=G.balls.length===n0+1&&(b.dx*Math.sin(st.h)+b.dz*Math.cos(st.h))<-.9;
-  st.item='rball';G.standings();const bh=G.behindOf(st),n1=G.balls.length;G.useItem(st);const c=G.balls[G.balls.length-1];o.rball=G.balls.length===n1+1&&!!c.str&&c.type==='rball';o.me=st.place;
+  st.item='rball';const n1=G.balls.length;G.useItem(st);const c=G.balls[G.balls.length-1];o.rball=G.balls.length===n1+1&&!!c.str&&c.type==='rball';o.me=st.place;
   G.inp.back=false;st.item='gball';G.useItem(st);const d=G.balls[G.balls.length-1];o.fwd=(d.dx*Math.sin(st.h)+d.dz*Math.cos(st.h))>.9;return o});
 ok(lb.gball,'Rückblick gehalten: Ringkugel fliegt nach hinten');ok(lb.rball===true||lb.rball==='nobody behind','Rückblick gehalten: Spürkugel fliegt gerade nach hinten, ohne Zielsuche ('+lb.rball+')');ok(lb.fwd,'ohne Rückblick fliegt sie wieder nach vorn');
 // 5 every item usable in a running race (player and a bot), no errors
@@ -53,7 +53,7 @@ const all=await p.evaluate(()=>{const G=window.__G,st=G.st,bad=[];const run=s=>{
   return bad});
 ok(all.length===0,'alle 14 Items im Rennen benutzbar (Spieler und KI) '+all.join(' | '));
 // 6 3D icons
-const ic=await p.evaluate(()=>{const G=window.__G;return G.IKEYS.filter(k=>!G.ICON3[k]||!G.ICON3[k].startsWith('data:image/png'))});
+const ic=await p.evaluate(()=>{const G=window.__G;return G.IKEYS.filter(k=>!(G.ITEM_PIC[k]||'').startsWith('data:image/'))});
 ok(ic.length===0,'3D-Bild für jedes Item gerendert '+ic.join(','));
 ok(errs.length===0,'keine Skriptfehler '+errs.slice(0,3).join(' | '));
 console.log(fails?'FEHLER: '+fails:'ALLES OK');await b.close();process.exit(fails?1:0)})();

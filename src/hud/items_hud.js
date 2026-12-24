@@ -1,24 +1,12 @@
 // ---------- HUD: item window roulette, item button, incoming warning ----------
 const rollUI={t:0,last:-1};
 // ---------- item slots: front (used) and back (moves up); every item shows its rendered 3D model ----------
-// v20: every model is rendered once into a small transparent picture (ICON3, cached) so the slots and the item button show the real
-// 3D item. Before a model has streamed in, the flat SVG symbol stands in. Group colour on the frame: T orange, V blue, N green, A red, S purple.
-const ICON3={},IC=160,icRT=new T.WebGLRenderTarget(IC,IC,{samples:4}),icSc=new T.Scene(),icCam=new T.PerspectiveCamera(28,1,.1,40),icCv=document.createElement('canvas'),icPix=new Uint8Array(IC*IC*4);
-icRT.texture.colorSpace=T.SRGBColorSpace;icCv.width=icCv.height=IC;icCam.position.set(0,0,4.4);
-icSc.add(new T.HemisphereLight('#ffffff','#7f8aa6',2.1));{const d=new T.DirectionalLight('#fff4e0',2.6);d.position.set(2,3,4);icSc.add(d)}
-// a model that streams in later is baked in a quiet moment (menu, countdown, pause: the read-back would cost a frame), or at once when the player holds it
-const ICQ=[];
-function bakeIcon(k){if(!ITEMS[k])return;const q=ICQ.indexOf(k);if(q>=0)ICQ.splice(q,1);try{
-  const src=k==='hammer'?(MSH.hammer?mshFit('hammer',1,false):mkHammer()):k==='turbo'?(MSH.turbo?mshFit('turbo',1,false):mkCaps(.7)):HANDMK[k]();src.visible=true;
-  const P=new T.Group(),g=new T.Group();g.add(src);g.rotation.set(.35,k==='curse'?0:-.7,k==='hammer'?.5:k==='turbo'?.7:0);P.add(g);icSc.add(P);P.updateMatrixWorld(true);
-  const bb=new T.Box3().setFromObject(P),c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3());g.position.sub(c);P.scale.setScalar(2.55/Math.max(sz.x,sz.y,sz.z));
-  const oc=new T.Color(),oa=R.getClearAlpha(),ort=R.getRenderTarget(),oac=R.autoClear;R.getClearColor(oc);
-  R.setRenderTarget(icRT);R.setClearColor('#000000',0);R.autoClear=true;R.render(icSc,icCam);R.readRenderTargetPixels(icRT,0,0,IC,IC,icPix);
-  R.setRenderTarget(ort);R.setClearColor(oc,oa);R.autoClear=oac;icSc.remove(P);
-  const x=icCv.getContext('2d'),im=x.createImageData(IC,IC);for(let y=0;y<IC;y++)im.data.set(icPix.subarray((IC-1-y)*IC*4,(IC-y)*IC*4),y*IC*4);x.putImageData(im,0,0);
-  ICON3[k]=icCv.toDataURL();if(st&&(fam(st.item)===k||fam(st.item2)===k))hudItem()}catch(e){console.warn('icon',k,e)}}
-const slotImg=(k,n)=>{const i=ICON3[k==='turbo3'?'turbo':k],m=i?'<img src="'+i+'" alt="">':icon(k);return k?k==='turbo3'?'<span class="c3">'+m.repeat(n||3)+'</span>':m:''};   // 3 capsules = 3 pictures, one less after each use
-function hudItem(){const a=st.item,b=st.item2;for(const k of [fam(a),fam(b)])if(k&&ICQ.includes(k)){bakeIcon(k);return}const fa=slotImg(a,st.icount);$('itemIcon').innerHTML=fa;$('ibIcon').innerHTML=fa;$('item2Icon').innerHTML=slotImg(b,st.icount2);
+// every item shows a picture of its own 3D model (taken once at the start, ui/portraits.js). Group colour on the frame: T orange, V blue,
+// N green, A red, S purple.
+const ITEM_PIC={};
+const icon=k=>ITEM_PIC[fam(k)]?'<img alt="" src="'+ITEM_PIC[fam(k)]+'">':'';
+const slotImg=(k,n)=>!k?'':k==='turbo3'?'<span class="c3">'+icon(k).repeat(n||3)+'</span>':icon(k);   // 3 capsules = 3 pictures, one less after each use
+function hudItem(){const a=st.item,b=st.item2;const fa=slotImg(a,st.icount);$('itemIcon').innerHTML=fa;$('ibIcon').innerHTML=fa;$('item2Icon').innerHTML=slotImg(b,st.icount2);
   for(const [e,k] of [['item',a],['item2',b],['ib',a]]){const el=$(e);el.classList.toggle('has',!!k);el.dataset.g=k?IG[k]:''}
   $('item').setAttribute('aria-label',a?'Item: '+ITEMS[a].n:'Item-Slot leer');if(a&&a!==hudItem.f)flashName(ITEMS[a].n);hudItem.f=a}
 function flashName(n){const e=$('itemName');e.textContent=n;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}

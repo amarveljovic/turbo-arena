@@ -126,18 +126,21 @@ def crown_blobs(blobs, mat, tris, k=.5, cells=30, rough=.07, seed=0, sway=.05, t
     return sculpt(s, mat, tris, cells, tint=fade(y0, y1, low, top), sway=lambda v: sway * np.clip((v[:, 1] - y0) / (y1 - y0) + .3, 0, 1))
 
 
-def crystal(h, r, mat, lean=(0, 0), seed=0, sides=6):
-    """Ein Kristall: sechseckige Säule mit schräger Spitze."""
-    w = np.random.default_rng(seed)
-    p = turn([(r * .72, -.15 * h), (r, h * .18), (r * .92, h * .66), (0, h)], mat, sides, smooth=1, tint=fade(0, h, .55, 1.25)).rot(0, w.random() * 60, 0)
-    # flache Seiten
-    t = p.v[p.f].reshape(-1, 3)
-    c, m = p.c[p.f].reshape(-1, 3), p.m[p.f].reshape(-1, 4)
+def facets(part, mat, seed=0):
+    """Jedes Dreieck bekommt eine eigene flache Seite und einen eigenen Ton: geschliffener Kristall."""
+    t = part.v[part.f].reshape(-1, 3)
+    c, m = part.c[part.f].reshape(-1, 3), part.m[part.f].reshape(-1, 4)
     fn = np.cross(t[1::3] - t[0::3], t[2::3] - t[0::3])
     keep = np.linalg.norm(fn, axis=1) > 1e-9
     fn = fn[keep] / np.linalg.norm(fn[keep], axis=1)[:, None]
     q = np.repeat(keep, 3)
     out = Part(t[q], np.repeat(fn, 3, 0), np.arange(q.sum()).reshape(-1, 3), mat)
-    shade = np.repeat(.78 + .4 * w.random(len(fn)), 3)
+    shade = np.repeat(.78 + .4 * np.random.default_rng(seed).random(len(fn)), 3)
     out.c, out.m = np.clip(c[q] * shade[:, None], 0, 1), m[q]
-    return out.rot(lean[0], 0, lean[1])
+    return out
+
+
+def crystal(h, r, mat, lean=(0, 0), seed=0, sides=6):
+    """Ein Kristall: sechseckige Säule mit schräger Spitze."""
+    p = turn([(r * .72, -.15 * h), (r, h * .18), (r * .92, h * .66), (0, h)], mat, sides, smooth=1, tint=fade(0, h, .55, 1.25))
+    return facets(p.rot(0, np.random.default_rng(seed).random() * 60, 0), mat, seed).rot(lean[0], 0, lean[1])

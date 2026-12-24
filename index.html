@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Turbo Arena">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=26.0">
+<link rel="stylesheet" href="style.css?v=26.1">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -65,10 +65,10 @@
 <script id="boot">
 // Jede Strecke ist eine eigene Spieldatei (tools/build.py). Welche geladen wird, merkt sich das Menü unter "ta_track"; nach einem
 // Streckenwechsel (ta_travel) deckt das Reisebild das Laden zu, bis das Menü bereit ist (ui/garage.js).
-(function(){var FILE={kronenring:'game.js?v=26.0',traumgipfel:'game-traumgipfel.js?v=26.0'},t=null,on=null;
+(function(){var FILE={kronenring:'game.js?v=26.1',traumgipfel:'game-traumgipfel.js?v=26.1'},t=null,on=null;
   try{t=localStorage.getItem('ta_track');on=sessionStorage.getItem('ta_travel')}catch(e){}
   if(!FILE[t])t='kronenring';
-  if(on===t){var v=document.getElementById('travel');v.style.backgroundImage='url(assets/tex/strecken/'+t+'.webp?v=26.0)';v.className='on'}
+  if(on===t){var v=document.getElementById('travel');v.style.backgroundImage='url(assets/tex/strecken/'+t+'.webp?v=26.1)';v.className='on'}
   var s=document.createElement('script');s.type='module';s.src=FILE[t];document.body.appendChild(s)})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>

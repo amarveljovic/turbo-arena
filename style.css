@@ -56,7 +56,6 @@ body.touch #tip{bottom:calc(var(--sb) + 140px);width:min(44vw,420px)}
 
 #item{display:grid;place-items:center}
 #itemIcon{position:relative;z-index:1;width:70%;height:70%;display:grid;place-items:center}
-#itemIcon svg{width:100%;height:100%;filter:drop-shadow(0 2px 0 rgba(27,42,74,.6))}
 #item.has{background:radial-gradient(circle at 50% 40%,#fff,#e9f3ff 60%,#b9d4f5)}
 #item.has::after{border-color:transparent}
 #ikey{position:fixed;top:calc(var(--st) + 21.5*var(--u));left:calc(var(--sl) + 3.2*var(--u));width:calc(17*var(--u));text-align:center;font-size:calc(2.6*var(--u));pointer-events:none}
@@ -68,7 +67,7 @@ body.touch #ikey{display:none}
 body.touch #ib{display:grid}
 #ib.has{opacity:1;background:#fff;border-color:var(--ink);box-shadow:0 5px 0 var(--ink),0 0 0 4px rgba(255,255,255,.6)}
 #ib.on{transform:translateY(4px) scale(.95)}
-#ibIcon{width:64%;height:64%}#ibIcon svg{width:100%;height:100%}
+#ibIcon{width:64%;height:64%}
 #ib::before{content:"ITEM";position:absolute;bottom:-20px;font-size:13px;color:#fff;text-shadow:0 2px 0 var(--ink)}
 #ib.has::before{content:""}
 body.touch #place{right:calc(var(--sr) + 220px);bottom:calc(var(--sb) + 14px);font-size:calc(11*var(--u))}
@@ -104,7 +103,7 @@ body.touch #map{top:calc(15*var(--u));transform:none;width:calc(22*var(--u));hei
 #inc.on{display:block}
 #inc .ring{position:absolute;inset:0;border-radius:50%;background:#1f6fff;border:4px solid #fff;box-shadow:0 0 0 3px var(--ink),0 0 26px rgba(58,139,255,.9);display:grid;place-items:center;animation:ip var(--pd,.4s) ease-in-out infinite}
 #inc.now .ring{background:#ff3b30;box-shadow:0 0 0 3px var(--ink),0 0 34px rgba(255,59,48,1)}
-#inc svg{width:70%;height:70%}
+#inc img{width:74%;height:74%}
 #inc .bar{position:absolute;left:8%;right:8%;bottom:-12px;height:6px;border-radius:3px;background:rgba(27,42,74,.6);overflow:hidden}
 #incBar{position:absolute;inset:0;background:#fff;transform-origin:left}
 #inc .ex{position:absolute;right:-8px;top:-8px;width:22px;height:22px;border-radius:50%;background:#ffd23a;border:3px solid var(--ink);font-size:15px;line-height:16px;text-align:center;color:var(--ink)}
@@ -140,7 +139,6 @@ body.touch #map{top:calc(15*var(--u));transform:none;width:calc(22*var(--u));hei
 #item.roll{border-color:#7ff6ff;box-shadow:0 0 0 calc(.45*var(--u)) rgba(127,246,255,.35),0 0 calc(2.2*var(--u)) rgba(127,246,255,.55)}
 #item.roll::after{border-color:transparent}
 #item.has{background:radial-gradient(circle at 50% 35%,#3a3f4a,#0c0d10 72%);border-color:#fff;box-shadow:0 0 0 calc(.45*var(--u)) rgba(255,233,168,.55),0 0 calc(2.6*var(--u)) rgba(255,214,110,.5)}
-#itemIcon svg{filter:drop-shadow(0 2px 0 rgba(0,0,0,.7))}
 #ib{background:radial-gradient(circle at 50% 35%,#2b2f37,#0a0b0e 72%);border:2px solid rgba(255,255,255,.32);opacity:.8}
 #ib.has{background:radial-gradient(circle at 50% 35%,#3a3f4a,#0c0d10 72%);border-color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.55),0 0 14px rgba(255,214,110,.5);opacity:1}
 #ib::before{font:800 11px/1 -apple-system,system-ui,sans-serif;letter-spacing:.1em}
@@ -248,7 +246,6 @@ body:has(#res.on) :is(#pad,#right,#ib,#bb,#lz,#rz){visibility:hidden}
 #item2.has,#item2.roll{opacity:1;transform:none}
 #item2.roll{border-color:#7ff6ff}
 #item2Icon{position:relative;width:76%;height:76%}
-#itemIcon svg,#item2Icon svg{width:100%;height:100%}
 #itemIcon img,#item2Icon img,#ibIcon img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6));animation:isw 3.4s ease-in-out infinite}
 @keyframes isw{50%{transform:rotate(5deg) translateY(-3%)}}
 #ibIcon{position:relative;width:78%;height:78%}
@@ -286,7 +283,7 @@ body.touch #bb{display:grid}
 #incArr svg{position:absolute;inset:0;width:100%;height:100%;fill:#1f6fff;stroke:#fff;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 7px rgba(58,139,255,.9));animation:ip .4s ease-in-out infinite}
 #incArr.now svg{fill:#ff3b30;filter:drop-shadow(0 0 9px rgba(255,59,48,1))}
 #incArr i{position:absolute;left:14px;top:16px;width:24px;height:24px}
-#incArr i svg{animation:none;fill:none;stroke:none;filter:none}
+#incArr i img{width:100%;height:100%}
 
 /* v26 garage (rider, vehicle, wheels, track on tabs): night glass, brass rims, crystal light = design language "Sternenwerk" */
 :root{--nacht:rgba(20,15,66,.88);--nacht2:rgba(38,26,104,.9);--messing:#e2ad4f;--messing2:#8a5a24;--stern:#fff0c2;--kristall:#6fe9ff;--beere:#ff5fae}
@@ -315,7 +312,7 @@ body.touch #bb{display:grid}
 #pkGrid button:active{transform:scale(.95)}
 #pkGrid button.on{border-color:var(--kristall);background:linear-gradient(rgba(111,233,255,.35),rgba(122,92,255,.3));box-shadow:0 0 calc(2.4*var(--u)) rgba(111,233,255,.6)}
 #pkGrid img{width:calc(9*var(--u));height:calc(9*var(--u));border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#b9adff);object-fit:cover}
-#pkGrid img.gThing{border-radius:calc(1.4*var(--u));width:100%;height:calc(11*var(--u));background:none;object-fit:contain}
+#pkGrid img.gThing{border-radius:calc(1.4*var(--u));width:100%;height:calc(10.3*var(--u));background:radial-gradient(ellipse at 50% 60%,rgba(214,205,255,.75),rgba(150,132,255,.12) 72%);object-fit:cover}
 #pick.wide #pkGrid{left:50%;right:auto;transform:translateX(-50%);width:min(calc(160*var(--u)),94vw);background:none;border:0;box-shadow:none;gap:calc(3*var(--u))}
 #pick.wide #pkGrid button{align-items:stretch;text-align:left;padding:0 0 calc(1.6*var(--u));overflow:hidden;border-radius:calc(3.4*var(--u));border-color:var(--messing);background:linear-gradient(var(--nacht2),var(--nacht))}
 #pick.wide #pkGrid button.on{border-color:var(--kristall)}

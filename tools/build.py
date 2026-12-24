@@ -18,19 +18,19 @@ HEAD = 'core/imports'  # die import-Zeilen; danach öffnet build.py den gemeinsa
 
 # Paket/Datei. "@name" = Platz für die Dateien, die das Streckenpaket unter diesem Namen liefert (siehe TRACKS).
 ORDER = '''
-core/imports core/version core/base core/palette core/forge config/fahrwerte config/strecken
+core/imports core/version core/base core/palette core/forge config/fahrwerte config/garage config/strecken
 track/track_api track/spline @sky @points track/core @layout track/surface track/walkers
 world/surfaces world/model_stream world/emblems world/soft_lights world/crowd_fans world/bande track/boost_pads @world
 gems/gem_meshes render/static_batching @finish
-vehicles/kaito vehicles/rivals fx/particles fx/fireworks
+fx/particles fx/fireworks
 input/input audio/sound_engine audio/sfx_synth
-items/catalog items/boxes items/meshes
-characters/ayve_rig characters/face racers/racers vehicles/rider_rig characters/driver_split
-racers/skin_apply racers/rider_choice @live game/loading game/state
+items/catalog items/models items/boxes
+characters/rig characters/face characters/swing characters/driver_pose
+vehicles/motion racers/racer_paint racers/assemble racers/racers racers/parts @live game/loading game/state
 input/item_button game/rules game/save hud/setup_map
-hud/minimap game/raceflow items/hits gems/gems items/use items/effects items/slots ai/ai
+ui/portraits hud/minimap game/raceflow items/hits gems/gems items/use items/effects items/slots ai/ai
 guard/guard physics/walls_respawn physics/drive physics/step fx/hit_effects audio/engine_drive
-hud/items_hud render/racer_frame render/render ui/screen_pause render/quality_perf
+hud/items_hud items/worn fx/exhaust_flame render/racer_frame render/race_camera render/render ui/screen_pause render/quality_perf
 ui/garage ui/podium game/loop
 '''.split()
 

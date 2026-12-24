@@ -54,17 +54,11 @@ Object.assign(TRACK,{
     // v18: the castle garden (plants, their atlas and the bark picture) is there before the start, so its program is compiled in the warm-up
     job.glb('map/garden',g=>gardenBuild(g.scene));
     job.tex('garden_atlas.webp',t=>gardenTex(t,0));job.tex('garden_bark.jpg',t=>gardenTex(t,1));
-    MSH.queue.unshift('worker');   // the tunnel workers stream in first
-    job.item('bell');   // v18: the big bell has its own patina shader: it has to exist before the warm-up, so nothing compiles on the bridge
+    job.glb('kronenring/worker',g=>critterSwap(tuneModel(g.scene,true)));
+    job.glb('kronenring/bell',g=>{const b=BELLG.userData.body;if(!b)return;b.visible=false;const m=fitModel(tuneModel(g.scene),3.9*BELL.vs);bell18(m);m.position.copy(b.position);b.parent.add(m)});
     for(const f of VEG.files)job.glb('veg/'+f,g=>{
       const geo=firstGeometry(g);if(geo.attributes.color_1){geo.setAttribute('color',geo.attributes.color_1);geo.deleteAttribute('color_1')}
       VEG.geo[f]=geo;vegBuild()})},
-  model(key){
-    if(key==='worker')critterSwap();
-    else if(key==='keep'&&CASTLE.keep){const g=CASTLE.keep;g.children.forEach(o=>{if(!KEEPFLAG.includes(o)&&!(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.position.y>50))o.visible=false});const m=mshFit('keep',50);m.rotation.y=Math.PI*.25;g.add(m)}
-    else if(key==='bell'){const b=BELLG.userData.body;if(b){b.visible=false;const m=mshFit('bell',3.9*BELL.vs);bell18(m);m.position.copy(b.position);b.parent.add(m)}}
-    else return false;
-    return true},
 });
 
 // ---------- models that stream in after the start screen ----------
