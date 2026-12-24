@@ -284,7 +284,7 @@ Startet erst, wenn Phase 4b abgeschlossen ist. Die Asset-Werkzeuge aus 4b nutzen
 
 Ziel: mindestens **16 Strecken** (4 Cups à 4), später 32. Jede mit eigenem Look, Musik und einer Besonderheit.
 
-- [x] Strecken größer, länger, deutlich breiter und kreativer bauen – Traumgipfel v26.0 (mehr Platz zum Überholen, Driften und für Items; gilt auch für einen Kronenring-Umbau) (Amar 12.12.2026)
+- [x] Strecken größer, länger, deutlich breiter und kreativer bauen – Traumgipfel v26.0 (mehr Platz zum Überholen, Driften und für Items; gilt auch für einen Kronenring-Umbau) (Owner 12.12.2026)
 - [ ] Strecken-Werkzeug: Strecke aus Raster/Skizze schneller bauen (Pfad, Breite, Höhen, Deko-Sets)
 - [ ] Kronenring als Cup-Strecke 1 fertig
 - [ ] Ideen für neue Welten (eigene Designs): Wüsten-Canyon, Eis-Gipfel, Neon-Stadt bei Nacht, Dschungel-Tempel, Unterwasser-Tunnel, Vulkan, Wolken-Burg, Spielzeug-Werkstatt, Strand-Hafen, Weltraum-Station, Herbstwald, Süßigkeiten-Fabrik
