@@ -6,7 +6,7 @@ const PLACES=[
   {id:'see',name:'Seebogen',from:222,look:'stern',edge:'mauer'},
   {id:'wald',name:'Leuchtwald',from:452,look:'weg',edge:'zaun'},
   {id:'hoehle',name:'Kristallhöhle',from:1030,to:1236,look:'kristall',edge:'tunnel'},
-  {id:'serpentinen',name:'Serpentinen',from:1237,look:'weg',edge:'schnee'},
+  {id:'serpentinen',name:'Serpentinen',from:1237,look:'schnee',edge:'schnee'},
   {id:'grat',name:'Mondgrat',from:2076,look:'stern',edge:'mauer'},
   {id:'schloss',name:'Mondschloss',from:2392,look:'stern',edge:'mauer'},
   {id:'warte',name:'Sternwarte',from:2758,to:2932,look:'stern',edge:'tunnel'},

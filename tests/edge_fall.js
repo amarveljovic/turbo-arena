@@ -4,6 +4,7 @@
 // segment that crosses a drawn wall face near the bridge (post, kerb, tower, deck side, parapet) by more than 6 cm is a slip-through
 // (counted on the bridge and while falling/carried; the ordinary walls before and after it are tests/walls.js). Not in the one
 // three frames after a hit turns the body along the face: the drawn body follows that turn smoothly (voh), the sample points would sweep.
+// Cloth banners (flat instanced planes on the towers) are soft and do not count.
 // Soll: "KANTE DICHT" (no crossing), falls happen (between the posts), and karts also stop at posts. Harness on :8765.
 const {chromium}=require('playwright');const STP=+(process.argv[2]||3);
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
@@ -21,7 +22,7 @@ const res=await p.evaluate(STP=>{const G=window.__G,T=G.THREE,N=G.N,idw=G.idw,st
   let tris=0,CUR=null;
   G.S.updateMatrixWorld(true);
   G.S.traverse(o=>{if(!o.isMesh||skip.has(o)||!o.visible||o.isSkinnedMesh||o.userData.water)return;const m=o.material;if(!Array.isArray(m)&&m&&(m.transparent&&m.opacity<.5||m.depthWrite===false&&m.transparent))return;
-    const g=o.geometry,pos=g.attributes.position;if(!pos)return;const idx=g.index,n=idx?idx.count:pos.count;if(n>600000)return;CUR=o;
+    const g=o.geometry,pos=g.attributes.position;if(!pos||o.isInstancedMesh&&g.type==='PlaneGeometry')return;const idx=g.index,n=idx?idx.count:pos.count;if(n>600000)return;CUR=o;
     const inst=o.isInstancedMesh?o.count:1;for(let q=0;q<inst;q++){if(o.isInstancedMesh){o.getMatrixAt(q,IM);M.multiplyMatrices(o.matrixWorld,IM)}else M.copy(o.matrixWorld);
       for(let k=0;k+2<n;k+=3){A.fromBufferAttribute(pos,idx?idx.getX(k):k).applyMatrix4(M);B.fromBufferAttribute(pos,idx?idx.getX(k+1):k+1).applyMatrix4(M);C.fromBufferAttribute(pos,idx?idx.getX(k+2):k+2).applyMatrix4(M);
         const ax=Math.min(A.x,B.x,C.x),bx=Math.max(A.x,B.x,C.x),az=Math.min(A.z,B.z,C.z),bz=Math.max(A.z,B.z,C.z);if(bx<x0||ax>x1||bz<z0||az>z1||bx-ax>40||bz-az>40)continue;

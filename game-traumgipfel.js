@@ -207,8 +207,8 @@ const FAHR={
 // innen/mitte/aussen = Radius in Metern, je nachdem ob der Stick in die Kurve, neutral oder dagegen zeigt; winkel = Schräglage (rad);
 // schub = Anteil der Kurve, der am Anfang noch fehlt (minus = Extra-Biss), schubZeit = so schnell verschwindet er (s); laden = Ladetempo
 const DRIFTART={
-  breit:{innen:36,mitte:80,aussen:220,winkel:.58,schub:.45,schubZeit:.2,laden:1},
-  eng:{innen:31,mitte:66,aussen:190,winkel:.42,schub:-.3,schubZeit:.18,laden:.93}};
+  breit:{txt:'driftet weit',innen:36,mitte:80,aussen:220,winkel:.58,schub:.45,schubZeit:.2,laden:1},
+  eng:{txt:'driftet eng',innen:31,mitte:66,aussen:190,winkel:.42,schub:-.3,schubZeit:.18,laden:.93}};
 // v23 Drift-Ladung in Einheiten (Schwellen wie in der MK8DX-Tabelle bei Mini-Turbo-Stufe 18: 216 / 462 / 708).
 // MK8 zählt pro Bild 2 (locker) oder 5 (fest) Einheiten; wir zählen stufenlos nach der tatsächlich gefahrenen Kurve:
 // Einheiten pro 1/60 s = weit .. eng (proBild), mal Tempo-Anteil (unter tempoMin nichts, ab tempoVoll alles), mal Mini-Turbo-Wert.
@@ -514,7 +514,7 @@ const PLACES=[
   {id:'see',name:'Seebogen',from:222,look:'stern',edge:'mauer'},
   {id:'wald',name:'Leuchtwald',from:452,look:'weg',edge:'zaun'},
   {id:'hoehle',name:'Kristallhöhle',from:1030,to:1236,look:'kristall',edge:'tunnel'},
-  {id:'serpentinen',name:'Serpentinen',from:1237,look:'weg',edge:'schnee'},
+  {id:'serpentinen',name:'Serpentinen',from:1237,look:'schnee',edge:'schnee'},
   {id:'grat',name:'Mondgrat',from:2076,look:'stern',edge:'mauer'},
   {id:'schloss',name:'Mondschloss',from:2392,look:'stern',edge:'mauer'},
   {id:'warte',name:'Sternwarte',from:2758,to:2932,look:'stern',edge:'tunnel'},
@@ -942,12 +942,12 @@ PROPS.fill=(c,seen)=>{for(const n in PROPS.kinds)for(const b of PROPS.kinds[n].l
     for(const p of q.L){const k=p.k,dx=p.cx-c.x,dy=p.cy-c.y,dz=p.cz-c.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz),far=(k.far||400)*(k.big?1:PROPS.scale);if(dd-p.r>far)continue;if(p.r>9||dd<90){SEEN.ball.center.set(p.cx,p.cy,p.cz);SEEN.ball.radius=p.r;if(!seen(SEEN.ball))continue}
       const lo=dd-p.r*.6<(k.near||55)*PROPS.scale?0:1,b=k.lod[lo];if(!b||b.n>=b.cap)continue;const i=b.n++;b.im.instanceMatrix.array.set(p.M[lo],i*16);b.lit.array.set(p.lit,i*3);b.col.array.set(p.col,i*3)}}
   for(const n in PROPS.kinds){const L=PROPS.kinds[n].lod;if(L)for(const b of L[0]===L[1]?[L[0]]:L)if(b){b.im.count=b.n;b.im.visible=b.n>0;if(b.n){b.im.instanceMatrix.updateRange.count=b.n*16;b.lit.updateRange.count=b.col.updateRange.count=b.n*3;b.im.instanceMatrix.needsUpdate=b.lit.needsUpdate=b.col.needsUpdate=true}}}};
-// ---------- Traumgipfel: six road surfaces (pictures made by tools/forge/surfaces.py) ----------
+// ---------- Traumgipfel: seven road surfaces (pictures made by tools/forge/surfaces.py) ----------
 const roadTex=(name,colour)=>{const t=new T.TextureLoader().load(fileUrl('tex/traum/'+name+'.webp'));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(colour)t.colorSpace=T.SRGBColorSpace;return t};
 const roadLook=(name,o)=>roadMat(roadTex(name,true),roadTex(name+'_n'),o);
 const LOOKS={
   stern:roadLook('stern',{roughness:.34,envMapIntensity:1.1}),weg:roadLook('weg',{roughness:.62,envMapIntensity:.55}),kristall:roadLook('kristall',{roughness:.26,envMapIntensity:1.15}),
-  holz:roadLook('holz',{roughness:.5,envMapIntensity:.7}),eis:roadLook('eis',{roughness:.14,envMapIntensity:1}),pflaster:roadLook('pflaster',{roughness:.42,envMapIntensity:.95})};
+  holz:roadLook('holz',{roughness:.5,envMapIntensity:.7}),eis:roadLook('eis',{roughness:.14,envMapIntensity:1}),schnee:roadLook('schnee',{roughness:.7,envMapIntensity:.6}),pflaster:roadLook('pflaster',{roughness:.42,envMapIntensity:.95})};
 // ---------- Traumgipfel: shape and colours of the land (world/land.js builds it) ----------
 // Lake in the west (driver's left on the festival straight), gorge below the sky bridge, canyon across the moon ridge, mountains
 // all around that sink into the sea of clouds.
@@ -2138,7 +2138,7 @@ function dress(r){const own=RIDERS[r.name];r.vehicle=VEHICLES[SAVE.d.vehicle]?SA
 function choosePart(kind,id){const r=racers[0];SAVE.d[kind]=id===RIDERS[r.name][kind]?null:id;dress(r);if(partsFor(r))assemble(r)}
 // ---------- the twelve racers: state of the race, place on the grid, look ----------
 const racers=[];const START_O=2.8;const GEM={max:10,bonus:1.07,loss:3,prot:3.5};
-function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.z,y:0,vy:0,vh:h0,h:h0,slip:0,yr:0,spd:0,idx,steer:0,dDir:0,dT:0,pick:false,pickT:0,lvlPrev:0,boost:0,bMul:1,bCol:'#ffb020',lap:1,cp:false,lapT:0,tot:0,laps:[],go:false,fin:false,finT:0,gems:0,gemLost:0,vox:0,voz:0,voh:0,hitProt:0,
+function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.z,y:0,vy:0,vh:h0,h:h0,slip:0,yr:0,spd:0,idx,steer:0,dDir:0,dT:0,dAge:0,su:null,pick:false,pickT:0,lvlPrev:0,boost:0,bMul:1,bCol:'#ffb020',lap:1,cp:false,lapT:0,tot:0,laps:[],go:false,fin:false,finT:0,gems:0,gemLost:0,vox:0,voz:0,voh:0,hitProt:0,
   ground:true,prevDrift:false,prevPr:idx/N,lean:0,hit:0,land:0,gas:false,boostEdge:false,
   item:null,roll:0,rollItem:null,stun:0,stunType:'',recover:0,ws:0,wsCd:0,gp:0,vyw:0,vyv:0,lv:0,cap:0,capBlend:0,spinA:0,slideDir:0,hitBy:new Set(),ham:-1,hamWave:false,kick:0,lastPlace:0,hamUsed:false,warn:null,place:12,prog:0,cd:3.6,ey:EL[idx],air:false,airT:0,trick:false,rampV:0,padT:0,bump:0,grass:false,inc:null,
   icount:0,item2:null,icount2:0,decoy:0,invert:0,invN:0,invS:0,curse:0,cCd:0,react:null,mmWob:0,sparkCd:0,resc:null}}
@@ -3635,7 +3635,7 @@ const TABS={
     list:()=>Object.keys(VEHICLES).map(id=>({id,name:VEHICLES[id].name,img:partPicture('vehicle',id)})),
     now:()=>racers[0].vehicle,
     pick(id){choosePart('vehicle',id);SAVE.save()},
-    head:()=>[VEHICLES[racers[0].vehicle].name,VEHICLES[racers[0].vehicle].txt]},
+    head:()=>[VEHICLES[racers[0].vehicle].name,VEHICLES[racers[0].vehicle].txt+' · '+driftKind(racers[0]).txt]},
   raeder:{label:'Räder',cols:3,things:true,
     list:()=>Object.keys(WHEELS).map(id=>({id,name:WHEELS[id].name,img:partPicture('wheels',id)})),
     now:()=>racers[0].wheels,

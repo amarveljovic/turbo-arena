@@ -160,6 +160,29 @@ def eis():
     return .5 - crack * .3 + snow * .35 + f * .08, col
 
 
+def schnee():
+    """Festgefahrener Schnee: weiche Fahrrinnen längs der Strecke, an dünnen Stellen scheinen alte Pflastersteine durch."""
+    n, f, wind = noise(5, 71, 5), noise(48, 74, 3), noise(3, 78, 2)
+    e, a, _ = stones(26, 26, 88, .7, warp=.2)
+    ruts, ridge = np.zeros((N, N)), np.zeros((N, N))
+    for k, (lane, wide) in enumerate(((.10, .034), (.22, .030), (.45, .036), (.57, .030), (.79, .034), (.91, .028))):
+        bend = lane + .02 * np.sin(Y * 6.283 * (1 + k % 2) + k * 1.9) + (n - .5) * .03
+        d = np.abs((X - bend + .5) % 1 - .5)
+        press = smooth(.2, .75, noise(4, 90 + k, 2))
+        ruts = np.maximum(ruts, smooth(wide, wide * .2, d) * press)
+        ridge = np.maximum(ridge, np.exp(-((d - wide * 1.25) / .011) ** 2) * press)
+    tread = .5 + .5 * np.sin((Y * 72 + np.abs(X * 20 % 1 - .5) * 2.4) * 6.283)
+    thin = smooth(.60, .74, noise(4, 81, 5) + ruts * .12)
+    stone = thin * smooth(.02, .16, e)
+    col = mix(rgb('#9aa8de'), rgb('#cfd9f8'), smooth(.25, .75, n * .7 + wind * .3))
+    col = col * (.92 + .14 * f)[..., None]
+    col = mix(col, rgb('#8391d2'), ruts * (.55 + .2 * tread))
+    col = mix(col, rgb('#eef3ff'), ridge * .55)
+    col = mix(col, mix(rgb('#6d66aa'), rgb('#857cc0'), a), stone * .75)
+    col = mix(col, rgb('#ffffff'), (noise(200, 85, 1) > .985) * .8)
+    return .5 + n * .25 + f * .12 + ridge * .16 - ruts * (.22 + .06 * tread) - thin * .1 + stone * .14, col
+
+
 def pflaster():
     e, a, b = stones(18, 24, 61, .42, offset=.5)
     n, f = noise(6, 63, 4), noise(80, 65, 2)
@@ -179,7 +202,7 @@ def normal(h, strength):
     return np.stack([-dx / ln, dy / ln, 1 / ln], -1) * .5 + .5
 
 
-LOOKS = {'stern': (stern, 5), 'weg': (weg, 5), 'kristall': (kristall, 6), 'holz': (holz, 6), 'eis': (eis, 4), 'pflaster': (pflaster, 7)}
+LOOKS = {'stern': (stern, 5), 'weg': (weg, 5), 'kristall': (kristall, 6), 'holz': (holz, 6), 'eis': (eis, 4), 'schnee': (schnee, 5), 'pflaster': (pflaster, 7)}
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)

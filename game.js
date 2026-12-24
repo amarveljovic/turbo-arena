@@ -207,8 +207,8 @@ const FAHR={
 // innen/mitte/aussen = Radius in Metern, je nachdem ob der Stick in die Kurve, neutral oder dagegen zeigt; winkel = Schräglage (rad);
 // schub = Anteil der Kurve, der am Anfang noch fehlt (minus = Extra-Biss), schubZeit = so schnell verschwindet er (s); laden = Ladetempo
 const DRIFTART={
-  breit:{innen:36,mitte:80,aussen:220,winkel:.58,schub:.45,schubZeit:.2,laden:1},
-  eng:{innen:31,mitte:66,aussen:190,winkel:.42,schub:-.3,schubZeit:.18,laden:.93}};
+  breit:{txt:'driftet weit',innen:36,mitte:80,aussen:220,winkel:.58,schub:.45,schubZeit:.2,laden:1},
+  eng:{txt:'driftet eng',innen:31,mitte:66,aussen:190,winkel:.42,schub:-.3,schubZeit:.18,laden:.93}};
 // v23 Drift-Ladung in Einheiten (Schwellen wie in der MK8DX-Tabelle bei Mini-Turbo-Stufe 18: 216 / 462 / 708).
 // MK8 zählt pro Bild 2 (locker) oder 5 (fest) Einheiten; wir zählen stufenlos nach der tatsächlich gefahrenen Kurve:
 // Einheiten pro 1/60 s = weit .. eng (proBild), mal Tempo-Anteil (unter tempoMin nichts, ab tempoVoll alles), mal Mini-Turbo-Wert.
@@ -2487,7 +2487,7 @@ function dress(r){const own=RIDERS[r.name];r.vehicle=VEHICLES[SAVE.d.vehicle]?SA
 function choosePart(kind,id){const r=racers[0];SAVE.d[kind]=id===RIDERS[r.name][kind]?null:id;dress(r);if(partsFor(r))assemble(r)}
 // ---------- the twelve racers: state of the race, place on the grid, look ----------
 const racers=[];const START_O=2.8;const GEM={max:10,bonus:1.07,loss:3,prot:3.5};
-function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.z,y:0,vy:0,vh:h0,h:h0,slip:0,yr:0,spd:0,idx,steer:0,dDir:0,dT:0,pick:false,pickT:0,lvlPrev:0,boost:0,bMul:1,bCol:'#ffb020',lap:1,cp:false,lapT:0,tot:0,laps:[],go:false,fin:false,finT:0,gems:0,gemLost:0,vox:0,voz:0,voh:0,hitProt:0,
+function mkState(i,idx,o){const h0=yawAt(idx),p=at(idx,o);return{id:i,x:p.x,z:p.z,y:0,vy:0,vh:h0,h:h0,slip:0,yr:0,spd:0,idx,steer:0,dDir:0,dT:0,dAge:0,su:null,pick:false,pickT:0,lvlPrev:0,boost:0,bMul:1,bCol:'#ffb020',lap:1,cp:false,lapT:0,tot:0,laps:[],go:false,fin:false,finT:0,gems:0,gemLost:0,vox:0,voz:0,voh:0,hitProt:0,
   ground:true,prevDrift:false,prevPr:idx/N,lean:0,hit:0,land:0,gas:false,boostEdge:false,
   item:null,roll:0,rollItem:null,stun:0,stunType:'',recover:0,ws:0,wsCd:0,gp:0,vyw:0,vyv:0,lv:0,cap:0,capBlend:0,spinA:0,slideDir:0,hitBy:new Set(),ham:-1,hamWave:false,kick:0,lastPlace:0,hamUsed:false,warn:null,place:12,prog:0,cd:3.6,ey:EL[idx],air:false,airT:0,trick:false,rampV:0,padT:0,bump:0,grass:false,inc:null,
   icount:0,item2:null,icount2:0,decoy:0,invert:0,invN:0,invS:0,curse:0,cCd:0,react:null,mmWob:0,sparkCd:0,resc:null}}
@@ -4091,7 +4091,7 @@ const TABS={
     list:()=>Object.keys(VEHICLES).map(id=>({id,name:VEHICLES[id].name,img:partPicture('vehicle',id)})),
     now:()=>racers[0].vehicle,
     pick(id){choosePart('vehicle',id);SAVE.save()},
-    head:()=>[VEHICLES[racers[0].vehicle].name,VEHICLES[racers[0].vehicle].txt]},
+    head:()=>[VEHICLES[racers[0].vehicle].name,VEHICLES[racers[0].vehicle].txt+' · '+driftKind(racers[0]).txt]},
   raeder:{label:'Räder',cols:3,things:true,
     list:()=>Object.keys(WHEELS).map(id=>({id,name:WHEELS[id].name,img:partPicture('wheels',id)})),
     now:()=>racers[0].wheels,
